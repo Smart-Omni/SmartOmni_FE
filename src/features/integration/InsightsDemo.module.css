@@ -6,15 +6,25 @@
 .demoPill, .sampleStatus { display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px; color: #6c7f7e; border: 1px solid #dce8e5; border-radius: 999px; background: #f7faf9; font-size: 11px; white-space: nowrap; }
 .demoPill > span, .sampleStatus i { width: 7px; height: 7px; border-radius: 50%; background: #e3a74a; }
 .toolbar { display: flex; align-items: center; gap: 14px; min-height: 44px; flex-wrap: wrap; }
-.periodSwitch { display: inline-flex; gap: 3px; padding: 3px; border-radius: 10px; background: #edf3f1; }
+.periodSwitch { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 10px; background: #edf3f1; }
 .periodSwitch button { padding: 7px 13px; border: 0; border-radius: 7px; background: transparent; color: #6c7d7e; font: inherit; font-size: 12px; cursor: pointer; }
 .periodSwitch button[aria-pressed='true'] { color: #17453e; background: white; box-shadow: 0 1px 4px #172e3114; font-weight: 650; }
+.periodSelectWrap { position: relative; display: inline-flex; align-items: center; border-radius: 7px; color: #6c7d7e; }
+.periodSelectWrap select { appearance: none; padding: 7px 26px 7px 12px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; outline: none; }
+.periodSelectActive { color: #17453e; background: white; box-shadow: 0 1px 4px #172e3114; font-weight: 650; }
+.periodSelectChevron { position: absolute; right: 8px; pointer-events: none; color: inherit; opacity: .75; }
 .dateLabel { display: inline-flex; align-items: center; gap: 8px; color: #526769; font-size: 12px; }
 .dateLabel > span { color: #8b9999; }
+.customRangeForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.customRangeField { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid #d5e2df; border-radius: 8px; background: #fff; color: #5b6d6a; font-size: 11px; }
+.customRangeField input { border: 0; background: transparent; color: #193b36; font: inherit; font-size: 11px; outline: none; }
+.customRangeApply { padding: 6px 11px; border: 1px solid #1b4d44; border-radius: 8px; background: #1b4d44; color: #fff; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.customRangeApply:disabled { opacity: 0.6; cursor: not-allowed; }
+.historyRangeNotice { padding: 10px 14px; border: 1px solid #e7dcc3; border-radius: 10px; background: #fcf8ee; color: #6e5728; font-size: 12px; line-height: 1.5; }
 .sampleStatus { margin-left: auto; padding: 6px 10px; }
 .sampleStatus i { background: #d69a43; }
-.metricGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.metricCard { position: relative; display: flex; flex-direction: column; gap: 10px; overflow: hidden; min-width: 0; padding: 17px 18px; border: 1px solid #e5ecea; border-radius: 13px; background: white; box-shadow: 0 3px 10px #223d3c05; }
+.metricGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.metricCard { position: relative; display: flex; flex-direction: column; gap: 10px; overflow: visible; min-width: 0; padding: 17px 18px; border: 1px solid #e5ecea; border-radius: 13px; background: white; box-shadow: 0 3px 10px #223d3c05; }
 .metricLabel { display: flex; align-items: center; gap: 6px; color: #718081; font-size: 11px; }
 .metricLabel svg { color: #a3b1af; }
 .metricCard > strong { position: relative; z-index: 1; color: #183b38; font-size: clamp(19px, 2.1vw, 25px); line-height: 1.15; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
@@ -54,12 +64,24 @@
 .orderTrendHeader span { color: #85938f; font-size: 9px; }
 .orderTrendHeader > b { color: #375e54; font-size: 16px; font-variant-numeric: tabular-nums; }
 .orderTrendHeader small { color: #82918c; font-size: 9px; font-weight: 500; }
-.orderBars { display: flex; align-items: end; justify-content: space-around; gap: 7px; height: 124px; margin-top: 15px; padding: 8px 7px 0; border: 1px solid #edf1ef; border-radius: 10px; background: repeating-linear-gradient(to bottom, #fff 0, #fff 29px, #f5f7f6 30px); }
-.orderBarColumn { display: grid; grid-template-rows: 14px minmax(10px, 1fr) 20px; align-items: end; justify-items: center; gap: 3px; width: 100%; min-width: 0; height: 100%; }
-.orderBarColumn > span { color: #596963; font-size: 9px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.orderBarColumn > i { width: min(26px, 68%); min-height: 6px; border-radius: 6px 6px 2px 2px; background: #171717; }
-.channelShopee .orderBarColumn > i { background: linear-gradient(#f4a16b, #e67832); }
-.orderBarColumn > small { align-self: start; overflow: hidden; width: 100%; color: #75847e; font-size: 8px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.orderLineLegend { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 10px; font-weight: 600; color: #475d57; }
+.orderLineLegend span { display: inline-flex; align-items: center; gap: 6px; }
+.orderLineLegend i { width: 14px; height: 2.5px; border-radius: 999px; background: #111827; }
+.channelShopee .orderLineLegend i { background: #e67832; }
+.orderLineChart { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 6px; margin-top: 8px; align-items: stretch; }
+.orderYAxis { display: flex; flex-direction: column; justify-content: space-between; padding: 6px 0 28px; text-align: right; color: #6c7b76; font-size: 9px; font-variant-numeric: tabular-nums; }
+.orderPlotArea { min-width: 0; }
+.orderPlotBox { position: relative; border: 1px solid #cbd5d2; border-radius: 4px; background: #fff; overflow: hidden; }
+.orderPlotBox svg { display: block; width: 100%; height: 118px; }
+.orderGridLine { stroke: #edf2f0; stroke-width: 1; }
+.orderLineArea { fill: #11182710; }
+.channelShopee .orderLineArea { fill: #e6783214; }
+.orderLineStroke { fill: none; stroke: #111827; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.channelShopee .orderLineStroke { stroke: #e67832; }
+.orderLineDot { position: absolute; width: 7px; height: 7px; border: 2px solid #111827; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); pointer-events: auto; }
+.channelShopee .orderLineDot { border-color: #e67832; }
+.orderXAxis { display: grid; gap: 2px; margin-top: 6px; padding-bottom: 10px; }
+.orderXAxis span { color: #5d6c67; font-size: 8.5px; font-weight: 550; text-align: center; white-space: nowrap; transform: rotate(-24deg); transform-origin: top center; }
 .receivedBlock { padding-top: 14px; }
 .receivedHeader { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .receivedHeader > div { display: grid; gap: 4px; }
@@ -159,11 +181,21 @@
 .healthRateWarning .healthRateHeading > span, .healthRateHeroWarning strong, .healthRateHeroWarning > span b { color: #b84d3c; }
 .healthRateWarning .healthRateTrack { background: #f7e7e3; }
 .healthRateWarning .healthRateTrack i { background: linear-gradient(90deg, #e9987f, #c84e3e); }
+.healthRateHealthy .healthRateHeading > span, .healthRateHeroHealthy strong { color: #1f7a53; }
+.healthRateHealthy .healthRateTrack { background: #e8f5ee; }
+.healthRateHealthy .healthRateTrack i { background: linear-gradient(90deg, #52c58e, #1f7a53); }
+.healthRateCaution .healthRateHeading > span, .healthRateHeroCaution strong { color: #b7791f; }
+.healthRateCaution .healthRateTrack { background: #fbf4de; }
+.healthRateCaution .healthRateTrack i { background: linear-gradient(90deg, #f3c44e, #d97706); }
 .lateOrdersCallout { display: flex; align-items: center; gap: 9px; margin-top: 15px; padding: 11px 12px; border: 1px solid #edf1ef; border-radius: 9px; color: #70827b; background: #f8faf9; }
 .lateOrdersCallout > svg { flex: none; color: #9b8052; }
 .lateOrdersCallout > span { display: grid; gap: 3px; }
 .lateOrdersCallout strong { color: #4b625a; font-size: 10px; }
 .lateOrdersCallout small { color: #83918b; font-size: 8px; line-height: 1.45; }
+.lateOrdersCalloutWarning { border-color: #f3dfb1; background: linear-gradient(110deg, #fffbeb, #fff8dc); color: #92400e; }
+.lateOrdersCalloutWarning > svg { color: #d97706; }
+.lateOrdersCalloutWarning strong { color: #92400e; }
+.lateOrdersCalloutWarning small { color: #a16207; }
 .healthRateHero { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin-top: 24px; padding-bottom: 15px; border-bottom: 1px solid #edf1ef; }
 .healthRateHero > div { display: grid; gap: 7px; }
 .healthRateHero > div > span { color: #6e7f78; font-size: 10px; }
@@ -212,20 +244,45 @@
 .definitionNote { margin: 0; color: #71817c; font-size: 10px; line-height: 1.65; }
 
 /* Larger, easier-to-scan type for Shop Health and its embedded order analysis */
+.shopHealthPage .metricGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.shopHealthPage .metricCard { padding: 14px 15px; gap: 7px; }
+.shopHealthPage .metricIcon { right: 12px; top: 42px; width: 28px; height: 28px; }
 .shopHealthPage .pageHeading h2 { font-size: clamp(26px, 3vw, 32px); }
 .shopHealthPage .pageHeading p { font-size: 13px; line-height: 1.6; }
 .shopHealthPage .eyebrow { font-size: 10px; }
 .shopHealthPage .demoPill, .shopHealthPage .sampleStatus, .shopHealthPage .healthPeriodPill { font-size: 10px; }
 .shopHealthPage .dateLabel, .shopHealthPage .periodSwitch button { font-size: 12px; }
-.shopHealthPage .metricLabel { font-size: 13px; line-height: 1.45; }
-.shopHealthPage .metricCard > strong { font-size: clamp(22px, 2.3vw, 28px); }
+.shopHealthPage .metricLabel { font-size: 12px; line-height: 1.4; }
+.shopHealthPage .metricCard > strong { font-size: clamp(20px, 2vw, 24px); }
 .shopHealthPage .outcomeMetricCompact > strong { font-size: 19px; }
-.shopHealthPage .metricFoot { font-size: 12px; line-height: 1.5; }
+.shopHealthPage .metricFoot { font-size: 11px; line-height: 1.45; }
 .shopHealthPage .healthPlatformHeader > div > div > span { font-size: 9px; }
 .shopHealthPage .healthPlatformHeader h3 { font-size: 19px; }
 .shopHealthPage .penaltySummary > div > span { font-size: 12px; }
-.shopHealthPage .penaltySummary strong { font-size: 32px; }
-.shopHealthPage .penaltySummary strong small { font-size: 13px; }
+.shopHealthPage .penaltySummary > div > strong { font-size: 32px; }
+.shopHealthPage .penaltySummary > div > strong small { font-size: 13px; }
+.shopHealthPage .hintPopover > strong { font-size: 12px; line-height: 1.35; }
+.healthMetricHealthy > strong { color: #1f7a53; }
+.healthMetricWarning > strong { color: #b7791f; }
+.healthMetricDanger > strong { color: #b84d3c; }
+.penaltyHealthy { border-color: #cfead9; background: linear-gradient(110deg, #f2fbf6, #fff); }
+.penaltyHealthy > div > strong { color: #1f7a53; }
+.penaltyHealthy .penaltyStatus { color: #2a7856; }
+.penaltyHealthy .penaltyStatus i { background: #2ea46f; box-shadow: 0 0 0 3px #2ea46f24; }
+.penaltyWarning { border-color: #f3dfb1; background: linear-gradient(110deg, #fffbeb, #fff); }
+.penaltyWarning > div > strong { color: #b7791f; }
+.penaltyWarning .penaltyStatus { color: #a16207; }
+.penaltyWarning .penaltyStatus i { background: #eab308; box-shadow: 0 0 0 3px #eab30824; }
+.penaltyDanger { border-color: #f1cfc9; background: linear-gradient(110deg, #fef5f4, #fff); }
+.penaltyDanger > div > strong { color: #b84d3c; }
+.penaltyDanger .penaltyStatus { color: #a63d2d; }
+.penaltyDanger .penaltyStatus i { background: #d9483b; box-shadow: 0 0 0 3px #d9483b24; }
+@media (max-width: 1120px) {
+  .shopHealthPage .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .shopHealthPage .metricGrid { grid-template-columns: minmax(0, 1fr); }
+}
 .shopHealthPage .penaltyStatus { font-size: 11px; }
 .shopHealthPage .penaltyBreakdown { font-size: 11px; }
 .shopHealthPage .penaltyCycle { font-size: 10px; }
@@ -909,4 +966,23 @@
   .advisorChatHistory { padding: 14px; }
   .advisorChatMessage { width: 94%; }
   .advisorChatComposer { padding: 10px; }
+}
+
+/* Interactive (?) metric hints & embedded Shop Health layout */
+.hintWrap { position: relative; display: inline-flex; align-items: center; vertical-align: middle; }
+.hintWrapOpen { z-index: 60; }
+.hintButton { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: #8b9d99; cursor: pointer; transition: color .15s ease, background-color .15s ease; }
+.hintButton:hover, .hintButton:focus-visible { color: #19473e; background: #e9f2ef; outline: none; }
+.hintPopover { position: absolute; left: 0; top: calc(100% + 8px); z-index: 40; display: grid; gap: 6px; width: min(310px, 78vw); padding: 12px 13px; border: 1px solid #d7e5e0; border-radius: 11px; background: #ffffff; box-shadow: 0 12px 28px #132c2820; color: #435a54; font-size: 11px; font-weight: 450; line-height: 1.5; text-align: left; white-space: normal; }
+.hintPopoverRight { left: auto; right: 0; }
+.hintPopover > strong { color: #183b38; font-size: 12px; font-weight: 650; }
+.hintRow { display: block; color: #546a64; }
+.hintRow b { color: #2b4944; font-weight: 650; }
+.healthHeaderPills { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.inlineEstimateBadge { padding: 4px 8px; border: 1px solid #e7dcc3; border-radius: 999px; background: #fcf8ee; color: #7e6228; font-size: 10px; font-weight: 600; white-space: nowrap; }
+.embeddedToolbar { margin-bottom: 14px; }
+.healthStateNotice { margin-top: 16px; padding: 14px; border: 1px dashed #d7e2df; border-radius: 11px; background: #f8fbfa; color: #5e726c; font-size: 12px; line-height: 1.55; }
+.healthStateNotice strong { display: block; margin-bottom: 4px; color: #2d4943; }
+@media (max-width: 700px) {
+  .hintPopover { left: 50%; right: auto; transform: translateX(-50%); width: min(280px, 84vw); }
 }
