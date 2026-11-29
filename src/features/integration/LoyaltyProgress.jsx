@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Copy } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
@@ -34,6 +34,21 @@ function Progress({ profile, reload }) {
   const platforms = profile.platforms || []
   const [selected, setSelected] = useState(platforms[0]?.connectionId)
   const current = platforms.find(item => item.connectionId === selected) || platforms[0]
+  const hasPending = platforms.some(p => (p.milestones || []).some(m => m.reward?.status === 'pending'))
+  const pollCount = useRef(0)
+
+  useEffect(() => {
+    if (!hasPending) {
+      pollCount.current = 0
+      return undefined
+    }
+    if (pollCount.current >= 10) return undefined
+    const timer = setTimeout(() => {
+      pollCount.current += 1
+      reload?.()
+    }, 1500)
+    return () => clearTimeout(timer)
+  }, [hasPending, profile, reload])
   return <div className={styles.progress}>
     <p className={styles.total}><span>Your points</span><strong>{number(profile.totalPoints)}</strong></p>
     {!platforms.length && <p className={portal.note}>This store has not set up loyalty tiers yet. Your points are saved and will count once tiers are available.</p>}
@@ -109,7 +124,7 @@ const claimErrors = {
   ORDER_NOT_COMPLETED: 'This order is not completed yet.',
   ORDER_ALREADY_CLAIMED: 'Points for this order have already been claimed.',
   PLATFORM_REQUIRED: 'This order number exists on more than one marketplace. Choose the marketplace and try again.',
-  ORDER_SYNCING: 'The order is being synced from TikTok Shop. Try again in a few minutes.',
+  ORDER_SYNCING: 'The order is being synced from the marketplace. Try again in a few minutes.',
   ORDER_HAS_APPROVED_RETURN: 'Orders with an approved return or refund do not earn points.',
   TOO_MANY_CLAIM_ATTEMPTS: 'Too many unknown order numbers. Try again in an hour.',
 }
