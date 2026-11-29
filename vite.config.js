@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const target = env.API_PROXY_TARGET || 'http://127.0.0.1'
+  const target = env.API_PROXY_TARGET || 'http://127.0.0.1:8080'
   const localGateway = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(target).hostname)
   const proxy = { '/api': { target, changeOrigin: !localGateway } }
   const allowedHosts = ['.lvh.me', '.smartomni.local']
