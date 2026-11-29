@@ -31,6 +31,8 @@ const toRow = tier => ({
   name: tier.name ?? '',
   requiredPoints: tier.requiredPoints ?? '',
   discountPercent: tier.discountPercent != null ? Number(tier.discountPercent) : '',
+  minOrderAmount: tier.minOrderAmount != null && Number(tier.minOrderAmount) > 0 ? Number(tier.minOrderAmount) : '',
+  maxDiscountAmount: tier.maxDiscountAmount != null && Number(tier.maxDiscountAmount) > 0 ? Number(tier.maxDiscountAmount) : '',
   batchTitle: tier.tiktokBatchTitle ?? '',
 })
 
@@ -85,6 +87,8 @@ function ShopTiers({ shop, saved }) {
     event.preventDefault()
     const tiers = rows.map(row => ({
       campaignId: row.campaignId, name: row.name.trim(), requiredPoints: Number(row.requiredPoints), discountPercent: Number(row.discountPercent),
+      ...(!tiktok && row.minOrderAmount !== '' && { minOrderAmount: Number(row.minOrderAmount) }),
+      ...(!tiktok && row.maxDiscountAmount !== '' && { maxDiscountAmount: Number(row.maxDiscountAmount) }),
       ...(tiktok && { tiktokBatchTitle: row.batchTitle.trim() }),
     }))
     const problem = !tiers.length ? 'Add at least one tier.'
@@ -92,13 +96,15 @@ function ShopTiers({ shop, saved }) {
         : new Set(tiers.map(t => t.name.toLowerCase())).size !== tiers.length ? 'Tier names must be different.'
           : new Set(tiers.map(t => t.requiredPoints)).size !== tiers.length ? 'Two tiers cannot need the same points.'
             : tiers.some(t => !Number.isInteger(t.discountPercent)) ? (tiktok ? 'TikTok code batches take a whole-number discount.' : 'Shopee vouchers take a whole-number discount.')
-              : tiktok ? tiktokProblem(tiers) : ''
+              : tiers.some(t => t.minOrderAmount != null && t.minOrderAmount < 0) ? 'Min spend must be 0 or more.'
+                : tiers.some(t => t.maxDiscountAmount != null && t.maxDiscountAmount < 0) ? 'Max discount must be 0 or more.'
+                  : tiktok ? tiktokProblem(tiers) : ''
     setValidation(problem)
     if (problem) return
     void action.run(() => loyaltyApi.saveTiers({ connectionId: shop.connectionId, tiers }), 'Tiers saved.', saved)
   }
 
-  const columns = tiktok ? styles.tableTiktok : ''
+  const columns = tiktok ? styles.tableTiktok : styles.tableShopee
   return <section className={styles.shop} aria-labelledby={headingId}>
     <div className={styles.head}>
       <h3 id={headingId}>{channelLabel(shop.platform)}{shop.shopName ? ` · ${shop.shopName}` : ''}</h3>
@@ -110,13 +116,14 @@ function ShopTiers({ shop, saved }) {
     </div>
     <p className={portal.note}>{tiktok
       ? 'TikTok Shop does not let apps create vouchers. For each tier, create a code batch in TikTok Seller Center with the same percent off and enough codes, then choose it here. SmartOmni hands out only codes of that batch, takes its free codes as the tier quantity and ends the tier when the batch ends.'
-      : 'SmartOmni creates a single-use Shopee voucher for each customer who reaches a tier.'}</p>
+      : 'SmartOmni creates a single-use private Shopee voucher for each customer who reaches a tier. Min spend and max discount are optional (leave blank for no limit).'}</p>
     {tiktok && batchResource.error && <Feedback value={{ error: true, message: `Could not load TikTok code batches: ${batchResource.error}` }} />}
     {tiktok && batchResource.data && !batches.length && <p className={portal.note}>No ongoing code batch found on TikTok Shop yet.</p>}
     <form onSubmit={submit} className={styles.form}>
       {rows.length > 0 && <div className={`${styles.table} ${columns}`} role="group" aria-label={`${channelLabel(shop.platform)} tiers`}>
         <span aria-hidden="true">Tier name</span><span aria-hidden="true">Points needed</span><span aria-hidden="true">Voucher %</span>
-        {tiktok && <span aria-hidden="true">TikTok code batch</span>}<span />
+        {tiktok ? <span aria-hidden="true">TikTok code batch</span> : <><span aria-hidden="true">Min spend (VND)</span><span aria-hidden="true">Max discount (VND)</span></>}
+        <span />
         {rows.map((row, i) => {
           const linked = tiktok && row.batchTitle ? batchFor(batches, row) : null
           const missing = tiktok && row.batchTitle && !batches.some(b => sameText(b.title, row.batchTitle))
@@ -124,6 +131,10 @@ function ShopTiers({ shop, saved }) {
             <input aria-label={`Tier ${i + 1} name`} value={row.name} maxLength={60} required onChange={e => update(i, 'name', e.target.value)} />
             <input aria-label={`Tier ${i + 1} points`} type="number" min="1" step="1" value={row.requiredPoints} required onChange={e => update(i, 'requiredPoints', e.target.value)} />
             <input aria-label={`Tier ${i + 1} voucher percent`} type="number" min="1" max="100" step="1" value={row.discountPercent} required onChange={e => update(i, 'discountPercent', e.target.value)} />
+            {!tiktok && <>
+              <input aria-label={`Tier ${i + 1} min spend`} type="number" min="0" step="1000" placeholder="No min" value={row.minOrderAmount} onChange={e => update(i, 'minOrderAmount', e.target.value)} />
+              <input aria-label={`Tier ${i + 1} max discount`} type="number" min="0" step="1000" placeholder="No cap" value={row.maxDiscountAmount} onChange={e => update(i, 'maxDiscountAmount', e.target.value)} />
+            </>}
             {tiktok && <select aria-label={`Tier ${i + 1} TikTok code batch`} value={row.batchTitle} onChange={e => update(i, 'batchTitle', e.target.value)}
               aria-invalid={Boolean(row.batchTitle) && !linked} title={linked ? batchLabel(linked) : undefined}>
               <option value="">Choose a code batch</option>

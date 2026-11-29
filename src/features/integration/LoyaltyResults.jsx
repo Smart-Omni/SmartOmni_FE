@@ -1,5 +1,6 @@
 import { Button } from '@/shared/ui/button'
 import { DataTable, Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
+import { channelLabel } from '@/services/api/storefront'
 import { dateTime } from './apiHelpers'
 
 export function LoyaltyResource({ resource, children }) {
@@ -16,7 +17,12 @@ export function LoyaltyResults({ resource, merchant = false }) {
   return <LoyaltyResource resource={resource}>{items => items.length ? <>
     <DataTable headings={headings} label="Voucher requests">
       {items.map(item => <tr key={item.id}>
-        <th scope="row">{item.campaignName}</th>
+        <th scope="row">
+          {item.campaignName}
+          {merchant && (item.platform || item.shopName) && (
+            <p>{[item.platform ? channelLabel(item.platform) : '', item.shopName].filter(Boolean).join(' · ')}</p>
+          )}
+        </th>
         {merchant && <td>{item.customerId}</td>}
         <td>{dateTime(item.requestedAt)}</td>
         <td>{item.status}</td>
