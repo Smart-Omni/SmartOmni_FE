@@ -302,7 +302,13 @@ function ChannelCard({ marketplace, label, data, max, isDailySeries }) {
               <small>{item.value == null || totalDeductions <= 0 ? '—' : `${(item.value / totalDeductions * 100).toFixed(0)}%`}</small>
             </div>
           ))}
-          <p>{ded?.snapshotCoverageCount > 0 ? `Đã đối soát ${number(ded.snapshotCoverageCount)} đơn từ sàn.` : 'Chưa có snapshot tài chính cho các đơn trong kỳ.'}</p>
+          <p>
+            {ded?.snapshotCoverageCount > 0
+              ? (Number(data?.orders || 0) > 0
+                  ? `Đã đối soát ${number(ded.snapshotCoverageCount)}/${number(data.orders)} đơn từ sàn.`
+                  : `Đã đối soát ${number(ded.snapshotCoverageCount)} đơn từ sàn.`)
+              : 'Chưa có snapshot tài chính cho các đơn trong kỳ.'}
+          </p>
         </div>
       </div>
     </div>
