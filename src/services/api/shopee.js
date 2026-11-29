@@ -50,4 +50,8 @@ export const shopeeApi = {
   warehouseReturns: (params, signal) => request('/api/v1/returns', { params, signal }),
   warehouseReturn: (returnId, signal) => request(`/api/v1/returns/${id(returnId)}`, { signal }),
   inspectReturn: (returnId, body) => request(`/api/v1/returns/${id(returnId)}/inspection`, { method: 'POST', body }),
+  vouchers: (params, signal) => get('/vouchers', params, signal),
+  voucherDetail: (voucherId, signal) => get(`/vouchers/${id(voucherId)}`, undefined, signal),
+  createVoucher: body => post('/vouchers', body),
+  endVoucher: voucherId => post(`/vouchers/${id(voucherId)}/end`),
 }
