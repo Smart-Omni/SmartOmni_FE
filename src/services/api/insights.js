@@ -11,4 +11,13 @@ export const insightsApi = {
   },
   health: (signal) => request('/api/v1/ai/insights/health', { signal }),
   outcomes: (periodDays = 7, signal) => request('/api/v1/ai/insights/outcomes', { params: { periodDays }, signal }),
+  calendar: {
+    month: (year, month, signal) => request('/api/v1/ai/calendar/month', { params: { year, month }, signal }),
+    createEvent: (body) => request('/api/v1/ai/calendar/events', { method: 'POST', body }),
+    updateEvent: (id, body) => request(`/api/v1/ai/calendar/events/${id}`, { method: 'PUT', body }),
+    deleteEvent: (id) => request(`/api/v1/ai/calendar/events/${id}`, { method: 'DELETE' }),
+    setDecision: (templateKey, body) => request(`/api/v1/ai/calendar/decisions/${encodeURIComponent(templateKey)}`, { method: 'PUT', body }),
+    clearDecision: (templateKey) => request(`/api/v1/ai/calendar/decisions/${encodeURIComponent(templateKey)}`, { method: 'DELETE' }),
+    eventImpact: (eventKey, signal) => request(`/api/v1/ai/calendar/events/${encodeURIComponent(eventKey)}/impact`, { signal }),
+  },
 }
