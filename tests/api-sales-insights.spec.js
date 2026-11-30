@@ -40,6 +40,7 @@ const salesPayload = {
       sellerShippingCost: 5000,
       buyerRefunds: 0,
       reverseShippingFee: 0,
+      taxAmount: 0,
       otherAdjustments: 0,
       totalDeductions: 40000,
       receivedEstimate: 460000,
@@ -65,7 +66,8 @@ const salesPayload = {
       sellerShippingCost: 5000,
       buyerRefunds: 95000,
       reverseShippingFee: 20000,
-      otherAdjustments: 4200,
+      taxAmount: 4200,
+      otherAdjustments: 0,
       totalDeductions: 156400,
       receivedEstimate: 123600,
       estimated: false,
@@ -119,5 +121,6 @@ test('Doanh thu renders live TikTok Shop deductions alongside Shopee with reconc
   await expect(page.getByText('123.600')).toBeVisible()
   await expect(page.getByText('32.200')).toBeVisible()
   await expect(page.getByText('20.000')).toBeVisible()
+  await expect(page.getByText('Thuế')).toHaveCount(2)
   await expect(page.getByText('4.200')).toBeVisible()
 })

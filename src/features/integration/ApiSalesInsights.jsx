@@ -45,8 +45,8 @@ function toVnDateKey(iso) {
   return new Date(ms + 7 * 3600_000).toISOString().slice(0, 10)
 }
 
-const chargeLabels = ['Phí sàn', 'Vận chuyển shop chịu', 'Tiền hoàn cho khách', 'Phí ship hàng hoàn', 'Phí khác / điều chỉnh']
-const chargeColors = ['#568eb9', '#5a9b83', '#e1a05c', '#d48278', '#99aaa4']
+const chargeLabels = ['Phí sàn', 'Vận chuyển shop chịu', 'Tiền hoàn cho khách', 'Phí ship hàng hoàn', 'Thuế', 'Phí khác / điều chỉnh']
+const chargeColors = ['#568eb9', '#5a9b83', '#e1a05c', '#d48278', '#8b7ec8', '#99aaa4']
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
 const number = value => new Intl.NumberFormat('vi-VN').format(Number(value || 0))
@@ -221,6 +221,7 @@ function ChannelCard({ marketplace, label, data, max, isDailySeries }) {
     ded?.sellerShippingCost ?? null,
     ded?.buyerRefunds ?? null,
     ded?.reverseShippingFee ?? null,
+    ded?.taxAmount ?? null,
     ded?.otherAdjustments ?? null,
   ]
   const deductionRows = rawDeductions.map((value, index) => ({
