@@ -178,13 +178,13 @@
 .healthRateMeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .healthRateMeta > small { color: #87938f; font-size: 9px; }
 .healthRateMeta > span { color: #71837c; font-size: 9px; font-weight: 650; text-align: right; }
-.healthRateWarning .healthRateHeading > span, .healthRateHeroWarning strong, .healthRateHeroWarning > span b { color: #b84d3c; }
+.healthRateWarning .healthRateHeading > span, .healthRateHeroWarning > div > strong, .healthRateHeroWarning > span b { color: #b84d3c; }
 .healthRateWarning .healthRateTrack { background: #f7e7e3; }
 .healthRateWarning .healthRateTrack i { background: linear-gradient(90deg, #e9987f, #c84e3e); }
-.healthRateHealthy .healthRateHeading > span, .healthRateHeroHealthy strong { color: #1f7a53; }
+.healthRateHealthy .healthRateHeading > span, .healthRateHeroHealthy > div > strong { color: #1f7a53; }
 .healthRateHealthy .healthRateTrack { background: #e8f5ee; }
 .healthRateHealthy .healthRateTrack i { background: linear-gradient(90deg, #52c58e, #1f7a53); }
-.healthRateCaution .healthRateHeading > span, .healthRateHeroCaution strong { color: #b7791f; }
+.healthRateCaution .healthRateHeading > span, .healthRateHeroCaution > div > strong { color: #b7791f; }
 .healthRateCaution .healthRateTrack { background: #fbf4de; }
 .healthRateCaution .healthRateTrack i { background: linear-gradient(90deg, #f3c44e, #d97706); }
 .lateOrdersCallout { display: flex; align-items: center; gap: 9px; margin-top: 15px; padding: 11px 12px; border: 1px solid #edf1ef; border-radius: 9px; color: #70827b; background: #f8faf9; }
@@ -199,7 +199,7 @@
 .healthRateHero { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin-top: 24px; padding-bottom: 15px; border-bottom: 1px solid #edf1ef; }
 .healthRateHero > div { display: grid; gap: 7px; }
 .healthRateHero > div > span { color: #6e7f78; font-size: 10px; }
-.healthRateHero strong { color: #202423; font-size: 29px; line-height: 1; font-variant-numeric: tabular-nums; }
+.healthRateHero > div > strong { color: #202423; font-size: 29px; line-height: 1; font-variant-numeric: tabular-nums; }
 .healthRateHero > span { color: #7e8b86; font-size: 8px; line-height: 1.5; text-align: right; }
 .healthFootnote { margin: 10px 0 0; color: #87938e; font-size: 8px; line-height: 1.5; }
 .healthMetricAttention > strong { color: #bc743d; }
@@ -292,7 +292,7 @@
 .shopHealthPage .lateOrdersCallout strong { font-size: 12px; }
 .shopHealthPage .lateOrdersCallout small { font-size: 10px; }
 .shopHealthPage .healthRateHero > div > span { font-size: 12px; }
-.shopHealthPage .healthRateHero strong { font-size: 34px; }
+.shopHealthPage .healthRateHero > div > strong { font-size: 34px; }
 .shopHealthPage .healthRateHero > span, .shopHealthPage .healthFootnote { font-size: 10px; }
 .shopHealthPage .outcomeSectionHeading h3 { font-size: 20px; }
 .shopHealthPage .outcomeSectionHeading p { font-size: 13px; }
@@ -898,6 +898,27 @@
 .advisorLookupMetrics > div { display: grid; gap: 5px; padding: 10px; border: 1px solid #e8efeb; border-radius: 8px; background: white; }
 .advisorLookupMetrics > div > span { color: #78887f; font-size: 12px; }
 .advisorLookupMetrics > div > strong { color: #405e50; font-size: 17px; font-variant-numeric: tabular-nums; }
+.advisorUpliftToggle { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border: 1px solid #dce7e1; border-radius: 9px; background: #fff; color: #3f594d; font-size: 13px; font-weight: 600; cursor: pointer; }
+.advisorUpliftToggle input { accent-color: #397b60; width: 15px; height: 15px; margin: 0; cursor: pointer; }
+.advisorSecondaryBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 1px solid #d6e4dc; border-radius: 9px; color: #2f654f; background: #f6fbf8; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.advisorSecondaryBtn:hover { border-color: #9ec2ae; background: #eaf5ef; }
+.advisorProGate { display: grid; justify-items: center; gap: 12px; padding: 48px 24px; border: 1px solid #e3ece7; border-radius: 16px; background: linear-gradient(145deg, #fff, #f4faf6); text-align: center; }
+.advisorProGate > span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; color: #2d7358; background: #e5f3eb; }
+.advisorProGate h3 { margin: 0; color: #234337; font-size: 22px; }
+.advisorProGate p { max-width: 520px; margin: 0; color: #687b72; font-size: 14px; line-height: 1.6; }
+.advisorProGate a { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 18px; border-radius: 10px; color: #fff; background: #2d7358; font-size: 14px; font-weight: 700; text-decoration: none; }
+.advisorProGate a:hover { background: #215b45; }
+.advisorCampaignBanner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 15px; border: 1px solid #d8eadf; border-radius: 11px; background: #f3faf6; color: #2e5c49; font-size: 13px; }
+.advisorCampaignBanner > div { display: flex; align-items: flex-start; gap: 9px; }
+.advisorCampaignBanner a { color: #256f53; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.advisorCampaignBanner a:hover { text-decoration: underline; }
+.advisorUnmappedNotice { display: flex; align-items: flex-start; gap: 9px; padding: 11px 14px; border: 1px solid #f0dfcc; border-radius: 10px; background: #fffaf3; color: #845a2f; font-size: 13px; line-height: 1.5; }
+.advisorConfigBadge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #3d6b57; background: #e9f4ee; }
+.advisorConfigBadgeSystem { color: #7a6635; background: #f8f2dc; }
+.advisorChatMeta { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 99px; background: #edf6f1; color: #366a54; font-size: 11px; font-weight: 600; }
+.advisorChatError { margin: 8px 14px 0; padding: 10px 12px; border: 1px solid #efd4ca; border-radius: 9px; background: #fff7f4; color: #8b4e37; font-size: 12px; line-height: 1.45; }
+.advisorChatDeleteBtn { border: 0; background: transparent; color: #8c9a92; cursor: pointer; padding: 4px; border-radius: 6px; display: inline-flex; align-items: center; }
+.advisorChatDeleteBtn:hover { color: #b44c3a; background: #fbece8; }
 .advisorLookupMetrics small { color: #7d8d84; font-size: 11px; font-weight: 500; }
 .advisorLookupFormula { margin: 0; padding-top: 10px; border-top: 1px solid #e8efeb; color: #77887e; font-size: 12px; line-height: 1.5; }
 @media (max-width: 700px) {
@@ -941,7 +962,14 @@
 .advisorChatWelcome button:hover { border-color: #98b9a4; background: #f4f9f5; }
 .advisorChatMessage { display: grid; gap: 5px; width: min(82%, 600px); }
 .advisorChatMessage > span { color: #829187; font-size: 12px; font-weight: 700; }
-.advisorChatMessage p { width: fit-content; max-width: 100%; margin: 0; padding: 11px 13px; border: 1px solid #e5ece8; border-radius: 5px 13px 13px 13px; color: #4c6256; background: #fff; font-size: 14px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.advisorChatMessage p, .advisorChatBubble { width: fit-content; max-width: 100%; margin: 0; padding: 11px 13px; border: 1px solid #e5ece8; border-radius: 5px 13px 13px 13px; color: #4c6256; background: #fff; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.advisorChatBubble { display: grid; gap: 6px; }
+.advisorChatBubble p { width: auto; padding: 0; border: 0; border-radius: 0; background: transparent; white-space: pre-wrap; }
+.advisorChatBubble ul, .advisorChatBubble ol { margin: 2px 0; padding-left: 20px; display: grid; gap: 4px; }
+.advisorChatBubble li { line-height: 1.55; }
+.advisorChatBubble strong { color: #2b4b3d; font-weight: 700; }
+.advisorChatBubble code { padding: 1px 5px; border-radius: 5px; background: #eff5f1; color: #275e48; font-size: 12.5px; }
+.advisorChatBubble h4 { margin: 2px 0 0; color: #284b3c; font-size: 14px; font-weight: 700; }
 .advisorChatUser { align-self: flex-end; justify-items: end; }
 .advisorChatUser p { border-color: #d5e8dc; border-radius: 13px 5px 13px 13px; color: #315d48; background: #eaf4ed; }
 .advisorChatAssistant { align-self: flex-start; }

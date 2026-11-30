@@ -12,6 +12,7 @@ import OrderHubDemo from './OrderHubDemo'
 import ReturnHubDemo from './ReturnHubDemo'
 import TiktokSettlements from './TiktokSettlements'
 import TiktokVouchers from './TiktokVouchers'
+import ShopeeVouchers from './ShopeeVouchers'
 import ApiStoreSettings from '@/features/portal/ApiStoreSettings'
 import ApiProducts from './ApiProducts'
 import ApiInsights from './ApiInsights'
@@ -35,6 +36,7 @@ import menu from './ApiPortal.module.css'
 const merchantNavigation = [
   ['Channels', Store, [
     ['/merchant/shops', 'Shop connections'],
+    ['/merchant/manager/shopee-vouchers', 'Shopee vouchers'],
     ['/merchant/manager/tiktok-vouchers', 'TikTok vouchers'],
   ]],
   ['Catalog & stock', Boxes, [
@@ -127,6 +129,7 @@ export default function ApiPortal() {
       '/merchant/shops': <MarketplaceWorkspace session={session} screen="shops" />,
       '/merchant/manager/imports': <MarketplaceWorkspace session={session} screen="imports" />,
       '/merchant/manager/products': <ApiProducts />,
+      '/merchant/manager/shopee-vouchers': <ShopeeVouchers />,
       '/merchant/manager/tiktok-vouchers': <TiktokVouchers />,
       '/merchant/manager/orders': <OrderHubDemo />,
       '/merchant/manager/returns': <ReturnHubDemo />,

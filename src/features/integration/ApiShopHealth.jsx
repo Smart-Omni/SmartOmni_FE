@@ -12,49 +12,42 @@ const HINTS = {
     definition: 'Điểm phạt tích lũy khi shop vi phạm chỉ số vận hành, đăng bán hoặc CSKH.',
     formula: 'Cộng dồn trong quý; từ 3 điểm trở lên bắt đầu bị hạn chế đặc quyền (7 / 14 / 28 ngày).',
     period: 'Cộng dồn trong quý hiện tại · cập nhật thứ Hai hàng tuần, reset cuối quý.',
-    source: 'Shopee AccountHealth API (get_penalty_point_history).',
   },
   shopeeLsr: {
     title: 'Tỷ lệ giao hàng trễ (LSR) · Shopee',
     definition: 'Phần trăm đơn bàn giao cho đơn vị vận chuyển sau hạn ship_by_date.',
     formula: 'Đơn giao trễ / Tổng đơn đã giao trong kỳ đánh giá. Mục tiêu Shopee: < 10%.',
     period: 'Tuần đánh giá gần nhất (T2–CN) · Shopee không hỗ trợ lọc 7/30 ngày.',
-    source: 'Shopee AccountHealth API (get_shop_performance · metric_id = 1).',
   },
   shopeeNfr: {
     title: 'Tỷ lệ đơn không hoàn tất (NFR) · Shopee',
     definition: 'Phần trăm đơn bị hủy hoặc trả hàng/hoàn tiền phát sinh do lỗi người bán.',
     formula: 'Đơn lỗi người bán / (Đơn thành công + Đơn lỗi người bán). Mục tiêu: < 10% (khuyến nghị < 2%).',
     period: 'Tuần đánh giá gần nhất (T2–CN) · cập nhật thứ Hai hàng tuần.',
-    source: 'Shopee AccountHealth API (get_shop_performance · metric_id = 3).',
   },
   tiktokLdr: {
     title: 'Tỷ lệ gửi hàng muộn (LDR) · TikTok Shop',
     definition: 'Phần trăm đơn chưa chuyển sang trạng thái Đã gửi trước hạn bàn giao của sàn.',
     formula: '(Đơn gửi muộn + Đơn quá hạn chưa gửi) / Tổng đơn hợp lệ. Mục tiêu TikTok VN: < 4%.',
     period: '7 ngày theo lịch gần nhất.',
-    source: 'Ước tính từ TikTok Order API (rts_time so với rts_sla_time); không phải số chính thức Seller Center.',
   },
   tiktokSfcr: {
     title: 'Tỷ lệ hủy lỗi người bán (SFCR) · TikTok Shop',
     definition: 'Phần trăm đơn bị shop hủy hoặc hệ thống tự hủy do quá hạn chuẩn bị hàng.',
     formula: 'Đơn hủy lỗi người bán / Tổng đơn đặt trong 7 ngày. Mục tiêu TikTok VN: < 2,5%.',
     period: '7 ngày theo lịch gần nhất.',
-    source: 'Ước tính từ TikTok Order & Cancellation API (cancellation_initiator = SELLER/SYSTEM).',
   },
   tiktokCollection: {
     title: 'Trễ mốc hãng vận chuyển nhận hàng · TikTok Shop',
     definition: 'Chẩn đoán nội bộ các đơn được hãng vận chuyển lấy hàng sau hạn collection_due_time / tts_sla_time.',
     formula: 'Đơn có collection_time > collection_due_time trên tổng đơn trong cửa sổ 7 ngày.',
     period: '7 ngày theo lịch gần nhất.',
-    source: 'Chẩn đoán SmartOmni từ TikTok Order API; chỉ dùng để theo dõi vận hành.',
   },
   dueSoon: {
     title: 'Đơn gần đến hạn xử lý',
     definition: 'Số đơn đang chờ chuẩn bị (TO_SHIP / AWAITING_SHIPMENT) đã quá hạn hoặc sắp đến hạn giao trong 24 giờ.',
     formula: 'Đếm trực tiếp các đơn mở có sla_deadline <= hiện tại + 24 giờ.',
     period: 'Ảnh chụp thời gian thực (Hiện tại) · không phụ thuộc bộ lọc 7 / 30 ngày.',
-    source: 'Tổng hợp trực tiếp từ dữ liệu đơn hàng đồng bộ Shopee & TikTok Shop.',
   },
 }
 
@@ -364,7 +357,7 @@ function TiktokHealthCard({ data }) {
           <div><span>SỨC KHỎE SÀN</span><h3>TikTok Shop</h3></div>
         </div>
         <div className={styles.healthHeaderPills}>
-          <span className={styles.inlineEstimateBadge}>Ước tính từ Order API</span>
+          <span className={styles.inlineEstimateBadge}>SmartOmni ước tính</span>
           <span className={styles.healthPeriodPill}>{data?.windowLabel || '7 ngày gần nhất'}</span>
         </div>
       </div>

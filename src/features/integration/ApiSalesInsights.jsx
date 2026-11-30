@@ -45,8 +45,8 @@ function toVnDateKey(iso) {
   return new Date(ms + 7 * 3600_000).toISOString().slice(0, 10)
 }
 
-const chargeLabels = ['Phí sàn', 'Vận chuyển shop chịu', 'Tiền hoàn cho khách', 'Phí ship hàng hoàn', 'Phí khác / điều chỉnh']
-const chargeColors = ['#568eb9', '#5a9b83', '#e1a05c', '#d48278', '#99aaa4']
+const chargeLabels = ['Phí sàn', 'Vận chuyển shop chịu', 'Tiền hoàn cho khách', 'Phí ship hàng hoàn', 'Thuế', 'Phí khác / điều chỉnh']
+const chargeColors = ['#568eb9', '#5a9b83', '#e1a05c', '#d48278', '#8b7ec8', '#99aaa4']
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
 const number = value => new Intl.NumberFormat('vi-VN').format(Number(value || 0))
@@ -221,6 +221,7 @@ function ChannelCard({ marketplace, label, data, max, isDailySeries }) {
     ded?.sellerShippingCost ?? null,
     ded?.buyerRefunds ?? null,
     ded?.reverseShippingFee ?? null,
+    ded?.taxAmount ?? null,
     ded?.otherAdjustments ?? null,
   ]
   const deductionRows = rawDeductions.map((value, index) => ({
@@ -302,7 +303,13 @@ function ChannelCard({ marketplace, label, data, max, isDailySeries }) {
               <small>{item.value == null || totalDeductions <= 0 ? '—' : `${(item.value / totalDeductions * 100).toFixed(0)}%`}</small>
             </div>
           ))}
-          <p>{ded?.snapshotCoverageCount > 0 ? `Đã đối soát ${number(ded.snapshotCoverageCount)} đơn từ sàn.` : 'Chưa có snapshot tài chính cho các đơn trong kỳ.'}</p>
+          <p>
+            {ded?.snapshotCoverageCount > 0
+              ? (Number(data?.orders || 0) > 0
+                  ? `Đã đối soát ${number(ded.snapshotCoverageCount)}/${number(data.orders)} đơn từ sàn.`
+                  : `Đã đối soát ${number(ded.snapshotCoverageCount)} đơn từ sàn.`)
+              : 'Chưa có snapshot tài chính cho các đơn trong kỳ.'}
+          </p>
         </div>
       </div>
     </div>
