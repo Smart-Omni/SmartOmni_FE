@@ -234,6 +234,41 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
       })
     }
 
+    if (path === '/api/v1/ai/advisor/what-if' && method === 'POST') {
+      const body = route.request().postDataJSON()
+      return ok(route, {
+        periodDays: body.periodDays || 7,
+        upliftPct: body.upliftPct,
+        campaignDays: body.campaignDays,
+        discountPercent: body.discountPercent,
+        avgPlatformFeeRatePct: 10.0,
+        stockoutRiskCount: 1,
+        totalExtraReorderUnits: 24,
+        estimatedExtraCapital: 2400000,
+        items: [
+          {
+            skuId: 101,
+            skuCode: 'ET-NT-01',
+            name: 'Túi tote Everyday',
+            available: 50,
+            baselineVelocity: 10.0,
+            simulatedCampaignVelocity: 20.0,
+            projectedCampaignUnits: 60,
+            baselineCoverDays: 5.0,
+            simulatedCoverDays: 2.5,
+            projectedStockoutDate: '2026-12-02',
+            willStockoutDuringCampaign: true,
+            baselineReorderQty: 24,
+            simulatedReorderQty: 48,
+            extraReorderUnits: 24,
+            estimatedCampaignRevenue: 10746000,
+            estimatedCampaignNetProfit: 3671400,
+            marginStatus: 'SAFE',
+          },
+        ],
+      })
+    }
+
     return ok(route, {})
   })
 
@@ -259,6 +294,12 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
   await page.getByRole('button', { name: /Kiểm tra biên lợi nhuận/i }).click()
   await expect(page.getByText('Nguy cơ lỗ', { exact: true })).toBeVisible()
   await expect(page.getByText(/Phí sàn ước tính 10,0%/i)).toBeVisible()
+
+  // Interactive What-If campaign simulator
+  await page.getByLabel('Mức tăng nhu cầu giả định (%)').fill('100')
+  await page.getByRole('button', { name: /Chạy giả lập What-If/i }).click()
+  await expect(page.getByText('Hết hàng trong sale', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Cần nhập thêm 24 sp/i)).toBeVisible()
 
   // Open Gemini Chat modal and send first turn
   await page.getByRole('button', { name: /Chat với AI Advisor/i }).click()

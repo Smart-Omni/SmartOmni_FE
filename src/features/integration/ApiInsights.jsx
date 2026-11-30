@@ -72,6 +72,15 @@ export default function ApiInsights() {
   const [marginError, setMarginError] = useState('')
   const [marginResult, setMarginResult] = useState(null)
 
+  // Interactive "What-If" campaign simulator state
+  const [whatIfSkuId, setWhatIfSkuId] = useState('')
+  const [whatIfUplift, setWhatIfUplift] = useState('80')
+  const [whatIfDays, setWhatIfDays] = useState('3')
+  const [whatIfDiscount, setWhatIfDiscount] = useState('15')
+  const [whatIfLoading, setWhatIfLoading] = useState(false)
+  const [whatIfError, setWhatIfError] = useState('')
+  const [whatIfResult, setWhatIfResult] = useState(null)
+
   // Persistent Gemini chat state
   const [chatOpen, setChatOpen] = useState(false)
   const [chatDraft, setChatDraft] = useState('')
@@ -245,6 +254,26 @@ export default function ApiInsights() {
       setMarginError(error?.message || 'Không thể kiểm tra biên lợi nhuận.')
     } finally {
       setMarginLoading(false)
+    }
+  }
+
+  async function runWhatIfSimulation(event) {
+    event.preventDefault()
+    setWhatIfLoading(true)
+    setWhatIfError('')
+    try {
+      const res = await insightsApi.advisor.whatIf({
+        skuId: whatIfSkuId ? Number(whatIfSkuId) : null,
+        periodDays: Number(snapshot?.periodDays || period || 7),
+        upliftPct: Number(whatIfUplift || 0),
+        campaignDays: Number(whatIfDays || 1),
+        discountPercent: Number(whatIfDiscount || 0),
+      })
+      setWhatIfResult(res)
+    } catch (error) {
+      setWhatIfError(error?.message || 'Không thể chạy giả lập kịch bản sale.')
+    } finally {
+      setWhatIfLoading(false)
     }
   }
 
@@ -736,6 +765,106 @@ export default function ApiInsights() {
                         </span>
                       </>
                     )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className={styles.advisorLookup}>
+        <div className={styles.advisorSectionHeading}>
+          <div>
+            <span className={styles.eyebrow}><Sparkles size={14} /> GIẢ LẬP KỊCH BẢN SALE (WHAT-IF)</span>
+            <h3>Mô phỏng tồn kho &amp; lượng nhập trước chiến dịch</h3>
+            <p>Thử nghiệm mức tăng nhu cầu, số ngày sale và mức giảm giá để xem trước nguy cơ hết hàng, ngày cạn kho và lượng cần nhập thêm.</p>
+          </div>
+        </div>
+        <form className={styles.advisorLookupForm} onSubmit={runWhatIfSimulation} style={{ flexWrap: 'wrap' }}>
+          <select
+            aria-label="Chọn SKU giả lập What-If"
+            value={whatIfSkuId}
+            onChange={e => setWhatIfSkuId(e.target.value)}
+            style={{ height: 42, padding: '0 10px', border: '1px solid #dce7e1', borderRadius: 9, color: '#3f594d', background: '#fff', fontSize: 13 }}
+          >
+            <option value="">Top 10 SKU đang bán</option>
+            {products.map(p => (
+              <option key={p.skuId} value={String(p.skuId)}>{p.skuCode} · {p.name}</option>
+            ))}
+          </select>
+          <input
+            aria-label="Mức tăng nhu cầu giả định (%)"
+            type="number"
+            min="0"
+            max="500"
+            step="5"
+            value={whatIfUplift}
+            onChange={e => setWhatIfUplift(e.target.value)}
+            style={{ maxWidth: 130 }}
+            placeholder="+% nhu cầu"
+          />
+          <input
+            aria-label="Số ngày chiến dịch"
+            type="number"
+            min="1"
+            max="30"
+            value={whatIfDays}
+            onChange={e => setWhatIfDays(e.target.value)}
+            style={{ maxWidth: 110 }}
+            placeholder="Số ngày"
+          />
+          <input
+            aria-label="Giảm giá giả lập (%)"
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            value={whatIfDiscount}
+            onChange={e => setWhatIfDiscount(e.target.value)}
+            style={{ maxWidth: 120 }}
+            placeholder="% giảm giá"
+          />
+          <button type="submit" disabled={whatIfLoading}>
+            <Sparkles size={15} /> {whatIfLoading ? 'Đang giả lập...' : 'Chạy giả lập What-If'}
+          </button>
+        </form>
+        {whatIfError && <p className={styles.advisorLookupError} role="alert">{whatIfError}</p>}
+        {whatIfResult && (
+          <div className={styles.advisorLookupResult}>
+            <div className={styles.advisorLookupTitle}>
+              <div>
+                <strong>
+                  Kịch bản +{decimal(whatIfResult.upliftPct)}% nhu cầu trong {whatIfResult.campaignDays} ngày · Giảm giá {decimal(whatIfResult.discountPercent)}%
+                </strong>
+                <span>
+                  {whatIfResult.stockoutRiskCount} SKU có nguy cơ hết hàng trong đợt sale · Cần nhập thêm {number(whatIfResult.totalExtraReorderUnits)} sp
+                  {whatIfResult.estimatedExtraCapital > 0 ? ` (vốn thêm ~${currency(whatIfResult.estimatedExtraCapital)})` : ''}
+                </span>
+              </div>
+            </div>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {whatIfResult.items?.map(item => (
+                <div key={item.skuId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 11px', borderRadius: 8, border: '1px solid #e6eee9', background: '#fff', fontSize: 13 }}>
+                  <div>
+                    <strong>{item.skuCode}</strong> · {item.name}
+                    <div style={{ fontSize: 12, color: '#6b7e75' }}>
+                      Dự kiến bán {number(item.projectedCampaignUnits)} sp ({decimal(item.simulatedCampaignVelocity)}/ngày vs gốc {decimal(item.baselineVelocity)}/ngày) · Tồn hiện tại {number(item.available)} sp
+                    </div>
+                    <div style={{ fontSize: 12, color: '#6b7e75' }}>
+                      Đủ tồn: {decimal(item.baselineCoverDays)} → <strong>{decimal(item.simulatedCoverDays)} ngày</strong>
+                      {item.projectedStockoutDate ? ` (dự kiến cạn ngày ${new Date(`${item.projectedStockoutDate}T00:00:00`).toLocaleDateString('vi-VN')})` : ''}
+                      {' · '}Doanh thu đợt sale ~{currency(item.estimatedCampaignRevenue)}
+                      {item.estimatedCampaignNetProfit != null ? ` · Lãi ròng ~${currency(item.estimatedCampaignNetProfit)}` : ''}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                    <span className={item.willStockoutDuringCampaign ? styles.advisorLookupRisk : styles.advisorLookupOk}>
+                      {item.willStockoutDuringCampaign ? 'Hết hàng trong sale' : 'Đủ hàng đợt sale'}
+                    </span>
+                    <div style={{ fontSize: 12, marginTop: 4, color: '#334155' }}>
+                      Nhập thêm: <strong>+{number(item.extraReorderUnits)} sp</strong>
+                    </div>
                   </div>
                 </div>
               ))}
