@@ -52,8 +52,7 @@ export default function ShopeeOrders({ fixedSource }) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(timer) }, [])
   function syncTiktok() {
-    const toDate = Math.floor(Date.now() / 1000)
-    return action.run(() => tiktokApi.syncOrders({ fromDate: toDate - 7 * 86400, toDate }), tiktokSyncMessage, () => { setTokens([null]); resource.reload() })
+    return action.run(() => tiktokApi.syncOrders({}), tiktokSyncMessage, () => { setTokens([null]); resource.reload() })
   }
   const shopeeNextCursor = source === 'shopee' && resource.data?.more && resource.data?.nextCursor ? resource.data.nextCursor : null
   const rows = (source === 'local' ? resource.data?.content || [] : source === 'tiktok' ? (resource.data?.orders || []).map(tiktokRow) : (resource.data?.orders || (Array.isArray(resource.data) ? resource.data : []))).map(order => ({
