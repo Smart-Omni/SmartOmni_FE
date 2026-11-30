@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, Clock3, History, Lightbulb, Lock, MessageCircle, Plus, RefreshCw, Send, Settings2, ShieldCheck, ShoppingBag, Sparkles, TrendingUp, X } from 'lucide-react'
+import { AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, Clock3, History, Lightbulb, Lock, MessageCircle, Plus, RefreshCw, Send, Settings2, ShieldCheck, ShoppingBag, Sparkles, Trash2, TrendingUp, X } from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import styles from './InsightsDemo.module.css'
@@ -8,8 +8,6 @@ import styles from './InsightsDemo.module.css'
 const number = value => new Intl.NumberFormat('vi-VN').format(Math.round(Number(value || 0)))
 const decimal = value => (value == null ? '—' : Number(value).toFixed(1).replace('.', ','))
 const currency = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
-const chatHistoryKey = 'smartomni-demo-ai-advisor-chat'
-const emptyChatMessages = []
 
 const CONFIG_SOURCE_LABELS = {
   SKU: 'Riêng SKU',
@@ -17,26 +15,17 @@ const CONFIG_SOURCE_LABELS = {
   SYSTEM_DEFAULT: 'Mặc định hệ thống',
 }
 
-function readChatState() {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(chatHistoryKey) || 'null')
-    if (Array.isArray(saved?.conversations)) {
-      const activeId = saved.conversations.some(item => item.id === saved.activeId) ? saved.activeId : saved.conversations[0]?.id || null
-      return { conversations: saved.conversations, activeId }
-    }
-    return { conversations: [], activeId: null }
-  } catch {
-    return { conversations: [], activeId: null }
-  }
-}
-
-function newConversation() {
-  const now = new Date().toISOString()
-  return { id: `chat-${Date.now()}`, title: 'Cuộc trò chuyện mới', createdAt: now, updatedAt: now, messages: [] }
-}
-
 function conversationDate(date) {
-  return new Date(date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
+  return date ? new Date(date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) : ''
+}
+
+function formatContextMeta(meta) {
+  if (!meta || typeof meta !== 'object') return ''
+  const parts = []
+  if (meta.snapshotPeriodDays) parts.push(`Snapshot ${meta.snapshotPeriodDays} ngày`)
+  if (meta.upcomingEventCount > 0) parts.push(`${meta.upcomingEventCount} sự kiện sắp tới`)
+  if (meta.model) parts.push(meta.model)
+  return parts.join(' · ')
 }
 
 function isCanceled(error) {
@@ -76,26 +65,26 @@ export default function ApiInsights() {
   const [configMessage, setConfigMessage] = useState('')
   const [configError, setConfigError] = useState('')
 
-  // Chat modal state (wired to Gemini API in Phase 1D)
+  // Persistent Gemini chat state
   const [chatOpen, setChatOpen] = useState(false)
   const [chatDraft, setChatDraft] = useState('')
-  const [chatState, setChatState] = useState(readChatState)
+  const [conversations, setConversations] = useState([])
+  const [activeConversationId, setActiveConversationId] = useState(null)
+  const [chatMessages, setChatMessages] = useState([])
+  const [loadingConversations, setLoadingConversations] = useState(false)
+  const [loadingMessages, setLoadingMessages] = useState(false)
+  const [sendingChat, setSendingChat] = useState(false)
+  const [chatError, setChatError] = useState('')
   const chatEndRef = useRef(null)
 
   const products = useMemo(() => snapshot?.products || [], [snapshot])
   const priority = products[0] || null
   const warningProducts = useMemo(() => products.filter(product => product.suggestedReorderQty > 0), [products])
   const riskCount = warningProducts.length
-  const activeConversation = chatState.conversations.find(item => item.id === chatState.activeId)
-  const chatMessages = activeConversation?.messages || emptyChatMessages
-
-  useEffect(() => {
-    window.localStorage.setItem(chatHistoryKey, JSON.stringify(chatState))
-  }, [chatState])
 
   useEffect(() => {
     if (chatOpen) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [chatMessages, chatOpen])
+  }, [chatMessages, chatOpen, sendingChat])
 
   const loadInitialData = useCallback(async (signal) => {
     setLoading(true)
@@ -235,42 +224,115 @@ export default function ApiInsights() {
     setSkuLookupError(result ? '' : `Không tìm thấy SKU hoặc sản phẩm phù hợp với “${skuQuery.trim()}”.`)
   }
 
-  function sendChatMessage(event) {
+  async function loadConversationMessages(id) {
+    setActiveConversationId(id)
+    setChatError('')
+    setLoadingMessages(true)
+    try {
+      const detail = await insightsApi.advisor.getConversation(id)
+      setChatMessages(detail?.messages || [])
+    } catch (error) {
+      setChatError(error?.message || 'Không thể tải lịch sử tin nhắn.')
+    } finally {
+      setLoadingMessages(false)
+    }
+  }
+
+  async function openChat() {
+    setChatOpen(true)
+    setChatError('')
+    setLoadingConversations(true)
+    try {
+      const list = await insightsApi.advisor.listConversations()
+      const items = Array.isArray(list) ? list : []
+      setConversations(items)
+      if (items.length > 0) {
+        const targetId = items.some(c => c.id === activeConversationId) ? activeConversationId : items[0].id
+        await loadConversationMessages(targetId)
+      } else {
+        setActiveConversationId(null)
+        setChatMessages([])
+      }
+    } catch (error) {
+      if (isProGateError(error)) {
+        setProRequired(true)
+        setChatOpen(false)
+      } else {
+        setChatError(error?.message || 'Không thể tải danh sách cuộc trò chuyện.')
+      }
+    } finally {
+      setLoadingConversations(false)
+    }
+  }
+
+  async function startNewChat() {
+    setChatError('')
+    try {
+      const created = await insightsApi.advisor.createConversation()
+      if (created) {
+        setConversations(prev => [created, ...prev])
+        setActiveConversationId(created.id)
+        setChatMessages([])
+        setChatDraft('')
+      }
+    } catch (error) {
+      setChatError(error?.message || 'Không thể tạo cuộc trò chuyện mới.')
+    }
+  }
+
+  async function removeConversation(event, id) {
+    event.stopPropagation()
+    setChatError('')
+    try {
+      await insightsApi.advisor.deleteConversation(id)
+      const remaining = conversations.filter(c => c.id !== id)
+      setConversations(remaining)
+      if (activeConversationId === id) {
+        if (remaining.length > 0) {
+          await loadConversationMessages(remaining[0].id)
+        } else {
+          setActiveConversationId(null)
+          setChatMessages([])
+        }
+      }
+    } catch (error) {
+      setChatError(error?.message || 'Không thể xóa cuộc trò chuyện.')
+    }
+  }
+
+  async function sendChatMessage(event) {
     event.preventDefault()
     const text = chatDraft.trim()
-    if (!text) return
-    const messageTime = new Date().toISOString()
-    const userMessage = { id: `user-${Date.now()}`, role: 'user', text, createdAt: messageTime }
-    const matchingProduct = products.find(product => text.toLocaleLowerCase('vi').includes(product.skuCode.toLocaleLowerCase('vi')))
-    const response = matchingProduct
-      ? `${matchingProduct.name} (${matchingProduct.skuCode}) bán trung bình ${decimal(matchingProduct.effectiveVelocity)} sản phẩm/ngày. Tồn khả dụng còn ${number(matchingProduct.available)} sản phẩm, tương đương khoảng ${decimal(matchingProduct.coverDays)} ngày. Điểm đặt hàng lại là ${number(matchingProduct.reorderPoint)} sản phẩm; lượng nhập tham khảo hiện tại là ${number(matchingProduct.suggestedReorderQty)} sản phẩm.`
-      : priority
-        ? `Theo snapshot ${snapshot.periodDays} ngày đang mở, ${priority.skuCode} cần ưu tiên xem trước: tốc độ bán ${decimal(priority.effectiveVelocity)} sản phẩm/ngày, tồn khả dụng ${number(priority.available)} sản phẩm và còn đủ khoảng ${decimal(priority.coverDays)} ngày.`
-        : 'Bạn hãy tạo một bản phân tích trước để mình có dữ liệu snapshot làm ngữ cảnh trả lời.'
-    const assistantMessage = { id: `assistant-${Date.now()}`, role: 'assistant', text: response, createdAt: new Date().toISOString() }
-    setChatState(current => {
-      const currentConversation = current.conversations.find(item => item.id === current.activeId) || newConversation()
-      const firstMessage = currentConversation.messages.length === 0
-      const title = firstMessage ? text.slice(0, 42) : currentConversation.title
-      const updatedConversation = { ...currentConversation, title, updatedAt: assistantMessage.createdAt, messages: [...currentConversation.messages, userMessage, assistantMessage] }
-      return { conversations: [updatedConversation, ...current.conversations.filter(item => item.id !== updatedConversation.id)], activeId: updatedConversation.id }
-    })
-    setChatDraft('')
-  }
-
-  function openChat() {
-    setChatState(current => {
-      if (current.activeId && current.conversations.some(item => item.id === current.activeId)) return current
-      const conversation = current.conversations[0] || newConversation()
-      return { conversations: current.conversations.length ? current.conversations : [conversation], activeId: conversation.id }
-    })
-    setChatOpen(true)
-  }
-
-  function startNewChat() {
-    const conversation = newConversation()
-    setChatState(current => ({ conversations: [conversation, ...current.conversations], activeId: conversation.id }))
-    setChatDraft('')
+    if (!text || sendingChat) return
+    setSendingChat(true)
+    setChatError('')
+    try {
+      let targetId = activeConversationId
+      if (!targetId) {
+        const created = await insightsApi.advisor.createConversation()
+        targetId = created.id
+        setConversations(prev => [created, ...prev])
+        setActiveConversationId(targetId)
+      }
+      const res = await insightsApi.advisor.sendMessage(targetId, text)
+      if (res?.userMessage && res?.assistantMessage) {
+        setChatMessages(prev => [...prev, res.userMessage, res.assistantMessage])
+      }
+      if (res?.conversation) {
+        setConversations(prev => [res.conversation, ...prev.filter(c => c.id !== res.conversation.id)])
+      }
+      setChatDraft('')
+    } catch (error) {
+      if (error?.status === 503 || error?.code === 'AI_LLM_NOT_CONFIGURED') {
+        setChatError('AI Advisor chưa được cấu hình GEMINI_API_KEY trên máy chủ. Vui lòng thiết lập khóa Gemini API và thử lại.')
+      } else if (error?.status === 429 || error?.code === 'AI_LLM_RATE_LIMITED') {
+        setChatError('AI Advisor tạm thời chạm giới hạn tốc độ Gemini. Vui lòng chờ ít phút rồi gửi lại.')
+      } else {
+        setChatError(error?.message || 'Không thể gửi tin nhắn tới AI Advisor.')
+      }
+    } finally {
+      setSendingChat(false)
+    }
   }
 
   if (proRequired) {
@@ -656,20 +718,102 @@ export default function ApiInsights() {
 
     <button type="button" className={styles.advisorChatLauncher} onClick={openChat}><MessageCircle size={20} /><span>Chat với AI Advisor</span></button>
     {chatOpen && <div className={styles.advisorChatBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setChatOpen(false) }}><section className={styles.advisorChatModal} role="dialog" aria-modal="true" aria-labelledby="advisor-chat-title">
-      <header className={styles.advisorChatHeader}><span><MessageCircle size={19} /></span><div><strong id="advisor-chat-title">Trò chuyện với AI Advisor</strong><small>Ngữ cảnh snapshot tồn kho</small></div><button type="button" aria-label="Đóng khung chat" onClick={() => setChatOpen(false)}><X size={19} /></button></header>
+      <header className={styles.advisorChatHeader}>
+        <span><MessageCircle size={19} /></span>
+        <div>
+          <strong id="advisor-chat-title">Trò chuyện với AI Advisor</strong>
+          <small>Gemini AI · Ngữ cảnh tồn kho, doanh thu, sức khỏe shop &amp; Lịch sale</small>
+        </div>
+        <button type="button" aria-label="Đóng khung chat" onClick={() => setChatOpen(false)}><X size={19} /></button>
+      </header>
       <div className={styles.advisorChatBody}>
         <aside className={styles.advisorChatSidebar} aria-label="Lịch sử chat">
-          <div className={styles.advisorChatSidebarHead}><strong><History size={15} /> Lịch sử</strong><button type="button" onClick={startNewChat}><Plus size={15} /> Cuộc trò chuyện mới</button></div>
-          <div className={styles.advisorChatConversationList}>{[...chatState.conversations].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(conversation => <button type="button" key={conversation.id} className={`${styles.advisorChatConversation} ${conversation.id === chatState.activeId ? styles.advisorChatConversationActive : ''}`} aria-current={conversation.id === chatState.activeId ? 'true' : undefined} onClick={() => { setChatState(current => ({ ...current, activeId: conversation.id })); setChatDraft('') }}><span>{conversation.title}</span><small>{conversation.messages.length ? `${conversationDate(conversation.updatedAt)} · ${Math.ceil(conversation.messages.length / 2)} lượt` : 'Chưa có tin nhắn'}</small></button>)}</div>
-          {!chatState.conversations.length && <p className={styles.advisorChatSidebarEmpty}>Các cuộc trò chuyện của bạn sẽ xuất hiện ở đây.</p>}
+          <div className={styles.advisorChatSidebarHead}>
+            <strong><History size={15} /> Lịch sử</strong>
+            <button type="button" onClick={startNewChat} disabled={sendingChat}><Plus size={15} /> Cuộc trò chuyện mới</button>
+          </div>
+          <div className={styles.advisorChatConversationList}>
+            {conversations.map(conversation => (
+              <div
+                key={conversation.id}
+                className={`${styles.advisorChatConversation} ${conversation.id === activeConversationId ? styles.advisorChatConversationActive : ''}`}
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}
+              >
+                <button
+                  type="button"
+                  style={{ all: 'unset', flex: 1, minWidth: 0, cursor: 'pointer', display: 'grid', gap: 2 }}
+                  aria-current={conversation.id === activeConversationId ? 'true' : undefined}
+                  onClick={() => { loadConversationMessages(conversation.id); setChatDraft('') }}
+                >
+                  <span>{conversation.title}</span>
+                  <small>{conversation.messageCount ? `${conversationDate(conversation.updatedAt)} · ${Math.ceil(conversation.messageCount / 2)} lượt` : 'Chưa có tin nhắn'}</small>
+                </button>
+                <button
+                  type="button"
+                  className={styles.advisorChatDeleteBtn}
+                  aria-label={`Xóa cuộc trò chuyện ${conversation.title}`}
+                  onClick={e => removeConversation(e, conversation.id)}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+          {!loadingConversations && !conversations.length && (
+            <p className={styles.advisorChatSidebarEmpty}>Các cuộc trò chuyện của bạn sẽ xuất hiện ở đây.</p>
+          )}
         </aside>
         <main className={styles.advisorChatMain}>
+          {chatError && <div className={styles.advisorChatError} role="alert">{chatError}</div>}
           <div className={styles.advisorChatHistory} aria-live="polite">
-            {!chatMessages.length && <div className={styles.advisorChatWelcome}><span><Sparkles size={20} /></span><strong>Bạn muốn tìm hiểu điều gì?</strong><p>Hỏi về SKU có nguy cơ hết hàng, tốc độ bán hoặc lượng nhập tham khảo trong snapshot đang mở.</p><div>{['SKU nào cần nhập trước?', priority ? `Phân tích ${priority.skuCode}` : 'Cần tạo snapshot trước không?'].map(prompt => <button key={prompt} type="button" onClick={() => setChatDraft(prompt)}>{prompt}</button>)}</div></div>}
-            {chatMessages.map(message => <div className={`${styles.advisorChatMessage} ${message.role === 'user' ? styles.advisorChatUser : styles.advisorChatAssistant}`} key={message.id}><span>{message.role === 'user' ? 'Bạn' : 'AI Advisor'}</span><p>{message.text}</p></div>)}
+            {loadingMessages && <p className={styles.advisorChatSidebarEmpty}>Đang tải tin nhắn...</p>}
+            {!loadingMessages && !chatMessages.length && (
+              <div className={styles.advisorChatWelcome}>
+                <span><Sparkles size={20} /></span>
+                <strong>Bạn muốn tìm hiểu điều gì?</strong>
+                <p>Hỏi về SKU có nguy cơ hết hàng, tốc độ bán, sức khỏe shop hoặc tác động Lịch sale sắp tới.</p>
+                <div>
+                  {[
+                    'SKU nào cần nhập trước?',
+                    priority ? `Phân tích ${priority.skuCode}` : 'Cần tạo snapshot trước không?',
+                    'Có sự kiện sale nào sắp tới cần chuẩn bị tồn kho?',
+                  ].map(prompt => (
+                    <button key={prompt} type="button" onClick={() => setChatDraft(prompt)}>{prompt}</button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {chatMessages.map(message => {
+              const metaLabel = message.role === 'assistant' ? formatContextMeta(message.contextMeta) : ''
+              return (
+                <div className={`${styles.advisorChatMessage} ${message.role === 'user' ? styles.advisorChatUser : styles.advisorChatAssistant}`} key={message.id}>
+                  <span>{message.role === 'user' ? 'Bạn' : 'AI Advisor'}</span>
+                  <p style={{ whiteSpace: 'pre-wrap' }}>{message.content}</p>
+                  {metaLabel && <span className={styles.advisorChatMeta}>{metaLabel}</span>}
+                </div>
+              )
+            })}
+            {sendingChat && (
+              <div className={`${styles.advisorChatMessage} ${styles.advisorChatAssistant}`}>
+                <span>AI Advisor</span>
+                <p>Đang phân tích dữ liệu shop với Gemini...</p>
+              </div>
+            )}
             <div ref={chatEndRef} />
           </div>
-          <form className={styles.advisorChatComposer} onSubmit={sendChatMessage}><textarea aria-label="Tin nhắn cho AI Advisor" rows={2} maxLength={1500} placeholder="Nhập câu hỏi của bạn..." value={chatDraft} onChange={event => setChatDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form.requestSubmit() } }} /><button type="submit" aria-label="Gửi tin nhắn" disabled={!chatDraft.trim()}><Send size={17} /></button></form>
+          <form className={styles.advisorChatComposer} onSubmit={sendChatMessage}>
+            <textarea
+              aria-label="Tin nhắn cho AI Advisor"
+              rows={2}
+              maxLength={1500}
+              disabled={sendingChat}
+              placeholder="Nhập câu hỏi của bạn..."
+              value={chatDraft}
+              onChange={event => setChatDraft(event.target.value)}
+              onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form.requestSubmit() } }}
+            />
+            <button type="submit" aria-label="Gửi tin nhắn" disabled={!chatDraft.trim() || sendingChat}><Send size={17} /></button>
+          </form>
         </main>
       </div>
     </section></div>}
