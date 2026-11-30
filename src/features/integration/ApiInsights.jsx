@@ -28,6 +28,90 @@ function formatContextMeta(meta) {
   return parts.join(' · ')
 }
 
+function renderInlineMarkdown(text, keyPrefix) {
+  const tokens = String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g)
+  return tokens.map((token, idx) => {
+    const key = `${keyPrefix}-${idx}`
+    if (token.startsWith('**') && token.endsWith('**') && token.length > 4) {
+      return <strong key={key}>{token.slice(2, -2)}</strong>
+    }
+    if (token.startsWith('`') && token.endsWith('`') && token.length > 2) {
+      return <code key={key}>{token.slice(1, -1)}</code>
+    }
+    if (token.startsWith('*') && token.endsWith('*') && token.length > 2) {
+      return <em key={key}>{token.slice(1, -1)}</em>
+    }
+    return token
+  })
+}
+
+function FormattedChatContent({ content }) {
+  const lines = String(content || '').replace(/\r\n/g, '\n').split('\n')
+  const blocks = []
+  let listType = null
+  let listItems = []
+  let paraLines = []
+
+  const flushList = () => {
+    if (!listItems.length) return
+    const items = listItems
+    const type = listType
+    listItems = []
+    listType = null
+    const Tag = type === 'ol' ? 'ol' : 'ul'
+    blocks.push(
+      <Tag key={`list-${blocks.length}`}>
+        {items.map((item, i) => <li key={i}>{renderInlineMarkdown(item, `li-${blocks.length}-${i}`)}</li>)}
+      </Tag>
+    )
+  }
+
+  const flushPara = () => {
+    if (!paraLines.length) return
+    const joined = paraLines.join('\n')
+    paraLines = []
+    blocks.push(<p key={`p-${blocks.length}`}>{renderInlineMarkdown(joined, `p-${blocks.length}`)}</p>)
+  }
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim()
+    if (!trimmed) {
+      flushPara()
+      flushList()
+      continue
+    }
+    const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/)
+    if (headingMatch) {
+      flushPara()
+      flushList()
+      blocks.push(<h4 key={`h-${blocks.length}`}>{renderInlineMarkdown(headingMatch[1], `h-${blocks.length}`)}</h4>)
+      continue
+    }
+    const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/)
+    if (ulMatch) {
+      flushPara()
+      if (listType && listType !== 'ul') flushList()
+      listType = 'ul'
+      listItems.push(ulMatch[1])
+      continue
+    }
+    const olMatch = trimmed.match(/^\d+[.)]\s+(.+)$/)
+    if (olMatch) {
+      flushPara()
+      if (listType && listType !== 'ol') flushList()
+      listType = 'ol'
+      listItems.push(olMatch[1])
+      continue
+    }
+    flushList()
+    paraLines.push(rawLine)
+  }
+  flushPara()
+  flushList()
+
+  return <div className={styles.advisorChatBubble}>{blocks}</div>
+}
+
 function isCanceled(error) {
   return error?.name === 'CanceledError' || error?.code === 'ERR_CANCELED' || error?.name === 'AbortError'
 }
@@ -1020,7 +1104,9 @@ export default function ApiInsights() {
               return (
                 <div className={`${styles.advisorChatMessage} ${message.role === 'user' ? styles.advisorChatUser : styles.advisorChatAssistant}`} key={message.id}>
                   <span>{message.role === 'user' ? 'Bạn' : 'AI Advisor'}</span>
-                  <p style={{ whiteSpace: 'pre-wrap' }}>{message.content}</p>
+                  {message.role === 'assistant'
+                    ? <FormattedChatContent content={message.content} />
+                    : <p style={{ whiteSpace: 'pre-wrap' }}>{message.content}</p>}
                   {metaLabel && <span className={styles.advisorChatMeta}>{metaLabel}</span>}
                 </div>
               )
