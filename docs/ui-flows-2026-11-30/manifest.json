@@ -1,0 +1,1169 @@
+{
+  "capturedAt": "2026-11-30T07:06:18.490Z",
+  "frontend": "388bc45c3e889c0821150d678124cf2498f249ff",
+  "backend": "ae83b09",
+  "viewport": "1440 x 1000",
+  "records": [
+    {
+      "id": "landing",
+      "mode": "API",
+      "file": "screenshots/api-landing.png",
+      "route": "/",
+      "title": "SmartOmni — One workspace for every sales channel",
+      "headings": [
+        "One workspace for every sales channel.",
+        "When every sales channel becomes another place to check.",
+        "The essentials, in one place.",
+        "From first connection to a clearer day.",
+        "Your shops, connected to one workspace.",
+        "Help customers choose where to buy.",
+        "See the work more clearly.",
+        "Start with the plan for your store.",
+        "Run your multi-channel store with less friction."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "login",
+      "mode": "API",
+      "file": "screenshots/api-login.png",
+      "route": "/auth/login",
+      "title": "Sign in — SmartOmni",
+      "headings": [
+        "All your shops.One workspace.",
+        "Welcome back."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "roles",
+      "mode": "API",
+      "file": "screenshots/api-roles.png",
+      "route": "/auth/register",
+      "title": "Create your account — SmartOmni",
+      "headings": [
+        "All your shops.One workspace.",
+        "How will you use SmartOmni?",
+        "I'm a Customer",
+        "I'm a Store Owner",
+        "I'm a Team Member"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "owner-register",
+      "mode": "API",
+      "file": "screenshots/api-owner-register.png",
+      "route": "/auth/register/owner",
+      "title": "Create tenant account — SmartOmni",
+      "headings": [
+        "Owner details"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "customer-register",
+      "mode": "API",
+      "file": "screenshots/api-customer-register.png",
+      "route": "/auth/register/customer",
+      "title": "Customer registration — SmartOmni",
+      "headings": [
+        "All your shops.One workspace.",
+        "Create a Customer account"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "forgot",
+      "mode": "API",
+      "file": "screenshots/api-forgot.png",
+      "route": "/auth/reset-password",
+      "title": "Reset password — SmartOmni",
+      "headings": [
+        "All your shops.One workspace.",
+        "Reset password"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "reset",
+      "mode": "API",
+      "file": "screenshots/api-reset.png",
+      "route": "/auth/reset-password?token=invalid-documentation-token",
+      "title": "Reset password — SmartOmni",
+      "headings": [
+        "All your shops.One workspace.",
+        "Set a new password"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "store-directory",
+      "mode": "API",
+      "file": "screenshots/api-store-directory.png",
+      "route": "/stores",
+      "title": "Explore stores — SmartOmni",
+      "headings": [
+        "Find a storefront.",
+        "Store address"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "store-guest",
+      "mode": "API",
+      "file": "screenshots/api-store-guest.png",
+      "route": "/store/local-store",
+      "title": "SmartOmni Storefront — SmartOmni",
+      "headings": [
+        "SmartOmni Local",
+        "All products",
+        "This store has no products on sale yet."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "verification-unavailable",
+      "mode": "API",
+      "file": "screenshots/api-verification-unavailable.png",
+      "route": "/customer/verify-email",
+      "title": "Verify your email — SmartOmni",
+      "headings": [
+        "All your shops.One workspace.",
+        "This feature is not connected yet."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "owner-register-mismatch",
+      "mode": "API",
+      "file": "screenshots/api-owner-register-mismatch.png",
+      "route": "/auth/register/owner",
+      "title": "Create tenant account — SmartOmni",
+      "headings": [
+        "Owner details"
+      ],
+      "alerts": [
+        "Passwords do not match."
+      ],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "owner-register-store",
+      "mode": "API",
+      "file": "screenshots/api-owner-register-store.png",
+      "route": "/auth/register/owner",
+      "title": "Create tenant account — SmartOmni",
+      "headings": [
+        "Store details"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "shops",
+      "mode": "API",
+      "file": "screenshots/api-shops.png",
+      "route": "/merchant/shops",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Shop connections",
+        "Shopee connection"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "shops-tiktok",
+      "mode": "API",
+      "file": "screenshots/api-shops-tiktok.png",
+      "route": "/merchant/shops?marketplace=tiktok-shop",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Shop connections",
+        "TikTok Shop connection"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "products",
+      "mode": "API",
+      "file": "screenshots/api-products.png",
+      "route": "/merchant/manager/products",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Products",
+        "Products & Channel Mapping"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "imports",
+      "mode": "API",
+      "file": "screenshots/api-imports.png",
+      "route": "/merchant/manager/imports",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Product imports log",
+        "Import products from Shopee",
+        "Product import results"
+      ],
+      "alerts": [
+        "Shopee connection needs attention: REFRESH_FAILED"
+      ],
+      "apiFailures": [
+        {
+          "path": "/api/v1/marketplace-connections/shopee/products/import-runs",
+          "status": 409
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "imports-tiktok",
+      "mode": "API",
+      "file": "screenshots/api-imports-tiktok.png",
+      "route": "/merchant/manager/imports?marketplace=tiktok-shop",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Product imports log",
+        "Import products from TikTok Shop",
+        "Product import results"
+      ],
+      "alerts": [
+        "TikTok Shop is not connected"
+      ],
+      "apiFailures": [
+        {
+          "path": "/api/v1/tiktok/products/products/import-runs",
+          "status": 409
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "orders",
+      "mode": "API",
+      "file": "screenshots/api-orders.png",
+      "route": "/merchant/manager/orders",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Orders & shipping",
+        "Shipping deadlines (SLA)",
+        "Order fulfillment center"
+      ],
+      "alerts": [
+        "Shopee connection needs attention: REFRESH_FAILED"
+      ],
+      "apiFailures": [
+        {
+          "path": "/api/v1/marketplace-connections/shopee/orders/page",
+          "status": 409
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "orders-tiktok",
+      "mode": "API",
+      "file": "screenshots/api-orders-tiktok.png",
+      "route": "/merchant/manager/orders?source=tiktok",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Orders & shipping",
+        "Shipping deadlines (SLA)",
+        "Order fulfillment center"
+      ],
+      "alerts": [
+        "TikTok Shop is not connected. Connect your shop to view orders."
+      ],
+      "apiFailures": [
+        {
+          "path": "/api/v1/tiktok/orders",
+          "status": 409
+        },
+        {
+          "path": "/api/v1/tiktok/returns",
+          "status": 409
+        },
+        {
+          "path": "/api/v1/tiktok/cancellations",
+          "status": 409
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "returns",
+      "mode": "API",
+      "file": "screenshots/api-returns.png",
+      "route": "/merchant/manager/returns",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Returns & refunds",
+        "Returns & refunds overview",
+        "Return & refund requests"
+      ],
+      "alerts": [
+        "Shopee connection needs attention: REFRESH_FAILED"
+      ],
+      "apiFailures": [
+        {
+          "path": "/api/v1/marketplace-connections/shopee/returns/enriched",
+          "status": 409
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "returns-tiktok",
+      "mode": "API",
+      "file": "screenshots/api-returns-tiktok.png",
+      "route": "/merchant/manager/returns?source=tiktok",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Returns & refunds",
+        "Returns & refunds overview",
+        "Return & refund requests"
+      ],
+      "alerts": [
+        "TikTok Shop is not connected. Connect your TikTok shop to view its returns."
+      ],
+      "apiFailures": [
+        {
+          "path": "/api/v1/tiktok/returns",
+          "status": 409
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "marketplace-vouchers",
+      "mode": "API",
+      "file": "screenshots/api-marketplace-vouchers.png",
+      "route": "/merchant/manager/tiktok-vouchers",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "TikTok vouchers",
+        "TikTok Shop vouchers"
+      ],
+      "alerts": [],
+      "apiFailures": [
+        {
+          "path": "/api/v1/tiktok/vouchers",
+          "status": 409
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "billing",
+      "mode": "API",
+      "file": "screenshots/api-billing.png",
+      "route": "/merchant/billing",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Subscription & Billing",
+        "Gói dịch vụ & Nâng cấp",
+        "Lịch sử hóa đơn"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "settlements",
+      "mode": "API",
+      "file": "screenshots/api-settlements.png",
+      "route": "/merchant/manager/settlements",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "TikTok settlements",
+        "TikTok settlements"
+      ],
+      "alerts": [
+        "TikTok Shop is not connected. Connect your TikTok shop to view its settlements."
+      ],
+      "apiFailures": [
+        {
+          "path": "/api/v1/tiktok/finance/settlements",
+          "status": 409
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "campaigns",
+      "mode": "API",
+      "file": "screenshots/api-campaigns.png",
+      "route": "/merchant/vouchers",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Voucher campaigns",
+        "Loyalty tiers by marketplace",
+        "Campaigns"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "voucher-requests",
+      "mode": "API",
+      "file": "screenshots/api-voucher-requests.png",
+      "route": "/merchant/voucher-results",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Voucher requests",
+        "Voucher requests"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "sales",
+      "mode": "API",
+      "file": "screenshots/api-sales.png",
+      "route": "/merchant/insights/sales",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Doanh thu"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "health",
+      "mode": "API",
+      "file": "screenshots/api-health.png",
+      "route": "/merchant/insights/health",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Sức khỏe Shop"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "ai",
+      "mode": "API",
+      "file": "screenshots/api-ai.png",
+      "route": "/merchant/forecasts",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Phân tích AI",
+        "Ưu tiên đúng sản phẩm, đúng thời điểm."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "calendar",
+      "mode": "API",
+      "file": "screenshots/api-calendar.png",
+      "route": "/merchant/insights/sales-calendar",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Lịch sale & sự kiện",
+        "Lên kế hoạch cho mùa cao điểm"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "settings",
+      "mode": "API",
+      "file": "screenshots/api-settings.png",
+      "route": "/merchant/settings/profile",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Store settings",
+        "Store profile & appearance"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "profile",
+      "mode": "API",
+      "file": "screenshots/api-profile.png",
+      "route": "/merchant/profile",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Local Owner",
+        "Personal information",
+        "Account overview"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "users",
+      "mode": "API",
+      "file": "screenshots/api-users.png",
+      "route": "/merchant/users",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "User accounts",
+        "User accounts"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "invitations",
+      "mode": "API",
+      "file": "screenshots/api-invitations.png",
+      "route": "/merchant/invitations",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Manager invitations",
+        "Manager invitations"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "store-preview",
+      "mode": "API",
+      "file": "screenshots/api-store-preview.png",
+      "route": "/store/local-store",
+      "title": "SmartOmni Storefront — SmartOmni",
+      "headings": [
+        "SmartOmni Local",
+        "All products",
+        "This store has no products on sale yet."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "campaign-editor",
+      "mode": "API",
+      "file": "screenshots/api-campaign-editor.png",
+      "route": "/merchant/vouchers",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Voucher campaigns",
+        "Loyalty tiers by marketplace",
+        "Campaigns",
+        "New voucher campaign"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "create-user",
+      "mode": "API",
+      "file": "screenshots/api-create-user.png",
+      "route": "/merchant/users",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "User accounts",
+        "User accounts",
+        "Create user"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "edit-profile",
+      "mode": "API",
+      "file": "screenshots/api-edit-profile.png",
+      "route": "/merchant/profile",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Local Owner",
+        "Personal information",
+        "Account overview",
+        "Edit profile"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "password-dialog",
+      "mode": "API",
+      "file": "screenshots/api-password-dialog.png",
+      "route": "/merchant/profile",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Local Owner",
+        "Personal information",
+        "Account overview",
+        "Change password"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "customer-registration",
+      "mode": "DEMO",
+      "file": "screenshots/demo-customer-registration.png",
+      "route": "/auth/register/customer",
+      "title": "Customer registration — SmartOmni",
+      "headings": [
+        "Create your customer account."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "google-not-connected",
+      "mode": "DEMO",
+      "file": "screenshots/demo-google-not-connected.png",
+      "route": "/auth/register/customer",
+      "title": "Customer registration — SmartOmni",
+      "headings": [
+        "Create your customer account."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "statuses": [
+        "Google sign-up is not connected yet. No account has been created."
+      ]
+    },
+    {
+      "id": "customer-password-mismatch",
+      "mode": "DEMO",
+      "file": "screenshots/demo-customer-password-mismatch.png",
+      "route": "/auth/register/customer",
+      "title": "Customer registration — SmartOmni",
+      "headings": [
+        "Create your customer account."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "store",
+      "mode": "DEMO",
+      "file": "screenshots/demo-store.png",
+      "route": "/store/everyday-studio",
+      "title": "SmartOmni Storefront — SmartOmni",
+      "headings": [
+        "Your space.\nYour style.",
+        "Great finds.Your marketplace.",
+        "Everyday favourites.A little more you.",
+        "SHOP BY CATEGORY",
+        "FLASH  DEALS",
+        "TOP SEARCHES",
+        "SHOP BY MARKETPLACE",
+        "SmartOmni finds.",
+        "JUST FOR YOU",
+        "Wireless Mouse",
+        "Studio Headphones",
+        "Slim Desk Light",
+        "Mechanical Keyboard",
+        "Everyday Tote",
+        "Cone Desk Light",
+        "Canvas Backpack",
+        "Recently viewed",
+        "Everyday Studio",
+        "THE COLLECTION",
+        "HOW TO SHOP",
+        "FIND US ON"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "assistant",
+      "mode": "DEMO",
+      "file": "screenshots/demo-assistant.png",
+      "route": "/store/everyday-studio/assistant",
+      "title": "SmartOmni Storefront — SmartOmni",
+      "headings": [
+        "Find your everyday favourite.",
+        "A little guidance for your next find.",
+        "Everyday Studio",
+        "THE COLLECTION",
+        "HOW TO SHOP",
+        "FIND US ON"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "flash-sale",
+      "mode": "DEMO",
+      "file": "screenshots/demo-flash-sale.png",
+      "route": "/store/everyday-studio/flash-sale",
+      "title": "SmartOmni Storefront — SmartOmni",
+      "headings": [
+        "FLASH SALE",
+        "Good timing.Even better deals.",
+        "Studio Headphones",
+        "Everyday Tote",
+        "Canvas Backpack",
+        "Ceramic Coffee Cup",
+        "Leather Shoulder Bag",
+        "Wireless Mouse",
+        "Everyday Running Shoes",
+        "Slim Desk Light",
+        "Cone Desk Light",
+        "Classic Analog Watch",
+        "Classic Court Sneakers",
+        "Everyday Cotton Tee",
+        "Mechanical Keyboard",
+        "Modern Accent Chair",
+        "Everyday Studio",
+        "THE COLLECTION",
+        "HOW TO SHOP",
+        "FIND US ON"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "product-detail",
+      "mode": "DEMO",
+      "file": "screenshots/demo-product-detail.png",
+      "route": "/store/everyday-studio/products/wireless-mouse",
+      "title": "SmartOmni Storefront — SmartOmni",
+      "headings": [
+        "Wireless Mouse",
+        "Choose where to buy",
+        "Everyday Studio",
+        "Considered for your everyday.",
+        "More from this collection",
+        "You may also like",
+        "Everyday Studio",
+        "THE COLLECTION",
+        "HOW TO SHOP",
+        "FIND US ON"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "customer-membership",
+      "mode": "DEMO",
+      "file": "screenshots/demo-customer-membership.png",
+      "route": "/customer",
+      "title": "Your membership — SmartOmni",
+      "headings": [
+        "Your everyday, rewarded.",
+        "Your membership",
+        "Recent claims",
+        "A simple way to earn",
+        "Your membership journey"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "customer-claim",
+      "mode": "DEMO",
+      "file": "screenshots/demo-customer-claim.png",
+      "route": "/customer/claim",
+      "title": "Claim order points — SmartOmni",
+      "headings": [
+        "Claim order points.",
+        "Find your order",
+        "Before you claim"
+      ],
+      "alerts": [
+        ""
+      ],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "customer-history",
+      "mode": "DEMO",
+      "file": "screenshots/demo-customer-history.png",
+      "route": "/customer/history",
+      "title": "Claim history — SmartOmni",
+      "headings": [
+        "Your claim history.",
+        "Claimed orders"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "customer-vouchers",
+      "mode": "DEMO",
+      "file": "screenshots/demo-customer-vouchers.png",
+      "route": "/customer/vouchers",
+      "title": "Tier vouchers — SmartOmni",
+      "headings": [
+        "Issue tier vouchers.",
+        "Create a demo voucher campaign",
+        "Your demo issuance results"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "claim-ineligible",
+      "mode": "DEMO",
+      "file": "screenshots/demo-claim-ineligible.png",
+      "route": "/customer/claim",
+      "title": "Claim order points — SmartOmni",
+      "headings": [
+        "Claim order points.",
+        "Find your order",
+        "Before you claim"
+      ],
+      "alerts": [
+        "This order is in transit. Only delivered, non-cancelled demo orders are eligible."
+      ],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "manager-orders",
+      "mode": "DEMO",
+      "file": "screenshots/demo-manager-orders.png",
+      "route": "/merchant/manager/orders",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Orders & shipments",
+        "Order list & shipment status"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "manager-inventory",
+      "mode": "DEMO",
+      "file": "screenshots/demo-manager-inventory.png",
+      "route": "/merchant/manager/inventory",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Inventory",
+        "Warehouse inventory",
+        "Stock movement history"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "manager-returns",
+      "mode": "DEMO",
+      "file": "screenshots/demo-manager-returns.png",
+      "route": "/merchant/manager/returns",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Returns & inspection",
+        "Return requests",
+        "Quarantined stock"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "manager-costs",
+      "mode": "DEMO",
+      "file": "screenshots/demo-manager-costs.png",
+      "route": "/merchant/manager/costs",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "Business costs",
+        "Enter business costs",
+        "Reporting dates",
+        "Cost ledger"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "manager-advisor",
+      "mode": "DEMO",
+      "file": "screenshots/demo-manager-advisor.png",
+      "route": "/merchant/manager/advisor",
+      "title": "Workspace — SmartOmni",
+      "headings": [
+        "AI advisor",
+        "Ask the AI advisor · demo",
+        "Conversation history"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "admin-tenants",
+      "mode": "DEMO",
+      "file": "screenshots/demo-admin-tenants.png",
+      "route": "/admin/tenants",
+      "title": "Platform — SmartOmni",
+      "headings": [
+        "Tenants"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "admin-plans",
+      "mode": "DEMO",
+      "file": "screenshots/demo-admin-plans.png",
+      "route": "/admin/plans",
+      "title": "Platform — SmartOmni",
+      "headings": [
+        "Plans & limits",
+        "Free",
+        "Pro"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "admin-audit",
+      "mode": "DEMO",
+      "file": "screenshots/demo-admin-audit.png",
+      "route": "/admin/audit",
+      "title": "Platform — SmartOmni",
+      "headings": [
+        "Action log"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": []
+    },
+    {
+      "id": "owner-register-review",
+      "mode": "API",
+      "file": "screenshots/api-owner-register-review.png",
+      "route": "/auth/register/owner",
+      "headings": [
+        "Review"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "disconnect-review",
+      "mode": "API",
+      "file": "screenshots/api-disconnect-review.png",
+      "route": "/merchant/shops",
+      "headings": [
+        "Shop connections",
+        "Shopee connection"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "product-compare",
+      "mode": "API",
+      "file": "screenshots/api-product-compare.png",
+      "route": "/merchant/manager/products",
+      "headings": [
+        "Products",
+        "Products & Channel Mapping"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "map-sku",
+      "mode": "API",
+      "file": "screenshots/api-map-sku.png",
+      "route": "/merchant/manager/products",
+      "headings": [
+        "Products",
+        "Products & Channel Mapping"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "stock-editor",
+      "mode": "API",
+      "file": "screenshots/api-stock-editor.png",
+      "route": "/merchant/manager/products",
+      "headings": [
+        "Products",
+        "Products & Channel Mapping"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "ai-generated",
+      "mode": "API",
+      "file": "screenshots/api-ai-generated.png",
+      "route": "/merchant/forecasts",
+      "headings": [
+        "Phân tích AI",
+        "Ưu tiên đúng sản phẩm, đúng thời điểm."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "ai-chat",
+      "mode": "API",
+      "file": "screenshots/api-ai-chat.png",
+      "route": "/merchant/forecasts",
+      "headings": [
+        "Phân tích AI",
+        "Ưu tiên đúng sản phẩm, đúng thời điểm."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "calendar-event",
+      "mode": "API",
+      "file": "screenshots/api-calendar-event.png",
+      "route": "/merchant/insights/sales-calendar",
+      "headings": [
+        "Lịch sale & sự kiện",
+        "Lên kế hoạch cho mùa cao điểm"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "assistant",
+      "mode": "API",
+      "file": "screenshots/api-assistant.png",
+      "route": "/store/local-store/assistant",
+      "headings": [
+        "This page is not available yet."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "customer-verify-email",
+      "mode": "DEMO",
+      "file": "screenshots/demo-customer-verify-email.png",
+      "route": "/customer/verify-email",
+      "headings": [
+        "Verify your email."
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    },
+    {
+      "id": "manager-profit",
+      "mode": "DEMO",
+      "file": "screenshots/demo-manager-profit.png",
+      "route": "/merchant/manager/profit",
+      "headings": [
+        "Profit",
+        "Reporting dates",
+        "Profit calculation"
+      ],
+      "alerts": [],
+      "apiFailures": [],
+      "errors": [],
+      "evidenceNote": "Supplemental UI state; HTTP status coverage is in the primary page capture."
+    }
+  ],
+  "checks": [
+    {
+      "id": "gateway-health",
+      "mode": "API",
+      "result": "passed",
+      "status": 200
+    },
+    {
+      "id": "owner-login",
+      "mode": "API",
+      "result": "passed"
+    },
+    {
+      "id": "owner-denied-admin",
+      "mode": "API",
+      "result": "passed"
+    },
+    {
+      "id": "manager-denied-owner-settings",
+      "mode": "DEMO",
+      "result": "passed"
+    },
+    {
+      "id": "google-not-connected-feedback",
+      "mode": "DEMO",
+      "result": "passed"
+    },
+    {
+      "id": "customer-password-mismatch",
+      "mode": "DEMO",
+      "result": "passed"
+    }
+  ]
+}
