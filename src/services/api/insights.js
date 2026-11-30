@@ -20,4 +20,11 @@ export const insightsApi = {
     clearDecision: (templateKey) => request(`/api/v1/ai/calendar/decisions/${encodeURIComponent(templateKey)}`, { method: 'DELETE' }),
     eventImpact: (eventKey, signal) => request(`/api/v1/ai/calendar/events/${encodeURIComponent(eventKey)}/impact`, { signal }),
   },
+  advisor: {
+    latestSnapshot: (signal) => request('/api/v1/ai/advisor/snapshots/latest', { signal }),
+    generateSnapshot: (body) => request('/api/v1/ai/advisor/snapshots', { method: 'POST', body }),
+    planningConfigs: (signal) => request('/api/v1/ai/advisor/planning-configs', { signal }),
+    updateDefaultPlanningConfig: (body) => request('/api/v1/ai/advisor/planning-configs/default', { method: 'PUT', body }),
+    updateSkuPlanningConfig: (skuId, body) => request(`/api/v1/ai/advisor/planning-configs/skus/${skuId}`, { method: 'PUT', body }),
+  },
 }
