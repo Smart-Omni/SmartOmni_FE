@@ -91,7 +91,6 @@ export default function ApiOrderOutcomes({ embedded = false }) {
                 definition: 'Tổng hợp các đơn chuyển sang trạng thái Đã hủy trong khoảng thời gian đã chọn.',
                 formula: 'Lý do từ Shopee (cancel_by, cancel_reason) và TikTok (cancellation_initiator, cancel_reason) được quy chuẩn về 5 nhóm chung.',
                 period: `${data.periodLabel} (${period})`,
-                source: 'Order API & Cancellation API hai sàn.',
               }}
             />
             <ReasonPanel
@@ -104,7 +103,6 @@ export default function ApiOrderOutcomes({ embedded = false }) {
                 definition: 'Yêu cầu trả hàng hoặc hoàn tiền phát sinh sau khi giao hàng.',
                 formula: 'Nhóm theo lý do chuẩn hóa; yêu cầu chưa phân loại được đưa vào mục Khác / chưa xác định.',
                 period: `${data.periodLabel} (${period})`,
-                source: 'Shopee Returns API & TikTok Return Search API.',
               }}
             />
           </div>

@@ -178,13 +178,13 @@
 .healthRateMeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .healthRateMeta > small { color: #87938f; font-size: 9px; }
 .healthRateMeta > span { color: #71837c; font-size: 9px; font-weight: 650; text-align: right; }
-.healthRateWarning .healthRateHeading > span, .healthRateHeroWarning strong, .healthRateHeroWarning > span b { color: #b84d3c; }
+.healthRateWarning .healthRateHeading > span, .healthRateHeroWarning > div > strong, .healthRateHeroWarning > span b { color: #b84d3c; }
 .healthRateWarning .healthRateTrack { background: #f7e7e3; }
 .healthRateWarning .healthRateTrack i { background: linear-gradient(90deg, #e9987f, #c84e3e); }
-.healthRateHealthy .healthRateHeading > span, .healthRateHeroHealthy strong { color: #1f7a53; }
+.healthRateHealthy .healthRateHeading > span, .healthRateHeroHealthy > div > strong { color: #1f7a53; }
 .healthRateHealthy .healthRateTrack { background: #e8f5ee; }
 .healthRateHealthy .healthRateTrack i { background: linear-gradient(90deg, #52c58e, #1f7a53); }
-.healthRateCaution .healthRateHeading > span, .healthRateHeroCaution strong { color: #b7791f; }
+.healthRateCaution .healthRateHeading > span, .healthRateHeroCaution > div > strong { color: #b7791f; }
 .healthRateCaution .healthRateTrack { background: #fbf4de; }
 .healthRateCaution .healthRateTrack i { background: linear-gradient(90deg, #f3c44e, #d97706); }
 .lateOrdersCallout { display: flex; align-items: center; gap: 9px; margin-top: 15px; padding: 11px 12px; border: 1px solid #edf1ef; border-radius: 9px; color: #70827b; background: #f8faf9; }
@@ -199,7 +199,7 @@
 .healthRateHero { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin-top: 24px; padding-bottom: 15px; border-bottom: 1px solid #edf1ef; }
 .healthRateHero > div { display: grid; gap: 7px; }
 .healthRateHero > div > span { color: #6e7f78; font-size: 10px; }
-.healthRateHero strong { color: #202423; font-size: 29px; line-height: 1; font-variant-numeric: tabular-nums; }
+.healthRateHero > div > strong { color: #202423; font-size: 29px; line-height: 1; font-variant-numeric: tabular-nums; }
 .healthRateHero > span { color: #7e8b86; font-size: 8px; line-height: 1.5; text-align: right; }
 .healthFootnote { margin: 10px 0 0; color: #87938e; font-size: 8px; line-height: 1.5; }
 .healthMetricAttention > strong { color: #bc743d; }
@@ -292,7 +292,7 @@
 .shopHealthPage .lateOrdersCallout strong { font-size: 12px; }
 .shopHealthPage .lateOrdersCallout small { font-size: 10px; }
 .shopHealthPage .healthRateHero > div > span { font-size: 12px; }
-.shopHealthPage .healthRateHero strong { font-size: 34px; }
+.shopHealthPage .healthRateHero > div > strong { font-size: 34px; }
 .shopHealthPage .healthRateHero > span, .shopHealthPage .healthFootnote { font-size: 10px; }
 .shopHealthPage .outcomeSectionHeading h3 { font-size: 20px; }
 .shopHealthPage .outcomeSectionHeading p { font-size: 13px; }
