@@ -450,9 +450,8 @@ function ChannelOrderHub({ channel, setChannel }) {
         () => { setPageTokens([null]); resource.reload() }
       )
     }
-    const toDate = Math.floor(Date.now() / 1000)
     return action.run(
-      () => tiktokApi.syncOrders({ fromDate: toDate - 7 * 86400, toDate }),
+      () => tiktokApi.syncOrders({}),
       result => result?.enqueuedCount != null
         ? `Queued ${result.enqueuedCount}/${result.totalFetched} TikTok orders for sync${result.failedCount ? ` · Failed: ${result.failedCount}` : ''}.`
         : `Synced ${result?.totalFetched ?? 0} TikTok orders.`,

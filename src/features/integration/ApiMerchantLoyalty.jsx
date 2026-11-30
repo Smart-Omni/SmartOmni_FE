@@ -6,7 +6,7 @@ import styles from '@/features/portal/OwnerWorkspace.module.css'
 import { loyaltyApi } from '@/services/api/loyalty'
 import { shopeeApi } from '@/services/api/shopee'
 import { tiktokApi } from '@/services/api/tiktok'
-import { dateTime, useApiAction } from './apiHelpers'
+import { dateTime, money, useApiAction } from './apiHelpers'
 import { LoyaltyResource, LoyaltyResults } from './LoyaltyResults'
 import { useApiResource } from './useApiResource'
 import { LoyaltyTierSetup } from './LoyaltyTierSetup'
@@ -38,7 +38,17 @@ function MerchantCampaigns() {
         <DataTable label="Loyalty campaigns" headings={['Campaign', 'Discount', 'Required points', 'Remaining', 'Status', 'Ends', 'Edit']}>
           {items.map(item => <tr key={item.id}>
             <th scope="row">{item.name}<p>{item.shopName || item.platform}</p></th>
-            <td>{item.discountPercent}%</td><td>{item.requiredPoints}</td><td>{item.availableQuantity} of {item.quantity}</td>
+            <td>
+              {item.discountPercent}%
+              {(item.minOrderAmount > 0 || item.maxDiscountAmount > 0) && (
+                <p>
+                  {item.minOrderAmount > 0 ? `Min ${money(item.minOrderAmount)}` : ''}
+                  {item.minOrderAmount > 0 && item.maxDiscountAmount > 0 ? ' · ' : ''}
+                  {item.maxDiscountAmount > 0 ? `Max ${money(item.maxDiscountAmount)}` : ''}
+                </p>
+              )}
+            </td>
+            <td>{item.requiredPoints}</td><td>{item.availableQuantity} of {item.quantity}</td>
             <td>{item.status}</td><td>{dateTime(item.endsAt)}</td>
             <td><Button variant="outline" disabled={Boolean(editor)} onClick={() => { setFeedback(null); setEditor(item) }}>Edit campaign</Button></td>
           </tr>)}
@@ -68,9 +78,19 @@ function campaignDate(input, previous) {
 }
 
 function CampaignEditor({ campaign, close, saved }) {
-  const [mode, setMode] = useState(campaign.provisioningMode || 'import')
+  const [selectedPlatform, setSelectedPlatform] = useState(campaign.platform || '')
+  const [mode, setMode] = useState(
+    campaign.provisioningMode || (campaign.platform === 'shopee' ? 'api' : 'import'),
+  )
   const [validation, setValidation] = useState('')
   const action = useApiAction()
+  const isShopee = selectedPlatform === 'shopee'
+
+  function handleShopChange(platform) {
+    setSelectedPlatform(platform)
+    if (platform === 'shopee') setMode('api')
+    else if (platform === 'tiktok_shop') setMode('import')
+  }
 
   function submit(event) {
     event.preventDefault()
@@ -82,6 +102,8 @@ function CampaignEditor({ campaign, close, saved }) {
       setValidation(!name ? 'Enter a campaign name.' : 'End time must be after start time.')
       return
     }
+    const minOrderRaw = isShopee ? String(fields.get('minOrderAmount') || '').trim() : ''
+    const maxDiscountRaw = isShopee ? String(fields.get('maxDiscountAmount') || '').trim() : ''
     setValidation('')
     const body = {
       name,
@@ -90,6 +112,8 @@ function CampaignEditor({ campaign, close, saved }) {
       quantity: Number(fields.get('quantity')),
       provisioningMode: mode,
       externalCouponId: mode === 'import' ? fields.get('externalCouponId').trim() : '',
+      ...(minOrderRaw !== '' ? { minOrderAmount: Number(minOrderRaw) } : {}),
+      ...(maxDiscountRaw !== '' ? { maxDiscountAmount: Number(maxDiscountRaw) } : {}),
       status: fields.get('status'),
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
@@ -103,12 +127,16 @@ function CampaignEditor({ campaign, close, saved }) {
 
   return <OwnerPanel title={campaign.id ? 'Edit voucher campaign' : 'New voucher campaign'}>
     <form className={styles.form} onSubmit={submit}>
-      {campaign.id ? <p>Shop: {campaign.shopName || campaign.platform}</p> : <ConnectedShop />}
+      {campaign.id ? <p>Shop: {campaign.shopName || campaign.platform}</p> : <ConnectedShop onPlatformChange={handleShopChange} />}
       <label className={styles.field}>Campaign name<input name="name" defaultValue={campaign.name} required /></label>
-      <label className={styles.field}>Discount (%)<input name="discountPercent" type="number" min="0.01" max="100" step="0.01" defaultValue={campaign.discountPercent} required /></label>
+      <label className={styles.field}>Discount (%)<input name="discountPercent" type="number" min={isShopee ? '1' : '0.01'} max="100" step={isShopee ? '1' : '0.01'} defaultValue={campaign.discountPercent} required /></label>
+      {isShopee && <>
+        <label className={styles.field}>Min spend (VND, optional)<input name="minOrderAmount" type="number" min="0" step="1000" placeholder="No minimum" defaultValue={campaign.minOrderAmount ?? ''} /></label>
+        <label className={styles.field}>Max discount (VND, optional)<input name="maxDiscountAmount" type="number" min="0" step="1000" placeholder="Uncapped" defaultValue={campaign.maxDiscountAmount ?? ''} /></label>
+      </>}
       <label className={styles.field}>Required points<input name="requiredPoints" type="number" min="1" step="1" defaultValue={campaign.requiredPoints} required /></label>
       <label className={styles.field}>Voucher quantity<input name="quantity" type="number" min={Math.max(1, campaign.reservedCount || 0)} max="2147483647" step="1" defaultValue={campaign.quantity} required /></label>
-      <label className={styles.field}>Voucher source<select value={mode} onChange={event => setMode(event.target.value)}>
+      <label className={styles.field}>Voucher source<select value={mode} disabled={Boolean(selectedPlatform)} onChange={event => setMode(event.target.value)}>
         <option value="import">Use an existing coupon</option><option value="api">Create through marketplace API</option>
       </select></label>
       {mode === 'import' && <label className={styles.field}>Marketplace coupon ID (optional)<input name="externalCouponId" defaultValue={campaign.externalCouponId || ''} /></label>}
@@ -126,14 +154,19 @@ function CampaignEditor({ campaign, close, saved }) {
   </OwnerPanel>
 }
 
-function ConnectedShop() {
+function ConnectedShop({ onPlatformChange }) {
   const tiktok = useApiResource(tiktokApi.connection)
   const shopee = useApiResource(shopeeApi.connection)
   const [selected, setSelected] = useState('')
-  const shops = [[tiktok.data, 'TikTok Shop'], [shopee.data, 'Shopee']].filter(([shop]) => shop?.status === 'CONNECTED' && shop.id)
-  const selectedPlatform = shops.find(([shop]) => String(shop.id) === selected)?.[1]
+  const shops = [[tiktok.data, 'TikTok Shop', 'tiktok_shop'], [shopee.data, 'Shopee', 'shopee']].filter(([shop]) => shop?.status === 'CONNECTED' && shop.id)
+  const selectedEntry = shops.find(([shop]) => String(shop.id) === selected)
   return <>
-    <label className={styles.field}>Connected shop<select name="connectionId" required value={selected} onChange={event => setSelected(event.target.value)}>
+    <label className={styles.field}>Connected shop<select name="connectionId" required value={selected} onChange={event => {
+      const value = event.target.value
+      setSelected(value)
+      const match = shops.find(([shop]) => String(shop.id) === value)
+      onPlatformChange?.(match?.[2] || '')
+    }}>
       <option value="">Select a connected shop</option>
       {shops.map(([shop, platform]) => <option key={shop.id} value={shop.id}>{platform} · {shop.shopName || shop.shopId}</option>)}
     </select></label>
@@ -142,6 +175,6 @@ function ConnectedShop() {
     {shopee.error && <LoyaltyResource resource={shopee} />}
     {!tiktok.loading && !shopee.loading && !tiktok.error && !shopee.error && !shops.length &&
       <p>Connect a marketplace in <Link to="/merchant/shops">Shop connections</Link> to create a campaign.</p>}
-    {selectedPlatform === 'Shopee' && <p className={styles.note}>Shopee vouchers are created by SmartOmni: choose Create through marketplace API.</p>}
+    {selectedEntry?.[2] === 'shopee' && <p className={styles.note}>Shopee vouchers are created on demand via Shopee API (private single-use code per customer).</p>}
   </>
 }

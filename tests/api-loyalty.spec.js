@@ -217,3 +217,91 @@ test('a TikTok tier is not saved with a batch giving another percent or without 
   expect(await page.getByLabel('Tier 2 voucher percent').evaluate(input => input.validity.stepMismatch)).toBe(true)
   expect(body).toBeUndefined()
 })
+
+test('tenant manager configures Shopee tiers with min spend and max discount and creates a Shopee campaign', async ({ page }) => {
+  let savedTiers
+  let createdCampaign
+  await prepare(page, 'TENANT_MANAGER', {
+    'GET /api/v1/marketplace-connections/tiktok-shop': route => ok(route, null),
+    'GET /api/v1/marketplace-connections/shopee': route => ok(route, { id: 10, status: 'CONNECTED', shopName: 'SmartOmni Flagship' }),
+    ['GET ' + base + '/tiers']: route => ok(route, [{
+      connectionId: 10, platform: 'shopee', shopName: 'SmartOmni Flagship', provisioningMode: 'api', tiers: [],
+      suggested: [{ name: 'Gold', requiredPoints: 500, discountPercent: 10 }],
+    }]),
+    ['PUT ' + base + '/tiers']: route => { savedTiers = route.request().postDataJSON(); return ok(route, {}) },
+    ['GET ' + base + '/campaigns']: route => ok(route, createdCampaign ? [createdCampaign] : []),
+    ['POST ' + base + '/campaigns']: route => {
+      createdCampaign = { id: 25, platform: 'shopee', shopName: 'SmartOmni Flagship', availableQuantity: 20, ...route.request().postDataJSON() }
+      return ok(route, createdCampaign)
+    },
+  })
+  await page.goto('/merchant/vouchers')
+  await page.getByRole('button', { name: 'Use suggestion' }).click()
+  await page.getByLabel('Tier 1 min spend').fill('200000')
+  await page.getByLabel('Tier 1 max discount').fill('50000')
+  await page.getByRole('button', { name: 'Save tiers' }).click()
+  await expect.poll(() => savedTiers).toEqual({
+    connectionId: 10,
+    tiers: [{ campaignId: null, name: 'Gold', requiredPoints: 500, discountPercent: 10, minOrderAmount: 200000, maxDiscountAmount: 50000 }],
+  })
+
+  await page.getByRole('button', { name: 'New campaign' }).click()
+  await page.getByLabel('Connected shop').selectOption('10')
+  await expect(page.getByLabel('Voucher source')).toHaveValue('api')
+  await expect(page.getByLabel('Voucher source')).toBeDisabled()
+  await page.getByLabel('Campaign name').fill('Shopee VIP')
+  await page.getByLabel('Discount (%)').fill('15')
+  await page.getByLabel('Min spend (VND, optional)').fill('300000')
+  await page.getByLabel('Max discount (VND, optional)').fill('60000')
+  await page.getByLabel('Required points').fill('800')
+  await page.getByLabel('Voucher quantity').fill('20')
+  await page.getByLabel('Starts (local time)').fill('2026-12-01T00:00')
+  await page.getByLabel('Ends (local time)').fill('2026-12-31T00:00')
+  await page.getByRole('button', { name: 'Save campaign' }).click()
+  await expect.poll(() => createdCampaign).toMatchObject({
+    connectionId: '10', provisioningMode: 'api', minOrderAmount: 300000, maxDiscountAmount: 60000,
+  })
+})
+
+test('tenant manager lists, creates, and ends Shopee vouchers on Channels -> Shopee vouchers', async ({ page }) => {
+  let list = [{
+    voucherId: 501, voucherCode: 'K7M9P', voucherName: 'SmartOmni Gold #req1', rewardType: 2, percentage: 10,
+    minBasketPrice: 200000, maxPrice: 50000, usageQuantity: 1, currentUsage: 0,
+    endTime: '2026-12-31T00:00:00Z', status: 'ONGOING', privateVoucher: true, smartomniLoyalty: true,
+  }]
+  let createdPayload
+  await prepare(page, 'TENANT_MANAGER', {
+    'GET /api/v1/marketplace-connections/shopee/vouchers': route => ok(route, list),
+    'POST /api/v1/marketplace-connections/shopee/vouchers': route => {
+      createdPayload = route.request().postDataJSON()
+      const created = {
+        voucherId: 502, voucherCode: createdPayload.voucherCode, voucherName: createdPayload.voucherName,
+        rewardType: 2, percentage: createdPayload.percentage, minBasketPrice: createdPayload.minBasketPrice,
+        maxPrice: createdPayload.maxPrice, usageQuantity: createdPayload.usageQuantity, currentUsage: 0,
+        endTime: createdPayload.endTime, status: 'ONGOING', privateVoucher: false, smartomniLoyalty: false,
+      }
+      list = [created, ...list]
+      return ok(route, created)
+    },
+    'POST /api/v1/marketplace-connections/shopee/vouchers/501/end': route => {
+      list = list.map(v => v.voucherId === 501 ? { ...v, status: 'EXPIRED' } : v)
+      return ok(route, list.find(v => v.voucherId === 501))
+    },
+  })
+  await page.goto('/merchant/manager/shopee-vouchers')
+  await expect(page.getByText('K7M9P')).toBeVisible()
+  await expect(page.getByText('Loyalty (Private)')).toBeVisible()
+  await page.getByRole('button', { name: 'New Shopee voucher' }).click()
+  await page.getByLabel('Voucher name').fill('Weekend 15%')
+  await page.getByLabel('Voucher code (1–5 alphanumeric)').fill('wkd15')
+  await page.getByLabel('Discount (%)').fill('15')
+  await page.getByLabel('Max discount (VND, optional)').fill('40000')
+  await page.getByLabel('Min spend (VND, optional)').fill('150000')
+  await page.getByRole('button', { name: 'Create voucher' }).click()
+  await expect.poll(() => createdPayload).toMatchObject({
+    voucherCode: 'WKD15', percentage: 15, minBasketPrice: 150000, maxPrice: 40000,
+  })
+  await expect(page.getByText('WKD15')).toBeVisible()
+  await page.getByRole('row', { name: /K7M9P/ }).getByRole('button', { name: 'End' }).click()
+  await expect(page.getByRole('row', { name: /K7M9P/ }).getByRole('cell', { name: 'EXPIRED' })).toBeVisible()
+})
