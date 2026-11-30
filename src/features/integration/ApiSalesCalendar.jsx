@@ -102,7 +102,7 @@ export default function ApiSalesCalendar() {
       return
     }
     setDecisionUplift(selectedEvent.expectedUpliftPct != null ? String(selectedEvent.expectedUpliftPct) : '')
-    if (!selectedEvent.isPast && !selectedEvent.isOngoing) {
+    if ((!selectedEvent.isPast && !selectedEvent.isOngoing) || selectedEvent.source === 'marketplace_live') {
       setImpactState({ loading: false, error: '', data: null })
       return
     }
@@ -307,7 +307,7 @@ export default function ApiSalesCalendar() {
           const isToday = cell.date === dateKey(now)
           return <div className={`${styles.salesCalendarDay} ${isToday ? styles.salesCalendarToday : ''}`} key={cell.key}>
             <span className={styles.salesCalendarDayNumber}>{cell.day}</span>
-            <div className={styles.salesCalendarDayEvents}>{visible.map(event => <button type="button" title={`${event.name} · ${platformLabel(event.platform)}`} className={`${styles.salesCalendarChip} ${event.source === 'shop' ? styles.salesCalendarChipShop : event.platform === 'SHOPEE' ? styles.salesCalendarChipShopee : event.platform === 'TIKTOK_SHOP' ? styles.salesCalendarChipTikTok : styles.salesCalendarChipBoth}`} onClick={() => { setActionError(''); setSelectedEvent(event) }} key={event.eventKey}><span>{event.name}</span>{event.source === 'platform' && event.decision && <i>{event.decision === 'JOIN' ? 'Tham gia' : 'Không tham gia'}</i>}</button>)}</div>
+            <div className={styles.salesCalendarDayEvents}>{visible.map(event => <button type="button" title={`${event.name} · ${platformLabel(event.platform)}`} className={`${styles.salesCalendarChip} ${event.source === 'shop' ? styles.salesCalendarChipShop : event.platform === 'SHOPEE' ? styles.salesCalendarChipShopee : event.platform === 'TIKTOK_SHOP' ? styles.salesCalendarChipTikTok : styles.salesCalendarChipBoth}`} onClick={() => { setActionError(''); setSelectedEvent(event) }} key={event.eventKey}><span>{event.name}</span>{event.source === 'platform' && event.decision && <i>{event.decision === 'JOIN' ? 'Tham gia' : 'Không tham gia'}</i>}{event.source === 'marketplace_live' && <i>Đang chạy trên sàn</i>}</button>)}</div>
             {dayEvents.length > 2 && <button type="button" className={styles.salesCalendarMore} onClick={() => setSelectedDate(cell.date)}>+{dayEvents.length - 2} đợt sale</button>}
           </div>
         })}
@@ -364,10 +364,11 @@ export default function ApiSalesCalendar() {
         {selectedEvent.expectedUpliftPct != null && <p><span>Mức tăng dự kiến</span><strong>+{selectedEvent.expectedUpliftPct}%</strong></p>}
         {selectedEvent.appliesTo === 'SKU' && <p><span>Phạm vi</span><strong>{selectedEvent.skuIds?.length || 0} SKU đã chọn</strong></p>}
         {selectedEvent.details && <p><span>Ghi chú</span><strong>{selectedEvent.details}</strong></p>}
-        {selectedEvent.source !== 'shop' && <p className={styles.salesCalendarSourceNote}>Mốc tham khảo từ lịch mùa vụ. Hãy kiểm tra và đăng ký trực tiếp trên Seller Center.</p>}
+        {selectedEvent.source === 'marketplace_live' && <p className={styles.salesCalendarSourceNote}>Khuyến mãi đang chạy trên sàn (chỉ đọc · đồng bộ trực tiếp từ Shopee / TikTok Shop). Hãy quản lý hoặc kết thúc trên Seller Center.</p>}
+        {selectedEvent.source === 'platform' && <p className={styles.salesCalendarSourceNote}>Mốc tham khảo từ lịch mùa vụ. Hãy kiểm tra và đăng ký trực tiếp trên Seller Center.</p>}
       </div>
 
-      {(selectedEvent.isPast || selectedEvent.isOngoing) && <div style={{ marginTop: 12, padding: 12, borderRadius: 10, border: '1px solid #dce9e3', background: '#f6fbf8' }}>
+      {(selectedEvent.isPast || selectedEvent.isOngoing) && selectedEvent.source !== 'marketplace_live' && <div style={{ marginTop: 12, padding: 12, borderRadius: 10, border: '1px solid #dce9e3', background: '#f6fbf8' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, color: '#275948', fontWeight: 700, fontSize: 12 }}><TrendingUp size={15} /> Hiệu quả thực tế so với ngày thường</div>
         {impactState.loading && <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Đang đối chiếu doanh số thực tế...</p>}
         {impactState.error && <p style={{ fontSize: 12, color: '#b91c1c', margin: 0 }}>{impactState.error}</p>}

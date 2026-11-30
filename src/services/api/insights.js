@@ -26,6 +26,7 @@ export const insightsApi = {
     planningConfigs: (signal) => request('/api/v1/ai/advisor/planning-configs', { signal }),
     updateDefaultPlanningConfig: (body) => request('/api/v1/ai/advisor/planning-configs/default', { method: 'PUT', body }),
     updateSkuPlanningConfig: (skuId, body) => request(`/api/v1/ai/advisor/planning-configs/skus/${skuId}`, { method: 'PUT', body }),
+    marginCheck: (body) => request('/api/v1/ai/advisor/margin-check', { method: 'POST', body }),
     listConversations: (signal) => request('/api/v1/ai/advisor/conversations', { signal }),
     createConversation: () => request('/api/v1/ai/advisor/conversations', { method: 'POST' }),
     getConversation: (id, signal) => request(`/api/v1/ai/advisor/conversations/${id}`, { signal }),

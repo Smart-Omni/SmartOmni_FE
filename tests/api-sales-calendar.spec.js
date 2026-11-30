@@ -66,6 +66,26 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
             isPast: true,
             isOngoing: false,
           },
+          {
+            eventKey: 'live:shopee-discount:99',
+            id: null,
+            templateKey: null,
+            source: 'marketplace_live',
+            name: 'Flash Sale Sàn Shopee',
+            platform: 'SHOPEE',
+            kind: 'Livestream sàn',
+            eventType: 'LIVESTREAM_DISCOUNT',
+            startDate: `${year}-${pad}-12`,
+            endDate: `${year}-${pad}-12`,
+            discountPercent: 15,
+            expectedUpliftPct: null,
+            appliesTo: 'ALL',
+            skuIds: [],
+            details: 'Đồng bộ chỉ đọc từ sàn',
+            decision: 'JOIN',
+            isPast: false,
+            isOngoing: true,
+          },
           ...shopEvents,
         ],
       })
@@ -154,4 +174,8 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
   await page.getByLabel('Ngày bắt đầu').fill(ym)
   await page.getByRole('button', { name: 'Thêm vào lịch' }).click()
   await expect(page.locator('button', { hasText: 'Livestream Flash Deal' })).toBeVisible()
+
+  // Click read-only live marketplace overlay event and confirm read-only notice
+  await page.locator('button', { hasText: 'Flash Sale Sàn Shopee' }).first().click()
+  await expect(page.getByText(/Khuyến mãi đang chạy trên sàn \(chỉ đọc/i)).toBeVisible()
 })

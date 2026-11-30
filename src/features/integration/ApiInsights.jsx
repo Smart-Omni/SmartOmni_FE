@@ -65,6 +65,13 @@ export default function ApiInsights() {
   const [configMessage, setConfigMessage] = useState('')
   const [configError, setConfigError] = useState('')
 
+  // Pre-sale margin guardrail state (Phase 2)
+  const [marginSkuId, setMarginSkuId] = useState('')
+  const [marginDiscount, setMarginDiscount] = useState('15')
+  const [marginLoading, setMarginLoading] = useState(false)
+  const [marginError, setMarginError] = useState('')
+  const [marginResult, setMarginResult] = useState(null)
+
   // Persistent Gemini chat state
   const [chatOpen, setChatOpen] = useState(false)
   const [chatDraft, setChatDraft] = useState('')
@@ -222,6 +229,23 @@ export default function ApiInsights() {
       || products.find(product => product.skuCode.toLocaleLowerCase('vi').includes(query) || product.name.toLocaleLowerCase('vi').includes(query))
     setSkuLookup(result || null)
     setSkuLookupError(result ? '' : `Không tìm thấy SKU hoặc sản phẩm phù hợp với “${skuQuery.trim()}”.`)
+  }
+
+  async function runMarginCheck(event) {
+    event.preventDefault()
+    setMarginLoading(true)
+    setMarginError('')
+    try {
+      const res = await insightsApi.advisor.marginCheck({
+        skuId: marginSkuId ? Number(marginSkuId) : null,
+        discountPercent: Number(marginDiscount || 0),
+      })
+      setMarginResult(res)
+    } catch (error) {
+      setMarginError(error?.message || 'Không thể kiểm tra biên lợi nhuận.')
+    } finally {
+      setMarginLoading(false)
+    }
   }
 
   async function loadConversationMessages(id) {
@@ -638,6 +662,85 @@ export default function ApiInsights() {
               {' '}Điểm đặt lại = tốc độ bán × {skuLookup.leadTimeDays} ngày giao hàng + {number(skuLookup.resolvedSafetyUnits)} sp dự trữ an toàn.
             </p>
           </article>
+        )}
+      </section>
+
+      <section className={styles.advisorLookup}>
+        <div className={styles.advisorSectionHeading}>
+          <div>
+            <span className={styles.eyebrow}><ShieldCheck size={14} /> KIỂM TRA BIÊN LỢI NHUẬN TRƯỚC SALE</span>
+            <h3>Ước tính lợi nhuận sau giảm giá &amp; phí sàn</h3>
+            <p>Đối chiếu giá vốn đã cấu hình và tỷ lệ phí sàn trung bình để cảnh báo SKU có nguy cơ lỗ trước khi chạy khuyến mãi.</p>
+          </div>
+        </div>
+        <form className={styles.advisorLookupForm} onSubmit={runMarginCheck} style={{ flexWrap: 'wrap' }}>
+          <select
+            aria-label="Chọn SKU kiểm tra biên lợi nhuận"
+            value={marginSkuId}
+            onChange={e => setMarginSkuId(e.target.value)}
+            style={{ height: 42, padding: '0 10px', border: '1px solid #dce7e1', borderRadius: 9, color: '#3f594d', background: '#fff', fontSize: 13 }}
+          >
+            <option value="">Tất cả SKU đang bán</option>
+            {products.map(p => (
+              <option key={p.skuId} value={String(p.skuId)}>{p.skuCode} · {p.name}</option>
+            ))}
+          </select>
+          <input
+            aria-label="Mức giảm giá dự kiến (%)"
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            value={marginDiscount}
+            onChange={e => setMarginDiscount(e.target.value)}
+            style={{ maxWidth: 140 }}
+            placeholder="% giảm giá"
+          />
+          <button type="submit" disabled={marginLoading}>
+            <ShieldCheck size={15} /> {marginLoading ? 'Đang tính...' : 'Kiểm tra biên lợi nhuận'}
+          </button>
+        </form>
+        {marginError && <p className={styles.advisorLookupError} role="alert">{marginError}</p>}
+        {marginResult && (
+          <div className={styles.advisorLookupResult}>
+            <div className={styles.advisorLookupTitle}>
+              <div>
+                <strong>Giảm giá dự kiến {decimal(marginResult.discountPercent)}% · Phí sàn ước tính {decimal(marginResult.avgPlatformFeeRatePct)}%</strong>
+                <span>
+                  {marginResult.feeRateSource === 'FINANCE_SNAPSHOTS' ? 'Từ lịch sử đối soát tài chính thực tế' : 'Mức phí sàn ước tính mặc định'}
+                  {marginResult.lossRiskCount > 0 ? ` · ${marginResult.lossRiskCount} SKU nguy cơ lỗ` : ''}
+                  {marginResult.lowMarginCount > 0 ? ` · ${marginResult.lowMarginCount} SKU biên mỏng (<10%)` : ''}
+                </span>
+              </div>
+            </div>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {marginResult.items?.slice(0, 8).map(item => (
+                <div key={item.skuId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 8, border: '1px solid #e6eee9', background: '#fff', fontSize: 13 }}>
+                  <div>
+                    <strong>{item.skuCode}</strong> · {item.name}
+                    <div style={{ fontSize: 12, color: '#6b7e75' }}>
+                      Giá sau giảm: {currency(item.discountedPrice)} · Phí sàn: {currency(item.estimatedFeeAmount)}
+                      {item.costPrice != null ? ` · Giá vốn: ${currency(item.costPrice)}` : ' · Chưa cấu hình giá vốn'}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    {item.status === 'MISSING_COST_PRICE' ? (
+                      <span className={styles.advisorConfigBadgeSystem}>Chưa nhập giá vốn</span>
+                    ) : (
+                      <>
+                        <strong style={{ color: item.status === 'LOSS_RISK' ? '#b91c1c' : item.status === 'LOW_MARGIN' ? '#a16207' : '#15803d', display: 'block' }}>
+                          {currency(item.netProfitPerUnit)} ({decimal(item.netMarginPct)}%)
+                        </strong>
+                        <span className={item.status === 'LOSS_RISK' ? styles.advisorLookupRisk : styles.advisorLookupOk}>
+                          {item.status === 'LOSS_RISK' ? 'Nguy cơ lỗ' : item.status === 'LOW_MARGIN' ? 'Biên mỏng' : 'An toàn'}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         )}
       </section>
 

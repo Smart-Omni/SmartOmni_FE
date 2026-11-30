@@ -208,6 +208,32 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
       return ok(route, { conversation: conv, userMessage: userMsg, assistantMessage: assistantMsg })
     }
 
+    if (path === '/api/v1/ai/advisor/margin-check' && method === 'POST') {
+      const body = route.request().postDataJSON()
+      return ok(route, {
+        discountPercent: body.discountPercent,
+        avgPlatformFeeRatePct: 10.0,
+        feeRateSource: 'FINANCE_SNAPSHOTS',
+        lossRiskCount: 1,
+        lowMarginCount: 0,
+        missingCostCount: 0,
+        items: [
+          {
+            skuId: 101,
+            skuCode: 'ET-NT-01',
+            name: 'Túi tote Everyday',
+            basePrice: 199000,
+            discountedPrice: 149250,
+            estimatedFeeAmount: 14925,
+            costPrice: 140000,
+            netProfitPerUnit: -5675,
+            netMarginPct: -3.8,
+            status: 'LOSS_RISK',
+          },
+        ],
+      })
+    }
+
     return ok(route, {})
   })
 
@@ -227,6 +253,12 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
   await page.getByRole('button', { name: /Lưu tham số/i }).click()
   await expect(page.getByText(/Đã lưu tham số nhập hàng/i)).toBeVisible()
   await page.getByRole('button', { name: 'Đóng cửa sổ tham số' }).click()
+
+  // Pre-sale margin guardrail check (Phase 2)
+  await page.getByLabel('Mức giảm giá dự kiến (%)').fill('25')
+  await page.getByRole('button', { name: /Kiểm tra biên lợi nhuận/i }).click()
+  await expect(page.getByText('Nguy cơ lỗ', { exact: true })).toBeVisible()
+  await expect(page.getByText(/Phí sàn ước tính 10,0%/i)).toBeVisible()
 
   // Open Gemini Chat modal and send first turn
   await page.getByRole('button', { name: /Chat với AI Advisor/i }).click()
