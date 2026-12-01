@@ -1,12 +1,26 @@
 .dialog {
-  width: min(780px, calc(100vw - 32px)) !important;
-  max-width: min(780px, calc(100vw - 32px)) !important;
-  max-height: calc(100svh - 32px);
+  width: min(780px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   overflow-y: auto;
+  overflow-wrap: anywhere;
+  transition-property: opacity, transform, translate, scale;
+}
+
+.dialog > [data-slot='dialog-close'] {
+  display: grid;
+  place-items: center;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
 }
 
 .header {
   margin-bottom: 20px;
+  padding-right: 24px;
 }
 
 .header h2 {
@@ -32,6 +46,10 @@
 }
 
 @media (max-width: 720px) {
+  .dialog {
+    padding: 16px;
+  }
+
   .layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 20px;
@@ -287,6 +305,8 @@
   display: flex;
   justify-content: space-between;
   font-size: 13px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 .successRow span:first-child {
@@ -360,6 +380,9 @@
   border: none;
   padding: 8px 14px;
   border-radius: 6px;
+  height: auto;
+  min-height: 36px;
+  white-space: normal;
   transition: background-color 0.15s ease;
 }
 

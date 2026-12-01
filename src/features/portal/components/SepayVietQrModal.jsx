@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react'
 import { Check, Copy, Clock, CircleCheck, AlertCircle, Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
-import { cn } from '@/shared/lib/utils'
 import { subscriptionApi } from '@/services/api/subscription'
 import styles from './SepayVietQrModal.module.css'
 
@@ -141,7 +140,7 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
         onClose()
       }
     }}>
-      <DialogContent className={cn("!max-w-[780px] w-full", styles.dialog)}>
+      <DialogContent className={styles.dialog}>
         {isSimulating && (
           <div className={styles.simulatingOverlay}>
             <Loader2 className={styles.simulatingSpinner} />
