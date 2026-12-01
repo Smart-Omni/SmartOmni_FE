@@ -21,8 +21,25 @@ export function productPriceRange(product) {
 
 export function validSubdomain(value) { return /^[a-z0-9-]{3,30}$/.test(value) }
 
+const configuredBaseDomains = (import.meta.env.VITE_BASE_DOMAIN || '')
+  .split(',')
+  .map(d => d.trim().toLowerCase())
+  .filter(Boolean)
+
+const hostedDomains = [...new Set(['smartomni.vn', ...configuredBaseDomains])]
+const allBaseDomains = [...new Set([...hostedDomains, 'smartomni.local', 'lvh.me', 'localhost'])]
+
+function escapeRegex(value) { return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }
+
+const subdomainHostPattern = new RegExp(`^([a-z0-9-]+)\\.(?:${allBaseDomains.map(escapeRegex).join('|')})$`)
+
+export function isHostedDomain(hostname) {
+  const clean = (hostname || '').toLowerCase()
+  return hostedDomains.some(domain => clean === domain || clean.endsWith(`.${domain}`))
+}
+
 export function tenantSubdomainFromHost(hostname) {
-  const match = /^([a-z0-9-]+)\.(?:smartomni\.vn|smartomni\.local|lvh\.me|localhost)$/.exec(hostname)
+  const match = subdomainHostPattern.exec((hostname || '').toLowerCase())
   const slug = match?.[1]
   if (!slug || !validSubdomain(slug) || ['admin', 'api', 'auth', 'app', 'www', 'static', 'mail'].includes(slug)) return null
   return slug
