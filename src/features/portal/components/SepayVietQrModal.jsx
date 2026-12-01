@@ -170,11 +170,11 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
               </div>
               <div className={styles.successRow}>
                 <span>Amount paid</span>
-                <span style={{ color: '#16a34a' }}>{formatVnd(checkout.amount)}</span>
+                <span>{formatVnd(checkout.amount)}</span>
               </div>
               <div className={styles.successRow}>
                 <span>Status</span>
-                <span style={{ color: '#16a34a' }}>ACTIVATED</span>
+                <span>ACTIVATED</span>
               </div>
             </div>
 
@@ -244,14 +244,16 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
                     <span>Account number</span>
                     <span className={styles.detailValue}>{checkout.accountNumber || '0000000001'}</span>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     className={`${styles.copyButton} ${copiedField === 'acc' ? styles.copied : ''}`}
                     onClick={() => copyToClipboard(checkout.accountNumber || '0000000001', 'acc')}
                   >
                     {copiedField === 'acc' ? <Check size={14} /> : <Copy size={14} />}
                     {copiedField === 'acc' ? 'Copied' : 'Copy'}
-                  </button>
+                  </Button>
                 </div>
 
                 <div className={styles.detailRow}>
@@ -268,51 +270,51 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
                       <span className={`${styles.detailValue} ${styles.amountValue}`}>
                         {formatVnd(checkout.amount)}
                       </span>
-                      <span className={styles.autoLockBadge}>🔒 Filled automatically when scanning QR</span>
+                      <span className={styles.autoLockBadge}>Filled automatically when scanning QR</span>
                     </div>
                   </div>
                 </div>
 
                 <div className={`${styles.detailRow} ${styles.memoRow}`}>
                   <div className={styles.detailLabel}>
-                    <span style={{ color: '#15803d', fontWeight: 600 }}>Transfer memo</span>
+                    <span>Transfer memo</span>
                     <span className={`${styles.detailValue} ${styles.memoValue}`}>
                       {checkout.memo || checkout.orderCode}
                     </span>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     className={`${styles.copyButton} ${copiedField === 'memo' ? styles.copied : ''}`}
                     onClick={() => copyToClipboard(checkout.memo || checkout.orderCode, 'memo')}
                   >
                     {copiedField === 'memo' ? <Check size={14} /> : <Copy size={14} />}
                     {copiedField === 'memo' ? 'Copied' : 'Copy'}
-                  </button>
+                  </Button>
                 </div>
 
                 <div className={styles.memoNotice}>
-                  <strong>Note:</strong> Scanning VietQR with your banking app <em>automatically fills in</em> the <strong>amount ({formatVnd(checkout.amount)})</strong> and <strong>memo ({checkout.memo || checkout.orderCode})</strong>. No manual entry is required.
+                  Scanning VietQR with your banking app automatically fills in the amount and transfer memo. No manual entry is required.
                 </div>
 
-                <div className={styles.simulationBox}>
-                  <div className={styles.simulationHeader}>
-                    <span>🧪 Test environment (Sandbox / Dev)</span>
-                  </div>
+                <details className={styles.simulationBox}>
+                  <summary className={styles.simulationHeader}>Test environment (Sandbox / Dev)</summary>
                   <p className={styles.simulationText}>
                     Use the button below to simulate a successful bank payment notification to SePay:
                   </p>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outline"
                     disabled={isSimulating}
                     onClick={handleSimulatePayment}
                     className={styles.simulateBtn}
                   >
                     {isSimulating ? <Loader2 size={15} className="animate-spin" /> : null}
-                    {isSimulating ? 'Processing transaction...' : '⚡ Simulate successful SePay payment'}
+                    {isSimulating ? 'Processing transaction...' : 'Simulate successful SePay payment'}
                   </Button>
                   {simError && <p className={styles.simulationError}>{simError}</p>}
-                </div>
+                </details>
               </div>
             </div>
 
