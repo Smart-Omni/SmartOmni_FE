@@ -15,7 +15,8 @@ function money(amount) {
 export default function ApiBilling() {
   const [invoices, setInvoices] = useState([])
   const [summary, setSummary] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [revision, setRevision] = useState(0)
+  const [loadedRevision, setLoadedRevision] = useState(-1)
   const [statusFilter, setStatusFilter] = useState('ALL')
   const [selectedInvoice, setSelectedInvoice] = useState(null)
   const [checkoutData, setCheckoutData] = useState(null)
@@ -23,29 +24,21 @@ export default function ApiBilling() {
   const [feedback, setFeedback] = useState(null)
   const [copiedCode, setCopiedCode] = useState(false)
 
-  const loadData = async () => {
-    try {
-      setLoading(true)
-      const [list, sum] = await Promise.all([
-        subscriptionApi.getInvoices().catch(() => []),
-        subscriptionApi.getSummary().catch(() => null),
-      ])
-      if (Array.isArray(list)) {
-        setInvoices(list)
-      }
-      if (sum) {
-        setSummary(sum)
-      }
-    } catch (err) {
-      console.warn('Could not load billing data:', err.message)
-    } finally {
-      setLoading(false)
-    }
-  }
+  const loading = loadedRevision !== revision
 
   useEffect(() => {
-    loadData()
-  }, [])
+    let active = true
+    Promise.all([
+      subscriptionApi.getInvoices().catch(() => []),
+      subscriptionApi.getSummary().catch(() => null),
+    ]).then(([list, sum]) => {
+      if (!active) return
+      if (Array.isArray(list)) setInvoices(list)
+      if (sum) setSummary(sum)
+      setLoadedRevision(revision)
+    })
+    return () => { active = false }
+  }, [revision])
 
   const isPro = Boolean(
     summary?.isPro ||
@@ -71,7 +64,7 @@ export default function ApiBilling() {
 
   const handlePaymentSuccess = () => {
     setFeedback({ message: 'Your payment for SmartOmni Pro via SePay was successful.' })
-    loadData()
+    setRevision(value => value + 1)
   }
 
   const copyToClipboard = async text => {

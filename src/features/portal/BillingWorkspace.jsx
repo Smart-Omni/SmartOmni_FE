@@ -35,9 +35,14 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
   }
 
   useEffect(() => {
-    if (screen === 'invoices') {
-      loadInvoices()
-    }
+    if (screen !== 'invoices') return
+    let active = true
+    subscriptionApi.getInvoices().then(list => {
+      if (active && Array.isArray(list) && list.length > 0) setRealInvoices(list)
+    }).catch(err => {
+      if (active) console.warn('Could not load backend invoices, showing fallback:', err.message)
+    })
+    return () => { active = false }
   }, [screen])
 
   const handleUpgradeToPro = async () => {

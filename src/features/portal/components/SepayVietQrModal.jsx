@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Check, Copy, Clock, CircleCheck, AlertCircle, Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
@@ -18,13 +18,21 @@ function formatTimer(seconds) {
 }
 
 export default function SepayVietQrModal({ checkout, open, onClose, onSuccess }) {
+  if (!open || !checkout) return null
+  return <VietQrPaymentSession key={checkout.orderCode} checkout={checkout} onClose={onClose} onSuccess={onSuccess} />
+}
+
+function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
   const [copiedField, setCopiedField] = useState(null)
-  const [secondsRemaining, setSecondsRemaining] = useState(900)
+  const [initialSeconds] = useState(() => {
+    const remaining = Math.floor((new Date(checkout.expiresAt).getTime() - Date.now()) / 1000)
+    return remaining > 0 ? Math.min(remaining, 900) : 900
+  })
+  const [secondsRemaining, setSecondsRemaining] = useState(initialSeconds)
   const [paymentStatus, setPaymentStatus] = useState('PENDING')
   const [paidDetails, setPaidDetails] = useState(null)
   const [isSimulating, setIsSimulating] = useState(false)
   const [simError, setSimError] = useState(null)
-  const pollTimerRef = useRef(null)
 
   const handleSimulatePayment = async () => {
     if (!checkout?.orderCode) return
@@ -50,63 +58,58 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
   }
 
   useEffect(() => {
-    if (!open || !checkout) {
-      setPaymentStatus('PENDING')
-      setPaidDetails(null)
-      return
-    }
-
-    setPaymentStatus('PENDING')
-    setPaidDetails(null)
-
-    // Calculate initial countdown from expiresAt if provided (clamped to 15 min max)
-    if (checkout.expiresAt) {
-      const diffSec = Math.floor((new Date(checkout.expiresAt).getTime() - Date.now()) / 1000)
-      setSecondsRemaining(diffSec > 0 ? Math.min(diffSec, 900) : 900)
-    } else {
-      setSecondsRemaining(900)
-    }
+    if (paymentStatus !== 'PENDING') return
+    let active = true
+    let polling = false
+    let remaining = initialSeconds
 
     // 1. Countdown timer
     const countdownInterval = setInterval(() => {
-      setSecondsRemaining(prev => {
-        if (prev <= 1) {
-          clearInterval(countdownInterval)
-          setPaymentStatus('EXPIRED')
-          return 0
-        }
-        return prev - 1
-      })
+      remaining = Math.max(0, remaining - 1)
+      setSecondsRemaining(remaining)
+      if (remaining === 0) {
+        active = false
+        clearInterval(countdownInterval)
+        clearInterval(pollTimer)
+        setPaymentStatus('EXPIRED')
+      }
     }, 1000)
 
     // 2. Status polling
     const pollStatus = async () => {
+      if (!active || polling) return
+      polling = true
       try {
         const res = await subscriptionApi.getOrderStatus(checkout.orderCode)
+        if (!active) return
         if (res?.status === 'PAID') {
+          active = false
           clearInterval(countdownInterval)
-          clearInterval(pollTimerRef.current)
+          clearInterval(pollTimer)
           setPaymentStatus('PAID')
           setPaidDetails(res)
         } else if (res?.status === 'EXPIRED' || res?.status === 'FAILED') {
+          active = false
           clearInterval(countdownInterval)
-          clearInterval(pollTimerRef.current)
+          clearInterval(pollTimer)
           setPaymentStatus(res.status)
         }
       } catch (err) {
         // Silently continue polling on intermittent network errors
-        console.warn('SePay status polling check:', err.message)
+        if (active) console.warn('SePay status polling check:', err.message)
+      } finally {
+        polling = false
       }
     }
 
-    // Initial check after 2 seconds, then poll every 2.5s
-    pollTimerRef.current = setInterval(pollStatus, 2500)
+    const pollTimer = setInterval(pollStatus, 2500)
 
     return () => {
+      active = false
       clearInterval(countdownInterval)
-      clearInterval(pollTimerRef.current)
+      clearInterval(pollTimer)
     }
-  }, [open, checkout, onSuccess])
+  }, [checkout.orderCode, initialSeconds, paymentStatus])
 
   const copyToClipboard = async (text, fieldName) => {
     try {
@@ -129,10 +132,8 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
     }
   }
 
-  if (!open || !checkout) return null
-
   return (
-    <Dialog open={open} onOpenChange={val => {
+    <Dialog open onOpenChange={val => {
       if (!val) {
         if (paymentStatus === 'PAID' && onSuccess) {
           onSuccess(paidDetails || { status: 'PAID', planName: 'PRO' })
