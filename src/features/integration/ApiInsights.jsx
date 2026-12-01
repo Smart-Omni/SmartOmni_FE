@@ -252,9 +252,50 @@ export default function ApiInsights() {
   const [chatError, setChatError] = useState('')
   const chatEndRef = useRef(null)
   const autoAppliedEventRef = useRef(false)
+  const autoOpenedAskAiRef = useRef(false)
 
   const products = useMemo(() => snapshot?.products || [], [snapshot])
   const priority = products[0] || null
+  const nextUpcomingEvent = calendarEvents[0] || snapshot?.upcomingEvents?.[0] || null
+
+  const chatPromptGroups = useMemo(() => {
+    const nextEventName = nextUpcomingEvent?.name || 'đợt sale sắp tới'
+    const topSku = priority ? `${priority.skuCode} (${priority.name})` : 'các SKU chủ lực'
+    return [
+      {
+        title: 'Quyết định chạy Sale',
+        icon: CalendarDays,
+        prompts: [
+          `Đợt "${nextEventName}" shop có nên tham gia chạy sale không? Nên đẩy SKU nào và giảm tối đa bao nhiêu % trên từng sàn Shopee & TikTok?`,
+          `Nếu mình giảm ${marginDiscount}% toàn shop trong 3 ngày tới, những SKU nào có nguy cơ lỗ hoặc cạn kho giữa chừng?`,
+        ],
+      },
+      {
+        title: 'Tồn kho & Nhập hàng',
+        icon: Boxes,
+        prompts: [
+          'Hôm nay cần ưu tiên nhập những SKU nào trước để không bị đứt hàng trên cả Shopee và TikTok?',
+          `Có SKU nào đang tồn kho cao nhưng bán chậm cần xả hàng hoặc ghép combo trong đợt "${nextEventName}" không?`,
+        ],
+      },
+      {
+        title: 'Lợi nhuận & Phí sàn',
+        icon: ShieldCheck,
+        prompts: [
+          'Phí sàn Shopee hay TikTok đang ăn vào biên lợi nhuận của shop nhiều hơn? Thực nhận 7 ngày qua thế nào?',
+          `Phân tích biên lợi nhuận và tốc độ bán 2 sàn của ${topSku}; voucher đang chạy trên sàn có hiệu quả không?`,
+        ],
+      },
+      {
+        title: 'Sức khỏe Shop & Đánh giá',
+        icon: AlertTriangle,
+        prompts: [
+          'Sức khỏe gian hàng hiện có cảnh báo SLA hay đơn sắp trễ hạn nào cần xử lý gấp không?',
+          'Khách hay hủy đơn, trả hàng và đánh giá thấp gần đây vì lý do gì? Cần khắc phục gì trước ngày sale?',
+        ],
+      },
+    ]
+  }, [nextUpcomingEvent, priority, marginDiscount])
   const warningProducts = useMemo(() => products.filter(p => p.suggestedReorderQty > 0), [products])
   const urgentProducts = useMemo(() => products.filter(p => p.daysPastLeadTime != null && p.daysPastLeadTime < 0), [products])
   const drawerSku = useMemo(() => products.find(p => p.skuId === drawerSkuId) || null, [products, drawerSkuId])
@@ -566,7 +607,7 @@ export default function ApiInsights() {
     }
   }
 
-  async function openChat() {
+  async function openChat(prefillPrompt = null) {
     setChatOpen(true)
     setChatError('')
     setLoadingConversations(true)
@@ -574,7 +615,11 @@ export default function ApiInsights() {
       const list = await insightsApi.advisor.listConversations()
       const items = Array.isArray(list) ? list : []
       setConversations(items)
-      if (items.length > 0) {
+      if (prefillPrompt) {
+        setActiveConversationId(null)
+        setChatMessages([])
+        setChatDraft(prefillPrompt)
+      } else if (items.length > 0) {
         const targetId = items.some(c => c.id === activeConversationId) ? activeConversationId : items[0].id
         await loadConversationMessages(targetId)
       } else {
@@ -592,6 +637,21 @@ export default function ApiInsights() {
       setLoadingConversations(false)
     }
   }
+
+  // Deep-link ?askAi=... from Sales Calendar opens Chat with a fresh tailored prompt
+  useEffect(() => {
+    const askAiParam = searchParams.get('askAi')
+    if (askAiParam && !loading && !proRequired && !autoOpenedAskAiRef.current) {
+      autoOpenedAskAiRef.current = true
+      openChat(askAiParam)
+      setSearchParams(prev => {
+        const next = new URLSearchParams(prev)
+        next.delete('askAi')
+        return next
+      }, { replace: true })
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, loading, proRequired])
 
   async function startNewChat() {
     setChatError('')
@@ -1038,21 +1098,30 @@ export default function ApiInsights() {
               <h3>Ước tính lãi ròng riêng từng sàn sau giảm giá &amp; phí sàn</h3>
               <p>Sử dụng giá niêm yết đồng bộ trực tiếp từ Shopee &amp; TikTok Shop, phí sàn thực tế từ lịch sử đối soát và giá vốn (COGS) dùng chung cho mỗi SKU. Bạn có thể gõ trực tiếp giá vốn ngay trên bảng.</p>
             </div>
-            <div className={styles.advPills}>
-              {[
-                ['ALL', 'So sánh 2 sàn'],
-                ['SHOPEE', 'Chỉ Shopee'],
-                ['TIKTOK_SHOP', 'Chỉ TikTok Shop'],
-              ].map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`${styles.advPill} ${marginPlatform === key ? styles.advPillActive : ''}`}
-                  onClick={() => setMarginPlatform(key)}
-                >
-                  {label}
-                </button>
-              ))}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div className={styles.advPills}>
+                {[
+                  ['ALL', 'So sánh 2 sàn'],
+                  ['SHOPEE', 'Chỉ Shopee'],
+                  ['TIKTOK_SHOP', 'Chỉ TikTok Shop'],
+                ].map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={`${styles.advPill} ${marginPlatform === key ? styles.advPillActive : ''}`}
+                    onClick={() => setMarginPlatform(key)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                className={styles.advisorSecondaryBtn}
+                onClick={() => openChat(`Mình định chạy giảm giá ${marginDiscount}% (${platformLabel(marginPlatform)}). Dựa trên giá bán từng sàn, phí sàn thực tế và giá vốn hiện tại, những SKU nào nên chạy và mức giảm an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)}
+              >
+                <MessageCircle size={14} /> Hỏi AI tư vấn mức giảm
+              </button>
             </div>
           </div>
 
@@ -1352,6 +1421,16 @@ export default function ApiInsights() {
               <button type="submit" className={styles.advisorGenerateButton} disabled={whatIfLoading} style={{ height: 38 }}>
                 <Sparkles size={15} /> {whatIfLoading ? 'Đang mô phỏng...' : 'Chạy mô phỏng'}
               </button>
+              <button
+                type="button"
+                className={styles.advisorSecondaryBtn}
+                style={{ height: 38 }}
+                onClick={() => openChat(
+                  `Mình đang giả lập chiến dịch ${selectedCalEvent ? `"${selectedCalEvent.name}"` : 'tùy chỉnh'} trên ${platformLabel(whatIfPlatform)} trong ${whatIfDays} ngày với mức tăng nhu cầu +${whatIfUplift}% và giảm giá ${whatIfDiscount}%. Shop có nên chạy kịch bản này không, cần nhập thêm SKU nào trước và nên giữ mức giảm bao nhiêu trên mỗi sàn?`
+                )}
+              >
+                <MessageCircle size={14} /> Hỏi AI đánh giá kịch bản
+              </button>
             </div>
 
             {selectedCalEvent?.prediction && (
@@ -1489,6 +1568,18 @@ export default function ApiInsights() {
                 <button type="button" className={styles.advisorGenerateButton} onClick={() => { const id = drawerSku.skuId; setDrawerSkuId(null); openPlanningModal(id) }}>
                   <Settings2 size={14} /> Chỉnh tham số &amp; giá vốn SKU
                 </button>
+                <button
+                  type="button"
+                  className={styles.advisorSecondaryBtn}
+                  onClick={() => {
+                    const code = drawerSku.skuCode
+                    const name = drawerSku.name
+                    setDrawerSkuId(null)
+                    openChat(`Phân tích chi tiết SKU ${code} (${name}): tồn kho hiện tại có đủ cho đợt sale sắp tới không, nên nhập thêm bao nhiêu và mức giảm giá an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)
+                  }}
+                >
+                  <MessageCircle size={14} /> Hỏi AI về SKU này
+                </button>
               </div>
             </div>
           </aside>
@@ -1561,7 +1652,7 @@ export default function ApiInsights() {
       )}
 
       {/* ==================== AI ADVISOR CHAT MODAL ==================== */}
-      <button type="button" className={styles.advisorChatLauncher} onClick={openChat}><MessageCircle size={20} /><span>Chat với AI Advisor</span></button>
+      <button type="button" className={styles.advisorChatLauncher} onClick={() => openChat()}><MessageCircle size={20} /><span>Chat với AI Advisor</span></button>
       {chatOpen && (
         <div className={styles.advisorChatBackdrop} onMouseDown={e => { if (e.target === e.currentTarget) setChatOpen(false) }}>
           <section className={styles.advisorChatModal} role="dialog" aria-modal="true" aria-labelledby="advisor-chat-title">
@@ -1615,18 +1706,24 @@ export default function ApiInsights() {
                 <div className={styles.advisorChatHistory} aria-live="polite">
                   {loadingMessages && <p className={styles.advisorChatSidebarEmpty}>Đang tải tin nhắn...</p>}
                   {!loadingMessages && !chatMessages.length && (
-                    <div className={styles.advisorChatWelcome}>
+                    <div className={styles.advisorChatWelcome} style={{ width: '100%' }}>
                       <span><Sparkles size={20} /></span>
-                      <strong>Bạn muốn tìm hiểu điều gì?</strong>
-                      <p>Hỏi về SKU có nguy cơ hết hàng, biên lợi nhuận riêng từng sàn, sức khỏe shop hoặc tác động Lịch sale sắp tới.</p>
-                      <div>
-                        {[
-                          'SKU nào cần nhập trước?',
-                          priority ? `Phân tích ${priority.skuCode}` : 'Cần tạo snapshot trước không?',
-                          'Có sự kiện sale nào sắp tới cần chuẩn bị tồn kho?',
-                        ].map(prompt => (
-                          <button key={prompt} type="button" onClick={() => setChatDraft(prompt)}>{prompt}</button>
-                        ))}
+                      <strong>Bạn muốn AI Advisor tư vấn điều gì?</strong>
+                      <p>Chọn nhanh một nhóm câu hỏi bên dưới — AI đọc trực tiếp tồn kho, giá &amp; phí từng sàn, Lịch sale và sức khỏe shop của bạn.</p>
+                      <div className={styles.advPromptGroups}>
+                        {chatPromptGroups.map(group => {
+                          const Icon = group.icon
+                          return (
+                            <div key={group.title} className={styles.advPromptGroup}>
+                              <span className={styles.advPromptGroupHead}><Icon size={13} /> {group.title}</span>
+                              {group.prompts.map(prompt => (
+                                <button key={prompt} type="button" onClick={() => setChatDraft(prompt)}>
+                                  {prompt}
+                                </button>
+                              ))}
+                            </div>
+                          )
+                        })}
                       </div>
                     </div>
                   )}
