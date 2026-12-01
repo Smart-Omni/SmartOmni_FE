@@ -1118,7 +1118,13 @@ export default function ApiInsights() {
               <section className={styles.advisorPriority}>
                 <div className={styles.advisorPriorityMain}>
                   <div className={styles.advisorPriorityTop}>
-                    <span className={styles.advisorPriorityLabel}><Lightbulb size={15} /> ƯU TIÊN HÔM NAY · SKU #1</span>
+                    <span className={styles.advisorPriorityLabel}>
+                      {priority.suggestedReorderQty > 0 ? (
+                        <><AlertTriangle size={15} /> ƯU TIÊN NHẬP HÀNG · SKU #1</>
+                      ) : (
+                        <><TrendingUp size={15} /> SKU BÁN CHẠY NHẤT · ĐỦ TỒN KHO</>
+                      )}
+                    </span>
                     <span className={priority.suggestedReorderQty > 0 ? styles.advisorRisk : styles.advisorRiskOk}>
                       <i /> {priority.suggestedReorderQty > 0 ? 'Cần xem xét nhập' : 'Tồn kho ổn định'}
                     </span>
