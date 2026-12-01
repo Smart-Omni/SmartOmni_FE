@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { shopeeApi } from '@/services/api/shopee'
+import { isHostedDomain } from '@/services/api/storefront'
 import { marketplaces } from './marketplaces'
 import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
@@ -15,7 +16,7 @@ import styles from '@/features/portal/OwnerWorkspace.module.css'
 function callbackUrl(provider) {
   const { protocol, hostname, port, origin } = window.location
   const local = port && ['localhost', '127.0.0.1'].includes(hostname)
-  const hosted = !port && protocol === 'https:' && (hostname === 'smartomni.vn' || hostname.endsWith('.smartomni.vn'))
+  const hosted = !port && protocol === 'https:' && isHostedDomain(hostname)
   if (local || (hosted && provider === 'shopee')) return `${origin}/merchant/channels/${provider}/callback`
 }
 
