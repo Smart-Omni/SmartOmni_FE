@@ -17,6 +17,10 @@ export const productApi = {
   bindMapping: body => request('/api/v1/products/mappings/bind', { method: 'POST', body }),
   reconcileMapping: body => request('/api/v1/products/mappings/reconcile', { method: 'POST', body }),
   unbindMapping: linkId => request(`/api/v1/products/mappings/${requireId(linkId, 'link ID')}`, { method: 'DELETE' }),
+  updateSkuCostPrice: (skuId, costPrice) => request(`/api/v1/products/skus/${requireId(skuId, 'SKU ID')}/cost-price`, {
+    method: 'PATCH',
+    body: { costPrice: costPrice === '' || costPrice == null ? null : Number(costPrice) },
+  }),
 }
 
 export const inventoryApi = {
