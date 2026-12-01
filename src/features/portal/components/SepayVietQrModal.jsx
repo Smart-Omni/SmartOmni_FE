@@ -1,14 +1,13 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { Check, Copy, Clock, CircleCheck, AlertCircle, Loader2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
-import { cn } from '@/shared/lib/utils'
 import { subscriptionApi } from '@/services/api/subscription'
 import styles from './SepayVietQrModal.module.css'
 
 function formatVnd(amount) {
   if (!amount && amount !== 0) return '0 ₫'
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'VND' }).format(amount)
 }
 
 function formatTimer(seconds) {
@@ -18,13 +17,21 @@ function formatTimer(seconds) {
 }
 
 export default function SepayVietQrModal({ checkout, open, onClose, onSuccess }) {
+  if (!open || !checkout) return null
+  return <VietQrPaymentSession key={checkout.orderCode} checkout={checkout} onClose={onClose} onSuccess={onSuccess} />
+}
+
+function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
   const [copiedField, setCopiedField] = useState(null)
-  const [secondsRemaining, setSecondsRemaining] = useState(900)
+  const [initialSeconds] = useState(() => {
+    const remaining = Math.floor((new Date(checkout.expiresAt).getTime() - Date.now()) / 1000)
+    return remaining > 0 ? Math.min(remaining, 900) : 900
+  })
+  const [secondsRemaining, setSecondsRemaining] = useState(initialSeconds)
   const [paymentStatus, setPaymentStatus] = useState('PENDING')
   const [paidDetails, setPaidDetails] = useState(null)
   const [isSimulating, setIsSimulating] = useState(false)
   const [simError, setSimError] = useState(null)
-  const pollTimerRef = useRef(null)
 
   const handleSimulatePayment = async () => {
     if (!checkout?.orderCode) return
@@ -43,70 +50,65 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
       setPaidDetails(successData)
     } catch (err) {
       console.error('Simulation error:', err)
-      setSimError(err.message || 'Không thể giả lập thanh toán')
+      setSimError(err.message || 'Unable to simulate payment')
     } finally {
       setIsSimulating(false)
     }
   }
 
   useEffect(() => {
-    if (!open || !checkout) {
-      setPaymentStatus('PENDING')
-      setPaidDetails(null)
-      return
-    }
-
-    setPaymentStatus('PENDING')
-    setPaidDetails(null)
-
-    // Calculate initial countdown from expiresAt if provided (clamped to 15 min max)
-    if (checkout.expiresAt) {
-      const diffSec = Math.floor((new Date(checkout.expiresAt).getTime() - Date.now()) / 1000)
-      setSecondsRemaining(diffSec > 0 ? Math.min(diffSec, 900) : 900)
-    } else {
-      setSecondsRemaining(900)
-    }
+    if (paymentStatus !== 'PENDING') return
+    let active = true
+    let polling = false
+    let remaining = initialSeconds
 
     // 1. Countdown timer
     const countdownInterval = setInterval(() => {
-      setSecondsRemaining(prev => {
-        if (prev <= 1) {
-          clearInterval(countdownInterval)
-          setPaymentStatus('EXPIRED')
-          return 0
-        }
-        return prev - 1
-      })
+      remaining = Math.max(0, remaining - 1)
+      setSecondsRemaining(remaining)
+      if (remaining === 0) {
+        active = false
+        clearInterval(countdownInterval)
+        clearInterval(pollTimer)
+        setPaymentStatus('EXPIRED')
+      }
     }, 1000)
 
     // 2. Status polling
     const pollStatus = async () => {
+      if (!active || polling) return
+      polling = true
       try {
         const res = await subscriptionApi.getOrderStatus(checkout.orderCode)
+        if (!active) return
         if (res?.status === 'PAID') {
+          active = false
           clearInterval(countdownInterval)
-          clearInterval(pollTimerRef.current)
+          clearInterval(pollTimer)
           setPaymentStatus('PAID')
           setPaidDetails(res)
         } else if (res?.status === 'EXPIRED' || res?.status === 'FAILED') {
+          active = false
           clearInterval(countdownInterval)
-          clearInterval(pollTimerRef.current)
+          clearInterval(pollTimer)
           setPaymentStatus(res.status)
         }
       } catch (err) {
         // Silently continue polling on intermittent network errors
-        console.warn('SePay status polling check:', err.message)
+        if (active) console.warn('SePay status polling check:', err.message)
+      } finally {
+        polling = false
       }
     }
 
-    // Initial check after 2 seconds, then poll every 2.5s
-    pollTimerRef.current = setInterval(pollStatus, 2500)
+    const pollTimer = setInterval(pollStatus, 2500)
 
     return () => {
+      active = false
       clearInterval(countdownInterval)
-      clearInterval(pollTimerRef.current)
+      clearInterval(pollTimer)
     }
-  }, [open, checkout, onSuccess])
+  }, [checkout.orderCode, initialSeconds, paymentStatus])
 
   const copyToClipboard = async (text, fieldName) => {
     try {
@@ -129,10 +131,8 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
     }
   }
 
-  if (!open || !checkout) return null
-
   return (
-    <Dialog open={open} onOpenChange={val => {
+    <Dialog open onOpenChange={val => {
       if (!val) {
         if (paymentStatus === 'PAID' && onSuccess) {
           onSuccess(paidDetails || { status: 'PAID', planName: 'PRO' })
@@ -140,13 +140,13 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
         onClose()
       }
     }}>
-      <DialogContent className={cn("!max-w-[780px] w-full", styles.dialog)}>
+      <DialogContent className={styles.dialog}>
         {isSimulating && (
           <div className={styles.simulatingOverlay}>
             <Loader2 className={styles.simulatingSpinner} />
-            <div className={styles.simulatingTitle}>Đang nhận xác nhận thanh toán từ SePay...</div>
+            <div className={styles.simulatingTitle}>Waiting for payment confirmation from SePay...</div>
             <div className={styles.simulatingDesc}>
-              Hệ thống đang đối soát mã giao dịch VietQR và tự động kích hoạt tính năng Pro cho doanh nghiệp của bạn.
+              We are verifying your VietQR transaction and activating Pro features for your business.
             </div>
           </div>
         )}
@@ -154,27 +154,27 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
         {paymentStatus === 'PAID' ? (
           <div className={styles.successView}>
             <CircleCheck className={styles.successIcon} />
-            <DialogTitle className={styles.successTitle}>Thanh toán thành công!</DialogTitle>
+            <DialogTitle className={styles.successTitle}>Payment successful!</DialogTitle>
             <DialogDescription className={styles.successDesc}>
-              Doanh nghiệp của bạn đã được nâng cấp thành công lên gói <strong>SmartOmni Pro</strong> qua cổng thanh toán SePay.
+              Your business has been upgraded to <strong>SmartOmni Pro</strong> through SePay.
             </DialogDescription>
 
             <div className={styles.successCard}>
               <div className={styles.successRow}>
-                <span>Gói dịch vụ</span>
+                <span>Subscription plan</span>
                 <span>SmartOmni {paidDetails?.planName || checkout.planName || 'PRO'}</span>
               </div>
               <div className={styles.successRow}>
-                <span>Mã giao dịch</span>
+                <span>Transaction ID</span>
                 <span style={{ fontFamily: 'monospace' }}>{checkout.orderCode}</span>
               </div>
               <div className={styles.successRow}>
-                <span>Số tiền thanh toán</span>
-                <span style={{ color: '#16a34a' }}>{formatVnd(checkout.amount)}</span>
+                <span>Amount paid</span>
+                <span>{formatVnd(checkout.amount)}</span>
               </div>
               <div className={styles.successRow}>
-                <span>Trạng thái</span>
-                <span style={{ color: '#16a34a' }}>ĐÃ KÍCH HOẠT</span>
+                <span>Status</span>
+                <span>ACTIVATED</span>
               </div>
             </div>
 
@@ -187,28 +187,28 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
               }}
               style={{ minWidth: 160 }}
             >
-              Bắt đầu sử dụng Pro
+              Start using Pro
             </Button>
           </div>
         ) : paymentStatus === 'EXPIRED' ? (
           <div className={styles.expiredView}>
             <AlertCircle className={styles.expiredIcon} />
-            <DialogTitle className={styles.successTitle}>Phiên thanh toán đã hết hạn</DialogTitle>
+            <DialogTitle className={styles.successTitle}>Payment session expired</DialogTitle>
             <DialogDescription className={styles.successDesc}>
-              Mã VietQR cho đơn hàng này đã hết hiệu lực sau 15 phút. Vui lòng tạo mã thanh toán mới để tiếp tục nâng cấp.
+              The VietQR code for this order has expired after 15 minutes. Please create a new payment code to continue upgrading.
             </DialogDescription>
             <div className={styles.footer}>
               <Button variant="outline" onClick={onClose}>
-                Đóng
+                Close
               </Button>
             </div>
           </div>
         ) : (
           <div>
             <div className={styles.header}>
-              <DialogTitle>Nâng cấp SmartOmni Pro</DialogTitle>
+              <DialogTitle>Upgrade to SmartOmni Pro</DialogTitle>
               <DialogDescription>
-                Quét mã VietQR bằng ứng dụng Ngân hàng bất kỳ để hoàn tất thanh toán tự động qua SePay.
+                Scan the VietQR code with your banking app to complete payment through SePay.
               </DialogDescription>
             </div>
 
@@ -217,16 +217,16 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
               <div className={styles.qrContainer}>
                 <img
                   src={checkout.qrUrl}
-                  alt={`VietQR thanh toan ${checkout.orderCode}`}
+                  alt={`VietQR payment ${checkout.orderCode}`}
                   className={styles.qrImage}
                 />
                 <div className={styles.timer}>
                   <Clock size={15} />
-                  <span>Hiệu lực: {formatTimer(secondsRemaining)}</span>
+                  <span>Valid for: {formatTimer(secondsRemaining)}</span>
                 </div>
                 <div className={styles.pulseStatus}>
                   <span className={styles.pulseDot} />
-                  <span>Đang chờ chuyển khoản...</span>
+                  <span>Waiting for bank transfer...</span>
                 </div>
               </div>
 
@@ -234,91 +234,93 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
               <div className={styles.detailsList}>
                 <div className={styles.detailRow}>
                   <div className={styles.detailLabel}>
-                    <span>Ngân hàng thụ hưởng</span>
+                    <span>Receiving bank</span>
                     <span className={styles.detailValue}>{checkout.bankId || 'MBBank'}</span>
                   </div>
                 </div>
 
                 <div className={styles.detailRow}>
                   <div className={styles.detailLabel}>
-                    <span>Số tài khoản</span>
+                    <span>Account number</span>
                     <span className={styles.detailValue}>{checkout.accountNumber || '0000000001'}</span>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     className={`${styles.copyButton} ${copiedField === 'acc' ? styles.copied : ''}`}
                     onClick={() => copyToClipboard(checkout.accountNumber || '0000000001', 'acc')}
                   >
                     {copiedField === 'acc' ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedField === 'acc' ? 'Đã chép' : 'Sao chép'}
-                  </button>
+                    {copiedField === 'acc' ? 'Copied' : 'Copy'}
+                  </Button>
                 </div>
 
                 <div className={styles.detailRow}>
                   <div className={styles.detailLabel}>
-                    <span>Chủ tài khoản</span>
+                    <span>Account holder</span>
                     <span className={styles.detailValue}>{checkout.accountHolder || 'HO KINH DOANH SmartOmni'}</span>
                   </div>
                 </div>
 
                 <div className={styles.detailRow}>
                   <div className={styles.detailLabel}>
-                    <span>Số tiền</span>
+                    <span>Amount</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <span className={`${styles.detailValue} ${styles.amountValue}`}>
                         {formatVnd(checkout.amount)}
                       </span>
-                      <span className={styles.autoLockBadge}>🔒 Tự động điền khi quét QR</span>
+                      <span className={styles.autoLockBadge}>Filled automatically when scanning QR</span>
                     </div>
                   </div>
                 </div>
 
                 <div className={`${styles.detailRow} ${styles.memoRow}`}>
                   <div className={styles.detailLabel}>
-                    <span style={{ color: '#15803d', fontWeight: 600 }}>Nội dung chuyển khoản (Memo)</span>
+                    <span>Transfer memo</span>
                     <span className={`${styles.detailValue} ${styles.memoValue}`}>
                       {checkout.memo || checkout.orderCode}
                     </span>
                   </div>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     className={`${styles.copyButton} ${copiedField === 'memo' ? styles.copied : ''}`}
                     onClick={() => copyToClipboard(checkout.memo || checkout.orderCode, 'memo')}
                   >
                     {copiedField === 'memo' ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedField === 'memo' ? 'Đã chép' : 'Sao chép'}
-                  </button>
+                    {copiedField === 'memo' ? 'Copied' : 'Copy'}
+                  </Button>
                 </div>
 
                 <div className={styles.memoNotice}>
-                  <strong>Lưu ý:</strong> Khi quét mã VietQR bằng ứng dụng Ngân hàng, <strong>số tiền ({formatVnd(checkout.amount)})</strong> và <strong>nội dung ({checkout.memo || checkout.orderCode})</strong> sẽ được <em>tự động điền chính xác 100%</em>, bạn không cần nhập thủ công.
+                  Scanning VietQR with your banking app automatically fills in the amount and transfer memo. No manual entry is required.
                 </div>
 
-                <div className={styles.simulationBox}>
-                  <div className={styles.simulationHeader}>
-                    <span>🧪 Môi trường thử nghiệm (Sandbox / Dev)</span>
-                  </div>
+                <details className={styles.simulationBox}>
+                  <summary className={styles.simulationHeader}>Test environment (Sandbox / Dev)</summary>
                   <p className={styles.simulationText}>
-                    Bạn có thể nhấn nút bên dưới để giả lập ngân hàng gửi thông báo biến động số dư thành công đến SePay:
+                    Use the button below to simulate a successful bank payment notification to SePay:
                   </p>
                   <Button
                     type="button"
-                    variant="secondary"
+                    variant="outline"
                     disabled={isSimulating}
                     onClick={handleSimulatePayment}
                     className={styles.simulateBtn}
                   >
                     {isSimulating ? <Loader2 size={15} className="animate-spin" /> : null}
-                    {isSimulating ? 'Đang xử lý giao dịch...' : '⚡ Giả lập thanh toán SePay thành công'}
+                    {isSimulating ? 'Processing transaction...' : 'Simulate successful SePay payment'}
                   </Button>
                   {simError && <p className={styles.simulationError}>{simError}</p>}
-                </div>
+                </details>
               </div>
             </div>
 
             <div className={styles.footer}>
               <Button variant="outline" onClick={onClose}>
-                Hủy bỏ
+                Cancel
               </Button>
             </div>
           </div>

@@ -9,12 +9,22 @@ export class ApiError extends Error {
   constructor(message, status, code) { super(message); this.name = 'ApiError'; this.status = status; this.code = code }
 }
 
+function apiMessage(message, fallback) {
+  const normalized = typeof message === 'string'
+    ? message.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/[.!…]+$/u, '')
+    : ''
+  if (normalized === 'Gói Free chỉ hỗ trợ kết nối tối đa 1 sàn TMĐT') {
+    return 'The Free plan supports up to 1 marketplace connection.'
+  }
+  return message || fallback
+}
+
 async function failure(error) {
   let body = error.response?.data
   if (body instanceof Blob) {
     try { body = JSON.parse(await body.text()) } catch { body = null }
   }
-  return new ApiError(body?.message || (error.response?.status === 502 ? 'Backend is starting or unavailable. Please try again.' : error.response ? `Request failed (${error.response.status}).` : 'Cannot reach SmartOmni API. Check that the backend is running.'), error.response?.status, body?.code || body?.errorCode)
+  return new ApiError(apiMessage(body?.message, error.response?.status === 502 ? 'Backend is starting or unavailable. Please try again.' : error.response ? `Request failed (${error.response.status}).` : 'Cannot reach SmartOmni API. Check that the backend is running.'), error.response?.status, body?.code || body?.errorCode)
 }
 
 function isAccessTokenFailure(error) {
@@ -71,6 +81,6 @@ export async function request(path, { method = 'GET', body, params, signal, auth
     if (!response.headers['content-type']?.includes('application/pdf')) throw new ApiError('The server did not return a PDF document.', response.status)
     return response.data
   }
-  if (response.data?.success !== true) throw new ApiError(response.data?.message || 'Unexpected API response.', response.status, response.data?.code)
+  if (response.data?.success !== true) throw new ApiError(apiMessage(response.data?.message, 'Unexpected API response.'), response.status, response.data?.code || response.data?.errorCode)
   return response.data.data ?? null
 }

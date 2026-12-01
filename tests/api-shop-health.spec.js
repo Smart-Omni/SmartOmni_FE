@@ -122,7 +122,7 @@ async function loginAndOpenHealth(page) {
   await page.getByLabel('Password', { exact: true }).fill('Testing@123')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await page.goto('/merchant/insights/health')
-  await expect(page.getByRole('heading', { name: 'Sức khỏe Shop', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Shop health', exact: true })).toBeVisible()
 }
 
 test('Shop Health renders fixed policy periods, interactive (?) hints, and decoupled Hủy & Hoàn switcher', async ({ page }) => {
