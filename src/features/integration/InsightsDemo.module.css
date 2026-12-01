@@ -1129,3 +1129,16 @@
 @media (max-width: 640px) {
   .advKpiGrid { grid-template-columns: 1fr; }
 }
+
+/* Table Pagination Bar */
+.advPagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 4px; font-size: 12.5px; color: #5b7369; }
+.advPaginationLeft { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.advPaginationSize { display: inline-flex; align-items: center; gap: 6px; }
+.advPaginationSize select { height: 30px; padding: 0 8px; border: 1px solid #d5e3dc; border-radius: 7px; background: #fff; color: #204539; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.advPaginationControls { display: inline-flex; align-items: center; gap: 4px; }
+.advPageBtn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid #dce8e2; border-radius: 8px; background: #fff; color: #36564b; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.advPageBtn:hover:not(:disabled) { border-color: #8db5a1; background: #f2f9f5; color: #164436; }
+.advPageBtn:disabled { opacity: .45; cursor: not-allowed; }
+.advPageBtnActive { border-color: #266c52; background: #266c52; color: #fff; }
+.advPageBtnActive:hover:not(:disabled) { background: #1e5943; color: #fff; }
+.advPageEllipsis { padding: 0 4px; color: #83968e; }

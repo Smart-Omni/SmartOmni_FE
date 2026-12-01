@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, Clock3,
+  AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3,
   History, Lightbulb, Lock, MessageCircle, Plus, RefreshCw, Search, Send,
   Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TrendingUp, X,
 } from 'lucide-react'
@@ -149,6 +149,89 @@ function isProGateError(error) {
   return error?.status === 403 && (error?.code === 'FEATURE_NOT_AVAILABLE' || !error?.code)
 }
 
+function buildPageWindow(current, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const pages = [1]
+  const start = Math.max(2, current - 1)
+  const end = Math.min(total - 1, current + 1)
+  if (start > 2) pages.push('ellipsis-start')
+  for (let p = start; p <= end; p += 1) pages.push(p)
+  if (end < total - 1) pages.push('ellipsis-end')
+  pages.push(total)
+  return pages
+}
+
+function TablePagination({ totalItems, page, pageSize, onPageChange, onPageSizeChange, unitLabel = 'SKU' }) {
+  if (totalItems <= 0) return null
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const from = (safePage - 1) * pageSize + 1
+  const to = Math.min(totalItems, safePage * pageSize)
+  const pageItems = buildPageWindow(safePage, totalPages)
+
+  return (
+    <div className={styles.advPagination}>
+      <div className={styles.advPaginationLeft}>
+        <span>
+          Hiển thị <strong>{number(from)}–{number(to)}</strong> / <strong>{number(totalItems)}</strong> {unitLabel}
+        </span>
+        <label className={styles.advPaginationSize}>
+          <span>Mỗi trang</span>
+          <select
+            aria-label="Số dòng mỗi trang"
+            value={pageSize}
+            onChange={e => {
+              onPageSizeChange(Number(e.target.value))
+              onPageChange(1)
+            }}
+          >
+            <option value={10}>10</option>
+            <option value={20}>20</option>
+            <option value={50}>50</option>
+          </select>
+        </label>
+      </div>
+      {totalPages > 1 && (
+        <div className={styles.advPaginationControls} role="navigation" aria-label="Phân trang bảng">
+          <button
+            type="button"
+            className={styles.advPageBtn}
+            aria-label="Trang trước"
+            disabled={safePage <= 1}
+            onClick={() => onPageChange(safePage - 1)}
+          >
+            <ChevronLeft size={14} />
+          </button>
+          {pageItems.map(item => (
+            typeof item === 'string' ? (
+              <span key={item} className={styles.advPageEllipsis}>…</span>
+            ) : (
+              <button
+                key={item}
+                type="button"
+                className={`${styles.advPageBtn} ${item === safePage ? styles.advPageBtnActive : ''}`}
+                aria-current={item === safePage ? 'page' : undefined}
+                onClick={() => onPageChange(item)}
+              >
+                {item}
+              </button>
+            )
+          ))}
+          <button
+            type="button"
+            className={styles.advPageBtn}
+            aria-label="Trang sau"
+            disabled={safePage >= totalPages}
+            onClick={() => onPageChange(safePage + 1)}
+          >
+            <ChevronRight size={14} />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function ChannelMarginCell({ detail }) {
   if (!detail || detail.status === 'NOT_LISTED') {
     return <span className={`${styles.advBadge} ${styles.advBadgeMuted}`}>Chưa liên kết</span>
@@ -195,9 +278,11 @@ export default function ApiInsights() {
   const [historyError, setHistoryError] = useState(null)
   const [generating, setGenerating] = useState(false)
 
-  // Tab 1: Unified inventory table search, filter & right-side drawer
+  // Tab 1: Unified inventory table search, filter, pagination & right-side drawer
   const [inventorySearch, setInventorySearch] = useState('')
   const [inventoryFilter, setInventoryFilter] = useState('ALL') // ALL | URGENT | WARNING | OK
+  const [inventoryPage, setInventoryPage] = useState(1)
+  const [inventoryPageSize, setInventoryPageSize] = useState(10)
   const [drawerSkuId, setDrawerSkuId] = useState(null)
 
   // Planning config modal state
@@ -221,6 +306,8 @@ export default function ApiInsights() {
   const [marginCustomFee, setMarginCustomFee] = useState('')
   const [marginSearch, setMarginSearch] = useState('')
   const [marginStatusFilter, setMarginStatusFilter] = useState('ALL')
+  const [marginPage, setMarginPage] = useState(1)
+  const [marginPageSize, setMarginPageSize] = useState(10)
   const [marginLoading, setMarginLoading] = useState(false)
   const [marginError, setMarginError] = useState('')
   const [marginResult, setMarginResult] = useState(null)
@@ -239,6 +326,8 @@ export default function ApiInsights() {
   const [whatIfLoading, setWhatIfLoading] = useState(false)
   const [whatIfError, setWhatIfError] = useState('')
   const [whatIfResult, setWhatIfResult] = useState(null)
+  const [whatIfPage, setWhatIfPage] = useState(1)
+  const [whatIfPageSize, setWhatIfPageSize] = useState(10)
 
   // Persistent Gemini chat state
   const [chatOpen, setChatOpen] = useState(false)
@@ -320,6 +409,32 @@ export default function ApiInsights() {
       return item.skuCode.toLocaleLowerCase('vi').includes(q) || item.name.toLocaleLowerCase('vi').includes(q)
     })
   }, [marginResult, marginSearch, marginStatusFilter])
+
+  const paginatedInventoryProducts = useMemo(() => {
+    const totalPages = Math.max(1, Math.ceil(filteredInventoryProducts.length / inventoryPageSize))
+    const safePage = Math.min(inventoryPage, totalPages)
+    const start = (safePage - 1) * inventoryPageSize
+    return filteredInventoryProducts.slice(start, start + inventoryPageSize)
+  }, [filteredInventoryProducts, inventoryPage, inventoryPageSize])
+
+  const paginatedMarginItems = useMemo(() => {
+    const totalPages = Math.max(1, Math.ceil(filteredMarginItems.length / marginPageSize))
+    const safePage = Math.min(marginPage, totalPages)
+    const start = (safePage - 1) * marginPageSize
+    return filteredMarginItems.slice(start, start + marginPageSize)
+  }, [filteredMarginItems, marginPage, marginPageSize])
+
+  const whatIfItems = useMemo(() => whatIfResult?.items || [], [whatIfResult])
+  const paginatedWhatIfItems = useMemo(() => {
+    const totalPages = Math.max(1, Math.ceil(whatIfItems.length / whatIfPageSize))
+    const safePage = Math.min(whatIfPage, totalPages)
+    const start = (safePage - 1) * whatIfPageSize
+    return whatIfItems.slice(start, start + whatIfPageSize)
+  }, [whatIfItems, whatIfPage, whatIfPageSize])
+
+  useEffect(() => { setInventoryPage(1) }, [inventorySearch, inventoryFilter, snapshot?.id])
+  useEffect(() => { setMarginPage(1) }, [marginSearch, marginStatusFilter, marginPlatform])
+  useEffect(() => { setWhatIfPage(1) }, [whatIfResult])
 
   const switchTab = useCallback((nextTab) => {
     setActiveTab(nextTab)
@@ -1035,7 +1150,7 @@ export default function ApiInsights() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredInventoryProducts.map(product => {
+                    {paginatedInventoryProducts.map(product => {
                       const isUrgent = product.daysPastLeadTime != null && product.daysPastLeadTime < 0
                       const needsReorder = product.suggestedReorderQty > 0
                       return (
@@ -1084,6 +1199,13 @@ export default function ApiInsights() {
                   </tbody>
                 </table>
               </div>
+              <TablePagination
+                totalItems={filteredInventoryProducts.length}
+                page={inventoryPage}
+                pageSize={inventoryPageSize}
+                onPageChange={setInventoryPage}
+                onPageSizeChange={setInventoryPageSize}
+              />
             </section>
           </div>
         ) : null
@@ -1238,7 +1360,7 @@ export default function ApiInsights() {
                 </tr>
               </thead>
               <tbody>
-                {filteredMarginItems.map(item => {
+                {paginatedMarginItems.map(item => {
                   const meta = marginStatusMeta(item.status)
                   const isUnmappedBoth = item.shopee?.status === 'NOT_LISTED' && item.tiktok?.status === 'NOT_LISTED'
                   return (
@@ -1319,6 +1441,13 @@ export default function ApiInsights() {
               </tbody>
             </table>
           </div>
+          <TablePagination
+            totalItems={filteredMarginItems.length}
+            page={marginPage}
+            pageSize={marginPageSize}
+            onPageChange={setMarginPage}
+            onPageSizeChange={setMarginPageSize}
+          />
         </section>
       )}
 
@@ -1481,7 +1610,7 @@ export default function ApiInsights() {
                     </tr>
                   </thead>
                   <tbody>
-                    {whatIfResult.items?.map(item => (
+                    {paginatedWhatIfItems.map(item => (
                       <tr key={item.skuId}>
                         <td>
                           <div className={styles.advSkuCell}>
@@ -1513,6 +1642,13 @@ export default function ApiInsights() {
                   </tbody>
                 </table>
               </div>
+              <TablePagination
+                totalItems={whatIfItems.length}
+                page={whatIfPage}
+                pageSize={whatIfPageSize}
+                onPageChange={setWhatIfPage}
+                onPageSizeChange={setWhatIfPageSize}
+              />
             </div>
           )}
         </section>
