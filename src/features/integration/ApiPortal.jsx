@@ -55,11 +55,11 @@ const merchantNavigation = [
     ['/merchant/vouchers', 'Voucher campaigns'],
     ['/merchant/voucher-results', 'Voucher requests'],
   ]],
-  ['Phân tích', Sparkles, [
-    ['/merchant/insights/sales', 'Doanh thu'],
-    ['/merchant/insights/health', 'Sức khỏe Shop'],
-    ['/merchant/forecasts', 'Phân tích AI'],
-    ['/merchant/insights/sales-calendar', 'Lịch sale & sự kiện'],
+  ['Analytics', Sparkles, [
+    ['/merchant/insights/sales', 'Sales revenue'],
+    ['/merchant/insights/health', 'Shop health'],
+    ['/merchant/forecasts', 'AI insights'],
+    ['/merchant/insights/sales-calendar', 'Sales calendar & events'],
   ]],
   ['Settings', CircleUserRound, [
     ['/merchant/settings/profile', 'Store settings'],

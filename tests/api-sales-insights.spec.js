@@ -110,7 +110,7 @@ test('Doanh thu renders live TikTok Shop deductions alongside Shopee with reconc
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page).toHaveURL(/\/merchant\/shops$/)
 
-  await openWorkspacePage(page, 'Phân tích', 'Doanh thu')
+  await openWorkspacePage(page, 'Analytics', 'Sales revenue')
 
   await expect(page.getByRole('heading', { name: 'TikTok Shop' })).toBeVisible()
   await expect(page.getByText('Mộc Lan Fashion')).toBeVisible()
