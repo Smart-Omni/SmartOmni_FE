@@ -9,7 +9,7 @@ import styles from '@/features/portal/OwnerWorkspace.module.css'
 
 function money(amount) {
   if (!amount && amount !== 0) return '0 ₫'
-  return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(amount)
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(amount)
 }
 
 export default function ApiBilling() {
@@ -63,14 +63,14 @@ export default function ApiBilling() {
       const data = await subscriptionApi.checkout()
       setCheckoutData(data)
     } catch (err) {
-      setFeedback({ error: true, message: err.message || 'Không thể tạo phiên thanh toán SePay. Vui lòng thử lại.' })
+      setFeedback({ error: true, message: err.message || 'Unable to start SePay checkout. Please try again.' })
     } finally {
       setIsCheckingOut(false)
     }
   }
 
   const handlePaymentSuccess = () => {
-    setFeedback({ message: 'Chúc mừng! Bạn đã thanh toán thành công gói SmartOmni Pro qua cổng SePay.' })
+    setFeedback({ message: 'Your payment for SmartOmni Pro via SePay was successful.' })
     loadData()
   }
 
@@ -101,9 +101,9 @@ export default function ApiBilling() {
     <>
       <SummaryMetrics
         items={[
-          ['Gói cước hiện tại', isPro ? 'SmartOmni Pro' : 'Free Tier'],
-          ['Hình thức thanh toán', 'VietQR tự động (SePay)'],
-          ['Số lượng hóa đơn', invoices.length],
+          ['Current plan', isPro ? 'SmartOmni Pro' : 'Free Tier'],
+          ['Payment method', 'Automatic VietQR (SePay)'],
+          ['Total invoices', invoices.length],
         ]}
       />
 
@@ -136,10 +136,10 @@ export default function ApiBilling() {
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: '#92400e', marginBottom: 4 }}>
-                <span>Gói SmartOmni Pro của bạn sắp hết hạn ({daysRemaining} ngày còn lại)</span>
+                <span>Your SmartOmni Pro plan expires soon ({daysRemaining} days remaining)</span>
               </div>
               <p style={{ margin: 0, fontSize: 13, color: '#b45309', lineHeight: 1.5 }}>
-                Kỳ cước hiện tại sẽ hết hạn vào ngày <strong>{summary?.periodEnd || 'sắp tới'}</strong>. Bạn có thể thanh toán trước ngay bây giờ để kỳ cước mới tự động nối tiếp liền mạch, không lo gián đoạn trợ lý AI và kết nối các sàn bán lẻ!
+                Your current billing period ends on <strong>{summary?.periodEnd || 'an upcoming date'}</strong>. Renew early to extend your subscription without interrupting AI assistance or marketplace connections.
               </p>
             </div>
           </div>
@@ -148,36 +148,36 @@ export default function ApiBilling() {
             disabled={isCheckingOut}
             onClick={handleUpgrade}
           >
-            {isCheckingOut ? 'Đang tạo VietQR...' : 'Gia hạn gói Pro (499.000 ₫)'}
+            {isCheckingOut ? 'Creating VietQR...' : 'Renew Pro (499,000 ₫)'}
           </Button>
         </div>
       )}
 
-      <OwnerPanel title="Gói dịch vụ & Nâng cấp">
-        <p>Chọn gói dịch vụ phù hợp với quy mô doanh nghiệp. Kích hoạt Pro để mở khóa toàn bộ kết nối sàn và trợ lý AI thông minh.</p>
+      <OwnerPanel title="Plans & upgrades">
+        <p>Choose a plan that fits your business. Upgrade to Pro to unlock all marketplace connections and AI assistance.</p>
         <div className={styles.grid}>
           {/* Free Plan */}
           <article className={styles.plan}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3>Free{!isPro ? ' · Gói hiện tại' : ''}</h3>
+              <h3>Free{!isPro ? ' · Current plan' : ''}</h3>
               {!isPro && <span style={{ background: '#f1f5f9', color: '#475569', fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px' }}>ACTIVE</span>}
             </div>
-            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>0 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ tháng</span></p>
+            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>0 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ month</span></p>
             <ul>
-              <li>Giới hạn 100 sản phẩm / SKU</li>
-              <li>Tối đa 1 kết nối sàn thương mại điện tử</li>
-              <li>Quản lý đơn hàng và tồn kho cơ bản</li>
+              <li>Up to 100 products / SKUs</li>
+              <li>Up to 1 marketplace connection</li>
+              <li>Basic order and inventory management</li>
             </ul>
-            <p className={styles.note}>Gói trải nghiệm cơ bản.</p>
+            <p className={styles.note}>A basic plan to get started.</p>
             <Button variant="outline" disabled style={{ color: '#64748b' }}>
-              {!isPro ? 'Đang kích hoạt' : 'Gói miễn phí'}
+              {!isPro ? 'Active' : 'Free plan'}
             </Button>
           </article>
 
           {/* Pro Plan */}
           <article className={styles.plan} style={{ borderColor: isPro ? '#22c55e' : '#2563eb', background: isPro ? 'rgba(34, 197, 94, 0.03)' : 'rgba(37, 99, 235, 0.02)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3>SmartOmni Pro{isPro ? ' · Gói hiện tại' : ''}</h3>
+              <h3>SmartOmni Pro{isPro ? ' · Current plan' : ''}</h3>
               {isPro && (
                 <span style={{
                   background: canRenewEarly ? '#fef3c7' : '#dcfce7',
@@ -187,19 +187,19 @@ export default function ApiBilling() {
                   padding: '2px 8px',
                   borderRadius: '4px',
                 }}>
-                  {canRenewEarly ? `SẮP HẾT HẠN (${daysRemaining} ngày)` : 'ACTIVE'}
+                  {canRenewEarly ? `EXPIRING SOON (${daysRemaining} days)` : 'ACTIVE'}
                 </span>
               )}
             </div>
-            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>499.000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ tháng</span></p>
+            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ month</span></p>
             <ul>
-              <li>Không giới hạn SKU và sản phẩm</li>
-              <li>Kết nối đa sàn Shopee, TikTok Shop tự động</li>
-              <li>Trợ lý AI Advisor dự báo tồn kho & xu hướng mua sắm</li>
-              <li>Đồng bộ tồn kho & giá bán thời gian thực</li>
-              <li>Thanh toán tự động bằng VietQR qua SePay</li>
+              <li>Unlimited SKUs and products</li>
+              <li>Automatic connections to Shopee and TikTok Shop</li>
+              <li>AI Advisor for inventory forecasts and shopping trends</li>
+              <li>Real-time inventory and price synchronization</li>
+              <li>Automatic VietQR payments via SePay</li>
             </ul>
-            <p className={styles.note}>Gói chuyên nghiệp cho nhà bán hàng đa kênh.</p>
+            <p className={styles.note}>A professional plan for multichannel sellers.</p>
             {isPro ? (
               canRenewEarly ? (
                 <Button
@@ -207,11 +207,11 @@ export default function ApiBilling() {
                   disabled={isCheckingOut}
                   onClick={handleUpgrade}
                 >
-                  {isCheckingOut ? 'Đang tạo VietQR...' : `Gia hạn Pro trước (${daysRemaining} ngày còn lại)`}
+                  {isCheckingOut ? 'Creating VietQR...' : `Renew Pro early (${daysRemaining} days remaining)`}
                 </Button>
               ) : (
                 <Button variant="outline" disabled style={{ borderColor: '#22c55e', color: '#15803d' }}>
-                  Đang sử dụng gói Pro (Còn {daysRemaining} ngày)
+                  Pro plan active ({daysRemaining} days remaining)
                 </Button>
               )
             ) : (
@@ -220,40 +220,40 @@ export default function ApiBilling() {
                 disabled={isCheckingOut}
                 onClick={handleUpgrade}
               >
-                {isCheckingOut ? 'Đang tạo VietQR...' : 'Nâng cấp SmartOmni Pro (499.000 ₫)'}
+                {isCheckingOut ? 'Creating VietQR...' : 'Upgrade to SmartOmni Pro (499,000 ₫)'}
               </Button>
             )}
           </article>
         </div>
       </OwnerPanel>
 
-      <OwnerPanel title="Lịch sử hóa đơn">
+      <OwnerPanel title="Invoice history">
         <div className={styles.filters}>
-          <label className={styles.field}>Trạng thái hóa đơn
+          <label className={styles.field}>Invoice status
             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-              <option value="ALL">Tất cả trạng thái</option>
-              <option value="PAID">Đã thanh toán (PAID)</option>
-              <option value="PENDING">Chờ thanh toán (PENDING)</option>
-              <option value="FAILED">Thất bại (FAILED)</option>
+              <option value="ALL">All statuses</option>
+              <option value="PAID">Paid (PAID)</option>
+              <option value="PENDING">Pending (PENDING)</option>
+              <option value="FAILED">Failed (FAILED)</option>
             </select>
           </label>
         </div>
 
         {loading ? (
-          <p>Đang tải danh sách hóa đơn...</p>
+          <p>Loading invoices...</p>
         ) : filteredInvoices.length === 0 ? (
           <p style={{ color: '#64748b', fontSize: '14px', padding: '12px 0' }}>
-            Chưa có hóa đơn nào. Hóa đơn dịch vụ sẽ được tự động xuất và lưu trữ tại đây sau khi thanh toán thành công.
+            No invoices yet. Subscription invoices will be issued and stored here automatically after a successful payment.
           </p>
         ) : (
-          <DataTable label="Lịch sử hóa đơn" headings={['Mã hóa đơn', 'Mã chuyển khoản', 'Kỳ dịch vụ', 'Số tiền', 'Trạng thái', 'Hạn thanh toán', 'Thao tác']}>
+          <DataTable label="Invoice history" headings={['Invoice number', 'Transfer reference', 'Service period', 'Amount', 'Status', 'Due date', 'Actions']}>
             {filteredInvoices.map(inv => (
               <tr key={inv.id}>
                 <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{inv.invoiceNumber || `INV-${inv.id}`}</td>
                 <td style={{ fontFamily: 'monospace', fontSize: 13, color: '#15803d', fontWeight: 600 }}>
                   {inv.paymentCode || `PRO000${inv.id}`}
                 </td>
-                <td>{inv.period || '1 tháng'}</td>
+                <td>{inv.period || '1 month'}</td>
                 <td style={{ fontWeight: 600 }}>{money(inv.amount)}</td>
                 <td>
                   <span
@@ -269,7 +269,7 @@ export default function ApiBilling() {
                 <td>{inv.dueDate || '—'}</td>
                 <td>
                   <Button variant="outline" size="sm" onClick={() => setSelectedInvoice(inv)}>
-                    Chi tiết
+                    Details
                   </Button>
                 </td>
               </tr>
@@ -283,24 +283,24 @@ export default function ApiBilling() {
       {/* Invoice Details Dialog */}
       <Dialog open={Boolean(selectedInvoice)} onOpenChange={open => { if (!open) setSelectedInvoice(null) }}>
         <DialogContent className={styles.dialog}>
-          <DialogTitle>{`Chi tiết hóa đơn ${selectedInvoice?.invoiceNumber || `INV-${selectedInvoice?.id}`}`}</DialogTitle>
-          <DialogDescription>Thông tin chi tiết và mã đối soát ngân hàng của hóa đơn dịch vụ SmartOmni.</DialogDescription>
+          <DialogTitle>{`Invoice details ${selectedInvoice?.invoiceNumber || `INV-${selectedInvoice?.id}`}`}</DialogTitle>
+          <DialogDescription>Subscription invoice details and bank reconciliation references for SmartOmni.</DialogDescription>
           {selectedInvoice && (
             <dl className={styles.details}>
               <div>
-                <dt>Mã hóa đơn</dt>
+                <dt>Invoice number</dt>
                 <dd style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedInvoice.invoiceNumber || `INV-${selectedInvoice.id}`}</dd>
               </div>
               <div>
-                <dt>Gói dịch vụ</dt>
+                <dt>Subscription plan</dt>
                 <dd>SmartOmni Pro</dd>
               </div>
               <div>
-                <dt>Phương thức thanh toán</dt>
-                <dd>{selectedInvoice.paymentMethod || 'Chuyển khoản SePay (VietQR)'}</dd>
+                <dt>Payment method</dt>
+                <dd>{selectedInvoice.paymentMethod || 'SePay bank transfer (VietQR)'}</dd>
               </div>
               <div>
-                <dt>Mã chuyển khoản (Nội dung CK)</dt>
+                <dt>Transfer reference (memo)</dt>
                 <dd style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{
                     fontFamily: 'monospace',
@@ -321,24 +321,24 @@ export default function ApiBilling() {
                     onClick={() => copyToClipboard(selectedInvoice.paymentCode || `PRO000${selectedInvoice.id}`)}
                   >
                     {copiedCode ? <Check size={12} /> : <Copy size={12} />}
-                    {copiedCode ? 'Đã chép' : 'Sao chép'}
+                    {copiedCode ? 'Copied' : 'Copy'}
                   </Button>
                 </dd>
               </div>
               <div>
-                <dt>Mã giao dịch SePay (Gateway Txn)</dt>
+                <dt>SePay transaction ID</dt>
                 <dd style={{ fontFamily: 'monospace', color: '#0f172a' }}>{selectedInvoice.gatewayTransactionId || '—'}</dd>
               </div>
               <div>
-                <dt>Kỳ cước</dt>
-                <dd>{selectedInvoice.period || '1 tháng'}</dd>
+                <dt>Billing period</dt>
+                <dd>{selectedInvoice.period || '1 month'}</dd>
               </div>
               <div>
-                <dt>Số tiền</dt>
+                <dt>Amount</dt>
                 <dd style={{ fontWeight: 600, color: '#16a34a' }}>{money(selectedInvoice.amount)}</dd>
               </div>
               <div>
-                <dt>Trạng thái</dt>
+                <dt>Status</dt>
                 <dd>
                   <span style={{
                     background: selectedInvoice.status === 'PAID' ? '#dcfce7' : '#fee2e2',
@@ -353,11 +353,11 @@ export default function ApiBilling() {
                 </dd>
               </div>
               <div>
-                <dt>Thời gian thanh toán</dt>
-                <dd>{selectedInvoice.paidAt ? new Date(selectedInvoice.paidAt).toLocaleString('vi-VN') : '—'}</dd>
+                <dt>Paid at</dt>
+                <dd>{selectedInvoice.paidAt ? new Date(selectedInvoice.paidAt).toLocaleString('en-US') : '—'}</dd>
               </div>
               <div>
-                <dt>Hạn thanh toán</dt>
+                <dt>Due date</dt>
                 <dd>{selectedInvoice.dueDate || '—'}</dd>
               </div>
             </dl>

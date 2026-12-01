@@ -197,7 +197,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
     summary?.canRenewEarly || (isPro && summary?.daysRemaining !== undefined && summary.daysRemaining <= 5)
   )
   const daysRemaining = summary?.daysRemaining ?? 0
-  const expiryLabel = daysRemaining > 0 ? `Còn ${daysRemaining} ngày` : 'Hết hạn hôm nay'
+  const expiryLabel = daysRemaining > 0 ? `${daysRemaining} days remaining` : 'Expires today'
 
   return <aside className={menu.sidebar} aria-label="Workspace navigation" data-mobile-open={mobileOpen}>
     <div className={menu.header}>
@@ -253,7 +253,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap', marginTop: 2, marginBottom: 2 }}>
               <Link
                 to="/merchant/billing"
-                title="Gói SmartOmni Pro — Quản lý gói cước"
+                title="SmartOmni Pro — Manage subscription"
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -277,7 +277,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
               {canRenewEarly && (
                 <Link
                   to="/merchant/billing"
-                  title={`Gói Pro sắp hết hạn vào ${summary?.periodEnd || 'sắp tới'} (${expiryLabel}). Nhấn để gia hạn ngay.`}
+                  title={`Your Pro plan expires ${summary?.periodEnd || 'soon'} (${expiryLabel}). Click to renew.`}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -326,7 +326,7 @@ function UpgradeCard({ isPro, onProActivated }) {
       setCheckoutData(data)
       setOpen(false)
     } catch (err) {
-      setError(err.message || 'Không thể tạo phiên thanh toán SePay. Vui lòng thử lại.')
+      setError(err.message || 'Unable to start SePay checkout. Please try again.')
     } finally {
       setIsCheckingOut(false)
     }
@@ -366,28 +366,28 @@ function UpgradeCard({ isPro, onProActivated }) {
         </DialogTrigger>
       </section>
       <DialogContent>
-        <DialogTitle>Nâng cấp gói SmartOmni Pro</DialogTitle>
+        <DialogTitle>Upgrade to SmartOmni Pro</DialogTitle>
         <DialogDescription>
-          Mở rộng quy mô bán hàng đa sàn và mở khóa trợ lý AI thông minh qua cổng thanh toán SePay.
+          Expand your multichannel business and unlock AI assistance with a subscription paid through SePay.
         </DialogDescription>
         <p style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', margin: '4px 0' }}>
-          499.000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ tháng</span>
+          499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ month</span>
         </p>
         <ul className={menu.proFeatures}>
-          <li>Kết nối đa sàn Shopee, TikTok Shop không giới hạn</li>
-          <li>Kích hoạt trợ lý AI dự báo nhu cầu & gợi ý sản phẩm</li>
-          <li>Đồng bộ tồn kho và giá bán tự động thời gian thực</li>
-          <li>Thanh toán tự động bằng VietQR, kích hoạt tức thì trong 3 giây</li>
+          <li>Unlimited connections to Shopee and TikTok Shop</li>
+          <li>AI assistance for demand forecasting and product recommendations</li>
+          <li>Automatic real-time inventory and price synchronization</li>
+          <li>Automatic VietQR payments with activation within 3 seconds</li>
         </ul>
         {error && <p role="alert" style={{ color: '#dc2626', fontSize: '13px', margin: 0 }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
-          <Button variant="outline" onClick={() => setOpen(false)}>Hủy</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
           <Button
             style={{ background: '#2563eb', color: '#ffffff' }}
             disabled={isCheckingOut}
             onClick={handleStartCheckout}
           >
-            {isCheckingOut ? 'Đang tạo VietQR...' : 'Nâng cấp ngay (VietQR)'}
+            {isCheckingOut ? 'Creating VietQR...' : 'Upgrade now (VietQR)'}
           </Button>
         </div>
       </DialogContent>

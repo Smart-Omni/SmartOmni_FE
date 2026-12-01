@@ -47,7 +47,7 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
       const res = await subscriptionApi.checkout()
       setCheckoutData(res)
     } catch (err) {
-      setFeedback({ error: true, message: err.message || 'Không thể tạo phiên thanh toán SePay. Vui lòng thử lại.' })
+      setFeedback({ error: true, message: err.message || 'Unable to start SePay checkout. Please try again.' })
     } finally {
       setIsCheckingOut(false)
     }
@@ -59,7 +59,7 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
     } catch (e) {
       console.warn('Plan state update:', e)
     }
-    setFeedback({ message: 'Chúc mừng! Gói SmartOmni Pro đã được kích hoạt thành công qua cổng thanh toán SePay.' })
+    setFeedback({ message: 'SmartOmni Pro has been activated successfully via SePay.' })
     loadInvoices()
   }
 
@@ -67,19 +67,19 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
   const displayInvoices = (realInvoices.length > 0 ? realInvoices.map(inv => ({
     id: inv.invoiceNumber || `INV-${inv.id}`,
     period: inv.periodStart && inv.periodEnd
-      ? `${new Date(inv.periodStart).toLocaleDateString('vi-VN')} – ${new Date(inv.periodEnd).toLocaleDateString('vi-VN')}`
-      : 'Tháng hiện tại',
+      ? `${new Date(inv.periodStart).toLocaleDateString('en-US')} – ${new Date(inv.periodEnd).toLocaleDateString('en-US')}`
+      : 'Current month',
     amount: inv.amount,
     status: inv.status,
     plan: inv.planName || 'Pro',
-    date: inv.createdAt ? new Date(inv.createdAt).toLocaleDateString('vi-VN') : new Date().toLocaleDateString('vi-VN'),
+    date: inv.createdAt ? new Date(inv.createdAt).toLocaleDateString('en-US') : new Date().toLocaleDateString('en-US'),
   })) : billingInvoices).filter(item => status === 'ALL' || item.status === status)
 
   return <>
     {screen === 'subscription' && <>
       <SummaryMetrics items={[["Current plan", current], ['Connected shops', connections], ['Billing mode', current === 'Pro' ? 'Pro Subscription (SePay)' : 'Free Tier']]} />
       <OwnerPanel title="Subscription plans">
-        <p>Chọn gói dịch vụ phù hợp với quy mô kinh doanh của bạn. Nâng cấp ngay để mở khóa toàn bộ giới hạn và trợ lý AI thông minh.</p>
+        <p>Choose a plan that fits your business. Upgrade to unlock higher limits and AI assistance.</p>
         <div className={styles.grid}>
           {/* Free Plan */}
           <article className={styles.plan}>
@@ -87,13 +87,13 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
               <h3>Free{current === 'Free' ? ' · Current plan' : ''}</h3>
               {current === 'Free' && <span style={{ background: '#f1f5f9', color: '#475569', fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px' }}>ACTIVE</span>}
             </div>
-            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>0 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ tháng</span></p>
+            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>0 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ month</span></p>
             <ul>
               <li>{planLimits(platform, 'Free').skuLimit} sample SKUs</li>
               <li>{planLimits(platform, 'Free').shopLimit} shop connection</li>
               <li>{planLimits(platform, 'Free').managerLimit} sample manager limit</li>
             </ul>
-            <p className={styles.note}>Gói cơ bản trải nghiệm nền tảng.</p>
+            <p className={styles.note}>A basic plan to explore the platform.</p>
             <Button variant="outline" disabled={current === 'Free'} onClick={() => setPlan('Free')}>
               {current === 'Free' ? 'Current plan' : 'Switch to Free in demo'}
             </Button>
@@ -105,18 +105,18 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
               <h3>Pro{current === 'Pro' ? ' · Current plan' : ''}</h3>
               {current === 'Pro' && <span style={{ background: '#dcfce7', color: '#15803d', fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px' }}>ACTIVE</span>}
             </div>
-            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>499.000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ tháng</span></p>
+            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ month</span></p>
             <ul>
               <li>{planLimits(platform, 'Pro').skuLimit} sample SKUs</li>
               <li>{planLimits(platform, 'Pro').shopLimit} shop connections</li>
               <li>{planLimits(platform, 'Pro').managerLimit} sample manager limit</li>
-              <li>Thanh toán tự động VietQR qua SePay</li>
-              <li>Kích hoạt tức thì trong 3 giây</li>
+              <li>Automatic VietQR payments via SePay</li>
+              <li>Activation within 3 seconds</li>
             </ul>
-            <p className={styles.note}>Gói chuyên nghiệp cho nhà bán hàng đa kênh.</p>
+            <p className={styles.note}>A professional plan for multichannel sellers.</p>
             {current === 'Pro' ? (
               <Button variant="outline" disabled style={{ borderColor: '#22c55e', color: '#15803d' }}>
-                Đang sử dụng gói Pro
+                Pro plan active
               </Button>
             ) : (
               <Button
@@ -124,7 +124,7 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
                 disabled={isCheckingOut}
                 onClick={handleUpgradeToPro}
               >
-                {isCheckingOut ? 'Đang tạo VietQR...' : 'Nâng cấp SmartOmni Pro (499.000 ₫)'}
+                {isCheckingOut ? 'Creating VietQR...' : 'Upgrade to SmartOmni Pro (499,000 ₫)'}
               </Button>
             )}
           </article>
@@ -175,7 +175,7 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
             </tr>
           ))}
         </DataTable>
-        <p className={styles.note}>Lịch sử hóa đơn đăng ký gói cước SmartOmni thanh toán qua SePay.</p>
+        <p className={styles.note}>SmartOmni subscription invoices paid through SePay.</p>
       </OwnerPanel>
       {state.refunds.length > 0 && (
         <OwnerPanel title="Refund requests">
