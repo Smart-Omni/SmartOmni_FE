@@ -343,6 +343,56 @@ export default function ApiInsights() {
   const autoAppliedEventRef = useRef(false)
   const autoOpenedAskAiRef = useRef(false)
 
+  // Draggable floating AI Chat bubble position (saved in localStorage)
+  const [launcherPos, setLauncherPos] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('smartomni_ai_chat_pos') || 'null')
+      if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') return saved
+    } catch { /* ignore */ }
+    return null
+  })
+  const dragStateRef = useRef({ active: false, moved: false, startX: 0, startY: 0, origX: 0, origY: 0 })
+
+  const handleLauncherPointerDown = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    dragStateRef.current = {
+      active: true,
+      moved: false,
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+    }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+
+  const handleLauncherPointerMove = (e) => {
+    const st = dragStateRef.current
+    if (!st.active) return
+    const dx = e.clientX - st.startX
+    const dy = e.clientY - st.startY
+    if (!st.moved && Math.hypot(dx, dy) < 6) return
+    st.moved = true
+    const size = 54
+    const pad = 12
+    const x = Math.max(pad, Math.min(window.innerWidth - size - pad, st.origX + dx))
+    const y = Math.max(pad, Math.min(window.innerHeight - size - pad, st.origY + dy))
+    st.lastPos = { x, y }
+    setLauncherPos({ x, y })
+  }
+
+  const handleLauncherPointerUp = (e) => {
+    const st = dragStateRef.current
+    if (!st.active) return
+    st.active = false
+    e.currentTarget.releasePointerCapture?.(e.pointerId)
+    if (st.moved && st.lastPos) {
+      try { localStorage.setItem('smartomni_ai_chat_pos', JSON.stringify(st.lastPos)) } catch { /* ignore */ }
+    } else if (!st.moved) {
+      openChat()
+    }
+  }
+
   const products = useMemo(() => snapshot?.products || [], [snapshot])
   const priority = products[0] || null
   const nextUpcomingEvent = calendarEvents[0] || snapshot?.upcomingEvents?.[0] || null
@@ -1788,7 +1838,19 @@ export default function ApiInsights() {
       )}
 
       {/* ==================== AI ADVISOR CHAT MODAL ==================== */}
-      <button type="button" className={styles.advisorChatLauncher} onClick={() => openChat()}><MessageCircle size={20} /><span>Chat với AI Advisor</span></button>
+      <button
+        type="button"
+        className={styles.advisorChatLauncher}
+        aria-label="Chat với AI Advisor"
+        title="Chat với AI Advisor (kéo để di chuyển)"
+        style={launcherPos ? { left: launcherPos.x, top: launcherPos.y, right: 'auto', bottom: 'auto' } : undefined}
+        onPointerDown={handleLauncherPointerDown}
+        onPointerMove={handleLauncherPointerMove}
+        onPointerUp={handleLauncherPointerUp}
+        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openChat() } }}
+      >
+        <MessageCircle size={24} />
+      </button>
       {chatOpen && (
         <div className={styles.advisorChatBackdrop} onMouseDown={e => { if (e.target === e.currentTarget) setChatOpen(false) }}>
           <section className={styles.advisorChatModal} role="dialog" aria-modal="true" aria-labelledby="advisor-chat-title">
@@ -1842,10 +1904,13 @@ export default function ApiInsights() {
                 <div className={styles.advisorChatHistory} aria-live="polite">
                   {loadingMessages && <p className={styles.advisorChatSidebarEmpty}>Đang tải tin nhắn...</p>}
                   {!loadingMessages && !chatMessages.length && (
-                    <div className={styles.advisorChatWelcome} style={{ width: '100%' }}>
+                    <div className={styles.advisorChatWelcome}>
                       <span><Sparkles size={20} /></span>
                       <strong>Bạn muốn AI Advisor tư vấn điều gì?</strong>
-                      <p>Chọn nhanh một nhóm câu hỏi bên dưới — AI đọc trực tiếp tồn kho, giá &amp; phí từng sàn, Lịch sale và sức khỏe shop của bạn.</p>
+                      <p>AI đọc trực tiếp tồn kho, giá &amp; phí từng sàn, Lịch sale và sức khỏe shop của bạn.</p>
+                      <div className={styles.advPromptSectionLabel}>
+                        <Lightbulb size={13} /> Câu hỏi gợi ý (ví dụ) · Bấm để chọn nhanh
+                      </div>
                       <div className={styles.advPromptGroups}>
                         {chatPromptGroups.map(group => {
                           const Icon = group.icon
