@@ -109,6 +109,12 @@ function FormattedChatContent({ content }) {
       flushList()
       continue
     }
+    if (/^[-*_]{3,}$/.test(trimmed)) {
+      flushPara()
+      flushList()
+      blocks.push(<hr key={`hr-${blocks.length}`} style={{ border: 0, borderTop: '1px solid #e4ece8', margin: '6px 0' }} />)
+      continue
+    }
     const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/)
     if (headingMatch) {
       flushPara()
