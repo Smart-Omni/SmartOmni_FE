@@ -1014,3 +1014,118 @@
 @media (max-width: 700px) {
   .hintPopover { left: 50%; right: auto; transform: translateX(-50%); width: min(280px, 84vw); }
 }
+
+
+/* =====================================================================
+   Revamped AI Advisor 3-Tab Workspace, Per-Channel Margin & Detail Drawer
+   ===================================================================== */
+.advPage { display: grid; gap: 18px; font-size: 13px; color: #2b443b; }
+.advHeader { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.advHeader h2 { margin: 6px 0 4px; color: #193a30; font-size: clamp(21px, 2.2vw, 26px); letter-spacing: -.02em; }
+.advHeader p { margin: 0; color: #647a72; font-size: 13.5px; line-height: 1.5; max-width: 720px; }
+
+.advToolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid #e1ebe6; border-radius: 13px; background: #fff; }
+.advSelect { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border: 1px solid #d9e6e0; border-radius: 9px; background: #f9fcfb; color: #2f4e44; font-size: 13px; }
+.advSelect > span { color: #6b8178; font-size: 12px; font-weight: 600; }
+.advSelect select { border: 0; outline: 0; background: transparent; color: #1d4337; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.advUpdated { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: #6f837b; font-size: 12px; }
+
+.advKpiGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.advKpiCard { display: grid; gap: 6px; padding: 15px 17px; border: 1px solid #e1ebe6; border-radius: 13px; background: #fff; }
+.advKpiCard > span { display: inline-flex; align-items: center; gap: 6px; color: #687e75; font-size: 12px; font-weight: 600; }
+.advKpiCard > strong { color: #193d32; font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.advKpiCard > small { color: #748880; font-size: 12px; line-height: 1.4; }
+.advKpiWarn { border-color: #f2d8cc; background: linear-gradient(145deg, #fff, #fff8f5); }
+.advKpiWarn > strong { color: #b44b2b; }
+
+.advTabs { display: flex; align-items: center; gap: 6px; padding: 5px; border: 1px solid #dde9e3; border-radius: 12px; background: #eff6f2; overflow-x: auto; }
+.advTab { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 0; border-radius: 9px; background: transparent; color: #546e64; font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.advTab:hover { color: #1b4a3c; background: #ffffff88; }
+.advTabActive { color: #154235; background: #fff; box-shadow: 0 2px 8px #15352a14; }
+.advTabBadge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e3f0ea; color: #245c48; }
+.advTabBadgeDanger { background: #fee2e2; color: #b91c1c; }
+
+.advCard { display: grid; gap: 16px; padding: 20px 22px; border: 1px solid #e0eae5; border-radius: 15px; background: #fff; }
+.advCardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.advCardHead h3 { margin: 4px 0 3px; color: #1a3f34; font-size: 17px; }
+.advCardHead p { margin: 0; color: #677d74; font-size: 13px; line-height: 1.5; }
+
+.advFilterBar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.advSearchBox { position: relative; flex: 1; min-width: 220px; max-width: 340px; }
+.advSearchBox svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #7e9289; pointer-events: none; }
+.advSearchBox input { width: 100%; height: 38px; padding: 0 12px 0 34px; border: 1px solid #d9e6e0; border-radius: 9px; font: inherit; font-size: 13px; color: #234237; background: #fff; outline: none; }
+.advSearchBox input:focus { border-color: #5b997e; box-shadow: 0 0 0 3px #4b8e7218; }
+
+.advPills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.advPill { padding: 7px 12px; border: 1px solid #dce8e2; border-radius: 999px; background: #fff; color: #546c62; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.advPill:hover { border-color: #9ec0ae; color: #1c4c3d; }
+.advPillActive { border-color: #2c6d55; background: #e8f5ee; color: #174939; font-weight: 700; }
+
+.advTableWrap { width: 100%; overflow-x: auto; border: 1px solid #e5eeea; border-radius: 12px; }
+.advTable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.advTable th { padding: 11px 13px; text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #62786f; background: #f6faf8; border-bottom: 1px solid #e4ede9; white-space: nowrap; }
+.advTable td { padding: 12px 13px; border-bottom: 1px solid #edf3f0; vertical-align: middle; color: #274138; }
+.advTable tbody tr:last-child td { border-bottom: 0; }
+.advTable tbody tr:hover { background: #f9fcfa; }
+.advTableRowClickable { cursor: pointer; }
+.advNum { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.advSkuCell { display: grid; gap: 2px; min-width: 180px; }
+.advSkuCell strong { color: #1c3c31; font-size: 13.5px; font-weight: 650; }
+.advSkuCell span { color: #6f847b; font-size: 12px; }
+
+.advBadge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.advBadgeSafe { background: #dcfce7; color: #166534; }
+.advBadgeWarn { background: #fef3c7; color: #92400e; }
+.advBadgeDanger { background: #fee2e2; color: #b91c1c; }
+.advBadgeMuted { background: #f1f5f9; color: #526477; }
+
+.advDiscountPanel { display: grid; gap: 14px; padding: 16px 18px; border: 1px solid #d9e9e1; border-radius: 13px; background: linear-gradient(125deg, #f3faf6 0%, #ffffff 72%); }
+.advDiscountRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.advSliderWrap { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; }
+.advSliderWrap input[type="range"] { flex: 1; accent-color: #24684f; cursor: pointer; }
+.advSliderValue { min-width: 68px; text-align: center; padding: 6px 10px; border: 1px solid #c9dfd4; border-radius: 9px; background: #fff; color: #184a3b; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.advFeeStrip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: #4d675d; }
+.advFeeChip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid #dce8e2; font-weight: 600; color: #26493d; }
+
+.advInlineCost { display: inline-flex; align-items: center; gap: 5px; }
+.advInlineCost input { width: 108px; height: 32px; padding: 0 8px; border: 1px solid #cfdcd6; border-radius: 7px; font: inherit; font-size: 13px; text-align: right; color: #1d3c32; background: #fff; font-variant-numeric: tabular-nums; }
+.advInlineCost input:focus { border-color: #2d7358; outline: none; box-shadow: 0 0 0 2px #2d735820; }
+.advInlineCostSaved { color: #15803d; font-size: 11px; font-weight: 700; }
+
+.advChannelBox { display: grid; gap: 3px; min-width: 155px; }
+.advChannelLine { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.advChannelSub { font-size: 11.5px; color: #687e75; }
+
+/* Right-side SKU Detail Drawer */
+.advDrawerBackdrop { position: fixed; inset: 0; z-index: 110; background: #14251f66; backdrop-filter: blur(2px); display: flex; justify-content: flex-end; }
+.advDrawer { width: min(480px, 100%); height: 100%; background: #fff; box-shadow: -12px 0 40px #10241d2e; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.advDrawerHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #e4ede9; background: #f8fbf9; }
+.advDrawerHead h3 { margin: 4px 0 2px; color: #183c31; font-size: 18px; }
+.advDrawerHead p { margin: 0; color: #657b72; font-size: 12.5px; }
+.advDrawerHead button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: #ebf2ee; color: #476056; cursor: pointer; }
+.advDrawerBody { overflow-y: auto; padding: 18px 20px 28px; display: grid; align-content: start; gap: 16px; }
+.advDrawerGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.advDrawerStat { padding: 11px 13px; border: 1px solid #e5eeea; border-radius: 10px; background: #fbfdfc; display: grid; gap: 3px; }
+.advDrawerStat span { font-size: 11.5px; color: #6f847b; }
+.advDrawerStat strong { font-size: 17px; color: #1c4034; font-variant-numeric: tabular-nums; }
+.advDrawerSection { display: grid; gap: 10px; padding: 14px; border: 1px solid #e4ede9; border-radius: 11px; background: #fff; }
+.advDrawerSection h4 { margin: 0; font-size: 13.5px; color: #20463a; }
+.advFormulaList { display: grid; gap: 8px; font-size: 12.5px; color: #496359; }
+.advFormulaList > div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed #ebf2ee; padding-bottom: 6px; }
+.advFormulaList > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.advFormulaList strong { color: #193e32; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Categorized AI Advisor Chat Starter Groups */
+.advPromptGroups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 660px; margin-top: 8px; text-align: left; }
+.advPromptGroup { display: grid; align-content: start; gap: 7px; padding: 12px 13px; border: 1px solid #e0ece6; border-radius: 12px; background: #fff; }
+.advPromptGroupHead { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 750; color: #215242; text-transform: uppercase; letter-spacing: .03em; }
+.advPromptGroup button { text-align: left; padding: 8px 10px; border: 1px solid #e4eee9; border-radius: 9px; background: #f9fcfb; color: #36574b; font: inherit; font-size: 12.5px; line-height: 1.4; cursor: pointer; transition: border-color .15s, background .15s; }
+.advPromptGroup button:hover { border-color: #7eb09a; background: #eef7f2; color: #173f32; }
+
+@media (max-width: 960px) {
+  .advKpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .advPromptGroups { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .advKpiGrid { grid-template-columns: 1fr; }
+}

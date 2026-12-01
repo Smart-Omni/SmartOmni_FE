@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, Clock3, History, Lightbulb, Lock, MessageCircle, Plus, RefreshCw, Send, Settings2, ShieldCheck, ShoppingBag, Sparkles, Trash2, TrendingUp, X } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, Clock3,
+  History, Lightbulb, Lock, MessageCircle, Plus, RefreshCw, Search, Send,
+  Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TrendingUp, X,
+} from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
+import { productApi } from '@/services/api/operations'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import styles from './InsightsDemo.module.css'
 
@@ -15,6 +20,8 @@ const CONFIG_SOURCE_LABELS = {
   SYSTEM_DEFAULT: 'Mặc định hệ thống',
 }
 
+const DISCOUNT_PRESETS = [0, 5, 10, 15, 20, 30, 50]
+
 function conversationDate(date) {
   return date ? new Date(date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) : ''
 }
@@ -26,6 +33,28 @@ function formatContextMeta(meta) {
   if (meta.upcomingEventCount > 0) parts.push(`${meta.upcomingEventCount} sự kiện sắp tới`)
   if (meta.model) parts.push(meta.model)
   return parts.join(' · ')
+}
+
+function platformLabel(platform) {
+  if (platform === 'SHOPEE') return 'Shopee'
+  if (platform === 'TIKTOK_SHOP') return 'TikTok Shop'
+  return 'Cả hai sàn'
+}
+
+function daysInclusive(startDate, endDate) {
+  if (!startDate) return 3
+  const s = new Date(`${startDate}T00:00:00`)
+  const e = new Date(`${endDate || startDate}T00:00:00`)
+  const diff = Math.round((e - s) / 86400000) + 1
+  return Math.max(1, Math.min(30, diff))
+}
+
+function marginStatusMeta(status) {
+  if (status === 'LOSS_RISK') return { label: 'Nguy cơ lỗ', cls: styles.advBadgeDanger, color: '#b91c1c' }
+  if (status === 'LOW_MARGIN') return { label: 'Biên mỏng', cls: styles.advBadgeWarn, color: '#a16207' }
+  if (status === 'SAFE') return { label: 'An toàn', cls: styles.advBadgeSafe, color: '#15803d' }
+  if (status === 'NOT_LISTED') return { label: 'Chưa lên sàn', cls: styles.advBadgeMuted, color: '#64748b' }
+  return { label: 'Chưa nhập giá vốn', cls: styles.advBadgeMuted, color: '#64748b' }
 }
 
 function renderInlineMarkdown(text, keyPrefix) {
@@ -120,7 +149,43 @@ function isProGateError(error) {
   return error?.status === 403 && (error?.code === 'FEATURE_NOT_AVAILABLE' || !error?.code)
 }
 
+function ChannelMarginCell({ detail }) {
+  if (!detail || detail.status === 'NOT_LISTED') {
+    return <span className={`${styles.advBadge} ${styles.advBadgeMuted}`}>Chưa liên kết</span>
+  }
+  const meta = marginStatusMeta(detail.status)
+  return (
+    <div className={styles.advChannelBox}>
+      <div className={styles.advChannelLine}>
+        <span className={styles.advChannelSub}>
+          {currency(detail.listingPrice)} → {currency(detail.discountedPrice)}
+        </span>
+      </div>
+      {detail.status === 'MISSING_COST_PRICE' ? (
+        <span className={styles.advChannelSub}>Phí ~{currency(detail.estimatedFeeAmount)} ({decimal(detail.feeRatePct)}%)</span>
+      ) : (
+        <>
+          <div className={styles.advChannelLine}>
+            <strong style={{ color: meta.color }}>
+              {currency(detail.netProfitPerUnit)} ({decimal(detail.netMarginPct)}%)
+            </strong>
+          </div>
+          <span className={styles.advChannelSub}>
+            Phí {decimal(detail.feeRatePct)}% · Giảm tối đa: <strong>{decimal(detail.maxSafeDiscountPct)}%</strong>
+          </span>
+        </>
+      )}
+    </div>
+  )
+}
+
 export default function ApiInsights() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialTab = searchParams.get('tab')
+  const [activeTab, setActiveTab] = useState(
+    ['inventory', 'margin', 'simulator'].includes(initialTab) ? initialTab : 'inventory'
+  )
+
   const [snapshot, setSnapshot] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -128,16 +193,17 @@ export default function ApiInsights() {
   const [period, setPeriod] = useState('7')
   const [includeCalendarUplift, setIncludeCalendarUplift] = useState(true)
   const [historyError, setHistoryError] = useState(null)
-  const [expandedSku, setExpandedSku] = useState('')
-  const [skuQuery, setSkuQuery] = useState('')
-  const [skuLookup, setSkuLookup] = useState(null)
-  const [skuLookupError, setSkuLookupError] = useState('')
   const [generating, setGenerating] = useState(false)
+
+  // Tab 1: Unified inventory table search, filter & right-side drawer
+  const [inventorySearch, setInventorySearch] = useState('')
+  const [inventoryFilter, setInventoryFilter] = useState('ALL') // ALL | URGENT | WARNING | OK
+  const [drawerSkuId, setDrawerSkuId] = useState(null)
 
   // Planning config modal state
   const [planningModalOpen, setPlanningModalOpen] = useState(false)
   const [planningConfigs, setPlanningConfigs] = useState(null)
-  const [configTarget, setConfigTarget] = useState('default') // 'default' or skuId string
+  const [configTarget, setConfigTarget] = useState('default')
   const [configForm, setConfigForm] = useState({
     leadTimeDays: '7',
     safetyStockDays: '3',
@@ -149,16 +215,25 @@ export default function ApiInsights() {
   const [configMessage, setConfigMessage] = useState('')
   const [configError, setConfigError] = useState('')
 
-  // Pre-sale margin guardrail state (Phase 2)
-  const [marginSkuId, setMarginSkuId] = useState('')
-  const [marginDiscount, setMarginDiscount] = useState('15')
+  // Tab 2: Per-channel Pre-sale Margin Estimator state
+  const [marginPlatform, setMarginPlatform] = useState('ALL') // ALL | SHOPEE | TIKTOK_SHOP
+  const [marginDiscount, setMarginDiscount] = useState(15)
+  const [marginCustomFee, setMarginCustomFee] = useState('')
+  const [marginSearch, setMarginSearch] = useState('')
+  const [marginStatusFilter, setMarginStatusFilter] = useState('ALL')
   const [marginLoading, setMarginLoading] = useState(false)
   const [marginError, setMarginError] = useState('')
   const [marginResult, setMarginResult] = useState(null)
+  const [costDrafts, setCostDrafts] = useState({})
+  const [savingCostSkuId, setSavingCostSkuId] = useState(null)
+  const [savedCostSkuId, setSavedCostSkuId] = useState(null)
 
-  // Interactive "What-If" campaign simulator state
+  // Tab 3: Campaign Simulator (What-If) + Calendar event picker
+  const [calendarEvents, setCalendarEvents] = useState([])
+  const [selectedEventKey, setSelectedEventKey] = useState(searchParams.get('eventKey') || '')
   const [whatIfSkuId, setWhatIfSkuId] = useState('')
-  const [whatIfUplift, setWhatIfUplift] = useState('80')
+  const [whatIfPlatform, setWhatIfPlatform] = useState('BOTH')
+  const [whatIfUplift, setWhatIfUplift] = useState('60')
   const [whatIfDays, setWhatIfDays] = useState('3')
   const [whatIfDiscount, setWhatIfDiscount] = useState('15')
   const [whatIfLoading, setWhatIfLoading] = useState(false)
@@ -176,11 +251,43 @@ export default function ApiInsights() {
   const [sendingChat, setSendingChat] = useState(false)
   const [chatError, setChatError] = useState('')
   const chatEndRef = useRef(null)
+  const autoAppliedEventRef = useRef(false)
 
   const products = useMemo(() => snapshot?.products || [], [snapshot])
   const priority = products[0] || null
-  const warningProducts = useMemo(() => products.filter(product => product.suggestedReorderQty > 0), [products])
-  const riskCount = warningProducts.length
+  const warningProducts = useMemo(() => products.filter(p => p.suggestedReorderQty > 0), [products])
+  const urgentProducts = useMemo(() => products.filter(p => p.daysPastLeadTime != null && p.daysPastLeadTime < 0), [products])
+  const drawerSku = useMemo(() => products.find(p => p.skuId === drawerSkuId) || null, [products, drawerSkuId])
+
+  const filteredInventoryProducts = useMemo(() => {
+    const q = inventorySearch.trim().toLocaleLowerCase('vi')
+    return products.filter(p => {
+      if (inventoryFilter === 'URGENT' && !(p.daysPastLeadTime != null && p.daysPastLeadTime < 0)) return false
+      if (inventoryFilter === 'WARNING' && !(p.suggestedReorderQty > 0)) return false
+      if (inventoryFilter === 'OK' && p.suggestedReorderQty > 0) return false
+      if (!q) return true
+      return p.skuCode.toLocaleLowerCase('vi').includes(q) || p.name.toLocaleLowerCase('vi').includes(q)
+    })
+  }, [products, inventorySearch, inventoryFilter])
+
+  const filteredMarginItems = useMemo(() => {
+    const items = marginResult?.items || []
+    const q = marginSearch.trim().toLocaleLowerCase('vi')
+    return items.filter(item => {
+      if (marginStatusFilter !== 'ALL' && item.status !== marginStatusFilter) return false
+      if (!q) return true
+      return item.skuCode.toLocaleLowerCase('vi').includes(q) || item.name.toLocaleLowerCase('vi').includes(q)
+    })
+  }, [marginResult, marginSearch, marginStatusFilter])
+
+  const switchTab = useCallback((nextTab) => {
+    setActiveTab(nextTab)
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      next.set('tab', nextTab)
+      return next
+    }, { replace: true })
+  }, [setSearchParams])
 
   useEffect(() => {
     if (chatOpen) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
@@ -190,9 +297,13 @@ export default function ApiInsights() {
     setLoading(true)
     setLoadError('')
     try {
-      const [latest, configs] = await Promise.all([
+      const now = new Date()
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+      const [latest, configs, calThis, calNext] = await Promise.all([
         insightsApi.advisor.latestSnapshot(signal),
         insightsApi.advisor.planningConfigs(signal),
+        insightsApi.calendar.month(now.getFullYear(), now.getMonth() + 1, signal).catch(() => null),
+        insightsApi.calendar.month(nextMonth.getFullYear(), nextMonth.getMonth() + 1, signal).catch(() => null),
       ])
       setProRequired(false)
       setPlanningConfigs(configs)
@@ -200,10 +311,14 @@ export default function ApiInsights() {
         setSnapshot(latest)
         setPeriod(String(latest.periodDays || 7))
         setIncludeCalendarUplift(Boolean(latest.includeCalendarUplift))
-        setExpandedSku(latest.products?.[0]?.skuCode || '')
       } else {
         setSnapshot(null)
       }
+      const seenKeys = new Set()
+      const upcomingCal = [...(calThis?.events || []), ...(calNext?.events || [])]
+        .filter(ev => !ev.isPast && ev.source !== 'marketplace_live' && !seenKeys.has(ev.eventKey) && seenKeys.add(ev.eventKey))
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      setCalendarEvents(upcomingCal)
     } catch (error) {
       if (isCanceled(error)) return
       if (isProGateError(error)) {
@@ -222,6 +337,97 @@ export default function ApiInsights() {
     return () => controller.abort()
   }, [loadInitialData])
 
+  const fetchMarginCheck = useCallback(async (opts = {}) => {
+    setMarginLoading(true)
+    setMarginError('')
+    try {
+      const discount = opts.discountPercent ?? marginDiscount
+      const platform = opts.platform ?? marginPlatform
+      const customFee = opts.customFeeRatePct !== undefined ? opts.customFeeRatePct : marginCustomFee
+      const res = await insightsApi.advisor.marginCheck({
+        skuId: null,
+        discountPercent: Number(discount || 0),
+        platform,
+        customFeeRatePct: customFee !== '' && customFee != null ? Number(customFee) : null,
+      })
+      setMarginResult(res)
+      if (res?.items) {
+        setCostDrafts(prev => {
+          const next = { ...prev }
+          res.items.forEach(item => {
+            if (!(item.skuId in next)) {
+              next[item.skuId] = item.costPrice != null ? String(Math.round(Number(item.costPrice))) : ''
+            }
+          })
+          return next
+        })
+      }
+    } catch (error) {
+      if (!isCanceled(error)) {
+        setMarginError(error?.message || 'Không thể kiểm tra biên lợi nhuận.')
+      }
+    } finally {
+      setMarginLoading(false)
+    }
+  }, [marginDiscount, marginPlatform, marginCustomFee])
+
+  // Auto-load & debounce Margin Estimator when Tab 2 is active (or once on mount for KPI card)
+  useEffect(() => {
+    if (proRequired || loading) return
+    const timer = setTimeout(() => {
+      fetchMarginCheck()
+    }, activeTab === 'margin' ? 220 : 0)
+    return () => clearTimeout(timer)
+  }, [activeTab, marginDiscount, marginPlatform, marginCustomFee, proRequired, loading, fetchMarginCheck])
+
+  const executeWhatIf = useCallback(async (overrides = {}) => {
+    setWhatIfLoading(true)
+    setWhatIfError('')
+    try {
+      const res = await insightsApi.advisor.whatIf({
+        skuId: (overrides.skuId ?? whatIfSkuId) ? Number(overrides.skuId ?? whatIfSkuId) : null,
+        periodDays: Number(snapshot?.periodDays || period || 7),
+        upliftPct: Number((overrides.upliftPct ?? whatIfUplift) || 0),
+        campaignDays: Number((overrides.campaignDays ?? whatIfDays) || 1),
+        discountPercent: Number((overrides.discountPercent ?? whatIfDiscount) || 0),
+        platform: overrides.platform ?? whatIfPlatform,
+      })
+      setWhatIfResult(res)
+    } catch (error) {
+      setWhatIfError(error?.message || 'Không thể chạy giả lập kịch bản sale.')
+    } finally {
+      setWhatIfLoading(false)
+    }
+  }, [whatIfSkuId, snapshot?.periodDays, period, whatIfUplift, whatIfDays, whatIfDiscount, whatIfPlatform])
+
+  const applyCalendarEventToSimulator = useCallback((eventKey, autoRun = false) => {
+    setSelectedEventKey(eventKey)
+    if (!eventKey) return
+    const ev = calendarEvents.find(e => e.eventKey === eventKey)
+    if (!ev) return
+    const uplift = ev.effectiveUpliftPct ?? ev.expectedUpliftPct ?? ev.prediction?.predictedUpliftPct ?? 50
+    const days = daysInclusive(ev.startDate, ev.endDate)
+    const plat = ev.platform || 'BOTH'
+    const disc = ev.discountPercent != null ? String(ev.discountPercent) : whatIfDiscount
+    setWhatIfUplift(String(Math.round(Number(uplift))))
+    setWhatIfDays(String(days))
+    setWhatIfPlatform(plat)
+    setWhatIfDiscount(disc)
+    if (autoRun) {
+      executeWhatIf({ upliftPct: Math.round(Number(uplift)), campaignDays: days, platform: plat, discountPercent: Number(disc || 0) })
+    }
+  }, [calendarEvents, whatIfDiscount, executeWhatIf])
+
+  // Apply deep-linked ?eventKey=... from Sales Calendar once events load
+  useEffect(() => {
+    const paramEventKey = searchParams.get('eventKey')
+    if (paramEventKey && calendarEvents.length > 0 && !autoAppliedEventRef.current && !proRequired) {
+      autoAppliedEventRef.current = true
+      setActiveTab('simulator')
+      applyCalendarEventToSimulator(paramEventKey, true)
+    }
+  }, [searchParams, calendarEvents, proRequired, applyCalendarEventToSimulator])
+
   async function generateSnapshot() {
     setGenerating(true)
     setHistoryError(null)
@@ -239,8 +445,6 @@ export default function ApiInsights() {
         })
       } else if (result) {
         setSnapshot(result)
-        setExpandedSku(result.products?.[0]?.skuCode || '')
-        setSkuLookup(null)
       }
     } catch (error) {
       if (isProGateError(error)) {
@@ -253,6 +457,31 @@ export default function ApiInsights() {
     }
   }
 
+  async function saveInlineCostPrice(skuId) {
+    const raw = (costDrafts[skuId] ?? '').trim()
+    const parsed = raw === '' ? null : Number(raw)
+    if (parsed !== null && (Number.isNaN(parsed) || parsed < 0)) {
+      setMarginError('Giá vốn phải là số không âm (hoặc để trống để xóa).')
+      return
+    }
+    const existingItem = marginResult?.items?.find(i => i.skuId === skuId)
+    const prevVal = existingItem?.costPrice != null ? Math.round(Number(existingItem.costPrice)) : null
+    if (parsed === prevVal) return
+
+    setSavingCostSkuId(skuId)
+    setMarginError('')
+    try {
+      await productApi.updateSkuCostPrice(skuId, parsed)
+      setSavedCostSkuId(skuId)
+      setTimeout(() => setSavedCostSkuId(curr => (curr === skuId ? null : curr)), 1800)
+      await fetchMarginCheck()
+    } catch (error) {
+      setMarginError(error?.message || 'Không thể lưu giá vốn SKU.')
+    } finally {
+      setSavingCostSkuId(null)
+    }
+  }
+
   function hydrateConfigForm(target, configsData) {
     const data = configsData || planningConfigs
     if (target === 'default') {
@@ -262,19 +491,20 @@ export default function ApiInsights() {
         safetyStockDays: String(def?.safetyStockDays ?? 3),
         safetyStockUnits: def?.safetyStockUnits != null ? String(def.safetyStockUnits) : '',
         moq: String(def?.moq ?? 1),
-        costPrice: def?.costPrice != null ? String(def.costPrice) : '',
+        costPrice: '',
       })
     } else {
       const skuId = Number(target)
       const override = data?.skuOverrides?.find(c => c.skuId === skuId)
       const skuRow = products.find(p => p.skuId === skuId)
       const fallback = override || skuRow || data?.tenantDefault
+      const resolvedCost = skuRow?.costPrice ?? override?.costPrice ?? null
       setConfigForm({
         leadTimeDays: String(fallback?.leadTimeDays ?? 7),
         safetyStockDays: String(fallback?.safetyStockDays ?? 3),
         safetyStockUnits: fallback?.safetyStockUnits != null ? String(fallback.safetyStockUnits) : '',
         moq: String(fallback?.moq ?? 1),
-        costPrice: fallback?.costPrice != null ? String(fallback.costPrice) : '',
+        costPrice: resolvedCost != null ? String(Math.round(Number(resolvedCost))) : '',
       })
     }
   }
@@ -298,66 +528,27 @@ export default function ApiInsights() {
         safetyStockDays: Number(configForm.safetyStockDays),
         safetyStockUnits: configForm.safetyStockUnits.trim() === '' ? null : Number(configForm.safetyStockUnits),
         moq: Number(configForm.moq),
-        costPrice: configForm.costPrice.trim() === '' ? null : Number(configForm.costPrice),
+        costPrice: configTarget === 'default'
+          ? null
+          : (configForm.costPrice.trim() === '' ? null : Number(configForm.costPrice)),
       }
       if (configTarget === 'default') {
         await insightsApi.advisor.updateDefaultPlanningConfig(payload)
       } else {
         await insightsApi.advisor.updateSkuPlanningConfig(Number(configTarget), payload)
+        setCostDrafts(prev => ({
+          ...prev,
+          [Number(configTarget)]: payload.costPrice != null ? String(Math.round(payload.costPrice)) : '',
+        }))
+        fetchMarginCheck()
       }
       const refreshed = await insightsApi.advisor.planningConfigs()
       setPlanningConfigs(refreshed)
-      setConfigMessage('Đã lưu tham số nhập hàng. Tạo phân tích mới để áp dụng ngay vào đề xuất.')
+      setConfigMessage('Đã lưu tham số. Nhấn “Tạo phân tích mới” để áp dụng vào đề xuất tồn kho.')
     } catch (error) {
       setConfigError(error?.message || 'Không thể lưu tham số nhập hàng.')
     } finally {
       setSavingConfig(false)
-    }
-  }
-
-  function findSku(event) {
-    event.preventDefault()
-    const query = skuQuery.trim().toLocaleLowerCase('vi')
-    const result = products.find(product => product.skuCode.toLocaleLowerCase('vi') === query)
-      || products.find(product => product.skuCode.toLocaleLowerCase('vi').includes(query) || product.name.toLocaleLowerCase('vi').includes(query))
-    setSkuLookup(result || null)
-    setSkuLookupError(result ? '' : `Không tìm thấy SKU hoặc sản phẩm phù hợp với “${skuQuery.trim()}”.`)
-  }
-
-  async function runMarginCheck(event) {
-    event.preventDefault()
-    setMarginLoading(true)
-    setMarginError('')
-    try {
-      const res = await insightsApi.advisor.marginCheck({
-        skuId: marginSkuId ? Number(marginSkuId) : null,
-        discountPercent: Number(marginDiscount || 0),
-      })
-      setMarginResult(res)
-    } catch (error) {
-      setMarginError(error?.message || 'Không thể kiểm tra biên lợi nhuận.')
-    } finally {
-      setMarginLoading(false)
-    }
-  }
-
-  async function runWhatIfSimulation(event) {
-    event.preventDefault()
-    setWhatIfLoading(true)
-    setWhatIfError('')
-    try {
-      const res = await insightsApi.advisor.whatIf({
-        skuId: whatIfSkuId ? Number(whatIfSkuId) : null,
-        periodDays: Number(snapshot?.periodDays || period || 7),
-        upliftPct: Number(whatIfUplift || 0),
-        campaignDays: Number(whatIfDays || 1),
-        discountPercent: Number(whatIfDiscount || 0),
-      })
-      setWhatIfResult(res)
-    } catch (error) {
-      setWhatIfError(error?.message || 'Không thể chạy giả lập kịch bản sale.')
-    } finally {
-      setWhatIfLoading(false)
     }
   }
 
@@ -474,666 +665,1009 @@ export default function ApiInsights() {
 
   if (proRequired) {
     return (
-      <div className={`${styles.page} ${styles.advisorPage}`}>
-        <div className={styles.pageHeading}>
+      <div className={`${styles.page} ${styles.advPage}`}>
+        <div className={styles.advHeader}>
           <div>
             <span className={styles.eyebrow}><Sparkles size={14} /> AI ADVISOR</span>
-            <h2>Ưu tiên đúng sản phẩm, đúng thời điểm.</h2>
-            <p>Phân tích tồn kho đa sàn, tác động Lịch sale và trợ lý AI Advisor dành riêng cho gói SmartOmni Pro.</p>
+            <h2>Ưu tiên đúng sản phẩm, định giá đúng từng sàn.</h2>
+            <p>Phân tích tồn kho dùng chung, biên lợi nhuận riêng Shopee &amp; TikTok Shop, mô phỏng Lịch sale và trợ lý AI Advisor dành riêng cho gói SmartOmni Pro.</p>
           </div>
         </div>
         <section className={styles.advisorProGate} role="region" aria-label="Yêu cầu gói SmartOmni Pro">
           <span><Lock size={24} /></span>
           <h3>Tính năng dành cho gói SmartOmni Pro</h3>
-          <p>Nâng cấp lên SmartOmni Pro để mở khóa phân tích tốc độ bán theo kỳ, cảnh báo cạn hàng theo Lịch sale và trò chuyện trực tiếp cùng AI Advisor.</p>
+          <p>Nâng cấp lên SmartOmni Pro để mở khóa kế hoạch nhập hàng, kiểm tra biên lợi nhuận 2 sàn, mô phỏng chiến dịch và trò chuyện trực tiếp cùng AI Advisor.</p>
           <Link to="/merchant/billing">Nâng cấp gói SmartOmni Pro <ArrowUpRight size={16} /></Link>
         </section>
       </div>
     )
   }
 
-  return <div className={`${styles.page} ${styles.advisorPage}`}>
-    <div className={styles.pageHeading}>
-      <div>
-        <span className={styles.eyebrow}><Sparkles size={14} /> AI ADVISOR</span>
-        <h2>Ưu tiên đúng sản phẩm, đúng thời điểm.</h2>
-        <p>Tạo báo cáo từ đơn hàng và tồn kho dùng chung SmartOmni; lần mở sau sẽ hiển thị bản phân tích đã lưu gần nhất.</p>
-      </div>
-    </div>
+  const marginRiskTotal = (marginResult?.lossRiskCount || 0) + (marginResult?.lowMarginCount || 0)
+  const selectedCalEvent = calendarEvents.find(e => e.eventKey === selectedEventKey) || null
 
-    <div className={styles.advisorToolbar}>
-      <label className={styles.advisorSelect}>
-        <span>Kỳ tính tốc độ bán</span>
-        <select aria-label="Kỳ tính tốc độ bán" value={period} onChange={event => { setPeriod(event.target.value); setHistoryError(null) }}>
-          <optgroup label="Ngắn hạn">
-            <option value="7">7 ngày gần nhất</option>
-            <option value="30">30 ngày gần nhất</option>
-          </optgroup>
-          <optgroup label="Trung hạn">
-            <option value="60">60 ngày gần nhất</option>
-            <option value="90">90 ngày gần nhất</option>
-            <option value="180">180 ngày gần nhất</option>
-          </optgroup>
-          <optgroup label="Theo mùa & xu hướng dài hạn">
-            <option value="365">365 ngày · 1 năm</option>
-            <option value="730">730 ngày · 2 năm</option>
-            <option value="1095">1.095 ngày · 3 năm</option>
-          </optgroup>
-        </select>
-        <ChevronDown size={15} />
-      </label>
-
-      <label className={styles.advisorUpliftToggle}>
-        <input
-          type="checkbox"
-          checked={includeCalendarUplift}
-          onChange={event => setIncludeCalendarUplift(event.target.checked)}
-        />
-        <span>Tính cả tác động Lịch sale sắp tới</span>
-      </label>
-
-      <button type="button" className={styles.advisorGenerateButton} disabled={generating || loading} onClick={generateSnapshot}>
-        <RefreshCw size={15} className={generating ? styles.advisorSpin : ''} />
-        {generating ? 'Đang phân tích...' : snapshot ? 'Tạo phân tích mới' : 'Tạo phân tích'}
-      </button>
-
-      <button type="button" className={styles.advisorSecondaryBtn} onClick={() => openPlanningModal('default')}>
-        <Settings2 size={15} /> Tham số nhập hàng
-      </button>
-
-      {snapshot
-        ? <span className={styles.advisorUpdated}><Clock3 size={14} /> Đã lưu · {new Date(snapshot.generatedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span>
-        : <span className={styles.advisorUpdated}>{loading ? 'Đang tải bản phân tích...' : 'Chưa có bản phân tích được lưu'}</span>}
-    </div>
-
-    {loadError && <div className={styles.advisorHistoryError} role="alert"><AlertTriangle size={19} /><div><strong>Không thể tải dữ liệu AI Advisor</strong><p>{loadError}</p></div></div>}
-
-    {historyError && (
-      <div className={styles.advisorHistoryError} role="alert">
-        <AlertTriangle size={19} />
+  return (
+    <div className={`${styles.page} ${styles.advPage}`}>
+      <header className={styles.advHeader}>
         <div>
-          <strong>Không đủ dữ liệu đơn hàng cho kỳ {number(historyError.periodDays)} ngày</strong>
-          <p>Gian hàng hiện có {number(historyError.availableHistoryDays)} ngày lịch sử đơn hàng hợp lệ. Hãy chọn kỳ ngắn hơn hoặc đồng bộ thêm đơn hàng trước khi tính tốc độ bán cho kỳ này.</p>
-          <code>{historyError.code}</code>
+          <span className={styles.eyebrow}><Sparkles size={14} /> AI ADVISOR</span>
+          <h2>Ưu tiên đúng sản phẩm, định giá đúng từng sàn.</h2>
+          <p>Theo dõi tồn kho dùng chung, ước tính lãi ròng riêng cho Shopee &amp; TikTok Shop và mô phỏng tác động Lịch sale trước khi chạy khuyến mãi.</p>
         </div>
-      </div>
-    )}
-
-    {!loading && !snapshot ? (
-      <section className={styles.advisorSnapshotEmpty}>
-        <span><Sparkles size={22} /></span>
-        <h3>Chưa có báo cáo phân tích</h3>
-        <p>Chọn kỳ dữ liệu phía trên rồi tạo phân tích. Báo cáo sẽ được lưu vào cơ sở dữ liệu SmartOmni để bạn xem lại khi quay lại trang.</p>
-        <button type="button" disabled={generating} onClick={generateSnapshot}><Sparkles size={15} /> Tạo phân tích đầu tiên</button>
-      </section>
-    ) : snapshot ? <>
-      {(Number(period) !== snapshot.periodDays || includeCalendarUplift !== snapshot.includeCalendarUplift) && (
-        <div className={styles.advisorSnapshotNotice}>
-          <Clock3 size={15} />
-          <span>Đang xem bản đã lưu cho {snapshot.periodDays} ngày ({snapshot.includeCalendarUplift ? 'có tính Lịch sale' : 'không tính Lịch sale'}). Chọn “Tạo phân tích mới” để cập nhật theo bộ lọc mới.</span>
-        </div>
-      )}
-
-      {snapshot.partialHistory && (
-        <div className={styles.advisorSnapshotNotice}>
-          <Clock3 size={15} />
-          <span>Gian hàng hiện có {snapshot.effectiveDays} ngày lịch sử đơn hàng, nên tốc độ bán được tính trên thực tế {snapshot.effectiveDays} ngày thay vì {snapshot.periodDays} ngày.</span>
-        </div>
-      )}
-
-      {snapshot.upcomingEvents?.length > 0 && (
-        <div className={styles.advisorCampaignBanner}>
-          <div>
-            <CalendarDays size={16} />
-            <span>
-              <strong>{snapshot.upcomingEvents.length} sự kiện sắp diễn ra trong chu kỳ nhập hàng:</strong>{' '}
-              {snapshot.upcomingEvents.slice(0, 3).map(ev => `${ev.name} (+${decimal(ev.upliftPct)}%)`).join(', ')}
-              {snapshot.upcomingEvents.length > 3 ? ` và ${snapshot.upcomingEvents.length - 3} sự kiện khác` : ''}.
-            </span>
-          </div>
-          <Link to="/merchant/insights/sales-calendar">Xem Lịch sale & sự kiện <ArrowUpRight size={14} /></Link>
-        </div>
-      )}
-
-      {snapshot.summary?.unmappedUnits > 0 && (
-        <div className={styles.advisorUnmappedNotice} role="status">
-          <AlertTriangle size={16} />
-          <span>
-            Có <strong>{number(snapshot.summary.unmappedUnits)} sản phẩm</strong> ({number(snapshot.summary.unmappedOrderLines)} dòng đơn hàng) chưa đối chiếu với SKU SmartOmni trong kỳ nên chưa tính vào tốc độ bán theo SKU.
-          </span>
-        </div>
-      )}
-
-      {priority && (
-        <section className={styles.advisorPriority}>
-          <div className={styles.advisorPriorityMain}>
-            <div className={styles.advisorPriorityTop}>
-              <span className={styles.advisorPriorityLabel}><Lightbulb size={15} /> ƯU TIÊN HÔM NAY · SKU #1</span>
-              <span className={priority.suggestedReorderQty > 0 ? styles.advisorRisk : styles.advisorRiskOk}>
-                <i /> {priority.suggestedReorderQty > 0 ? 'Cần xem xét nhập' : 'Tồn kho ổn định'}
-              </span>
-            </div>
-            <h3>
-              {priority.suggestedReorderQty > 0
-                ? `${priority.name} có thể cạn trước thời gian nhập hàng.`
-                : `${priority.name} đang dẫn đầu tốc độ bán và vẫn đủ tồn kho.`}
-            </h3>
-            <p>
-              {priority.skuCode} bán khoảng {decimal(priority.effectiveVelocity)} sản phẩm/ngày
-              {priority.eventMultiplier > 1.001 ? ` (gốc ${decimal(priority.baselineVelocity)}/ngày × hệ số Lịch sale ${decimal(priority.eventMultiplier)}x)` : ''};
-              {' '}tồn khả dụng còn {number(priority.available)} sản phẩm{priority.coverDays != null ? `, tương đương ${decimal(priority.coverDays)} ngày` : ''}.
-              {' '}Thời gian giao hàng cấu hình là {priority.leadTimeDays} ngày ({CONFIG_SOURCE_LABELS[priority.configSource] || priority.configSource}).
-            </p>
-            <div className={styles.advisorEvidence}>
-              <span><Boxes size={14} />{priority.skuCode}</span>
-              <span><TrendingUp size={14} />{number(priority.unitsSold)} sản phẩm / {snapshot.effectiveDays} ngày (Shopee {number(priority.shopeeUnits)} · TikTok {number(priority.tiktokUnits)})</span>
-              <span><CalendarDays size={14} />Còn đủ khoảng {decimal(priority.coverDays)} ngày</span>
-            </div>
-          </div>
-          <div className={styles.advisorPriorityStat}>
-            <span>Lượng nhập tham khảo</span>
-            <strong>{number(priority.suggestedReorderQty)} <small>sp</small></strong>
-            <span>Đã làm tròn theo lô tối thiểu {number(priority.moq)} sp</span>
-            <button type="button" onClick={() => setExpandedSku(expandedSku === priority.skuCode ? '' : priority.skuCode)} aria-expanded={expandedSku === priority.skuCode}>
-              {expandedSku === priority.skuCode ? 'Ẩn cách tính' : 'Xem cách tính'} <ArrowUpRight size={14} />
-            </button>
-          </div>
-        </section>
-      )}
-
-      <div className={styles.advisorSharedStockNote}>
-        <span className={styles.advisorSharedIcon}><Boxes size={17} /></span>
-        <div>
-          <strong>Một tồn kho SmartOmni dùng chung cho hai sàn</strong>
-          <p>Tồn khả dụng được tính từ tồn hiện có trừ hàng giữ chỗ. Không cộng tồn Shopee và TikTok với nhau để tránh đếm trùng.</p>
-        </div>
-        <div className={styles.advisorMarketplaceMarks}>
-          <MarketplaceLogo marketplace="shopee" size={19} decorative />
-          <MarketplaceLogo marketplace="tiktok" size={19} decorative />
-        </div>
-      </div>
-
-      <section className={styles.advisorPanel}>
-        <div className={styles.advisorSectionHeading}>
-          <div>
-            <span className={styles.eyebrow}><AlertTriangle size={14} /> DANH SÁCH CẦN THEO DÕI</span>
-            <h3>Tất cả SKU cần cảnh báo</h3>
-            <p>
-              Hiển thị mọi SKU có lượng nhập tham khảo lớn hơn 0, xếp theo mức độ gấp.
-              {snapshot.summary?.estimatedReorderCost > 0 ? ` Ước tính vốn nhập: ${currency(snapshot.summary.estimatedReorderCost)}.` : ''}
-            </p>
-          </div>
-          <span className={styles.advisorTableCount}>{riskCount} SKU cần xem</span>
-        </div>
-
-        <div className={styles.advisorRiskList}>
-          {warningProducts.map((product, index) => (
-            <article className={`${styles.advisorRiskRow} ${priority && product.skuCode === priority.skuCode ? styles.advisorRiskRowPriority : ''}`} key={product.skuId}>
-              <span className={`${styles.advisorRank} ${product.suggestedReorderQty > 0 ? styles.advisorRankRisk : ''}`}>{index + 1}</span>
-              <div className={styles.advisorRiskProduct}>
-                <strong>{product.name}</strong>
-                <span>
-                  {product.skuCode} · Bán {number(product.unitsSold)} sp trong {snapshot.effectiveDays} ngày
-                  {product.appliedEventNames?.length ? ` · +${decimal((product.eventMultiplier - 1) * 100)}% Lịch sale` : ''}
-                </span>
-              </div>
-              <div className={styles.advisorRiskMetric}><span>Tồn khả dụng · dùng chung</span><strong>{number(product.available)} <small>sp</small></strong></div>
-              <div className={styles.advisorRiskMetric}><span>Bán trung bình / ngày</span><strong>{decimal(product.effectiveVelocity)} <small>sp</small></strong></div>
-              <div className={styles.advisorRiskCover}>
-                <span>Dự kiến còn đủ</span>
-                <strong className={product.daysPastLeadTime != null && product.daysPastLeadTime < 0 ? styles.advisorUrgentText : ''}>
-                  {decimal(product.coverDays)} <small>ngày</small>
-                </strong>
-                <em>
-                  {product.daysPastLeadTime != null && product.daysPastLeadTime < 0
-                    ? `Gấp hơn thời gian nhập ${decimal(Math.abs(product.daysPastLeadTime))} ngày`
-                    : 'Còn trong thời gian nhập'}
-                </em>
-              </div>
-              <div className={styles.advisorRiskSuggestion}>
-                <span>Nhập tham khảo</span>
-                <strong>{product.suggestedReorderQty ? `${number(product.suggestedReorderQty)} sp` : 'Chưa cần'}</strong>
-                <button type="button" onClick={() => setExpandedSku(expandedSku === product.skuCode ? '' : product.skuCode)} aria-expanded={expandedSku === product.skuCode}>
-                  {expandedSku === product.skuCode ? 'Ẩn' : 'Cách tính'}
-                </button>
-              </div>
-              {expandedSku === product.skuCode && (
-                <div className={styles.advisorRiskFormula}>
-                  <div>
-                    <span>Nhu cầu trong thời gian nhập</span>
-                    <strong>{decimal(product.effectiveVelocity)} × {product.leadTimeDays} ngày = {number(Math.ceil(product.effectiveVelocity * product.leadTimeDays))} sp</strong>
-                  </div>
-                  <div>
-                    <span>Điểm đặt hàng lại</span>
-                    <strong>{number(Math.ceil(product.effectiveVelocity * product.leadTimeDays))} + {number(product.resolvedSafetyUnits)} dự trữ = {number(product.reorderPoint)} sp</strong>
-                  </div>
-                  <div>
-                    <span>Thiếu hụt trước điểm đặt lại</span>
-                    <strong>{number(product.shortage)} sp · tồn hiện tại {number(product.available)} sp (tồn kho {number(product.onHand)} − giữ chỗ {number(product.reserved)})</strong>
-                  </div>
-                  <div>
-                    <span>Làm tròn theo lô tối thiểu & nguồn tham số</span>
-                    <strong>
-                      {product.suggestedReorderQty ? `${number(product.suggestedReorderQty)} sp · MOQ ${number(product.moq)}` : 'Chưa phát sinh nhu cầu nhập'}{' '}
-                      <span className={`${styles.advisorConfigBadge} ${product.configSource === 'SYSTEM_DEFAULT' ? styles.advisorConfigBadgeSystem : ''}`}>
-                        {CONFIG_SOURCE_LABELS[product.configSource] || product.configSource}
-                      </span>{' '}
-                      <button type="button" className={styles.salesCalendarDayAdd} onClick={() => openPlanningModal(product.skuId)}>
-                        Chỉnh tham số SKU
-                      </button>
-                    </strong>
-                  </div>
-                </div>
-              )}
-            </article>
-          ))}
-          {!warningProducts.length && (
-            <div className={styles.advisorNoWarnings}>
-              <Check size={18} />
-              <p>Chưa có SKU nào vượt ngưỡng cảnh báo trong kỳ đã chọn.</p>
-            </div>
-          )}
-        </div>
-        <div className={styles.advisorFormulaNote}>
-          <ShieldCheck size={15} />
-          <p><strong>Cách tính:</strong> số ngày còn hàng = tồn khả dụng ÷ tốc độ bán hiệu dụng; điểm đặt lại = tốc độ bán × thời gian nhập + dự trữ an toàn; lượng nhập = phần thiếu, làm tròn lên theo MOQ. Bạn có thể tùy chỉnh thời gian nhập, tồn an toàn, MOQ và giá vốn theo shop hoặc từng SKU ở nút “Tham số nhập hàng”.</p>
-        </div>
-      </section>
-
-      <section className={styles.advisorLookup}>
-        <div className={styles.advisorSectionHeading}>
-          <div>
-            <span className={styles.eyebrow}><Boxes size={14} /> PHÂN TÍCH RIÊNG</span>
-            <h3>Tìm một SKU bất kỳ</h3>
-            <p>Tra cứu SKU để xem tốc độ bán, số ngày tồn còn đủ và điểm đặt hàng lại.</p>
-          </div>
-        </div>
-        <form className={styles.advisorLookupForm} onSubmit={findSku}>
-          <input aria-label="Tìm SKU hoặc tên sản phẩm" placeholder="Nhập SKU hoặc tên sản phẩm" value={skuQuery} onChange={event => { setSkuQuery(event.target.value); setSkuLookupError('') }} />
-          <button type="submit" disabled={!skuQuery.trim()}><ShoppingBag size={15} /> Phân tích SKU</button>
-        </form>
-        {skuLookupError && <p className={styles.advisorLookupError} role="status">{skuLookupError}</p>}
-        {skuLookup && (
-          <article className={styles.advisorLookupResult}>
-            <div className={styles.advisorLookupTitle}>
-              <div><strong>{skuLookup.name}</strong><span>{skuLookup.skuCode} · dữ liệu {snapshot.effectiveDays} ngày</span></div>
-              <span className={skuLookup.suggestedReorderQty > 0 ? styles.advisorLookupRisk : styles.advisorLookupOk}>
-                {skuLookup.suggestedReorderQty > 0 ? 'Cần xem xét nhập' : 'Chưa cần nhập'}
-              </span>
-            </div>
-            <div className={styles.advisorLookupMetrics}>
-              <div><span>Đã bán</span><strong>{number(skuLookup.unitsSold)} <small>sp</small></strong></div>
-              <div><span>Bán trung bình/ngày</span><strong>{decimal(skuLookup.effectiveVelocity)} <small>sp</small></strong></div>
-              <div><span>Tồn khả dụng dùng chung</span><strong>{number(skuLookup.available)} <small>sp</small></strong></div>
-              <div><span>Tồn còn đủ khoảng</span><strong>{decimal(skuLookup.coverDays)} <small>ngày</small></strong></div>
-              <div><span>Điểm đặt hàng lại</span><strong>{number(skuLookup.reorderPoint)} <small>sp</small></strong></div>
-              <div><span>Lượng nhập tham khảo</span><strong>{number(skuLookup.suggestedReorderQty)} <small>sp</small></strong></div>
-            </div>
-            <p className={styles.advisorLookupFormula}>
-              Tốc độ bán gốc = {number(skuLookup.unitsSold)} ÷ {snapshot.effectiveDays} ngày
-              {skuLookup.eventMultiplier > 1.001 ? ` × hệ số Lịch sale ${decimal(skuLookup.eventMultiplier)}x` : ''}.
-              {' '}Điểm đặt lại = tốc độ bán × {skuLookup.leadTimeDays} ngày giao hàng + {number(skuLookup.resolvedSafetyUnits)} sp dự trữ an toàn.
-            </p>
-          </article>
-        )}
-      </section>
-
-      <section className={styles.advisorLookup}>
-        <div className={styles.advisorSectionHeading}>
-          <div>
-            <span className={styles.eyebrow}><ShieldCheck size={14} /> KIỂM TRA BIÊN LỢI NHUẬN TRƯỚC SALE</span>
-            <h3>Ước tính lợi nhuận sau giảm giá &amp; phí sàn</h3>
-            <p>Đối chiếu giá vốn đã cấu hình và tỷ lệ phí sàn trung bình để cảnh báo SKU có nguy cơ lỗ trước khi chạy khuyến mãi.</p>
-          </div>
-        </div>
-        <form className={styles.advisorLookupForm} onSubmit={runMarginCheck} style={{ flexWrap: 'wrap' }}>
-          <select
-            aria-label="Chọn SKU kiểm tra biên lợi nhuận"
-            value={marginSkuId}
-            onChange={e => setMarginSkuId(e.target.value)}
-            style={{ height: 42, padding: '0 10px', border: '1px solid #dce7e1', borderRadius: 9, color: '#3f594d', background: '#fff', fontSize: 13 }}
-          >
-            <option value="">Tất cả SKU đang bán</option>
-            {products.map(p => (
-              <option key={p.skuId} value={String(p.skuId)}>{p.skuCode} · {p.name}</option>
-            ))}
-          </select>
-          <input
-            aria-label="Mức giảm giá dự kiến (%)"
-            type="number"
-            min="0"
-            max="100"
-            step="1"
-            value={marginDiscount}
-            onChange={e => setMarginDiscount(e.target.value)}
-            style={{ maxWidth: 140 }}
-            placeholder="% giảm giá"
-          />
-          <button type="submit" disabled={marginLoading}>
-            <ShieldCheck size={15} /> {marginLoading ? 'Đang tính...' : 'Kiểm tra biên lợi nhuận'}
-          </button>
-        </form>
-        {marginError && <p className={styles.advisorLookupError} role="alert">{marginError}</p>}
-        {marginResult && (
-          <div className={styles.advisorLookupResult}>
-            <div className={styles.advisorLookupTitle}>
-              <div>
-                <strong>Giảm giá dự kiến {decimal(marginResult.discountPercent)}% · Phí sàn ước tính {decimal(marginResult.avgPlatformFeeRatePct)}%</strong>
-                <span>
-                  {marginResult.feeRateSource === 'FINANCE_SNAPSHOTS' ? 'Từ lịch sử đối soát tài chính thực tế' : 'Mức phí sàn ước tính mặc định'}
-                  {marginResult.lossRiskCount > 0 ? ` · ${marginResult.lossRiskCount} SKU nguy cơ lỗ` : ''}
-                  {marginResult.lowMarginCount > 0 ? ` · ${marginResult.lowMarginCount} SKU biên mỏng (<10%)` : ''}
-                </span>
-              </div>
-            </div>
-            <div style={{ display: 'grid', gap: 8 }}>
-              {marginResult.items?.slice(0, 8).map(item => (
-                <div key={item.skuId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 8, border: '1px solid #e6eee9', background: '#fff', fontSize: 13 }}>
-                  <div>
-                    <strong>{item.skuCode}</strong> · {item.name}
-                    <div style={{ fontSize: 12, color: '#6b7e75' }}>
-                      Giá sau giảm: {currency(item.discountedPrice)} · Phí sàn: {currency(item.estimatedFeeAmount)}
-                      {item.costPrice != null ? ` · Giá vốn: ${currency(item.costPrice)}` : ' · Chưa cấu hình giá vốn'}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    {item.status === 'MISSING_COST_PRICE' ? (
-                      <span className={styles.advisorConfigBadgeSystem}>Chưa nhập giá vốn</span>
-                    ) : (
-                      <>
-                        <strong style={{ color: item.status === 'LOSS_RISK' ? '#b91c1c' : item.status === 'LOW_MARGIN' ? '#a16207' : '#15803d', display: 'block' }}>
-                          {currency(item.netProfitPerUnit)} ({decimal(item.netMarginPct)}%)
-                        </strong>
-                        <span className={item.status === 'LOSS_RISK' ? styles.advisorLookupRisk : styles.advisorLookupOk}>
-                          {item.status === 'LOSS_RISK' ? 'Nguy cơ lỗ' : item.status === 'LOW_MARGIN' ? 'Biên mỏng' : 'An toàn'}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
-      <section className={styles.advisorLookup}>
-        <div className={styles.advisorSectionHeading}>
-          <div>
-            <span className={styles.eyebrow}><Sparkles size={14} /> GIẢ LẬP KỊCH BẢN SALE (WHAT-IF)</span>
-            <h3>Mô phỏng tồn kho &amp; lượng nhập trước chiến dịch</h3>
-            <p>Thử nghiệm mức tăng nhu cầu, số ngày sale và mức giảm giá để xem trước nguy cơ hết hàng, ngày cạn kho và lượng cần nhập thêm.</p>
-          </div>
-        </div>
-        <form className={styles.advisorLookupForm} onSubmit={runWhatIfSimulation} style={{ flexWrap: 'wrap' }}>
-          <select
-            aria-label="Chọn SKU giả lập What-If"
-            value={whatIfSkuId}
-            onChange={e => setWhatIfSkuId(e.target.value)}
-            style={{ height: 42, padding: '0 10px', border: '1px solid #dce7e1', borderRadius: 9, color: '#3f594d', background: '#fff', fontSize: 13 }}
-          >
-            <option value="">Top 10 SKU đang bán</option>
-            {products.map(p => (
-              <option key={p.skuId} value={String(p.skuId)}>{p.skuCode} · {p.name}</option>
-            ))}
-          </select>
-          <input
-            aria-label="Mức tăng nhu cầu giả định (%)"
-            type="number"
-            min="0"
-            max="500"
-            step="5"
-            value={whatIfUplift}
-            onChange={e => setWhatIfUplift(e.target.value)}
-            style={{ maxWidth: 130 }}
-            placeholder="+% nhu cầu"
-          />
-          <input
-            aria-label="Số ngày chiến dịch"
-            type="number"
-            min="1"
-            max="30"
-            value={whatIfDays}
-            onChange={e => setWhatIfDays(e.target.value)}
-            style={{ maxWidth: 110 }}
-            placeholder="Số ngày"
-          />
-          <input
-            aria-label="Giảm giá giả lập (%)"
-            type="number"
-            min="0"
-            max="100"
-            step="1"
-            value={whatIfDiscount}
-            onChange={e => setWhatIfDiscount(e.target.value)}
-            style={{ maxWidth: 120 }}
-            placeholder="% giảm giá"
-          />
-          <button type="submit" disabled={whatIfLoading}>
-            <Sparkles size={15} /> {whatIfLoading ? 'Đang giả lập...' : 'Chạy giả lập What-If'}
-          </button>
-        </form>
-        {whatIfError && <p className={styles.advisorLookupError} role="alert">{whatIfError}</p>}
-        {whatIfResult && (
-          <div className={styles.advisorLookupResult}>
-            <div className={styles.advisorLookupTitle}>
-              <div>
-                <strong>
-                  Kịch bản +{decimal(whatIfResult.upliftPct)}% nhu cầu trong {whatIfResult.campaignDays} ngày · Giảm giá {decimal(whatIfResult.discountPercent)}%
-                </strong>
-                <span>
-                  {whatIfResult.stockoutRiskCount} SKU có nguy cơ hết hàng trong đợt sale · Cần nhập thêm {number(whatIfResult.totalExtraReorderUnits)} sp
-                  {whatIfResult.estimatedExtraCapital > 0 ? ` (vốn thêm ~${currency(whatIfResult.estimatedExtraCapital)})` : ''}
-                </span>
-              </div>
-            </div>
-            <div style={{ display: 'grid', gap: 8 }}>
-              {whatIfResult.items?.map(item => (
-                <div key={item.skuId} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '9px 11px', borderRadius: 8, border: '1px solid #e6eee9', background: '#fff', fontSize: 13 }}>
-                  <div>
-                    <strong>{item.skuCode}</strong> · {item.name}
-                    <div style={{ fontSize: 12, color: '#6b7e75' }}>
-                      Dự kiến bán {number(item.projectedCampaignUnits)} sp ({decimal(item.simulatedCampaignVelocity)}/ngày vs gốc {decimal(item.baselineVelocity)}/ngày) · Tồn hiện tại {number(item.available)} sp
-                    </div>
-                    <div style={{ fontSize: 12, color: '#6b7e75' }}>
-                      Đủ tồn: {decimal(item.baselineCoverDays)} → <strong>{decimal(item.simulatedCoverDays)} ngày</strong>
-                      {item.projectedStockoutDate ? ` (dự kiến cạn ngày ${new Date(`${item.projectedStockoutDate}T00:00:00`).toLocaleDateString('vi-VN')})` : ''}
-                      {' · '}Doanh thu đợt sale ~{currency(item.estimatedCampaignRevenue)}
-                      {item.estimatedCampaignNetProfit != null ? ` · Lãi ròng ~${currency(item.estimatedCampaignNetProfit)}` : ''}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <span className={item.willStockoutDuringCampaign ? styles.advisorLookupRisk : styles.advisorLookupOk}>
-                      {item.willStockoutDuringCampaign ? 'Hết hàng trong sale' : 'Đủ hàng đợt sale'}
-                    </span>
-                    <div style={{ fontSize: 12, marginTop: 4, color: '#334155' }}>
-                      Nhập thêm: <strong>+{number(item.extraReorderUnits)} sp</strong>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </section>
-
-      {priority?.trendPct != null && (
-        <section className={styles.advisorStrategyGrid}>
-          <article className={styles.advisorStrategyCard}>
-            <span><TrendingUp size={16} /></span>
-            <div>
-              <strong>Đà bán thay đổi theo kỳ</strong>
-              <p>{priority.name}: {priority.trendPct >= 0 ? `tăng ${decimal(priority.trendPct)}%` : `giảm ${decimal(Math.abs(priority.trendPct))}%`} so với kỳ trước. Ưu tiên kiểm tra nguồn hàng trước khi đẩy thêm khuyến mãi.</p>
-            </div>
-          </article>
-        </section>
-      )}
-    </> : null}
-
-    {planningModalOpen && (
-      <div className={styles.salesCalendarBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setPlanningModalOpen(false) }}>
-        <section className={styles.salesCalendarModal} role="dialog" aria-modal="true" aria-labelledby="planning-config-title">
-          <div className={styles.salesCalendarModalHeading}>
-            <div>
-              <span className={styles.eyebrow}><Settings2 size={14} /> THAM SỐ NHẬP HÀNG</span>
-              <h3 id="planning-config-title">Cấu hình tồn an toàn & MOQ</h3>
-            </div>
-            <button type="button" aria-label="Đóng cửa sổ tham số" onClick={() => setPlanningModalOpen(false)}><X size={18} /></button>
-          </div>
-          <form onSubmit={savePlanningConfig}>
-            <label>
-              Áp dụng cho
-              <select
-                aria-label="Phạm vi tham số nhập hàng"
-                value={configTarget}
-                onChange={event => {
-                  setConfigTarget(event.target.value)
-                  setConfigMessage('')
-                  setConfigError('')
-                  hydrateConfigForm(event.target.value, planningConfigs)
-                }}
-              >
-                <option value="default">Mặc định toàn gian hàng</option>
-                {products.map(p => (
-                  <option key={p.skuId} value={String(p.skuId)}>{p.skuCode} · {p.name}</option>
-                ))}
-              </select>
-            </label>
-            <div className={styles.salesCalendarFormGrid}>
-              <label>
-                Thời gian nhập hàng (ngày)
-                <input type="number" min={0} max={365} required value={configForm.leadTimeDays} onChange={e => setConfigForm(f => ({ ...f, leadTimeDays: e.target.value }))} />
-              </label>
-              <label>
-                Số ngày tồn an toàn
-                <input type="number" min={0} max={365} required value={configForm.safetyStockDays} onChange={e => setConfigForm(f => ({ ...f, safetyStockDays: e.target.value }))} />
-              </label>
-              <label>
-                Tồn an toàn cố định (sp) <span>(tùy chọn)</span>
-                <input type="number" min={0} placeholder="Để trống để tính theo ngày" value={configForm.safetyStockUnits} onChange={e => setConfigForm(f => ({ ...f, safetyStockUnits: e.target.value }))} />
-              </label>
-              <label>
-                Lô nhập tối thiểu (MOQ)
-                <input type="number" min={1} max={100000} required value={configForm.moq} onChange={e => setConfigForm(f => ({ ...f, moq: e.target.value }))} />
-              </label>
-            </div>
-            <label>
-              Giá vốn ước tính (VND / sp) <span>(tùy chọn)</span>
-              <input type="number" min={0} placeholder="Ví dụ: 85000" value={configForm.costPrice} onChange={e => setConfigForm(f => ({ ...f, costPrice: e.target.value }))} />
-            </label>
-            {configError && <p className={styles.advisorLookupError} role="alert">{configError}</p>}
-            {configMessage && <p className={styles.salesCalendarModalNote} role="status">{configMessage}</p>}
-            <div className={styles.salesCalendarModalActions}>
-              <button type="button" onClick={() => setPlanningModalOpen(false)}>Đóng</button>
-              <button type="submit" disabled={savingConfig}>{savingConfig ? 'Đang lưu...' : 'Lưu tham số'}</button>
-            </div>
-          </form>
-        </section>
-      </div>
-    )}
-
-    <button type="button" className={styles.advisorChatLauncher} onClick={openChat}><MessageCircle size={20} /><span>Chat với AI Advisor</span></button>
-    {chatOpen && <div className={styles.advisorChatBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setChatOpen(false) }}><section className={styles.advisorChatModal} role="dialog" aria-modal="true" aria-labelledby="advisor-chat-title">
-      <header className={styles.advisorChatHeader}>
-        <span><MessageCircle size={19} /></span>
-        <div>
-          <strong id="advisor-chat-title">Trò chuyện với AI Advisor</strong>
-          <small>Gemini AI · Ngữ cảnh tồn kho, doanh thu, sức khỏe shop &amp; Lịch sale</small>
-        </div>
-        <button type="button" aria-label="Đóng khung chat" onClick={() => setChatOpen(false)}><X size={19} /></button>
       </header>
-      <div className={styles.advisorChatBody}>
-        <aside className={styles.advisorChatSidebar} aria-label="Lịch sử chat">
-          <div className={styles.advisorChatSidebarHead}>
-            <strong><History size={15} /> Lịch sử</strong>
-            <button type="button" onClick={startNewChat} disabled={sendingChat}><Plus size={15} /> Cuộc trò chuyện mới</button>
+
+      <div className={styles.advToolbar}>
+        <label className={styles.advSelect}>
+          <span>Kỳ bán</span>
+          <select aria-label="Kỳ tính tốc độ bán" value={period} onChange={e => { setPeriod(e.target.value); setHistoryError(null) }}>
+            <optgroup label="Ngắn hạn">
+              <option value="7">7 ngày gần nhất</option>
+              <option value="30">30 ngày gần nhất</option>
+            </optgroup>
+            <optgroup label="Trung hạn">
+              <option value="60">60 ngày gần nhất</option>
+              <option value="90">90 ngày gần nhất</option>
+              <option value="180">180 ngày gần nhất</option>
+            </optgroup>
+            <optgroup label="Theo mùa &amp; dài hạn">
+              <option value="365">365 ngày · 1 năm</option>
+              <option value="730">730 ngày · 2 năm</option>
+              <option value="1095">1.095 ngày · 3 năm</option>
+            </optgroup>
+          </select>
+          <ChevronDown size={15} />
+        </label>
+
+        <label className={styles.advisorUpliftToggle}>
+          <input
+            type="checkbox"
+            checked={includeCalendarUplift}
+            onChange={e => setIncludeCalendarUplift(e.target.checked)}
+          />
+          <span>Tính tác động Lịch sale</span>
+        </label>
+
+        <button type="button" className={styles.advisorGenerateButton} disabled={generating || loading} onClick={generateSnapshot}>
+          <RefreshCw size={15} className={generating ? styles.advisorSpin : ''} />
+          {generating ? 'Đang phân tích...' : snapshot ? 'Tạo phân tích mới' : 'Tạo phân tích'}
+        </button>
+
+        <button type="button" className={styles.advisorSecondaryBtn} onClick={() => openPlanningModal('default')}>
+          <Settings2 size={15} /> Tham số nhập hàng
+        </button>
+
+        {snapshot ? (
+          <span className={styles.advUpdated}>
+            <Clock3 size={14} /> Cập nhật {new Date(snapshot.generatedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}
+          </span>
+        ) : (
+          <span className={styles.advUpdated}>{loading ? 'Đang tải...' : 'Chưa có bản phân tích'}</span>
+        )}
+      </div>
+
+      {loadError && <div className={styles.advisorHistoryError} role="alert"><AlertTriangle size={19} /><div><strong>Không thể tải dữ liệu AI Advisor</strong><p>{loadError}</p></div></div>}
+
+      {historyError && (
+        <div className={styles.advisorHistoryError} role="alert">
+          <AlertTriangle size={19} />
+          <div>
+            <strong>Không đủ dữ liệu đơn hàng cho kỳ {number(historyError.periodDays)} ngày</strong>
+            <p>Gian hàng hiện có {number(historyError.availableHistoryDays)} ngày lịch sử đơn hàng hợp lệ. Hãy chọn kỳ ngắn hơn hoặc đồng bộ thêm đơn hàng.</p>
+            <code>{historyError.code}</code>
           </div>
-          <div className={styles.advisorChatConversationList}>
-            {conversations.map(conversation => (
-              <div
-                key={conversation.id}
-                className={`${styles.advisorChatConversation} ${conversation.id === activeConversationId ? styles.advisorChatConversationActive : ''}`}
-                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}
-              >
-                <button
-                  type="button"
-                  style={{ all: 'unset', flex: 1, minWidth: 0, cursor: 'pointer', display: 'grid', gap: 2 }}
-                  aria-current={conversation.id === activeConversationId ? 'true' : undefined}
-                  onClick={() => { loadConversationMessages(conversation.id); setChatDraft('') }}
-                >
-                  <span>{conversation.title}</span>
-                  <small>{conversation.messageCount ? `${conversationDate(conversation.updatedAt)} · ${Math.ceil(conversation.messageCount / 2)} lượt` : 'Chưa có tin nhắn'}</small>
-                </button>
-                <button
-                  type="button"
-                  className={styles.advisorChatDeleteBtn}
-                  aria-label={`Xóa cuộc trò chuyện ${conversation.title}`}
-                  onClick={e => removeConversation(e, conversation.id)}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-          {!loadingConversations && !conversations.length && (
-            <p className={styles.advisorChatSidebarEmpty}>Các cuộc trò chuyện của bạn sẽ xuất hiện ở đây.</p>
+        </div>
+      )}
+
+      {/* Compact KPI Strip */}
+      {snapshot && (
+        <section className={styles.advKpiGrid} aria-label="Tổng quan nhanh">
+          <article className={`${styles.advKpiCard} ${urgentProducts.length > 0 ? styles.advKpiWarn : ''}`}>
+            <span><AlertTriangle size={14} /> SKU cần nhập gấp</span>
+            <strong>{number(urgentProducts.length)} <small style={{ fontSize: 13, fontWeight: 600, color: '#748880' }}>/ {number(warningProducts.length)} cảnh báo</small></strong>
+            <small>{urgentProducts.length > 0 ? 'Có thể cạn trước thời gian giao hàng' : 'Chưa có SKU nào gấp hơn lead time'}</small>
+          </article>
+          <article className={styles.advKpiCard}>
+            <span><Boxes size={14} /> Lượng &amp; vốn nhập đề xuất</span>
+            <strong>{number(snapshot.summary?.totalSuggestedReorderUnits || 0)} <small style={{ fontSize: 13, fontWeight: 600, color: '#748880' }}>sp</small></strong>
+            <small>{snapshot.summary?.estimatedReorderCost > 0 ? `Vốn ước tính ~${currency(snapshot.summary.estimatedReorderCost)}` : 'Nhập giá vốn SKU để ước tính vốn'}</small>
+          </article>
+          <article className={styles.advKpiCard}>
+            <span><CalendarDays size={14} /> Sự kiện Lịch sale sắp tới</span>
+            <strong>{number(snapshot.upcomingEvents?.length || calendarEvents.length)}</strong>
+            <small>
+              {calendarEvents[0]
+                ? `Gần nhất: ${calendarEvents[0].name} (+${decimal(calendarEvents[0].effectiveUpliftPct ?? calendarEvents[0].prediction?.predictedUpliftPct)}%)`
+                : 'Chưa có sự kiện sắp tới'}
+            </small>
+          </article>
+          <article className={`${styles.advKpiCard} ${(marginResult?.lossRiskCount || 0) > 0 ? styles.advKpiWarn : ''}`}>
+            <span><ShieldCheck size={14} /> Biên lợi nhuận (giảm {marginDiscount}%)</span>
+            <strong>
+              {marginResult ? `${number(marginResult.lossRiskCount)} lỗ · ${number(marginResult.lowMarginCount)} mỏng` : '—'}
+            </strong>
+            <small>
+              {marginResult
+                ? `Phí sàn: Shopee ${decimal(marginResult.shopeeFeeRatePct)}% · TikTok ${decimal(marginResult.tiktokFeeRatePct)}%`
+                : 'Đang đối chiếu phí sàn...'}
+            </small>
+          </article>
+        </section>
+      )}
+
+      {/* 3-Tab Navigation */}
+      <nav className={styles.advTabs} role="tablist" aria-label="Phân khu Phân tích AI">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'inventory'}
+          className={`${styles.advTab} ${activeTab === 'inventory' ? styles.advTabActive : ''}`}
+          onClick={() => switchTab('inventory')}
+        >
+          <Boxes size={16} /> Tồn kho &amp; Nhập hàng
+          {warningProducts.length > 0 && (
+            <span className={`${styles.advTabBadge} ${urgentProducts.length > 0 ? styles.advTabBadgeDanger : ''}`}>
+              {warningProducts.length}
+            </span>
           )}
-        </aside>
-        <main className={styles.advisorChatMain}>
-          {chatError && <div className={styles.advisorChatError} role="alert">{chatError}</div>}
-          <div className={styles.advisorChatHistory} aria-live="polite">
-            {loadingMessages && <p className={styles.advisorChatSidebarEmpty}>Đang tải tin nhắn...</p>}
-            {!loadingMessages && !chatMessages.length && (
-              <div className={styles.advisorChatWelcome}>
-                <span><Sparkles size={20} /></span>
-                <strong>Bạn muốn tìm hiểu điều gì?</strong>
-                <p>Hỏi về SKU có nguy cơ hết hàng, tốc độ bán, sức khỏe shop hoặc tác động Lịch sale sắp tới.</p>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'margin'}
+          className={`${styles.advTab} ${activeTab === 'margin' ? styles.advTabActive : ''}`}
+          onClick={() => switchTab('margin')}
+        >
+          <ShieldCheck size={16} /> Lợi nhuận &amp; Định giá Sale
+          {marginRiskTotal > 0 && (
+            <span className={`${styles.advTabBadge} ${(marginResult?.lossRiskCount || 0) > 0 ? styles.advTabBadgeDanger : ''}`}>
+              {marginRiskTotal}
+            </span>
+          )}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'simulator'}
+          className={`${styles.advTab} ${activeTab === 'simulator' ? styles.advTabActive : ''}`}
+          onClick={() => switchTab('simulator')}
+        >
+          <SlidersHorizontal size={16} /> Giả lập chiến dịch
+        </button>
+      </nav>
+
+      {/* ==================== TAB 1: INVENTORY & REORDER ==================== */}
+      {activeTab === 'inventory' && (
+        !loading && !snapshot ? (
+          <section className={styles.advisorSnapshotEmpty}>
+            <span><Sparkles size={22} /></span>
+            <h3>Chưa có báo cáo tồn kho</h3>
+            <p>Chọn kỳ dữ liệu phía trên rồi tạo phân tích. Báo cáo sẽ được lưu vào cơ sở dữ liệu SmartOmni để bạn xem lại khi quay lại trang.</p>
+            <button type="button" disabled={generating} onClick={generateSnapshot}><Sparkles size={15} /> Tạo phân tích đầu tiên</button>
+          </section>
+        ) : snapshot ? (
+          <div style={{ display: 'grid', gap: 16 }}>
+            {(Number(period) !== snapshot.periodDays || includeCalendarUplift !== snapshot.includeCalendarUplift) && (
+              <div className={styles.advisorSnapshotNotice}>
+                <Clock3 size={15} />
+                <span>Đang xem bản đã lưu cho {snapshot.periodDays} ngày ({snapshot.includeCalendarUplift ? 'có tính Lịch sale' : 'không tính Lịch sale'}). Nhấn “Tạo phân tích mới” để cập nhật theo bộ lọc hiện tại.</span>
+              </div>
+            )}
+
+            {snapshot.partialHistory && (
+              <div className={styles.advisorSnapshotNotice}>
+                <Clock3 size={15} />
+                <span>Gian hàng có {snapshot.effectiveDays} ngày lịch sử đơn hàng, nên tốc độ bán được tính trên thực tế {snapshot.effectiveDays} ngày.</span>
+              </div>
+            )}
+
+            {snapshot.upcomingEvents?.length > 0 && (
+              <div className={styles.advisorCampaignBanner}>
                 <div>
+                  <CalendarDays size={16} />
+                  <span>
+                    <strong>{snapshot.upcomingEvents.length} sự kiện Lịch sale ảnh hưởng chu kỳ nhập hàng:</strong>{' '}
+                    {snapshot.upcomingEvents.slice(0, 3).map(ev => `${ev.name} (+${decimal(ev.upliftPct)}%)`).join(', ')}
+                    {snapshot.upcomingEvents.length > 3 ? ` và ${snapshot.upcomingEvents.length - 3} sự kiện khác` : ''}.
+                  </span>
+                </div>
+                <Link to="/merchant/insights/sales-calendar">Mở Lịch sale &amp; sự kiện <ArrowUpRight size={14} /></Link>
+              </div>
+            )}
+
+            {snapshot.summary?.unmappedUnits > 0 && (
+              <div className={styles.advisorUnmappedNotice} role="status">
+                <AlertTriangle size={16} />
+                <span>
+                  Có <strong>{number(snapshot.summary.unmappedUnits)} sản phẩm</strong> ({number(snapshot.summary.unmappedOrderLines)} dòng đơn) chưa đối chiếu SKU SmartOmni trong kỳ.
+                </span>
+              </div>
+            )}
+
+            {priority && (
+              <section className={styles.advisorPriority}>
+                <div className={styles.advisorPriorityMain}>
+                  <div className={styles.advisorPriorityTop}>
+                    <span className={styles.advisorPriorityLabel}><Lightbulb size={15} /> ƯU TIÊN HÔM NAY · SKU #1</span>
+                    <span className={priority.suggestedReorderQty > 0 ? styles.advisorRisk : styles.advisorRiskOk}>
+                      <i /> {priority.suggestedReorderQty > 0 ? 'Cần xem xét nhập' : 'Tồn kho ổn định'}
+                    </span>
+                  </div>
+                  <h3>
+                    {priority.suggestedReorderQty > 0
+                      ? `${priority.name} có thể cạn trước thời gian nhập hàng.`
+                      : `${priority.name} đang dẫn đầu tốc độ bán và vẫn đủ tồn kho.`}
+                  </h3>
+                  <p style={{ fontSize: 13 }}>
+                    {priority.skuCode} bán ~{decimal(priority.effectiveVelocity)} sp/ngày
+                    {priority.eventMultiplier > 1.001 ? ` (ngày thường ${decimal(priority.baselineVelocity)}/ngày × Lịch sale ${decimal(priority.eventMultiplier)}x)` : ''};
+                    {' '}tồn khả dụng dùng chung còn {number(priority.available)} sp{priority.coverDays != null ? ` (~${decimal(priority.coverDays)} ngày)` : ''}.
+                  </p>
+                  <div className={styles.advisorEvidence} style={{ fontSize: 12 }}>
+                    <span style={{ fontSize: 12 }}><Boxes size={14} />{priority.skuCode}</span>
+                    <span style={{ fontSize: 12 }}><TrendingUp size={14} />{number(priority.unitsSold)} sp / {snapshot.effectiveDays} ngày (Shopee {number(priority.shopeeUnits)} · TikTok {number(priority.tiktokUnits)})</span>
+                    <span style={{ fontSize: 12 }}><CalendarDays size={14} />Còn đủ ~{decimal(priority.coverDays)} ngày</span>
+                  </div>
+                </div>
+                <div className={styles.advisorPriorityStat}>
+                  <span style={{ fontSize: 12 }}>Lượng nhập tham khảo</span>
+                  <strong>{number(priority.suggestedReorderQty)} <small>sp</small></strong>
+                  <span style={{ fontSize: 11.5 }}>Lô tối thiểu (MOQ): {number(priority.moq)} sp</span>
+                  <button type="button" style={{ fontSize: 12.5 }} onClick={() => setDrawerSkuId(priority.skuId)}>
+                    Xem chi tiết &amp; cách tính <ArrowUpRight size={14} />
+                  </button>
+                </div>
+              </section>
+            )}
+
+            <section className={styles.advCard}>
+              <div className={styles.advCardHead}>
+                <div>
+                  <span className={styles.eyebrow}><Boxes size={14} /> BẢNG TỒN KHO &amp; NHẬP HÀNG</span>
+                  <h3>Toàn bộ SKU đang bán ({filteredInventoryProducts.length}/{products.length})</h3>
+                  <p>Tồn khả dụng dùng chung cho cả Shopee &amp; TikTok Shop (tồn kho trừ giữ chỗ). Bấm vào bất kỳ dòng nào để xem công thức chi tiết và chỉnh tham số nhập hàng.</p>
+                </div>
+                <div className={styles.advisorMarketplaceMarks}>
+                  <MarketplaceLogo marketplace="shopee" size={19} decorative />
+                  <MarketplaceLogo marketplace="tiktok" size={19} decorative />
+                </div>
+              </div>
+
+              <div className={styles.advFilterBar}>
+                <div className={styles.advSearchBox}>
+                  <Search size={15} />
+                  <input
+                    aria-label="Tìm SKU hoặc tên sản phẩm"
+                    placeholder="Tìm theo mã SKU hoặc tên sản phẩm..."
+                    value={inventorySearch}
+                    onChange={e => setInventorySearch(e.target.value)}
+                  />
+                </div>
+                <div className={styles.advPills}>
                   {[
-                    'SKU nào cần nhập trước?',
-                    priority ? `Phân tích ${priority.skuCode}` : 'Cần tạo snapshot trước không?',
-                    'Có sự kiện sale nào sắp tới cần chuẩn bị tồn kho?',
-                  ].map(prompt => (
-                    <button key={prompt} type="button" onClick={() => setChatDraft(prompt)}>{prompt}</button>
+                    ['ALL', `Tất cả (${products.length})`],
+                    ['URGENT', `Gấp (${urgentProducts.length})`],
+                    ['WARNING', `Cần nhập (${warningProducts.length})`],
+                    ['OK', `Ổn định (${products.length - warningProducts.length})`],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`${styles.advPill} ${inventoryFilter === key ? styles.advPillActive : ''}`}
+                      onClick={() => setInventoryFilter(key)}
+                    >
+                      {label}
+                    </button>
                   ))}
                 </div>
               </div>
-            )}
-            {chatMessages.map(message => {
-              const metaLabel = message.role === 'assistant' ? formatContextMeta(message.contextMeta) : ''
-              return (
-                <div className={`${styles.advisorChatMessage} ${message.role === 'user' ? styles.advisorChatUser : styles.advisorChatAssistant}`} key={message.id}>
-                  <span>{message.role === 'user' ? 'Bạn' : 'AI Advisor'}</span>
-                  {message.role === 'assistant'
-                    ? <FormattedChatContent content={message.content} />
-                    : <p style={{ whiteSpace: 'pre-wrap' }}>{message.content}</p>}
-                  {metaLabel && <span className={styles.advisorChatMeta}>{metaLabel}</span>}
-                </div>
-              )
-            })}
-            {sendingChat && (
-              <div className={`${styles.advisorChatMessage} ${styles.advisorChatAssistant}`}>
-                <span>AI Advisor</span>
-                <p>Đang phân tích dữ liệu shop với Gemini...</p>
+
+              <div className={styles.advTableWrap}>
+                <table className={styles.advTable}>
+                  <thead>
+                    <tr>
+                      <th>SKU &amp; Sản phẩm</th>
+                      <th className={styles.advNum}>Tồn khả dụng</th>
+                      <th className={styles.advNum}>Bán / ngày</th>
+                      <th className={styles.advNum}>Còn đủ</th>
+                      <th className={styles.advNum}>Điểm đặt lại</th>
+                      <th className={styles.advNum}>Đề xuất nhập</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredInventoryProducts.map(product => {
+                      const isUrgent = product.daysPastLeadTime != null && product.daysPastLeadTime < 0
+                      const needsReorder = product.suggestedReorderQty > 0
+                      return (
+                        <tr
+                          key={product.skuId}
+                          className={styles.advTableRowClickable}
+                          onClick={() => setDrawerSkuId(product.skuId)}
+                        >
+                          <td>
+                            <div className={styles.advSkuCell}>
+                              <strong>{product.name}</strong>
+                              <span>
+                                {product.skuCode} · Đã bán {number(product.unitsSold)} sp (SP {number(product.shopeeUnits)} · TT {number(product.tiktokUnits)})
+                                {product.appliedEventNames?.length ? ` · +${decimal((product.eventMultiplier - 1) * 100)}% sale` : ''}
+                              </span>
+                            </div>
+                          </td>
+                          <td className={styles.advNum}><strong>{number(product.available)}</strong> sp</td>
+                          <td className={styles.advNum}>{decimal(product.effectiveVelocity)} sp</td>
+                          <td className={styles.advNum} style={{ color: isUrgent ? '#b91c1c' : undefined, fontWeight: isUrgent ? 700 : 500 }}>
+                            {product.coverDays != null ? `${decimal(product.coverDays)} ngày` : '—'}
+                          </td>
+                          <td className={styles.advNum}>{number(product.reorderPoint)} sp</td>
+                          <td className={styles.advNum}>
+                            <strong>{needsReorder ? `${number(product.suggestedReorderQty)} sp` : '—'}</strong>
+                          </td>
+                          <td>
+                            {isUrgent ? (
+                              <span className={`${styles.advBadge} ${styles.advBadgeDanger}`}>Gấp · thiếu {decimal(Math.abs(product.daysPastLeadTime))} ngày</span>
+                            ) : needsReorder ? (
+                              <span className={`${styles.advBadge} ${styles.advBadgeWarn}`}>Cần nhập</span>
+                            ) : (
+                              <span className={`${styles.advBadge} ${styles.advBadgeSafe}`}>Ổn định</span>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                    {!filteredInventoryProducts.length && (
+                      <tr>
+                        <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#6b8077' }}>
+                          Không tìm thấy SKU nào khớp bộ lọc hiện tại.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
-            )}
-            <div ref={chatEndRef} />
+            </section>
           </div>
-          <form className={styles.advisorChatComposer} onSubmit={sendChatMessage}>
-            <textarea
-              aria-label="Tin nhắn cho AI Advisor"
-              rows={2}
-              maxLength={1500}
-              disabled={sendingChat}
-              placeholder="Nhập câu hỏi của bạn..."
-              value={chatDraft}
-              onChange={event => setChatDraft(event.target.value)}
-              onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); event.currentTarget.form.requestSubmit() } }}
-            />
-            <button type="submit" aria-label="Gửi tin nhắn" disabled={!chatDraft.trim() || sendingChat}><Send size={17} /></button>
+        ) : null
+      )}
+
+      {/* ==================== TAB 2: PER-CHANNEL PROFIT & MARGIN ESTIMATOR ==================== */}
+      {activeTab === 'margin' && (
+        <section className={styles.advCard}>
+          <div className={styles.advCardHead}>
+            <div>
+              <span className={styles.eyebrow}><ShieldCheck size={14} /> BIÊN LỢI NHUẬN &amp; ĐỊNH GIÁ SALE</span>
+              <h3>Ước tính lãi ròng riêng từng sàn sau giảm giá &amp; phí sàn</h3>
+              <p>Sử dụng giá niêm yết đồng bộ trực tiếp từ Shopee &amp; TikTok Shop, phí sàn thực tế từ lịch sử đối soát và giá vốn (COGS) dùng chung cho mỗi SKU. Bạn có thể gõ trực tiếp giá vốn ngay trên bảng.</p>
+            </div>
+            <div className={styles.advPills}>
+              {[
+                ['ALL', 'So sánh 2 sàn'],
+                ['SHOPEE', 'Chỉ Shopee'],
+                ['TIKTOK_SHOP', 'Chỉ TikTok Shop'],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`${styles.advPill} ${marginPlatform === key ? styles.advPillActive : ''}`}
+                  onClick={() => setMarginPlatform(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className={styles.advDiscountPanel}>
+            <div className={styles.advDiscountRow}>
+              <div className={styles.advSliderWrap}>
+                <span style={{ fontWeight: 700, color: '#1d493a', whiteSpace: 'nowrap' }}>Mức giảm giá dự kiến</span>
+                <input
+                  aria-label="Mức giảm giá dự kiến (%)"
+                  type="range"
+                  min={0}
+                  max={70}
+                  step={1}
+                  value={marginDiscount}
+                  onChange={e => setMarginDiscount(Number(e.target.value))}
+                />
+                <span className={styles.advSliderValue}>-{marginDiscount}%</span>
+              </div>
+              <div className={styles.advPills}>
+                {DISCOUNT_PRESETS.map(p => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`${styles.advPill} ${marginDiscount === p ? styles.advPillActive : ''}`}
+                    onClick={() => setMarginDiscount(p)}
+                  >
+                    {p === 0 ? 'Giá gốc' : `-${p}%`}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className={styles.advFeeStrip}>
+              <span className={styles.advFeeChip}>
+                <MarketplaceLogo marketplace="shopee" size={14} decorative />
+                Phí Shopee: {marginResult ? `${decimal(marginResult.shopeeFeeRatePct)}%` : '—'}
+                {marginResult?.shopeeFeeRateSource === 'FINANCE_SNAPSHOTS' ? ' (thực tế)' : ' (mặc định)'}
+              </span>
+              <span className={styles.advFeeChip}>
+                <MarketplaceLogo marketplace="tiktok" size={14} decorative />
+                Phí TikTok: {marginResult ? `${decimal(marginResult.tiktokFeeRatePct)}%` : '—'}
+                {marginResult?.tiktokFeeRateSource === 'FINANCE_SNAPSHOTS' ? ' (thực tế)' : ' (mặc định)'}
+              </span>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: 'auto', fontSize: 12.5 }}>
+                <span>Giả định phí sàn tùy chỉnh (%):</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  step="0.5"
+                  placeholder="Tự động"
+                  value={marginCustomFee}
+                  onChange={e => setMarginCustomFee(e.target.value)}
+                  style={{ width: 88, height: 32, padding: '0 8px', border: '1px solid #cfdcd6', borderRadius: 7, fontSize: 12.5 }}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className={styles.advFilterBar}>
+            <div className={styles.advSearchBox}>
+              <Search size={15} />
+              <input
+                aria-label="Tìm SKU trong bảng lợi nhuận"
+                placeholder="Tìm mã SKU hoặc tên sản phẩm..."
+                value={marginSearch}
+                onChange={e => setMarginSearch(e.target.value)}
+              />
+            </div>
+            <div className={styles.advPills}>
+              {[
+                ['ALL', `Tất cả (${marginResult?.items?.length || 0})`],
+                ['LOSS_RISK', `Nguy cơ lỗ (${marginResult?.lossRiskCount || 0})`],
+                ['LOW_MARGIN', `Biên mỏng <10% (${marginResult?.lowMarginCount || 0})`],
+                ['SAFE', `An toàn (${marginResult?.safeCount || 0})`],
+                ['MISSING_COST_PRICE', `Chưa có giá vốn (${marginResult?.missingCostCount || 0})`],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`${styles.advPill} ${marginStatusFilter === key ? styles.advPillActive : ''}`}
+                  onClick={() => setMarginStatusFilter(key)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {marginError && <p className={styles.advisorLookupError} role="alert">{marginError}</p>}
+
+          <div className={styles.advTableWrap}>
+            <table className={styles.advTable}>
+              <thead>
+                <tr>
+                  <th>SKU &amp; Sản phẩm</th>
+                  <th className={styles.advNum}>Giá vốn / sp (gõ để lưu)</th>
+                  {(marginPlatform === 'ALL' || marginPlatform === 'SHOPEE') && (
+                    <th>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <MarketplaceLogo marketplace="shopee" size={14} decorative /> Shopee
+                      </span>
+                    </th>
+                  )}
+                  {(marginPlatform === 'ALL' || marginPlatform === 'TIKTOK_SHOP') && (
+                    <th>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                        <MarketplaceLogo marketplace="tiktok" size={14} decorative /> TikTok Shop
+                      </span>
+                    </th>
+                  )}
+                  <th className={styles.advNum}>Giảm tối đa hòa vốn</th>
+                  <th>Đánh giá</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredMarginItems.map(item => {
+                  const meta = marginStatusMeta(item.status)
+                  const isUnmappedBoth = item.shopee?.status === 'NOT_LISTED' && item.tiktok?.status === 'NOT_LISTED'
+                  return (
+                    <tr key={item.skuId}>
+                      <td>
+                        <div className={styles.advSkuCell}>
+                          <strong>{item.name}</strong>
+                          <span>
+                            {item.skuCode}
+                            {isUnmappedBoth ? ` · Giá tham khảo nội bộ: ${currency(item.basePrice)}` : ''}
+                          </span>
+                        </div>
+                      </td>
+                      <td className={styles.advNum}>
+                        <div className={styles.advInlineCost}>
+                          <input
+                            aria-label={`Giá vốn ${item.skuCode}`}
+                            type="number"
+                            min={0}
+                            step={1000}
+                            placeholder="Nhập giá vốn"
+                            disabled={savingCostSkuId === item.skuId}
+                            value={costDrafts[item.skuId] ?? ''}
+                            onChange={e => setCostDrafts(prev => ({ ...prev, [item.skuId]: e.target.value }))}
+                            onBlur={() => saveInlineCostPrice(item.skuId)}
+                            onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
+                          />
+                          {savedCostSkuId === item.skuId && <span className={styles.advInlineCostSaved}><Check size={13} /></span>}
+                        </div>
+                      </td>
+                      {(marginPlatform === 'ALL' || marginPlatform === 'SHOPEE') && (
+                        <td>
+                          {isUnmappedBoth && marginPlatform === 'ALL' ? (
+                            <span className={styles.advChannelSub}>
+                              Nội bộ: {currency(item.discountedPrice)} → <strong style={{ color: meta.color }}>{item.netProfitPerUnit != null ? `${currency(item.netProfitPerUnit)} (${decimal(item.netMarginPct)}%)` : '—'}</strong>
+                            </span>
+                          ) : (
+                            <ChannelMarginCell detail={item.shopee} />
+                          )}
+                        </td>
+                      )}
+                      {(marginPlatform === 'ALL' || marginPlatform === 'TIKTOK_SHOP') && (
+                        <td>
+                          {isUnmappedBoth && marginPlatform === 'ALL' ? (
+                            <span className={`${styles.advBadge} ${styles.advBadgeMuted}`}>Chưa liên kết</span>
+                          ) : (
+                            <ChannelMarginCell detail={item.tiktok} />
+                          )}
+                        </td>
+                      )}
+                      <td className={styles.advNum}>
+                        {item.maxSafeDiscountPct != null ? (
+                          <strong style={{ color: Number(item.maxSafeDiscountPct) < marginDiscount ? '#b91c1c' : '#17543f' }}>
+                            {decimal(item.maxSafeDiscountPct)}%
+                          </strong>
+                        ) : '—'}
+                      </td>
+                      <td>
+                        <span className={`${styles.advBadge} ${meta.cls}`}>{meta.label}</span>
+                      </td>
+                    </tr>
+                  )
+                })}
+                {!marginLoading && !filteredMarginItems.length && (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#6b8077' }}>
+                      Không có SKU nào khớp bộ lọc.
+                    </td>
+                  </tr>
+                )}
+                {marginLoading && !marginResult && (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#6b8077' }}>
+                      Đang tính biên lợi nhuận cho từng sàn...
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* ==================== TAB 3: CAMPAIGN SIMULATOR (WHAT-IF) ==================== */}
+      {activeTab === 'simulator' && (
+        <section className={styles.advCard}>
+          <div className={styles.advCardHead}>
+            <div>
+              <span className={styles.eyebrow}><SlidersHorizontal size={14} /> GIẢ LẬP CHIẾN DỊCH (WHAT-IF)</span>
+              <h3>Mô phỏng tồn kho, vốn nhập thêm &amp; lãi ròng từng sàn trước ngày sale</h3>
+              <p>Chọn ngay một sự kiện từ Lịch sale (tự điền mức tăng trưởng SmartOmni dự báo từ lịch sử đơn hàng) hoặc nhập kịch bản tùy chỉnh.</p>
+            </div>
+          </div>
+
+          <form
+            onSubmit={e => { e.preventDefault(); executeWhatIf() }}
+            style={{ display: 'grid', gap: 12, padding: 16, borderRadius: 12, border: '1px solid #dfeae4', background: '#f8fbfa' }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056' }}>
+                Chọn nhanh từ Lịch sale sắp tới
+                <select
+                  value={selectedEventKey}
+                  onChange={e => applyCalendarEventToSimulator(e.target.value, false)}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                >
+                  <option value="">— Kịch bản tùy chỉnh —</option>
+                  {calendarEvents.map(ev => (
+                    <option key={ev.eventKey} value={ev.eventKey}>
+                      {ev.name} ({platformLabel(ev.platform)} · +{decimal(ev.effectiveUpliftPct ?? ev.prediction?.predictedUpliftPct)}%)
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056' }}>
+                Sàn chạy chiến dịch
+                <select
+                  value={whatIfPlatform}
+                  onChange={e => setWhatIfPlatform(e.target.value)}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                >
+                  <option value="BOTH">Cả hai sàn (Shopee &amp; TikTok)</option>
+                  <option value="SHOPEE">Chỉ Shopee</option>
+                  <option value="TIKTOK_SHOP">Chỉ TikTok Shop</option>
+                </select>
+              </label>
+
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056' }}>
+                Phạm vi SKU
+                <select
+                  value={whatIfSkuId}
+                  onChange={e => setWhatIfSkuId(e.target.value)}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                >
+                  <option value="">Top 15 SKU đang bán</option>
+                  {products.map(p => (
+                    <option key={p.skuId} value={String(p.skuId)}>{p.skuCode} · {p.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056', width: 155 }}>
+                Tăng nhu cầu (%)
+                <input
+                  type="number"
+                  min={0}
+                  max={500}
+                  step={5}
+                  value={whatIfUplift}
+                  onChange={e => setWhatIfUplift(e.target.value)}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                />
+              </label>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056', width: 125 }}>
+                Số ngày sale
+                <input
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={whatIfDays}
+                  onChange={e => setWhatIfDays(e.target.value)}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                />
+              </label>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056', width: 135 }}>
+                Giảm giá (%)
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={whatIfDiscount}
+                  onChange={e => setWhatIfDiscount(e.target.value)}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                />
+              </label>
+              <button type="submit" className={styles.advisorGenerateButton} disabled={whatIfLoading} style={{ height: 38 }}>
+                <Sparkles size={15} /> {whatIfLoading ? 'Đang mô phỏng...' : 'Chạy mô phỏng'}
+              </button>
+            </div>
+
+            {selectedCalEvent?.prediction && (
+              <p style={{ margin: 0, fontSize: 12, color: '#396254' }}>
+                Đang dùng dự báo cho <strong>{selectedCalEvent.name}</strong>: +{decimal(selectedCalEvent.effectiveUpliftPct ?? selectedCalEvent.prediction.predictedUpliftPct)}%
+                {selectedCalEvent.prediction.sampleEventCount > 0 ? ` (từ ${selectedCalEvent.prediction.sampleEventCount} sự kiện lịch sử cùng loại)` : ''}.
+              </p>
+            )}
           </form>
-        </main>
-      </div>
-    </section></div>}
-  </div>
+
+          {whatIfError && <p className={styles.advisorLookupError} role="alert">{whatIfError}</p>}
+
+          {whatIfResult && (
+            <div style={{ display: 'grid', gap: 14 }}>
+              <div className={styles.advKpiGrid}>
+                <article className={`${styles.advKpiCard} ${whatIfResult.stockoutRiskCount > 0 ? styles.advKpiWarn : ''}`}>
+                  <span>Nguy cơ cạn kho trong sale</span>
+                  <strong>{number(whatIfResult.stockoutRiskCount)} SKU</strong>
+                  <small>{platformLabel(whatIfResult.platform)} · {whatIfResult.campaignDays} ngày · +{decimal(whatIfResult.upliftPct)}%</small>
+                </article>
+                <article className={styles.advKpiCard}>
+                  <span>Cần nhập thêm cho đợt sale</span>
+                  <strong>+{number(whatIfResult.totalExtraReorderUnits)} sp</strong>
+                  <small>{whatIfResult.estimatedExtraCapital > 0 ? `Vốn thêm ~${currency(whatIfResult.estimatedExtraCapital)}` : 'Nhập giá vốn SKU để ước tính vốn'}</small>
+                </article>
+                <article className={styles.advKpiCard}>
+                  <span>Phí Shopee áp dụng</span>
+                  <strong>{decimal(whatIfResult.shopeeFeeRatePct)}%</strong>
+                  <small>Giảm giá mô phỏng: -{decimal(whatIfResult.discountPercent)}%</small>
+                </article>
+                <article className={styles.advKpiCard}>
+                  <span>Phí TikTok Shop áp dụng</span>
+                  <strong>{decimal(whatIfResult.tiktokFeeRatePct)}%</strong>
+                  <small>Tự động phân bổ theo tỷ trọng đơn từng sàn</small>
+                </article>
+              </div>
+
+              <div className={styles.advTableWrap}>
+                <table className={styles.advTable}>
+                  <thead>
+                    <tr>
+                      <th>SKU &amp; Sản phẩm</th>
+                      <th className={styles.advNum}>Dự kiến bán</th>
+                      <th className={styles.advNum}>Đủ tồn (trước → sau)</th>
+                      <th className={styles.advNum}>Nhập thêm</th>
+                      <th className={styles.advNum}>Doanh thu / Lãi ròng</th>
+                      <th>Trạng thái</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {whatIfResult.items?.map(item => (
+                      <tr key={item.skuId}>
+                        <td>
+                          <div className={styles.advSkuCell}>
+                            <strong>{item.name}</strong>
+                            <span>{item.skuCode} · Tồn hiện tại {number(item.available)} sp ({decimal(item.baselineVelocity)} → {decimal(item.simulatedCampaignVelocity)} sp/ngày)</span>
+                          </div>
+                        </td>
+                        <td className={styles.advNum}><strong>{number(item.projectedCampaignUnits)}</strong> sp</td>
+                        <td className={styles.advNum}>
+                          {decimal(item.baselineCoverDays)} → <strong>{decimal(item.simulatedCoverDays)} ngày</strong>
+                          {item.projectedStockoutDate && (
+                            <div className={styles.advChannelSub}>Cạn {new Date(`${item.projectedStockoutDate}T00:00:00`).toLocaleDateString('vi-VN')}</div>
+                          )}
+                        </td>
+                        <td className={styles.advNum}><strong>+{number(item.extraReorderUnits)} sp</strong></td>
+                        <td className={styles.advNum}>
+                          <strong>{currency(item.estimatedCampaignRevenue)}</strong>
+                          <div className={styles.advChannelSub} style={{ color: item.estimatedCampaignNetProfit != null && Number(item.estimatedCampaignNetProfit) < 0 ? '#b91c1c' : '#166534' }}>
+                            {item.estimatedCampaignNetProfit != null ? `Lãi ròng ~${currency(item.estimatedCampaignNetProfit)}` : 'Chưa nhập giá vốn'}
+                          </div>
+                        </td>
+                        <td>
+                          <span className={`${styles.advBadge} ${item.willStockoutDuringCampaign ? styles.advBadgeDanger : styles.advBadgeSafe}`}>
+                            {item.willStockoutDuringCampaign ? 'Hết hàng trong sale' : 'Đủ hàng đợt sale'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ==================== RIGHT-SIDE SKU DETAIL DRAWER ==================== */}
+      {drawerSku && (
+        <div className={styles.advDrawerBackdrop} onMouseDown={e => { if (e.target === e.currentTarget) setDrawerSkuId(null) }}>
+          <aside className={styles.advDrawer} role="dialog" aria-modal="true" aria-labelledby="sku-drawer-title">
+            <header className={styles.advDrawerHead}>
+              <div>
+                <span className={styles.eyebrow}><Boxes size={13} /> CHI TIẾT SKU</span>
+                <h3 id="sku-drawer-title">{drawerSku.name}</h3>
+                <p>{drawerSku.skuCode} · Kỳ {snapshot?.effectiveDays} ngày</p>
+              </div>
+              <button type="button" aria-label="Đóng chi tiết SKU" onClick={() => setDrawerSkuId(null)}><X size={18} /></button>
+            </header>
+            <div className={styles.advDrawerBody}>
+              <div className={styles.advDrawerGrid}>
+                <div className={styles.advDrawerStat}>
+                  <span>Tồn khả dụng dùng chung</span>
+                  <strong>{number(drawerSku.available)} sp</strong>
+                </div>
+                <div className={styles.advDrawerStat}>
+                  <span>Tốc độ bán hiệu dụng</span>
+                  <strong>{decimal(drawerSku.effectiveVelocity)} sp/ngày</strong>
+                </div>
+                <div className={styles.advDrawerStat}>
+                  <span>Dự kiến còn đủ</span>
+                  <strong>{decimal(drawerSku.coverDays)} ngày</strong>
+                </div>
+                <div className={styles.advDrawerStat}>
+                  <span>Đề xuất nhập (MOQ {number(drawerSku.moq)})</span>
+                  <strong>{number(drawerSku.suggestedReorderQty)} sp</strong>
+                </div>
+              </div>
+
+              <div className={styles.advDrawerSection}>
+                <h4>Cách tính điểm đặt hàng lại</h4>
+                <div className={styles.advFormulaList}>
+                  <div><span>Tồn kho thực tế / Giữ chỗ</span><strong>{number(drawerSku.onHand)} − {number(drawerSku.reserved)} = {number(drawerSku.available)} sp</strong></div>
+                  <div><span>Bán trên Shopee / TikTok</span><strong>{number(drawerSku.shopeeUnits)} sp · {number(drawerSku.tiktokUnits)} sp</strong></div>
+                  <div><span>Hệ số Lịch sale</span><strong>{drawerSku.eventMultiplier > 1.001 ? `${decimal(drawerSku.eventMultiplier)}x (${drawerSku.appliedEventNames?.join(', ')})` : '1,0x (ngày thường)'}</strong></div>
+                  <div><span>Nhu cầu trong thời gian nhập ({drawerSku.leadTimeDays} ngày)</span><strong>{number(Math.ceil(drawerSku.effectiveVelocity * drawerSku.leadTimeDays))} sp</strong></div>
+                  <div><span>Dự trữ an toàn</span><strong>{number(drawerSku.resolvedSafetyUnits)} sp</strong></div>
+                  <div><span>Điểm đặt hàng lại (ROP)</span><strong>{number(drawerSku.reorderPoint)} sp</strong></div>
+                  <div><span>Thiếu hụt trước ROP</span><strong>{number(drawerSku.shortage)} sp</strong></div>
+                  <div><span>Nguồn tham số</span><strong>{CONFIG_SOURCE_LABELS[drawerSku.configSource] || drawerSku.configSource}</strong></div>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button type="button" className={styles.advisorGenerateButton} onClick={() => { const id = drawerSku.skuId; setDrawerSkuId(null); openPlanningModal(id) }}>
+                  <Settings2 size={14} /> Chỉnh tham số &amp; giá vốn SKU
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* ==================== PLANNING CONFIG MODAL ==================== */}
+      {planningModalOpen && (
+        <div className={styles.salesCalendarBackdrop} onMouseDown={e => { if (e.target === e.currentTarget) setPlanningModalOpen(false) }}>
+          <section className={styles.salesCalendarModal} role="dialog" aria-modal="true" aria-labelledby="planning-config-title">
+            <div className={styles.salesCalendarModalHeading}>
+              <div>
+                <span className={styles.eyebrow}><Settings2 size={14} /> THAM SỐ NHẬP HÀNG</span>
+                <h3 id="planning-config-title">Cấu hình thời gian nhập, tồn an toàn &amp; MOQ</h3>
+              </div>
+              <button type="button" aria-label="Đóng cửa sổ tham số" onClick={() => setPlanningModalOpen(false)}><X size={18} /></button>
+            </div>
+            <form onSubmit={savePlanningConfig}>
+              <label>
+                Áp dụng cho
+                <select
+                  aria-label="Phạm vi tham số nhập hàng"
+                  value={configTarget}
+                  onChange={e => {
+                    setConfigTarget(e.target.value)
+                    setConfigMessage('')
+                    setConfigError('')
+                    hydrateConfigForm(e.target.value, planningConfigs)
+                  }}
+                >
+                  <option value="default">Mặc định toàn gian hàng</option>
+                  {products.map(p => (
+                    <option key={p.skuId} value={String(p.skuId)}>{p.skuCode} · {p.name}</option>
+                  ))}
+                </select>
+              </label>
+              <div className={styles.salesCalendarFormGrid}>
+                <label>
+                  Thời gian nhập hàng (ngày)
+                  <input type="number" min={0} max={365} required value={configForm.leadTimeDays} onChange={e => setConfigForm(f => ({ ...f, leadTimeDays: e.target.value }))} />
+                </label>
+                <label>
+                  Số ngày tồn an toàn
+                  <input type="number" min={0} max={365} required value={configForm.safetyStockDays} onChange={e => setConfigForm(f => ({ ...f, safetyStockDays: e.target.value }))} />
+                </label>
+                <label>
+                  Tồn an toàn cố định (sp) <span>(tùy chọn)</span>
+                  <input type="number" min={0} placeholder="Để trống để tính theo ngày" value={configForm.safetyStockUnits} onChange={e => setConfigForm(f => ({ ...f, safetyStockUnits: e.target.value }))} />
+                </label>
+                <label>
+                  Lô nhập tối thiểu (MOQ)
+                  <input type="number" min={1} max={100000} required value={configForm.moq} onChange={e => setConfigForm(f => ({ ...f, moq: e.target.value }))} />
+                </label>
+              </div>
+              {configTarget !== 'default' && (
+                <label>
+                  Giá vốn SKU (VND / sp) <span>(tùy chọn · dùng chung cho Shopee &amp; TikTok)</span>
+                  <input type="number" min={0} step={1000} placeholder="Ví dụ: 85000" value={configForm.costPrice} onChange={e => setConfigForm(f => ({ ...f, costPrice: e.target.value }))} />
+                </label>
+              )}
+              {configError && <p className={styles.advisorLookupError} role="alert">{configError}</p>}
+              {configMessage && <p className={styles.salesCalendarModalNote} role="status">{configMessage}</p>}
+              <div className={styles.salesCalendarModalActions}>
+                <button type="button" onClick={() => setPlanningModalOpen(false)}>Đóng</button>
+                <button type="submit" disabled={savingConfig}>{savingConfig ? 'Đang lưu...' : 'Lưu tham số'}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {/* ==================== AI ADVISOR CHAT MODAL ==================== */}
+      <button type="button" className={styles.advisorChatLauncher} onClick={openChat}><MessageCircle size={20} /><span>Chat với AI Advisor</span></button>
+      {chatOpen && (
+        <div className={styles.advisorChatBackdrop} onMouseDown={e => { if (e.target === e.currentTarget) setChatOpen(false) }}>
+          <section className={styles.advisorChatModal} role="dialog" aria-modal="true" aria-labelledby="advisor-chat-title">
+            <header className={styles.advisorChatHeader}>
+              <span><MessageCircle size={19} /></span>
+              <div>
+                <strong id="advisor-chat-title">Trò chuyện với AI Advisor</strong>
+                <small>Gemini AI · Ngữ cảnh tồn kho, biên lợi nhuận 2 sàn, sức khỏe shop &amp; Lịch sale</small>
+              </div>
+              <button type="button" aria-label="Đóng khung chat" onClick={() => setChatOpen(false)}><X size={19} /></button>
+            </header>
+            <div className={styles.advisorChatBody}>
+              <aside className={styles.advisorChatSidebar} aria-label="Lịch sử chat">
+                <div className={styles.advisorChatSidebarHead}>
+                  <strong><History size={15} /> Lịch sử</strong>
+                  <button type="button" onClick={startNewChat} disabled={sendingChat}><Plus size={15} /> Cuộc trò chuyện mới</button>
+                </div>
+                <div className={styles.advisorChatConversationList}>
+                  {conversations.map(conversation => (
+                    <div
+                      key={conversation.id}
+                      className={`${styles.advisorChatConversation} ${conversation.id === activeConversationId ? styles.advisorChatConversationActive : ''}`}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}
+                    >
+                      <button
+                        type="button"
+                        style={{ all: 'unset', flex: 1, minWidth: 0, cursor: 'pointer', display: 'grid', gap: 2 }}
+                        aria-current={conversation.id === activeConversationId ? 'true' : undefined}
+                        onClick={() => { loadConversationMessages(conversation.id); setChatDraft('') }}
+                      >
+                        <span>{conversation.title}</span>
+                        <small>{conversation.messageCount ? `${conversationDate(conversation.updatedAt)} · ${Math.ceil(conversation.messageCount / 2)} lượt` : 'Chưa có tin nhắn'}</small>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.advisorChatDeleteBtn}
+                        aria-label={`Xóa cuộc trò chuyện ${conversation.title}`}
+                        onClick={e => removeConversation(e, conversation.id)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                {!loadingConversations && !conversations.length && (
+                  <p className={styles.advisorChatSidebarEmpty}>Các cuộc trò chuyện của bạn sẽ xuất hiện ở đây.</p>
+                )}
+              </aside>
+              <main className={styles.advisorChatMain}>
+                {chatError && <div className={styles.advisorChatError} role="alert">{chatError}</div>}
+                <div className={styles.advisorChatHistory} aria-live="polite">
+                  {loadingMessages && <p className={styles.advisorChatSidebarEmpty}>Đang tải tin nhắn...</p>}
+                  {!loadingMessages && !chatMessages.length && (
+                    <div className={styles.advisorChatWelcome}>
+                      <span><Sparkles size={20} /></span>
+                      <strong>Bạn muốn tìm hiểu điều gì?</strong>
+                      <p>Hỏi về SKU có nguy cơ hết hàng, biên lợi nhuận riêng từng sàn, sức khỏe shop hoặc tác động Lịch sale sắp tới.</p>
+                      <div>
+                        {[
+                          'SKU nào cần nhập trước?',
+                          priority ? `Phân tích ${priority.skuCode}` : 'Cần tạo snapshot trước không?',
+                          'Có sự kiện sale nào sắp tới cần chuẩn bị tồn kho?',
+                        ].map(prompt => (
+                          <button key={prompt} type="button" onClick={() => setChatDraft(prompt)}>{prompt}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {chatMessages.map(message => {
+                    const metaLabel = message.role === 'assistant' ? formatContextMeta(message.contextMeta) : ''
+                    return (
+                      <div className={`${styles.advisorChatMessage} ${message.role === 'user' ? styles.advisorChatUser : styles.advisorChatAssistant}`} key={message.id}>
+                        <span>{message.role === 'user' ? 'Bạn' : 'AI Advisor'}</span>
+                        {message.role === 'assistant'
+                          ? <FormattedChatContent content={message.content} />
+                          : <p style={{ whiteSpace: 'pre-wrap' }}>{message.content}</p>}
+                        {metaLabel && <span className={styles.advisorChatMeta}>{metaLabel}</span>}
+                      </div>
+                    )
+                  })}
+                  {sendingChat && (
+                    <div className={`${styles.advisorChatMessage} ${styles.advisorChatAssistant}`}>
+                      <span>AI Advisor</span>
+                      <p>Đang phân tích dữ liệu shop với Gemini...</p>
+                    </div>
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+                <form className={styles.advisorChatComposer} onSubmit={sendChatMessage}>
+                  <textarea
+                    aria-label="Tin nhắn cho AI Advisor"
+                    rows={2}
+                    maxLength={1500}
+                    disabled={sendingChat}
+                    placeholder="Nhập câu hỏi của bạn..."
+                    value={chatDraft}
+                    onChange={e => setChatDraft(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit() } }}
+                  />
+                  <button type="submit" aria-label="Gửi tin nhắn" disabled={!chatDraft.trim() || sendingChat}><Send size={17} /></button>
+                </form>
+              </main>
+            </div>
+          </section>
+        </div>
+      )}
+    </div>
+  )
 }
