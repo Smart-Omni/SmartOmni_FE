@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { useI18n } from '@/shared/i18n'
 import { DashboardPreview } from '../components/DashboardPreview'
 import { SectionHeading } from '../components/SectionHeading'
 import { previewDescriptions } from '../data/content'
@@ -8,14 +9,20 @@ import styles from './DashboardShowcase.module.css'
 const previewModes = ['products', 'orders', 'inventory']
 
 export function DashboardShowcase() {
+  const { t } = useI18n()
   const [activeIndex, setActiveIndex] = useState(0)
 
   return <section className={styles.section} aria-labelledby="showcase-title">
     <div className={styles.inner}>
-      <SectionHeading id="showcase-title" eyebrow="INSIDE THE WORKSPACE" title="See the work more clearly." description="Explore a sample view of the information merchants use every day." />
+      <SectionHeading
+        id="showcase-title"
+        eyebrow={t('landing.showcase.eyebrow')}
+        title={t('landing.showcase.title')}
+        description={t('landing.showcase.description')}
+      />
 
-      <p className={styles.description}>{previewDescriptions[previewModes[activeIndex]]}</p>
-      <div className={styles.carousel} role="group" aria-label="Dashboard previews">
+      <p className={styles.description}>{t(previewDescriptions[previewModes[activeIndex]])}</p>
+      <div className={styles.carousel} role="group" aria-label={t('landing.showcase.carouselAria')}>
         <div className={styles.viewport}>
           <div className={styles.track} style={{ transform: `translate3d(-${activeIndex * 100}%, 0, 0)` }}>
             {previewModes.map((mode, index) => <div
@@ -23,7 +30,7 @@ export function DashboardShowcase() {
               className={styles.slide}
               role="group"
               aria-roledescription="slide"
-              aria-label={`${mode[0].toUpperCase()}${mode.slice(1)} preview, ${index + 1} of ${previewModes.length}`}
+              aria-label={t('landing.showcase.slideAria', { mode: t(`landing.preview.tabs.${mode}`), current: index + 1, total: previewModes.length })}
               aria-hidden={index !== activeIndex}
               inert={index !== activeIndex}
             >
@@ -35,8 +42,8 @@ export function DashboardShowcase() {
           <button
             type="button"
             className={styles.arrow}
-            aria-label="Previous preview"
-            title="Previous preview"
+            aria-label={t('landing.showcase.previousPreview')}
+            title={t('landing.showcase.previousPreview')}
             disabled={activeIndex === 0}
             onClick={() => setActiveIndex(index => index - 1)}
           >
@@ -45,8 +52,8 @@ export function DashboardShowcase() {
           <button
             type="button"
             className={styles.arrow}
-            aria-label="Next preview"
-            title="Next preview"
+            aria-label={t('landing.showcase.nextPreview')}
+            title={t('landing.showcase.nextPreview')}
             disabled={activeIndex === previewModes.length - 1}
             onClick={() => setActiveIndex(index => index + 1)}
           >
@@ -54,7 +61,7 @@ export function DashboardShowcase() {
           </button>
         </div>
         <span className={styles.counter} aria-live="polite" aria-atomic="true">
-          Preview {String(activeIndex + 1).padStart(2, '0')} / {String(previewModes.length).padStart(2, '0')}
+          {t('landing.showcase.counter', { current: String(activeIndex + 1).padStart(2, '0'), total: String(previewModes.length).padStart(2, '0') })}
         </span>
       </div>
     </div>

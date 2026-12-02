@@ -1,3 +1,4 @@
+import { t } from '@/shared/i18n'
 import { shopeeApi } from '@/services/api/shopee'
 import { tiktokApi } from '@/services/api/tiktok'
 
@@ -11,7 +12,14 @@ export function isTiktokShopDisconnected({ errorCode, errorStatus }) {
 }
 
 export function syncPriceSummary(result) {
-  const fields = [['considered', 'prices compared'], ['applied', 'applied'], ['heldAnomaly', 'anomalies flagged'], ['unchanged', 'unchanged'], ['rejected', 'rejected'], ['missing', 'missing']]
+  const fields = [
+    ['considered', t('channels.syncPrice.considered')],
+    ['applied', t('channels.syncPrice.applied')],
+    ['heldAnomaly', t('channels.syncPrice.heldAnomaly')],
+    ['unchanged', t('channels.syncPrice.unchanged')],
+    ['rejected', t('channels.syncPrice.rejected')],
+    ['missing', t('channels.syncPrice.missing')],
+  ]
   const values = fields.filter(([key]) => typeof result?.[key] === 'number').map(([key, label]) => `${result[key]} ${label}`)
-  return values.length ? values.join(' · ') + '.' : 'Price synchronization completed.'
+  return values.length ? values.join(' · ') + '.' : t('channels.syncPrice.completed')
 }

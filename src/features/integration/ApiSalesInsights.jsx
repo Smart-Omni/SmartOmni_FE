@@ -2,17 +2,18 @@ import { useEffect, useState } from 'react'
 import { ArrowDownRight, CalendarDays, ChevronDown, CircleHelp, RefreshCw, ShoppingBag, TrendingUp } from 'lucide-react'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { insightsApi } from '@/services/api/insights'
+import { useI18n } from '@/shared/i18n'
 import styles from './InsightsDemo.module.css'
 
 const PRESET_PERIODS = [
-  [7, '7 ngày'],
-  [30, '30 ngày'],
-  [60, '60 ngày'],
-  [90, '90 ngày'],
-  [180, '180 ngày'],
-  [365, '365 ngày'],
-  [730, '2 năm'],
-  [1095, '3 năm'],
+  [7, 'insights.common.days7'],
+  [30, 'insights.common.days30'],
+  [60, 'insights.common.days60'],
+  [90, 'insights.common.days90'],
+  [180, 'insights.common.days180'],
+  [365, 'insights.common.days365'],
+  [730, 'insights.common.years2'],
+  [1095, 'insights.common.years3'],
 ]
 
 function toVnInputValue(ms) {
@@ -26,9 +27,9 @@ function vnInputToIso(value) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString()
 }
 
-function formatVnDateTime(iso) {
+function formatVnDateTime(iso, locale) {
   if (!iso) return ''
-  return new Date(iso).toLocaleString('vi-VN', {
+  return new Date(iso).toLocaleString(locale, {
     timeZone: 'Asia/Ho_Chi_Minh',
     day: '2-digit',
     month: '2-digit',
@@ -45,14 +46,18 @@ function toVnDateKey(iso) {
   return new Date(ms + 7 * 3600_000).toISOString().slice(0, 10)
 }
 
-const chargeLabels = ['Phí sàn', 'Vận chuyển shop chịu', 'Tiền hoàn cho khách', 'Phí ship hàng hoàn', 'Thuế', 'Phí khác / điều chỉnh']
+const chargeKeys = [
+  'insights.sales.charges.platformFees',
+  'insights.sales.charges.sellerShipping',
+  'insights.sales.charges.buyerRefunds',
+  'insights.sales.charges.reverseShipping',
+  'insights.sales.charges.tax',
+  'insights.sales.charges.other',
+]
 const chargeColors = ['#568eb9', '#5a9b83', '#e1a05c', '#d48278', '#8b7ec8', '#99aaa4']
 
-const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
-const number = value => new Intl.NumberFormat('vi-VN').format(Number(value || 0))
-const formatPct = value => (value == null ? '—' : `${Number(value).toFixed(1).replace('.', ',')}%`)
-
 export default function ApiSalesInsights() {
+  const { t, locale, lang } = useI18n()
   const [periodDays, setPeriodDays] = useState(7)
   const [isCustom, setIsCustom] = useState(false)
   const [fromInput, setFromInput] = useState(() => toVnInputValue(Date.now() - 7 * 86400_000))
@@ -60,6 +65,14 @@ export default function ApiSalesInsights() {
   const [appliedRange, setAppliedRange] = useState(null)
   const [reloadTick, setReloadTick] = useState(0)
   const [state, setState] = useState({ loading: true, error: '', data: null })
+
+  const money = value => new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
+  const number = value => new Intl.NumberFormat(locale).format(Number(value || 0))
+  const formatPct = value => {
+    if (value == null) return '—'
+    const fixed = Number(value).toFixed(1)
+    return `${lang === 'vi' ? fixed.replace('.', ',') : fixed}%`
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -73,14 +86,14 @@ export default function ApiSalesInsights() {
       })
       .catch(err => {
         if (active && err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
-          setState(prev => ({ ...prev, loading: false, error: err?.message || 'Không thể tải dữ liệu doanh thu.' }))
+          setState(prev => ({ ...prev, loading: false, error: err?.message || t('insights.sales.loadError') }))
         }
       })
     return () => {
       active = false
       controller.abort()
     }
-  }, [isCustom, periodDays, appliedRange, reloadTick])
+  }, [isCustom, periodDays, appliedRange, reloadTick, t])
 
   function selectPresetDays(nextDays) {
     setPeriodDays(Number(nextDays))
@@ -96,7 +109,7 @@ export default function ApiSalesInsights() {
       setState(prev => ({ ...prev, loading: true, error: '' }))
       setAppliedRange({ from: fromIso, to: toIso })
     } else {
-      setState(prev => ({ ...prev, loading: false, error: 'Thời gian kết thúc phải sau thời gian bắt đầu.' }))
+      setState(prev => ({ ...prev, loading: false, error: t('insights.sales.invalidRange') }))
     }
   }
 
@@ -105,7 +118,7 @@ export default function ApiSalesInsights() {
     const fromIso = vnInputToIso(fromInput)
     const toIso = vnInputToIso(toInput)
     if (!fromIso || !toIso || fromIso >= toIso) {
-      setState(prev => ({ ...prev, loading: false, error: 'Thời gian kết thúc phải sau thời gian bắt đầu.' }))
+      setState(prev => ({ ...prev, loading: false, error: t('insights.sales.invalidRange') }))
       return
     }
     setState(prev => ({ ...prev, loading: true, error: '' }))
@@ -122,53 +135,53 @@ export default function ApiSalesInsights() {
 
   return <div className={styles.page}>
     <div className={styles.pageHeading}>
-      <div><span className={styles.eyebrow}><ShoppingBag size={14} /> HIỆU QUẢ THEO KÊNH</span><p>Theo dõi doanh số hàng hóa và các tín hiệu vận hành của từng kênh.</p></div>
+      <div><span className={styles.eyebrow}><ShoppingBag size={14} /> {t('insights.sales.eyebrow')}</span><p>{t('insights.sales.subtitle')}</p></div>
     </div>
 
     <div className={styles.toolbar}>
-      <div className={styles.periodSwitch} role="group" aria-label="Khoảng thời gian báo cáo">
+      <div className={styles.periodSwitch} role="group" aria-label={t('insights.sales.periodGroupAria')}>
         <label className={`${styles.periodSelectWrap} ${!isCustom ? styles.periodSelectActive : ''}`}>
           <select
-            aria-label="Chọn khoảng thời gian"
+            aria-label={t('insights.sales.periodSelectAria')}
             value={periodDays}
             onChange={e => selectPresetDays(e.target.value)}
           >
-            {PRESET_PERIODS.map(([days, label]) => (
-              <option key={days} value={days}>{label}</option>
+            {PRESET_PERIODS.map(([days, labelKey]) => (
+              <option key={days} value={days}>{t(labelKey)}</option>
             ))}
           </select>
           <ChevronDown size={14} className={styles.periodSelectChevron} aria-hidden="true" />
         </label>
-        <button type="button" aria-pressed={isCustom} onClick={enableCustomRange}>Tùy chỉnh</button>
+        <button type="button" aria-pressed={isCustom} onClick={enableCustomRange}>{t('insights.sales.customRange')}</button>
       </div>
       {isCustom && (
         <form className={styles.customRangeForm} onSubmit={applyCustomRange}>
           <label className={styles.customRangeField}>
-            <span>Từ</span>
+            <span>{t('insights.sales.from')}</span>
             <input type="datetime-local" value={fromInput} onChange={e => setFromInput(e.target.value)} required />
           </label>
           <label className={styles.customRangeField}>
-            <span>Đến</span>
+            <span>{t('insights.sales.to')}</span>
             <input type="datetime-local" value={toInput} onChange={e => setToInput(e.target.value)} required />
           </label>
-          <button type="submit" className={styles.customRangeApply} disabled={state.loading}>Áp dụng</button>
+          <button type="submit" className={styles.customRangeApply} disabled={state.loading}>{t('insights.sales.apply')}</button>
         </form>
       )}
-      <span className={styles.dateLabel}><CalendarDays size={15} />{data?.periodLabel || 'Đang tải…'}<span>· GMT+7</span></span>
+      <span className={styles.dateLabel}><CalendarDays size={15} />{data?.periodLabel || t('insights.common.loading')}<span>· GMT+7</span></span>
       <button
         type="button"
         className={styles.advisorGenerateButton}
         style={{ marginLeft: 'auto', padding: '6px 12px', fontSize: 12 }}
         disabled={state.loading}
-        onClick={() => { setState(prev => ({ ...prev, loading: true, error: '' })); setReloadTick(t => t + 1) }}
+        onClick={() => { setState(prev => ({ ...prev, loading: true, error: '' })); setReloadTick(tick => tick + 1) }}
       >
-        <RefreshCw size={14} className={state.loading ? styles.advisorSpin : ''} /> Làm mới
+        <RefreshCw size={14} className={state.loading ? styles.advisorSpin : ''} /> {t('insights.common.refresh')}
       </button>
     </div>
 
     {state.error && (
       <div className={styles.advisorHistoryError} role="alert">
-        <div><strong>Không tải được dữ liệu so sánh doanh thu</strong><p>{state.error}</p></div>
+        <div><strong>{t('insights.sales.errorTitle')}</strong><p>{state.error}</p></div>
       </div>
     )}
 
@@ -176,7 +189,7 @@ export default function ApiSalesInsights() {
       if (!data.earliestOrderAt || !data.latestOrderAt) {
         return (
           <div className={styles.historyRangeNotice} role="status">
-            Chưa tìm thấy lịch sử đơn hàng nào trong hệ thống.
+            {t('insights.sales.noOrderHistory')}
           </div>
         )
       }
@@ -187,7 +200,10 @@ export default function ApiSalesInsights() {
       if (fromDate < minDate || toDate > maxDate) {
         return (
           <div className={styles.historyRangeNotice} role="status">
-            Chỉ tìm thấy lịch sử đơn hàng từ <strong>{formatVnDateTime(data.earliestOrderAt)}</strong> đến <strong>{formatVnDateTime(data.latestOrderAt)}</strong> (GMT+7). Đây là báo cáo trong khoảng thời gian này.
+            {t('insights.sales.partialHistoryNotice', {
+              from: formatVnDateTime(data.earliestOrderAt, locale),
+              to: formatVnDateTime(data.latestOrderAt, locale),
+            })}
           </div>
         )
       }
@@ -195,25 +211,26 @@ export default function ApiSalesInsights() {
     })()}
 
     {state.loading && !data ? (
-      <div className={styles.card}><p>Đang tổng hợp dữ liệu doanh thu từ các kênh…</p></div>
+      <div className={styles.card}><p>{t('insights.sales.loadingSummary')}</p></div>
     ) : data && (
       <>
         <div className={styles.metricGrid}>
-          <article className={styles.metricCard}><span className={styles.metricLabel}>Tổng giá trị hàng hóa <CircleHelp size={14} /></span><strong>{money(totalSales)}</strong><span className={styles.metricFoot}>Sau giảm giá do shop tài trợ · trước hoàn tiền</span><span className={styles.metricIcon}><TrendingUp size={18} /></span></article>
-          <article className={styles.metricCard}><span className={styles.metricLabel}>Số đơn thành công <CircleHelp size={14} /></span><strong>{number(totalOrders)}</strong><span className={styles.metricFoot}>Đơn hợp lệ trong hai kênh</span><span className={styles.metricIcon}><ShoppingBag size={18} /></span></article>
-          <article className={styles.metricCard}><span className={styles.metricLabel}>Tiền hoàn theo phiếu đã xác nhận <CircleHelp size={14} /></span><strong>{money(totalRefunds)}</strong><span className={styles.metricFoot}>Không phải tổng giá trị của các đơn bị trả</span><span className={styles.metricIcon}><ArrowDownRight size={18} /></span></article>
+          <article className={styles.metricCard}><span className={styles.metricLabel}>{t('insights.sales.totalGmv')} <CircleHelp size={14} /></span><strong>{money(totalSales)}</strong><span className={styles.metricFoot}>{t('insights.sales.totalGmvFoot')}</span><span className={styles.metricIcon}><TrendingUp size={18} /></span></article>
+          <article className={styles.metricCard}><span className={styles.metricLabel}>{t('insights.sales.successfulOrders')} <CircleHelp size={14} /></span><strong>{number(totalOrders)}</strong><span className={styles.metricFoot}>{t('insights.sales.successfulOrdersFoot')}</span><span className={styles.metricIcon}><ShoppingBag size={18} /></span></article>
+          <article className={styles.metricCard}><span className={styles.metricLabel}>{t('insights.sales.confirmedRefunds')} <CircleHelp size={14} /></span><strong>{money(totalRefunds)}</strong><span className={styles.metricFoot}>{t('insights.sales.confirmedRefundsFoot')}</span><span className={styles.metricIcon}><ArrowDownRight size={18} /></span></article>
         </div>
 
         <div className={styles.channelGrid}>
-          <ChannelCard marketplace="shopee" label="Shopee" data={shopee} max={maxChannelSales} isDailySeries={!isCustom && periodDays === 7} />
-          <ChannelCard marketplace="tiktok" label="TikTok Shop" data={tiktok} max={maxChannelSales} isDailySeries={!isCustom && periodDays === 7} />
+          <ChannelCard marketplace="shopee" label="Shopee" data={shopee} max={maxChannelSales} isDailySeries={!isCustom && periodDays === 7} money={money} number={number} formatPct={formatPct} />
+          <ChannelCard marketplace="tiktok" label="TikTok Shop" data={tiktok} max={maxChannelSales} isDailySeries={!isCustom && periodDays === 7} money={money} number={number} formatPct={formatPct} />
         </div>
       </>
     )}
   </div>
 }
 
-function ChannelCard({ marketplace, label, data, max, isDailySeries }) {
+function ChannelCard({ marketplace, label, data, max, isDailySeries, money, number, formatPct }) {
+  const { t } = useI18n()
   const shopee = marketplace === 'shopee'
   const ded = data?.deductions
   const rawDeductions = [
@@ -225,7 +242,7 @@ function ChannelCard({ marketplace, label, data, max, isDailySeries }) {
     ded?.otherAdjustments ?? null,
   ]
   const deductionRows = rawDeductions.map((value, index) => ({
-    label: chargeLabels[index],
+    label: t(chargeKeys[index]),
     value: value == null ? null : Number(value),
     color: chargeColors[index],
   }))
@@ -246,14 +263,14 @@ function ChannelCard({ marketplace, label, data, max, isDailySeries }) {
 
   return <section className={`${styles.channelCard} ${shopee ? styles.channelShopee : styles.channelTiktok}`}>
     <div className={styles.channelHeader}>
-      <div><MarketplaceLogo marketplace={marketplace} size={30} decorative /><div><span>{data?.connected ? (data.shopName || 'ĐÃ KẾT NỐI') : 'CHƯA KẾT NỐI'}</span><h3>{label}</h3></div></div>
+      <div><MarketplaceLogo marketplace={marketplace} size={30} decorative /><div><span>{data?.connected ? (data.shopName || t('insights.sales.connected')) : t('insights.sales.notConnected')}</span><h3>{label}</h3></div></div>
     </div>
-    <div className={styles.channelSales}><span>Giá trị hàng hóa</span><strong>{money(salesVal)}</strong><div className={styles.progress}><span style={{ width: `${Math.min(100, salesVal / max * 100)}%` }} /></div></div>
-    <div className={styles.channelStats}><div><span>Số đơn thành công</span><strong>{number(data?.orders)}</strong></div><div><span>Giá trị đơn TB</span><strong>{money(data?.aov)}</strong></div><div><span>Tiền hoàn cho khách</span><strong>{money(data?.refunds)}</strong></div><div><span>Tỷ lệ hủy</span><strong>{formatPct(data?.cancelRate)}</strong></div></div>
+    <div className={styles.channelSales}><span>{t('insights.sales.gmvLabel')}</span><strong>{money(salesVal)}</strong><div className={styles.progress}><span style={{ width: `${Math.min(100, salesVal / max * 100)}%` }} /></div></div>
+    <div className={styles.channelStats}><div><span>{t('insights.sales.successfulOrders')}</span><strong>{number(data?.orders)}</strong></div><div><span>{t('insights.sales.aovLabel')}</span><strong>{money(data?.aov)}</strong></div><div><span>{t('insights.sales.refundsLabel')}</span><strong>{money(data?.refunds)}</strong></div><div><span>{t('insights.sales.cancelRateLabel')}</span><strong>{formatPct(data?.cancelRate)}</strong></div></div>
     <div className={styles.orderTrend}>
-      <div className={styles.orderTrendHeader}><div><strong>Đơn hàng được đặt</strong><span>{isDailySeries ? 'Số đơn theo ngày' : 'Số đơn theo từng giai đoạn'}</span></div><b>{number(data?.orders)} <small>đơn</small></b></div>
-      <div className={styles.orderLineLegend}><span><i />{shopee ? 'Đơn đặt Shopee' : 'Đơn đặt TikTok Shop'}</span></div>
-      <div className={styles.orderLineChart} role="img" aria-label={`Số đơn hàng của ${label}`}>
+      <div className={styles.orderTrendHeader}><div><strong>{t('insights.sales.ordersPlaced')}</strong><span>{isDailySeries ? t('insights.sales.ordersByDay') : t('insights.sales.ordersByPeriod')}</span></div><b>{number(data?.orders)} <small>{t('insights.sales.ordersUnit')}</small></b></div>
+      <div className={styles.orderLineLegend}><span><i />{shopee ? t('insights.sales.shopeeOrdersLegend') : t('insights.sales.tiktokOrdersLegend')}</span></div>
+      <div className={styles.orderLineChart} role="img" aria-label={t('insights.sales.ordersChartAria', { label })}>
         <div className={styles.orderYAxis}>{yTicks.map((tick, idx) => <span key={idx}>{number(tick)}</span>)}</div>
         <div className={styles.orderPlotArea}>
           {(() => {
@@ -276,58 +293,59 @@ function ChannelCard({ marketplace, label, data, max, isDailySeries }) {
                     key={item.label}
                     className={styles.orderLineDot}
                     style={{ left: `${(getX(idx) / 420) * 100}%`, top: `${(getY(item.count) / 120) * 100}%` }}
-                    title={`${item.label}: ${number(item.count)} đơn`}
+                    title={t('insights.sales.ordersTooltip', { label: item.label, count: number(item.count) })}
                   />
                 ))}
               </div>
             )
           })()}
           <div className={styles.orderXAxis} style={{ gridTemplateColumns: `repeat(${Math.max(1, orderSeries.length)}, minmax(0, 1fr))` }}>
-            {orderSeries.map(item => <span key={item.label} title={`${item.label}: ${number(item.count)} đơn`}>{item.label}</span>)}
+            {orderSeries.map(item => <span key={item.label} title={t('insights.sales.ordersTooltip', { label: item.label, count: number(item.count) })}>{item.label}</span>)}
           </div>
         </div>
       </div>
     </div>
     <div className={styles.receivedBlock}>
-      <div className={styles.receivedHeader}><div><span>Giá trị thực nhận</span><strong>{money(receivedEstimate)}</strong></div><span className={styles.estimatedBadge}>{ded?.estimated === false ? 'Từ đối soát' : 'Ước tính'}</span></div>
-      <p className={styles.pieCaption}>Tổng khoản trừ: <strong>{money(totalDeductions)}</strong></p>
+      <div className={styles.receivedHeader}><div><span>{t('insights.sales.receivedEstimate')}</span><strong>{money(receivedEstimate)}</strong></div><span className={styles.estimatedBadge}>{ded?.estimated === false ? t('insights.sales.reconciledBadge') : t('insights.sales.estimatedBadge')}</span></div>
+      <p className={styles.pieCaption}>{t('insights.sales.totalDeductions')}: <strong>{money(totalDeductions)}</strong></p>
       <div className={styles.financeChartRow}>
-        <div className={styles.pieChart} role="img" aria-label={`Tổng khoản trừ ${money(totalDeductions)} của ${label}`} style={{ background: `conic-gradient(${pie})` }}><span><small>Tổng khoản trừ</small><strong>{money(totalDeductions)}</strong></span></div>
+        <div className={styles.pieChart} role="img" aria-label={t('insights.sales.totalDeductionsAria', { amount: money(totalDeductions), label })} style={{ background: `conic-gradient(${pie})` }}><span><small>{t('insights.sales.totalDeductions')}</small><strong>{money(totalDeductions)}</strong></span></div>
         <div className={styles.financeLegend}>
-          <div className={styles.financeLegendHeader}><span>Khoản trừ</span><span>Số tiền · tỷ trọng trong khoản trừ</span></div>
+          <div className={styles.financeLegendHeader}><span>{t('insights.sales.deductionColumn')}</span><span>{t('insights.sales.deductionShareColumn')}</span></div>
           {deductionRows.map(item => (
             <div className={styles.financeLegendItem} key={item.label}>
               <i style={{ background: item.color, opacity: item.value == null ? 0.35 : 1 }} />
               <span>{item.label}</span>
-              <strong>{item.value == null ? 'Chưa có dữ liệu' : money(item.value)}</strong>
+              <strong>{item.value == null ? t('insights.sales.noData') : money(item.value)}</strong>
               <small>{item.value == null || totalDeductions <= 0 ? '—' : `${(item.value / totalDeductions * 100).toFixed(0)}%`}</small>
             </div>
           ))}
           <p>
             {ded?.snapshotCoverageCount > 0
               ? (Number(data?.orders || 0) > 0
-                  ? `Đã đối soát ${number(ded.snapshotCoverageCount)}/${number(data.orders)} đơn từ sàn.`
-                  : `Đã đối soát ${number(ded.snapshotCoverageCount)} đơn từ sàn.`)
-              : 'Chưa có snapshot tài chính cho các đơn trong kỳ.'}
+                  ? t('insights.sales.reconciledOrdersRatio', { covered: number(ded.snapshotCoverageCount), total: number(data.orders) })
+                  : t('insights.sales.reconciledOrdersCount', { covered: number(ded.snapshotCoverageCount) }))
+              : t('insights.sales.noFinanceSnapshot')}
           </p>
         </div>
       </div>
     </div>
-    <ProductList products={data?.products || []} />
+    <ProductList products={data?.products || []} money={money} number={number} />
   </section>
 }
 
-function ProductList({ products }) {
+function ProductList({ products, money, number }) {
+  const { t } = useI18n()
   return <div className={styles.channelProducts}>
-    <div className={styles.channelProductsHeading}><h4>Sản phẩm bán chạy</h4></div>
-    <div className={styles.productDataHeader}><span /><span>Giá trị hàng hóa</span></div>
+    <div className={styles.channelProductsHeading}><h4>{t('insights.sales.topProducts')}</h4></div>
+    <div className={styles.productDataHeader}><span /><span>{t('insights.sales.gmvLabel')}</span></div>
     {products.length === 0 ? (
-      <p className={styles.channelProductsNote}>Chưa có sản phẩm bán ra trong kỳ này.</p>
+      <p className={styles.channelProductsNote}>{t('insights.sales.noProductsInPeriod')}</p>
     ) : (
       products.map((product, index) => (
         <div className={styles.productRow} key={`${product.skuId ?? product.sku}-${index}`}>
           <span className={styles.rank}>{String(index + 1).padStart(2, '0')}</span>
-          <div className={styles.productName}><strong>{product.name}</strong><span>{product.sku} · {number(product.units)} sản phẩm đã bán thành công</span></div>
+          <div className={styles.productName}><strong>{product.name}</strong><span>{t('insights.sales.unitsSoldText', { sku: product.sku, units: number(product.units) })}</span></div>
           <strong className={styles.productSales}>{money(product.sales)}</strong>
         </div>
       ))

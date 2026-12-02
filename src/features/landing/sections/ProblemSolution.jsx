@@ -1,22 +1,29 @@
 import { Boxes, ClipboardList, Layers3 } from 'lucide-react'
+import { useI18n } from '@/shared/i18n'
 import { SectionHeading } from '../components/SectionHeading'
 import styles from './ProblemSolution.module.css'
 
 const pairs = [
-  { icon: Layers3, problem: 'Product information lives in too many places.', solution: 'Keep your catalog, SKUs and channel listings connected in one view.' },
-  { icon: ClipboardList, problem: 'Orders arrive from different shops.', solution: 'See marketplace orders together with the status that matters next.' },
-  { icon: Boxes, problem: 'Stock gets harder to see clearly.', solution: 'Review inventory and sync information alongside each product.' },
+  { key: 'catalog', icon: Layers3 },
+  { key: 'orders', icon: ClipboardList },
+  { key: 'inventory', icon: Boxes },
 ]
 
 export function ProblemSolution() {
+  const { t } = useI18n()
   return <section className={styles.section} aria-labelledby="problem-title">
     <div className={styles.inner}>
-      <SectionHeading id="problem-title" eyebrow="THE EVERYDAY CHALLENGE" title="When every sales channel becomes another place to check." description="SmartOmni brings the moving parts of your store into a clearer workspace." />
+      <SectionHeading
+        id="problem-title"
+        eyebrow={t('landing.problemSolution.eyebrow')}
+        title={t('landing.problemSolution.title')}
+        description={t('landing.problemSolution.description')}
+      />
       <div className={styles.grid}>
-        {pairs.map(({ icon: Icon, problem, solution }) => <article className={styles.card} key={problem}>
+        {pairs.map(({ key, icon: Icon }) => <article className={styles.card} key={key}>
           <span className={styles.icon}><Icon size={23} strokeWidth={1.55} aria-hidden="true" /></span>
-          <p className={styles.problem}>{problem}</p>
-          <p className={styles.solution}>{solution}</p>
+          <p className={styles.problem}>{t(`landing.problemSolution.pairs.${key}.problem`)}</p>
+          <p className={styles.solution}>{t(`landing.problemSolution.pairs.${key}.solution`)}</p>
         </article>)}
       </div>
     </div>

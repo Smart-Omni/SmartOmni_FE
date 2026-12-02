@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { AuthLayout } from '../components/AuthLayout'
 import { getDemoSession, signOutDemo } from '../lib/demoSession'
@@ -13,10 +14,11 @@ export default function ManagerResetPasswordPage() {
 }
 
 function DemoResetPassword() {
+  const { t } = useI18n()
   const [params, setParams] = useSearchParams()
   const location = useLocation()
   const accountType = ['owner', 'admin'].includes(params.get('account')) ? params.get('account') : 'manager'
-  const label = { owner: 'Owner', admin: 'Admin', manager: 'Manager' }[accountType]
+  const label = t(`auth.managerResetPassword.roles.${accountType}`)
   const role = { owner: 'TENANT_OWNER', admin: 'SUPER_ADMIN', manager: 'TENANT_MANAGER' }[accountType]
   const token = params.get('token')
   const [email, setEmail] = useState(location.state?.email || '')
@@ -35,10 +37,10 @@ function DemoResetPassword() {
       setPassword(''); setConfirmation(''); setDone(true)
     } catch (failure) { setPassword(''); setConfirmation(''); setError(failure.message) }
   }
-  return <AuthLayout showBackLink={false} footer={<Link to="/auth/login">Back to sign in</Link>}><div className={styles.page}><div className={styles.heading}><h1>{done ? 'Demo password updated' : token ? `Set a new ${label} password` : `Reset ${label} password`}</h1><p>Reset your {label.toLowerCase()} account with a one-use local preview link. No reset email has been sent.</p></div>
-    {done ? <p role="status">The new password works only in this running app session. Reloading restores Demo@123. No password is saved to browser storage or sent to a service. Workspace membership and permissions are unchanged.</p> : <form className={styles.form} onSubmit={submit}>{token ? <><label className={styles.field}>New password<input required type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} /></label><label className={styles.field}>Confirm new password<input required type="password" autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} /></label></> : <><label className={styles.field}>Account type<select value={accountType} onChange={event => { setParams({ account: event.target.value }); setPreviewToken(null); setError(''); setEmail('') }}><option value="manager">Manager</option><option value="owner">Owner</option><option value="admin">Super Admin</option></select></label><label className={styles.field}>{label} email<input required type="email" autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setPreviewToken(null) }} /></label></>}{error && <p role="alert" className={styles.error}>{error}</p>}<div className={styles.actions}><Button type="submit">{token ? 'Update demo password' : 'Request demo reset'}</Button></div></form>}
-    {!token && <p role="status">{previewToken ? `If the account is an eligible demo ${label}, use the local preview link below. No email was sent.` : 'No reset email has been sent.'}</p>}
-    {!token && previewToken && <Button variant="outline" onClick={() => { setParams({ token: previewToken, account: accountType }); setPreviewToken(null); setError('') }}>Open demo reset link</Button>}
-    {token && !done && <Button variant="secondary" onClick={() => { setParams({ account: accountType }); setError(''); setPassword(''); setConfirmation('') }}>Request a new link</Button>}
+  return <AuthLayout showBackLink={false} footer={<Link to="/auth/login">{t('auth.common.backToSignIn')}</Link>}><div className={styles.page}><div className={styles.heading}><h1>{done ? t('auth.managerResetPassword.doneTitle') : token ? t('auth.managerResetPassword.setNewTitle', { label }) : t('auth.managerResetPassword.resetTitle', { label })}</h1><p>{t('auth.managerResetPassword.subtitle', { label: label.toLowerCase() })}</p></div>
+    {done ? <p role="status">{t('auth.managerResetPassword.doneMessage')}</p> : <form className={styles.form} onSubmit={submit}>{token ? <><label className={styles.field}>{t('auth.apiResetPassword.newPassword')}<input required type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} /></label><label className={styles.field}>{t('auth.apiResetPassword.confirmNewPassword')}<input required type="password" autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} /></label></> : <><label className={styles.field}>{t('auth.managerResetPassword.accountType')}<select value={accountType} onChange={event => { setParams({ account: event.target.value }); setPreviewToken(null); setError(''); setEmail('') }}><option value="manager">{t('auth.managerResetPassword.roleOptions.manager')}</option><option value="owner">{t('auth.managerResetPassword.roleOptions.owner')}</option><option value="admin">{t('auth.managerResetPassword.roleOptions.admin')}</option></select></label><label className={styles.field}>{t('auth.managerResetPassword.roleEmail', { label })}<input required type="email" autoComplete="email" value={email} onChange={event => { setEmail(event.target.value); setPreviewToken(null) }} /></label></>}{error && <p role="alert" className={styles.error}>{error}</p>}<div className={styles.actions}><Button type="submit">{token ? t('auth.managerResetPassword.updateDemoPassword') : t('auth.managerResetPassword.requestDemoReset')}</Button></div></form>}
+    {!token && <p role="status">{previewToken ? t('auth.managerResetPassword.eligibleNotice', { label }) : t('auth.managerResetPassword.noEmailSent')}</p>}
+    {!token && previewToken && <Button variant="outline" onClick={() => { setParams({ token: previewToken, account: accountType }); setPreviewToken(null); setError('') }}>{t('auth.managerResetPassword.openDemoLink')}</Button>}
+    {token && !done && <Button variant="secondary" onClick={() => { setParams({ account: accountType }); setError(''); setPassword(''); setConfirmation('') }}>{t('auth.managerResetPassword.requestNewLink')}</Button>}
   </div></AuthLayout>
 }

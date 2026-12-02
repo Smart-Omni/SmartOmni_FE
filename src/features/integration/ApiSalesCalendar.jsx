@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom'
 import { ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, MessageCircle, Pencil, Plus, RefreshCw, SlidersHorizontal, Sparkles, Trash2, TrendingUp, X } from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
 import { inventoryApi } from '@/services/api/operations'
+import { useI18n } from '@/shared/i18n'
 import styles from './InsightsDemo.module.css'
 
-const months = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12']
-const weekdays = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật']
+const MONTHS_VI = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12']
+const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const WEEKDAYS_VI = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật']
+const WEEKDAYS_EN = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const emptyForm = {
   id: null,
   name: '',
@@ -21,53 +24,55 @@ const emptyForm = {
   details: '',
 }
 
-const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
-const number = value => new Intl.NumberFormat('vi-VN').format(Number(value || 0))
-const decimal = value => (value == null ? '—' : Number(value).toFixed(1).replace('.', ','))
-
 function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-function platformLabel(platform) {
-  if (platform === 'SHOPEE') return 'Shopee'
-  if (platform === 'TIKTOK_SHOP') return 'TikTok Shop'
-  return 'Cả hai sàn'
-}
-
-function formatDate(date) {
-  if (!date) return '—'
-  return new Date(`${date}T00:00:00`).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-}
-
-function dateRange(start, end) {
-  return start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`
-}
-
-function confidenceMeta(confidence) {
-  if (confidence === 'HIGH') return { label: 'Độ tin cậy cao', bg: '#dcfce7', color: '#166534' }
-  if (confidence === 'MEDIUM') return { label: 'Độ tin cậy trung bình', bg: '#fef3c7', color: '#92400e' }
-  return { label: 'Ước tính tham khảo', bg: '#f1f5f9', color: '#475569' }
-}
-
-function predictionBasisText(prediction) {
-  if (!prediction) return 'Tự động tính từ lịch sử đơn hàng của gian hàng.'
-  if (prediction.source === 'HISTORICAL_SAME_TYPE') {
-    const names = prediction.sampleEventNames?.length ? ` (${prediction.sampleEventNames.join(', ')})` : ''
-    return `Dựa trên ${prediction.sampleEventCount} đợt sale cùng loại gần nhất${names}.`
-  }
-  if (prediction.source === 'STORE_PEAK_PROFILE') {
-    return 'Suy luận từ biên độ tăng đơn những ngày cao điểm gần đây của shop.'
-  }
-  return 'Chưa đủ lịch sử đơn hàng cùng loại — đang dùng mốc tham khảo thị trường VN.'
-}
-
-function buildAskAiEventPrompt(event) {
-  const plat = platformLabel(event.platform)
-  return `Shop có nên tham gia sự kiện "${event.name}" (${dateRange(event.startDate, event.endDate)}, ${plat}) không? Dựa trên tồn kho, giá vốn và phí từng sàn, nên đẩy SKU nào và giảm tối đa bao nhiêu % để không bị lỗ?`
-}
-
 export default function ApiSalesCalendar() {
+  const { t, locale, lang, pick } = useI18n()
+  const months = lang === 'en' ? MONTHS_EN : MONTHS_VI
+  const weekdays = lang === 'en' ? WEEKDAYS_EN : WEEKDAYS_VI
+  const money = value => new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
+  const number = value => new Intl.NumberFormat(locale).format(Number(value || 0))
+  const decimal = value => {
+    if (value == null) return '—'
+    const fixed = Number(value).toFixed(1)
+    return lang === 'vi' ? fixed.replace('.', ',') : fixed
+  }
+  const platformLabel = platform => {
+    if (platform === 'SHOPEE') return 'Shopee'
+    if (platform === 'TIKTOK_SHOP') return 'TikTok Shop'
+    return t('insights.common.bothPlatforms')
+  }
+  const formatDate = date => {
+    if (!date) return '—'
+    return new Date(`${date}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+  }
+  const dateRange = (start, end) => (start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`)
+  const confidenceMeta = confidence => {
+    if (confidence === 'HIGH') return { label: t('insights.calendar.confidenceHigh'), bg: '#dcfce7', color: '#166534' }
+    if (confidence === 'MEDIUM') return { label: t('insights.calendar.confidenceMedium'), bg: '#fef3c7', color: '#92400e' }
+    return { label: t('insights.calendar.confidenceLow'), bg: '#f1f5f9', color: '#475569' }
+  }
+  const predictionBasisText = prediction => {
+    if (!prediction) return t('insights.calendar.basisFallback')
+    if (prediction.source === 'HISTORICAL_SAME_TYPE') {
+      const names = prediction.sampleEventNames?.length ? ` (${prediction.sampleEventNames.join(', ')})` : ''
+      return t('insights.calendar.basisSameType', { count: prediction.sampleEventCount, names })
+    }
+    if (prediction.source === 'STORE_PEAK_PROFILE') {
+      return t('insights.calendar.basisPeakProfile')
+    }
+    return t('insights.calendar.basisBenchmark')
+  }
+  const buildAskAiEventPrompt = event => {
+    const plat = platformLabel(event.platform)
+    return pick(
+      `Shop có nên tham gia sự kiện "${event.name}" (${dateRange(event.startDate, event.endDate)}, ${plat}) không? Dựa trên tồn kho, giá vốn và phí từng sàn, nên đẩy SKU nào và giảm tối đa bao nhiêu % để không bị lỗ?`,
+      `Should our store join "${event.name}" (${dateRange(event.startDate, event.endDate)}, ${plat})? Based on inventory, cost prices, and marketplace fees, which SKUs should we push and what is the max safe discount %?`
+    )
+  }
+
   const now = new Date()
   const [shownMonth, setShownMonth] = useState(now.getMonth())
   const [shownYear, setShownYear] = useState(now.getFullYear())
@@ -102,14 +107,14 @@ export default function ApiSalesCalendar() {
       })
       .catch(err => {
         if (active && err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
-          setCalendarState(prev => ({ ...prev, loading: false, error: err?.message || 'Không thể tải lịch sale & sự kiện.' }))
+          setCalendarState(prev => ({ ...prev, loading: false, error: err?.message || t('insights.calendar.loadError') }))
         }
       })
     return () => {
       active = false
       controller.abort()
     }
-  }, [shownYear, shownMonth, reloadTick])
+  }, [shownYear, shownMonth, reloadTick, t])
 
   useEffect(() => {
     if (!showForm || skuOptions.length > 0) return
@@ -144,14 +149,14 @@ export default function ApiSalesCalendar() {
       })
       .catch(err => {
         if (active && err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
-          setImpactState({ loading: false, error: err?.message || 'Không tải được hiệu quả thực tế.', data: null })
+          setImpactState({ loading: false, error: err?.message || t('insights.calendar.impactLoadError'), data: null })
         }
       })
     return () => {
       active = false
       controller.abort()
     }
-  }, [selectedEvent])
+  }, [selectedEvent, t])
 
   const events = calendarState.events
   const seasonNotes = calendarState.seasonNotes
@@ -234,9 +239,9 @@ export default function ApiSalesCalendar() {
         })
       }
       setSelectedEvent(null)
-      setReloadTick(t => t + 1)
+      setReloadTick(tick => tick + 1)
     } catch (err) {
-      setActionError(err?.message || 'Không thể lưu kế hoạch tham gia.')
+      setActionError(err?.message || t('insights.calendar.saveDecisionError'))
     } finally {
       setSaving(false)
     }
@@ -269,9 +274,9 @@ export default function ApiSalesCalendar() {
       setShownMonth(month - 1)
       setForm(emptyForm)
       setShowForm(false)
-      setReloadTick(t => t + 1)
+      setReloadTick(tick => tick + 1)
     } catch (err) {
-      setActionError(err?.message || 'Không thể lưu sự kiện của shop.')
+      setActionError(err?.message || t('insights.calendar.saveEventError'))
     } finally {
       setSaving(false)
     }
@@ -283,9 +288,9 @@ export default function ApiSalesCalendar() {
     try {
       await insightsApi.calendar.deleteEvent(event.id)
       setSelectedEvent(null)
-      setReloadTick(t => t + 1)
+      setReloadTick(tick => tick + 1)
     } catch (err) {
-      setActionError(err?.message || 'Không thể xóa sự kiện.')
+      setActionError(err?.message || t('insights.calendar.deleteEventError'))
     } finally {
       setSaving(false)
     }
@@ -304,30 +309,30 @@ export default function ApiSalesCalendar() {
 
   return <div className={styles.salesCalendar}>
     <header className={styles.salesCalendarHero}>
-      <div><span className={styles.eyebrow}><CalendarDays size={15} /> KẾ HOẠCH BÁN HÀNG</span><h2>Lên kế hoạch cho mùa cao điểm</h2><p>SmartOmni tự động dự báo mức tăng trưởng từng đợt sale từ lịch sử đơn hàng; bạn chỉ cần chọn tham gia hoặc thêm chương trình riêng.</p></div>
+      <div><span className={styles.eyebrow}><CalendarDays size={15} /> {t('insights.calendar.eyebrow')}</span><h2>{t('insights.calendar.title')}</h2><p>{t('insights.calendar.subtitle')}</p></div>
       <div className={styles.salesCalendarHeroActions}>
-        <button type="button" className={styles.salesCalendarRefresh} disabled={calendarState.loading} onClick={() => setReloadTick(t => t + 1)}><RefreshCw size={14} className={calendarState.loading ? styles.advisorSpin : ''} /> Làm mới</button>
-        <button type="button" className={styles.salesCalendarAdd} onClick={() => openCreateForm()}><Plus size={16} /> Thêm đợt sale của shop</button>
+        <button type="button" className={styles.salesCalendarRefresh} disabled={calendarState.loading} onClick={() => setReloadTick(tick => tick + 1)}><RefreshCw size={14} className={calendarState.loading ? styles.advisorSpin : ''} /> {t('insights.common.refresh')}</button>
+        <button type="button" className={styles.salesCalendarAdd} onClick={() => openCreateForm()}><Plus size={16} /> {t('insights.calendar.addEvent')}</button>
       </div>
     </header>
 
-    <div className={styles.salesCalendarNotice}><Clock3 size={17} /><p><strong>Lịch sale sàn là mốc tham khảo.</strong> Xác nhận ngày và điều kiện tham gia trên Seller Center. Lựa chọn tham gia ở đây lưu trong SmartOmni để dự báo nhu cầu và làm ngữ cảnh cho Trợ lý Omni.</p></div>
+    <div className={styles.salesCalendarNotice}><Clock3 size={17} /><p><strong>{t('insights.calendar.noticeBold')}</strong> {t('insights.calendar.noticeRest')}</p></div>
 
-    {calendarState.error && <div className={styles.advisorHistoryError} role="alert"><div><strong>Không tải được lịch sale</strong><p>{calendarState.error}</p></div></div>}
+    {calendarState.error && <div className={styles.advisorHistoryError} role="alert"><div><strong>{t('insights.calendar.errorTitle')}</strong><p>{calendarState.error}</p></div></div>}
 
     <section className={styles.salesCalendarPlanner} aria-labelledby="sales-calendar-title">
       <div className={styles.salesCalendarPlannerHead}>
-        <div><span className={styles.eyebrow}>LỊCH CHIẾN DỊCH</span><h3 id="sales-calendar-title">Xem và lên kế hoạch theo tháng</h3></div>
+        <div><span className={styles.eyebrow}>{t('insights.calendar.plannerEyebrow')}</span><h3 id="sales-calendar-title">{t('insights.calendar.plannerTitle')}</h3></div>
         <div className={styles.salesCalendarMonthControls}>
-          <button type="button" aria-label="Tháng trước" onClick={() => changeMonth(-1)}><ChevronLeft size={17} /></button>
-          <label><select aria-label="Chọn tháng" value={shownMonth} onChange={event => setShownMonth(Number(event.target.value))}>{months.map((month, index) => <option value={index} key={month}>{month}</option>)}</select><select aria-label="Chọn năm" value={shownYear} onChange={event => setShownYear(Number(event.target.value))}>{[shownYear - 1, shownYear, shownYear + 1].map(year => <option key={year} value={year}>{year}</option>)}</select></label>
-          <button type="button" aria-label="Tháng sau" onClick={() => changeMonth(1)}><ChevronRight size={17} /></button>
+          <button type="button" aria-label={t('insights.calendar.prevMonth')} onClick={() => changeMonth(-1)}><ChevronLeft size={17} /></button>
+          <label><select aria-label={t('insights.calendar.selectMonth')} value={shownMonth} onChange={event => setShownMonth(Number(event.target.value))}>{months.map((month, index) => <option value={index} key={month}>{month}</option>)}</select><select aria-label={t('insights.calendar.selectYear')} value={shownYear} onChange={event => setShownYear(Number(event.target.value))}>{[shownYear - 1, shownYear, shownYear + 1].map(year => <option key={year} value={year}>{year}</option>)}</select></label>
+          <button type="button" aria-label={t('insights.calendar.nextMonth')} onClick={() => changeMonth(1)}><ChevronRight size={17} /></button>
         </div>
       </div>
 
-      {seasonNotes.length > 0 && <div className={styles.salesCalendarSeasonNotes}><span><Sparkles size={14} /> Mốc theo mùa</span>{seasonNotes.map(note => <button type="button" key={note.eventKey} onClick={() => setSelectedEvent({ ...note, source: 'platform', isPast: false, isOngoing: true })}>{note.name}<small>{platformLabel(note.platform)}</small></button>)}</div>}
+      {seasonNotes.length > 0 && <div className={styles.salesCalendarSeasonNotes}><span><Sparkles size={14} /> {t('insights.calendar.seasonNotesLabel')}</span>{seasonNotes.map(note => <button type="button" key={note.eventKey} onClick={() => setSelectedEvent({ ...note, source: 'platform', isPast: false, isOngoing: true })}>{note.name}<small>{platformLabel(note.platform)}</small></button>)}</div>}
 
-      <div className={styles.salesCalendarLegend}><span><i className={styles.salesCalendarLegendShopee} /> Shopee</span><span><i className={styles.salesCalendarLegendTikTok} /> TikTok Shop</span><span><i className={styles.salesCalendarLegendBoth} /> Cả hai sàn</span><span><i className={styles.salesCalendarLegendShop} /> Sự kiện shop</span><small>Chọn một đợt sale để xem dự báo từ lịch sử đơn hàng, xác nhận tham gia hoặc mô phỏng lợi nhuận</small></div>
+      <div className={styles.salesCalendarLegend}><span><i className={styles.salesCalendarLegendShopee} /> Shopee</span><span><i className={styles.salesCalendarLegendTikTok} /> TikTok Shop</span><span><i className={styles.salesCalendarLegendBoth} /> {t('insights.common.bothPlatforms')}</span><span><i className={styles.salesCalendarLegendShop} /> {t('insights.calendar.shopEventLegend')}</span><small>{t('insights.calendar.legendHint')}</small></div>
 
       <div className={styles.salesCalendarGrid}>
         {weekdays.map(day => <div className={styles.salesCalendarWeekday} key={day}>{day}</div>)}
@@ -338,47 +343,47 @@ export default function ApiSalesCalendar() {
           const isToday = cell.date === dateKey(now)
           return <div className={`${styles.salesCalendarDay} ${isToday ? styles.salesCalendarToday : ''}`} key={cell.key}>
             <span className={styles.salesCalendarDayNumber}>{cell.day}</span>
-            <div className={styles.salesCalendarDayEvents}>{visible.map(event => <button type="button" title={`${event.name} · ${platformLabel(event.platform)}`} className={`${styles.salesCalendarChip} ${event.source === 'shop' ? styles.salesCalendarChipShop : event.platform === 'SHOPEE' ? styles.salesCalendarChipShopee : event.platform === 'TIKTOK_SHOP' ? styles.salesCalendarChipTikTok : styles.salesCalendarChipBoth}`} onClick={() => { setActionError(''); setSelectedEvent(event) }} key={event.eventKey}><span>{event.name}</span>{event.source === 'platform' && event.decision && <i>{event.decision === 'JOIN' ? 'Tham gia' : 'Không tham gia'}</i>}{event.source === 'marketplace_live' && <i>Đang chạy trên sàn</i>}</button>)}</div>
-            {dayEvents.length > 2 && <button type="button" className={styles.salesCalendarMore} onClick={() => setSelectedDate(cell.date)}>+{dayEvents.length - 2} đợt sale</button>}
+            <div className={styles.salesCalendarDayEvents}>{visible.map(event => <button type="button" title={`${event.name} · ${platformLabel(event.platform)}`} className={`${styles.salesCalendarChip} ${event.source === 'shop' ? styles.salesCalendarChipShop : event.platform === 'SHOPEE' ? styles.salesCalendarChipShopee : event.platform === 'TIKTOK_SHOP' ? styles.salesCalendarChipTikTok : styles.salesCalendarChipBoth}`} onClick={() => { setActionError(''); setSelectedEvent(event) }} key={event.eventKey}><span>{event.name}</span>{event.source === 'platform' && event.decision && <i>{event.decision === 'JOIN' ? t('insights.calendar.joinLabel') : t('insights.calendar.skipLabel')}</i>}{event.source === 'marketplace_live' && <i>{t('insights.calendar.liveOnPlatform')}</i>}</button>)}</div>
+            {dayEvents.length > 2 && <button type="button" className={styles.salesCalendarMore} onClick={() => setSelectedDate(cell.date)}>{t('insights.calendar.moreEvents', { count: dayEvents.length - 2 })}</button>}
           </div>
         })}
       </div>
 
-      <div className={styles.salesCalendarOverlapNote}><span className={styles.salesCalendarOverlapMark}>+</span><p><strong>Có thể có nhiều đợt sale trùng ngày.</strong> Các đợt được xếp chồng trong cùng ô; bấm “+N đợt sale” để xem toàn bộ lịch của ngày đó.</p></div>
+      <div className={styles.salesCalendarOverlapNote}><span className={styles.salesCalendarOverlapMark}>+</span><p><strong>{t('insights.calendar.overlapBold')}</strong> {t('insights.calendar.overlapRest')}</p></div>
     </section>
 
-    <div className={styles.salesCalendarAiNote}><Sparkles size={16} /><p><strong>Dự báo tự động từ lịch sử đơn hàng.</strong> SmartOmni đối chiếu đơn hàng thực tế các đợt sale trước để dự báo mức tăng nhu cầu cho các mốc sắp tới — bạn không cần tự đoán % tăng trưởng.</p></div>
+    <div className={styles.salesCalendarAiNote}><Sparkles size={16} /><p><strong>{t('insights.calendar.aiNoteBold')}</strong> {t('insights.calendar.aiNoteRest')}</p></div>
 
-    {showForm && <div className={styles.salesCalendarBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setShowForm(false) }}><section className={styles.salesCalendarModal} role="dialog" aria-modal="true" aria-labelledby="sales-event-modal-title"><div className={styles.salesCalendarModalHeading}><div><span className={styles.eyebrow}><CalendarDays size={14} /> SỰ KIỆN CỦA SHOP</span><h3 id="sales-event-modal-title">{form.id ? 'Chỉnh sửa đợt sale' : 'Thêm đợt sale riêng'}</h3></div><button type="button" aria-label="Đóng" onClick={() => setShowForm(false)}><X size={18} /></button></div>
+    {showForm && <div className={styles.salesCalendarBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setShowForm(false) }}><section className={styles.salesCalendarModal} role="dialog" aria-modal="true" aria-labelledby="sales-event-modal-title"><div className={styles.salesCalendarModalHeading}><div><span className={styles.eyebrow}><CalendarDays size={14} /> {t('insights.calendar.modalEyebrow')}</span><h3 id="sales-event-modal-title">{form.id ? t('insights.calendar.editEventTitle') : t('insights.calendar.createEventTitle')}</h3></div><button type="button" aria-label={t('insights.common.close')} onClick={() => setShowForm(false)}><X size={18} /></button></div>
       {actionError && <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 10px' }}>{actionError}</p>}
       <form onSubmit={saveEvent}>
-        <label>Tên đợt sale<input required maxLength={100} placeholder="Ví dụ: Livestream ra mắt bộ sưu tập" value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
+        <label>{t('insights.calendar.eventNameLabel')}<input required maxLength={100} placeholder={t('insights.calendar.eventNamePlaceholder')} value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
         <div className={styles.salesCalendarFormGrid}>
-          <label>Sàn áp dụng<select value={form.platform} onChange={event => setForm({ ...form, platform: event.target.value })}><option value="BOTH">Cả hai sàn</option><option value="SHOPEE">Shopee</option><option value="TIKTOK_SHOP">TikTok Shop</option></select></label>
-          <label>Loại sự kiện<select value={form.eventType} onChange={event => setForm({ ...form, eventType: event.target.value })}><option>Livestream</option><option>Khuyến mãi riêng</option><option>Chiến dịch sàn</option><option>Ra mắt sản phẩm</option><option>Khác</option></select></label>
+          <label>{t('insights.calendar.platformLabel')}<select value={form.platform} onChange={event => setForm({ ...form, platform: event.target.value })}><option value="BOTH">{t('insights.common.bothPlatforms')}</option><option value="SHOPEE">Shopee</option><option value="TIKTOK_SHOP">TikTok Shop</option></select></label>
+          <label>{t('insights.calendar.eventTypeLabel')}<select value={form.eventType} onChange={event => setForm({ ...form, eventType: event.target.value })}><option value="Livestream">Livestream</option><option value="Khuyến mãi riêng">{pick('Khuyến mãi riêng', 'Shop promotion')}</option><option value="Chiến dịch sàn">{pick('Chiến dịch sàn', 'Marketplace campaign')}</option><option value="Ra mắt sản phẩm">{pick('Ra mắt sản phẩm', 'Product launch')}</option><option value="Khác">{pick('Khác', 'Other')}</option></select></label>
         </div>
         <div className={styles.salesCalendarFormGrid}>
-          <label>Ngày bắt đầu<input required type="date" value={form.startDate} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>
-          <label>Ngày kết thúc<input type="date" min={form.startDate || undefined} value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })} /></label>
+          <label>{t('insights.calendar.startDateLabel')}<input required type="date" value={form.startDate} onChange={event => setForm({ ...form, startDate: event.target.value })} /></label>
+          <label>{t('insights.calendar.endDateLabel')}<input type="date" min={form.startDate || undefined} value={form.endDate} onChange={event => setForm({ ...form, endDate: event.target.value })} /></label>
         </div>
         <div className={styles.salesCalendarFormGrid}>
-          <label>Mức giảm giá (%) <span>(tuỳ chọn)</span><input type="number" min="0" max="100" step="1" placeholder="Ví dụ: 15" value={form.discountPercent} onChange={event => setForm({ ...form, discountPercent: event.target.value })} /></label>
-          <label>Phạm vi sản phẩm
+          <label>{t('insights.calendar.discountLabel')} <span>{t('insights.calendar.optional')}</span><input type="number" min="0" max="100" step="1" placeholder={t('insights.calendar.discountPlaceholder')} value={form.discountPercent} onChange={event => setForm({ ...form, discountPercent: event.target.value })} /></label>
+          <label>{t('insights.calendar.scopeLabel')}
             <select value={form.appliesTo} onChange={event => setForm({ ...form, appliesTo: event.target.value, skuIds: event.target.value === 'ALL' ? [] : form.skuIds })}>
-              <option value="ALL">Tất cả sản phẩm</option>
-              <option value="SKU">Chọn SKU cụ thể</option>
+              <option value="ALL">{t('insights.calendar.scopeAll')}</option>
+              <option value="SKU">{t('insights.calendar.scopeSku')}</option>
             </select>
           </label>
         </div>
         {form.appliesTo === 'SKU' && <div style={{ maxHeight: 140, overflowY: 'auto', border: '1px solid #dce8e1', borderRadius: 8, padding: 8, marginBottom: 10 }}>
-          {skuOptions.length === 0 ? <small style={{ color: '#64748b' }}>Chưa có SKU nào trong kho.</small> : skuOptions.map(item => (
+          {skuOptions.length === 0 ? <small style={{ color: '#64748b' }}>{t('insights.calendar.noSkusInWarehouse')}</small> : skuOptions.map(item => (
             <label key={item.skuId} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, padding: '3px 0', cursor: 'pointer' }}>
               <input type="checkbox" checked={form.skuIds.includes(item.skuId)} onChange={() => toggleSku(item.skuId)} style={{ width: 'auto' }} />
               <span><strong>{item.skuCode}</strong> · {item.productName}</span>
             </label>
           ))}
         </div>}
-        <label>Ghi chú <span>(tuỳ chọn)</span><textarea maxLength={300} rows={2} placeholder="Sản phẩm, ưu đãi hoặc mục tiêu doanh số..." value={form.details} onChange={event => setForm({ ...form, details: event.target.value })} /></label>
+        <label>{t('insights.calendar.notesLabel')} <span>{t('insights.calendar.optional')}</span><textarea maxLength={300} rows={2} placeholder={t('insights.calendar.notesPlaceholder')} value={form.details} onChange={event => setForm({ ...form, details: event.target.value })} /></label>
 
         <div style={{ margin: '10px 0', padding: '10px 12px', borderRadius: 10, border: '1px solid #e2ece7', background: '#f8fbfa' }}>
           <button
@@ -386,35 +391,35 @@ export default function ApiSalesCalendar() {
             onClick={() => setShowFormManualUplift(prev => !prev)}
             style={{ all: 'unset', display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#3b5c51' }}
           >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><SlidersHorizontal size={13} /> Tùy chỉnh thủ công mức tăng trưởng (nâng cao)</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><SlidersHorizontal size={13} /> {t('insights.calendar.manualUpliftToggle')}</span>
             <ChevronDown size={14} style={{ transform: showFormManualUplift ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
           </button>
           {showFormManualUplift && (
             <div style={{ marginTop: 8 }}>
               <label style={{ fontSize: 12, margin: 0 }}>
-                Ghi đè mức tăng nhu cầu (%) <span>(để trống để SmartOmni tự dự báo)</span>
-                <input type="number" min="0" max="500" step="5" placeholder="Để trống = Dự báo tự động" value={form.expectedUpliftPct} onChange={event => setForm({ ...form, expectedUpliftPct: event.target.value })} />
+                {t('insights.calendar.manualUpliftLabel')} <span>{t('insights.calendar.manualUpliftHint')}</span>
+                <input type="number" min="0" max="500" step="5" placeholder={t('insights.calendar.manualUpliftPlaceholder')} value={form.expectedUpliftPct} onChange={event => setForm({ ...form, expectedUpliftPct: event.target.value })} />
               </label>
             </div>
           )}
         </div>
 
-        <p className={styles.salesCalendarModalNote}>SmartOmni sẽ tự dự báo nhu cầu từ lịch sử đơn hàng của bạn; bạn cũng có thể nhập ngày trong quá khứ để đối chiếu hiệu quả bán hàng thực tế.</p>
-        <div className={styles.salesCalendarModalActions}><button type="button" onClick={() => setShowForm(false)}>Huỷ</button><button type="submit" disabled={saving}><Check size={15} /> {saving ? 'Đang lưu...' : (form.id ? 'Lưu thay đổi' : 'Thêm vào lịch')}</button></div>
+        <p className={styles.salesCalendarModalNote}>{t('insights.calendar.formFootnote')}</p>
+        <div className={styles.salesCalendarModalActions}><button type="button" onClick={() => setShowForm(false)}>{t('insights.common.cancel')}</button><button type="submit" disabled={saving}><Check size={15} /> {saving ? t('insights.common.saving') : (form.id ? t('insights.common.saveChanges') : t('insights.calendar.addToCalendar'))}</button></div>
       </form>
     </section></div>}
 
-    {selectedEvent && <div className={styles.salesCalendarBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setSelectedEvent(null) }}><section className={styles.salesCalendarModal} role="dialog" aria-modal="true" aria-labelledby="sale-detail-title"><div className={styles.salesCalendarModalHeading}><div><span className={styles.eyebrow}>{selectedEvent.source === 'shop' ? 'SỰ KIỆN SHOP' : selectedEvent.kind?.toUpperCase()}</span><h3 id="sale-detail-title">{selectedEvent.name}</h3></div><button type="button" aria-label="Đóng" onClick={() => setSelectedEvent(null)}><X size={18} /></button></div>
+    {selectedEvent && <div className={styles.salesCalendarBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setSelectedEvent(null) }}><section className={styles.salesCalendarModal} role="dialog" aria-modal="true" aria-labelledby="sale-detail-title"><div className={styles.salesCalendarModalHeading}><div><span className={styles.eyebrow}>{selectedEvent.source === 'shop' ? t('insights.calendar.detailShopEyebrow') : selectedEvent.kind?.toUpperCase()}</span><h3 id="sale-detail-title">{selectedEvent.name}</h3></div><button type="button" aria-label={t('insights.common.close')} onClick={() => setSelectedEvent(null)}><X size={18} /></button></div>
       {actionError && <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 10px' }}>{actionError}</p>}
       <div className={styles.salesCalendarSaleDetails}>
-        <p><span>Sàn</span><strong>{platformLabel(selectedEvent.platform)}</strong></p>
-        <p><span>Thời gian</span><strong>{dateRange(selectedEvent.startDate, selectedEvent.endDate)}</strong></p>
-        {selectedEvent.eventType && <p><span>Loại sự kiện</span><strong>{selectedEvent.eventType}</strong></p>}
-        {selectedEvent.discountPercent != null && <p><span>Giảm giá</span><strong>{selectedEvent.discountPercent}%</strong></p>}
-        {selectedEvent.appliesTo === 'SKU' && <p><span>Phạm vi</span><strong>{selectedEvent.skuIds?.length || 0} SKU đã chọn</strong></p>}
-        {selectedEvent.details && <p><span>Ghi chú</span><strong>{selectedEvent.details}</strong></p>}
-        {selectedEvent.source === 'marketplace_live' && <p className={styles.salesCalendarSourceNote}>Khuyến mãi đang chạy trên sàn (chỉ đọc · đồng bộ trực tiếp từ Shopee / TikTok Shop). Hãy quản lý hoặc kết thúc trên Seller Center.</p>}
-        {selectedEvent.source === 'platform' && <p className={styles.salesCalendarSourceNote}>Mốc tham khảo từ lịch mùa vụ. Hãy kiểm tra và đăng ký trực tiếp trên Seller Center.</p>}
+        <p><span>{t('insights.calendar.detailPlatform')}</span><strong>{platformLabel(selectedEvent.platform)}</strong></p>
+        <p><span>{t('insights.calendar.detailTime')}</span><strong>{dateRange(selectedEvent.startDate, selectedEvent.endDate)}</strong></p>
+        {selectedEvent.eventType && <p><span>{t('insights.calendar.detailType')}</span><strong>{selectedEvent.eventType}</strong></p>}
+        {selectedEvent.discountPercent != null && <p><span>{t('insights.calendar.detailDiscount')}</span><strong>{selectedEvent.discountPercent}%</strong></p>}
+        {selectedEvent.appliesTo === 'SKU' && <p><span>{t('insights.calendar.detailScope')}</span><strong>{t('insights.calendar.selectedSkuCount', { count: selectedEvent.skuIds?.length || 0 })}</strong></p>}
+        {selectedEvent.details && <p><span>{t('insights.calendar.notesLabel')}</span><strong>{selectedEvent.details}</strong></p>}
+        {selectedEvent.source === 'marketplace_live' && <p className={styles.salesCalendarSourceNote}>{t('insights.calendar.liveReadonlyNote')}</p>}
+        {selectedEvent.source === 'platform' && <p className={styles.salesCalendarSourceNote}>{t('insights.calendar.platformRefNote')}</p>}
       </div>
 
       {!selectedEvent.isPast && selectedEvent.source !== 'marketplace_live' && (() => {
@@ -426,7 +431,7 @@ export default function ApiSalesCalendar() {
           <div style={{ marginTop: 12, padding: 14, borderRadius: 12, border: '1px solid #cce3d8', background: 'linear-gradient(120deg, #f1f9f5 0%, #ffffff 100%)' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#1d4d3e', fontWeight: 700, fontSize: 13 }}>
-                <Sparkles size={15} /> {isManual ? 'Mức tăng đang áp dụng (tùy chỉnh)' : 'Dự báo tự động từ lịch sử đơn hàng'}
+                <Sparkles size={15} /> {isManual ? t('insights.calendar.manualUpliftApplied') : t('insights.calendar.autoForecastTitle')}
               </span>
               {!isManual && (
                 <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: conf.bg, color: conf.color }}>
@@ -438,16 +443,16 @@ export default function ApiSalesCalendar() {
               <strong style={{ fontSize: 24, color: '#164236', fontVariantNumeric: 'tabular-nums' }}>
                 {effectivePct != null ? `+${decimal(effectivePct)}%` : '—'}
               </strong>
-              <span style={{ fontSize: 12, color: '#567067' }}>nhu cầu đơn vị sản phẩm dự kiến</span>
+              <span style={{ fontSize: 12, color: '#567067' }}>{t('insights.calendar.expectedDemandSubtitle')}</span>
             </div>
             <p style={{ margin: '6px 0 0', fontSize: 12, color: '#526860', lineHeight: 1.5 }}>
               {isManual && pred
-                ? `Ghi đè thủ công (SmartOmni dự báo tự động +${decimal(pred.predictedUpliftPct)}%).`
+                ? t('insights.calendar.manualOverrideNote', { pct: decimal(pred.predictedUpliftPct) })
                 : predictionBasisText(pred)}
             </p>
             {pred?.baselineDailyUnits != null && (
               <p style={{ margin: '4px 0 0', fontSize: 12, color: '#2b5849', fontWeight: 600 }}>
-                Ngày thường ~{decimal(pred.baselineDailyUnits)} sp/ngày → Dự kiến ~{decimal(pred.estimatedDailyUnits)} sp/ngày
+                {t('insights.calendar.baselineVsEstimated', { base: decimal(pred.baselineDailyUnits), est: decimal(pred.estimatedDailyUnits) })}
               </p>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
@@ -455,13 +460,13 @@ export default function ApiSalesCalendar() {
                 to={`/merchant/forecasts?tab=simulator&eventKey=${encodeURIComponent(selectedEvent.eventKey)}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 11px', borderRadius: 8, background: '#1f5a49', color: '#fff', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}
               >
-                Mô phỏng tồn kho &amp; lợi nhuận <ArrowUpRight size={14} />
+                {t('insights.calendar.simulateCta')} <ArrowUpRight size={14} />
               </Link>
               <Link
                 to={`/merchant/forecasts?askAi=${encodeURIComponent(buildAskAiEventPrompt(selectedEvent))}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 11px', borderRadius: 8, border: '1px solid #c6ddd2', background: '#fff', color: '#1f5a49', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}
               >
-                <MessageCircle size={14} /> Hỏi Trợ lý Omni có nên tham gia?
+                <MessageCircle size={14} /> {t('insights.calendar.askAiCta')}
               </Link>
             </div>
           </div>
@@ -469,28 +474,35 @@ export default function ApiSalesCalendar() {
       })()}
 
       {(selectedEvent.isPast || selectedEvent.isOngoing) && selectedEvent.source !== 'marketplace_live' && <div style={{ marginTop: 12, padding: 12, borderRadius: 10, border: '1px solid #dce9e3', background: '#f6fbf8' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, color: '#275948', fontWeight: 700, fontSize: 12 }}><TrendingUp size={15} /> Hiệu quả thực tế so với ngày thường</div>
-        {impactState.loading && <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Đang đối chiếu doanh số thực tế...</p>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, color: '#275948', fontWeight: 700, fontSize: 12 }}><TrendingUp size={15} /> {t('insights.calendar.actualImpactTitle')}</div>
+        {impactState.loading && <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>{t('insights.calendar.actualImpactLoading')}</p>}
         {impactState.error && <p style={{ fontSize: 12, color: '#b91c1c', margin: 0 }}>{impactState.error}</p>}
         {impactState.data && impactState.data.state === 'AVAILABLE' && <div style={{ display: 'grid', gap: 6, fontSize: 12 }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-            <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Doanh số sự kiện</span><strong>{money(impactState.data.eventRevenue)}</strong></div>
-            <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>Đơn hợp lệ</span><strong>{number(impactState.data.eventOrders)} đơn ({number(impactState.data.eventUnits)} sp)</strong></div>
-            <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>So với ngày thường</span><strong style={{ color: Number(impactState.data.revenueUpliftPct || 0) >= 0 ? '#15803d' : '#b91c1c' }}>{impactState.data.revenueUpliftPct == null ? '—' : `${Number(impactState.data.revenueUpliftPct) >= 0 ? '+' : ''}${impactState.data.revenueUpliftPct}%`}</strong></div>
+            <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>{t('insights.calendar.eventRevenue')}</span><strong>{money(impactState.data.eventRevenue)}</strong></div>
+            <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>{t('insights.calendar.validOrders')}</span><strong>{t('insights.calendar.validOrdersValue', { orders: number(impactState.data.eventOrders), units: number(impactState.data.eventUnits) })}</strong></div>
+            <div><span style={{ color: '#64748b', display: 'block', fontSize: 11 }}>{t('insights.calendar.vsNormalDay')}</span><strong style={{ color: Number(impactState.data.revenueUpliftPct || 0) >= 0 ? '#15803d' : '#b91c1c' }}>{impactState.data.revenueUpliftPct == null ? '—' : `${Number(impactState.data.revenueUpliftPct) >= 0 ? '+' : ''}${impactState.data.revenueUpliftPct}%`}</strong></div>
           </div>
-          <small style={{ color: '#64748b' }}>TB ngày sự kiện: {money(impactState.data.eventDailyRevenue)}/ngày vs nền {impactState.data.baselineDays} ngày thường: {money(impactState.data.baselineDailyRevenue)}/ngày{impactState.data.baselineQuality === 'PARTIAL' ? ' (nền tham khảo)' : ''}.</small>
-          {impactState.data.topSkus?.length > 0 && <div style={{ marginTop: 4 }}><span style={{ color: '#64748b', fontSize: 11, fontWeight: 600 }}>SKU bán chạy trong sự kiện:</span>{impactState.data.topSkus.map(s => <div key={`${s.skuId ?? s.skuCode}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginTop: 2 }}><span>{s.skuCode} · {s.name}</span><strong>{number(s.units)} sp</strong></div>)}</div>}
+          <small style={{ color: '#64748b' }}>
+            {t('insights.calendar.dailyRevenueCompare', {
+              event: money(impactState.data.eventDailyRevenue),
+              days: impactState.data.baselineDays,
+              base: money(impactState.data.baselineDailyRevenue),
+              partial: impactState.data.baselineQuality === 'PARTIAL' ? t('insights.calendar.partialBaselineSuffix') : '',
+            })}
+          </small>
+          {impactState.data.topSkus?.length > 0 && <div style={{ marginTop: 4 }}><span style={{ color: '#64748b', fontSize: 11, fontWeight: 600 }}>{t('insights.calendar.topEventSkus')}</span>{impactState.data.topSkus.map(s => <div key={`${s.skuId ?? s.skuCode}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginTop: 2 }}><span>{s.skuCode} · {s.name}</span><strong>{number(s.units)} {pick('sp', 'units')}</strong></div>)}</div>}
         </div>}
-        {impactState.data && impactState.data.state === 'INSUFFICIENT_BASELINE' && <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>Chưa có đơn hàng trong khoảng thời gian sự kiện để đối chiếu.</p>}
+        {impactState.data && impactState.data.state === 'INSUFFICIENT_BASELINE' && <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>{t('insights.calendar.insufficientBaseline')}</p>}
       </div>}
 
       {selectedEvent.source === 'platform' && selectedEvent.templateKey && <div className={styles.salesCalendarJoinPrompt}>
-        <strong>Shop dự định tham gia đợt sale này?</strong>
-        <span>Khi chọn Tham gia, SmartOmni tự áp dụng mức dự báo ở trên vào kế hoạch nhập hàng.</span>
+        <strong>{t('insights.calendar.joinPromptTitle')}</strong>
+        <span>{t('insights.calendar.joinPromptSubtitle')}</span>
         <div>
-          <button type="button" disabled={saving} className={selectedEvent.decision === 'JOIN' ? styles.salesCalendarJoinActive : ''} onClick={() => updateDecision(selectedEvent, 'JOIN')}><Check size={15} /> Tham gia</button>
-          <button type="button" disabled={saving} className={selectedEvent.decision === 'SKIP' ? styles.salesCalendarSkipActive : ''} onClick={() => updateDecision(selectedEvent, 'SKIP')}><X size={15} /> Không tham gia</button>
-          {selectedEvent.decision && <button type="button" disabled={saving} onClick={() => updateDecision(selectedEvent, 'CLEAR')}>Bỏ chọn</button>}
+          <button type="button" disabled={saving} className={selectedEvent.decision === 'JOIN' ? styles.salesCalendarJoinActive : ''} onClick={() => updateDecision(selectedEvent, 'JOIN')}><Check size={15} /> {t('insights.calendar.joinLabel')}</button>
+          <button type="button" disabled={saving} className={selectedEvent.decision === 'SKIP' ? styles.salesCalendarSkipActive : ''} onClick={() => updateDecision(selectedEvent, 'SKIP')}><X size={15} /> {t('insights.calendar.skipLabel')}</button>
+          {selectedEvent.decision && <button type="button" disabled={saving} onClick={() => updateDecision(selectedEvent, 'CLEAR')}>{t('insights.calendar.clearDecision')}</button>}
         </div>
 
         <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px dashed #d6e4dd' }}>
@@ -500,7 +512,7 @@ export default function ApiSalesCalendar() {
             style={{ all: 'unset', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12, fontWeight: 600, color: '#45685d' }}
           >
             <SlidersHorizontal size={13} />
-            Tùy chỉnh thủ công (nâng cao){selectedEvent.expectedUpliftPct != null ? ` · Đang đặt +${decimal(selectedEvent.expectedUpliftPct)}%` : ''}
+            {t('insights.calendar.manualAdvancedToggle')}{selectedEvent.expectedUpliftPct != null ? t('insights.calendar.manualCurrentSuffix', { pct: decimal(selectedEvent.expectedUpliftPct) }) : ''}
             <ChevronDown size={14} style={{ transform: showDecisionManualUplift ? 'rotate(180deg)' : 'none', transition: 'transform .15s' }} />
           </button>
           {showDecisionManualUplift && (
@@ -510,17 +522,17 @@ export default function ApiSalesCalendar() {
                 min="0"
                 max="500"
                 step="5"
-                placeholder={selectedEvent.prediction ? `Tự động: +${selectedEvent.prediction.predictedUpliftPct}%` : 'Tự động'}
+                placeholder={selectedEvent.prediction ? t('insights.calendar.autoPlaceholder', { pct: selectedEvent.prediction.predictedUpliftPct }) : t('insights.calendar.autoWord')}
                 value={decisionUplift}
                 onChange={e => setDecisionUplift(e.target.value)}
                 style={{ width: 145, padding: '6px 9px', borderRadius: 7, border: '1px solid #cbd5e1', fontSize: 12 }}
               />
               <button type="button" disabled={saving} onClick={() => updateDecision(selectedEvent, selectedEvent.decision || 'JOIN', decisionUplift)} style={{ fontSize: 12, padding: '6px 10px' }}>
-                Lưu mức tùy chỉnh
+                {t('insights.calendar.saveCustomUplift')}
               </button>
               {selectedEvent.expectedUpliftPct != null && (
                 <button type="button" disabled={saving} onClick={() => { setDecisionUplift(''); updateDecision(selectedEvent, selectedEvent.decision || 'JOIN', '') }} style={{ fontSize: 12, padding: '6px 10px' }}>
-                  Dùng lại dự báo tự động
+                  {t('insights.calendar.resetAutoForecast')}
                 </button>
               )}
             </div>
@@ -529,11 +541,11 @@ export default function ApiSalesCalendar() {
       </div>}
 
       {selectedEvent.source === 'shop' && selectedEvent.id && <div className={styles.salesCalendarModalActions} style={{ marginTop: 16 }}>
-        <button type="button" disabled={saving} onClick={() => deleteEvent(selectedEvent)} style={{ color: '#b91c1c' }}><Trash2 size={14} /> Xóa sự kiện</button>
-        <button type="button" disabled={saving} onClick={() => openEditForm(selectedEvent)}><Pencil size={14} /> Chỉnh sửa</button>
+        <button type="button" disabled={saving} onClick={() => deleteEvent(selectedEvent)} style={{ color: '#b91c1c' }}><Trash2 size={14} /> {t('insights.calendar.deleteEvent')}</button>
+        <button type="button" disabled={saving} onClick={() => openEditForm(selectedEvent)}><Pencil size={14} /> {t('insights.calendar.editEvent')}</button>
       </div>}
     </section></div>}
 
-    {selectedDate && <div className={styles.salesCalendarBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setSelectedDate(null) }}><section className={styles.salesCalendarModal} role="dialog" aria-modal="true" aria-labelledby="sale-day-title"><div className={styles.salesCalendarModalHeading}><div><span className={styles.eyebrow}>CÁC ĐỢT SALE TRÙNG NGÀY</span><h3 id="sale-day-title">Ngày {formatDate(selectedDate)}</h3></div><button type="button" aria-label="Đóng" onClick={() => setSelectedDate(null)}><X size={18} /></button></div><div className={styles.salesCalendarDayList}>{selectedDayEvents.map(event => <button type="button" key={event.eventKey} onClick={() => { setSelectedDate(null); setSelectedEvent(event) }}><span>{event.name}<small>{platformLabel(event.platform)} · {event.source === 'shop' ? 'Shop tạo' : event.kind}</small></span><ChevronRight size={16} /></button>)}</div><button type="button" className={styles.salesCalendarDayAdd} onClick={() => { const date = selectedDate; setSelectedDate(null); openCreateForm(date) }}><Plus size={15} /> Thêm đợt sale trùng ngày</button></section></div>}
+    {selectedDate && <div className={styles.salesCalendarBackdrop} onMouseDown={event => { if (event.target === event.currentTarget) setSelectedDate(null) }}><section className={styles.salesCalendarModal} role="dialog" aria-modal="true" aria-labelledby="sale-day-title"><div className={styles.salesCalendarModalHeading}><div><span className={styles.eyebrow}>{t('insights.calendar.sameDayEyebrow')}</span><h3 id="sale-day-title">{t('insights.calendar.dayTitle', { date: formatDate(selectedDate) })}</h3></div><button type="button" aria-label={t('insights.common.close')} onClick={() => setSelectedDate(null)}><X size={18} /></button></div><div className={styles.salesCalendarDayList}>{selectedDayEvents.map(event => <button type="button" key={event.eventKey} onClick={() => { setSelectedDate(null); setSelectedEvent(event) }}><span>{event.name}<small>{platformLabel(event.platform)} · {event.source === 'shop' ? t('insights.calendar.shopCreated') : event.kind}</small></span><ChevronRight size={16} /></button>)}</div><button type="button" className={styles.salesCalendarDayAdd} onClick={() => { const date = selectedDate; setSelectedDate(null); openCreateForm(date) }}><Plus size={15} /> {t('insights.calendar.addSameDayEvent')}</button></section></div>}
   </div>
 }

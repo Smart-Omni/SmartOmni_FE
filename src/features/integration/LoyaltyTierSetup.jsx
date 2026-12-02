@@ -6,6 +6,7 @@ import portal from '@/features/portal/OwnerWorkspace.module.css'
 import { loyaltyApi } from '@/services/api/loyalty'
 import { channelLabel } from '@/services/api/storefront'
 import { tiktokApi } from '@/services/api/tiktok'
+import { useI18n } from '@/shared/i18n'
 import { dateTime, useApiAction } from './apiHelpers'
 import { LoyaltyResource } from './LoyaltyResults'
 import { useApiResource } from './useApiResource'
@@ -16,13 +17,14 @@ const noBatches = () => Promise.resolve([])
 
 /** Tier milestones per connected marketplace: points needed and voucher % (each tier is a reward campaign). */
 export function LoyaltyTierSetup({ saved }) {
+  const { t } = useI18n()
   const setup = useApiResource(loyaltyApi.tiers)
-  return <OwnerPanel title="Loyalty tiers by marketplace">
-    <p className={portal.note}>Customers collect one points balance (1,000 VND = 1 point) and redeem each tier once for a voucher on that marketplace.</p>
+  return <OwnerPanel title={t('loyalty.tiers.panelTitle')}>
+    <p className={portal.note}>{t('loyalty.tiers.panelNote')}</p>
     <LoyaltyResource resource={setup}>{shops => shops.length
-      ? shops.map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(t => t.campaignId).join(',')}`} shop={shop}
+      ? shops.map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop}
         saved={() => { setup.reload(); saved?.() }} />)
-      : <p>Connect Shopee or TikTok Shop to set up loyalty tiers.</p>}</LoyaltyResource>
+      : <p>{t('loyalty.tiers.noShops')}</p>}</LoyaltyResource>
   </OwnerPanel>
 }
 
@@ -38,8 +40,6 @@ const toRow = tier => ({
 
 const sameText = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase()
 const givesPercent = (batch, percent) => batch.discountType === 'PERCENT_OFF' && Number(batch.discountValue) === Number(percent)
-const discountText = batch => batch.discountType === 'PERCENT_OFF' ? `${Number(batch.discountValue)}%` : `${Number(batch.discountValue).toLocaleString('vi-VN')} VND off`
-const batchLabel = batch => `${batch.title} · ${discountText(batch)} · ${batch.freeCodes} free of ${batch.ongoingCodes} · until ${dateTime(batch.endTime)}`
 
 /** The batch a tier would use (exact title, tier percent); null when there is none. */
 function batchFor(batches, row) {
@@ -53,6 +53,7 @@ function suggestBatch(batches, row) {
 }
 
 function ShopTiers({ shop, saved }) {
+  const { t, locale } = useI18n()
   const tiktok = shop.platform === 'tiktok_shop'
   const batchResource = useApiResource(tiktok ? tiktokApi.voucherBatches : noBatches)
   const batches = batchResource.data || []
@@ -60,6 +61,17 @@ function ShopTiers({ shop, saved }) {
   const [validation, setValidation] = useState('')
   const action = useApiAction()
   const headingId = `tiers-${shop.connectionId}`
+
+  const discountText = batch => batch.discountType === 'PERCENT_OFF'
+    ? `${Number(batch.discountValue)}%`
+    : t('loyalty.tiers.discountVndOff', { amount: Number(batch.discountValue).toLocaleString(locale) })
+  const batchLabel = batch => t('loyalty.tiers.batchLabel', {
+    title: batch.title,
+    discount: discountText(batch),
+    free: batch.freeCodes,
+    ongoing: batch.ongoingCodes,
+    endTime: dateTime(batch.endTime),
+  })
 
   function update(index, field, value) {
     setRows(current => current.map((row, i) => i === index ? { ...row, [field]: value } : row))
@@ -74,14 +86,19 @@ function ShopTiers({ shop, saved }) {
   }
   function tiktokProblem(tiers) {
     for (const tier of tiers) {
-      if (!tier.tiktokBatchTitle) return `Choose the TikTok code batch for ${tier.name}.`
+      if (!tier.tiktokBatchTitle) return t('loyalty.tiers.validation.chooseBatch', { name: tier.name })
       const titled = batches.filter(b => sameText(b.title, tier.tiktokBatchTitle))
-      if (batchResource.data && !titled.length) return `TikTok batch '${tier.tiktokBatchTitle}' has no ongoing codes.`
+      if (batchResource.data && !titled.length) return t('loyalty.tiers.validation.batchNoOngoing', { title: tier.tiktokBatchTitle })
       if (titled.length && !titled.some(b => givesPercent(b, tier.discountPercent))) {
-        return `TikTok batch '${tier.tiktokBatchTitle}' gives ${discountText(titled[0])}, ${tier.name} needs ${tier.discountPercent}%.`
+        return t('loyalty.tiers.validation.batchWrongDiscount', {
+          title: tier.tiktokBatchTitle,
+          gives: discountText(titled[0]),
+          name: tier.name,
+          needs: tier.discountPercent,
+        })
       }
     }
-    return new Set(tiers.map(t => t.tiktokBatchTitle.toLowerCase())).size !== tiers.length ? 'Each tier needs its own TikTok code batch.' : ''
+    return new Set(tiers.map(tier => tier.tiktokBatchTitle.toLowerCase())).size !== tiers.length ? t('loyalty.tiers.validation.duplicateBatch') : ''
   }
   function submit(event) {
     event.preventDefault()
@@ -91,17 +108,17 @@ function ShopTiers({ shop, saved }) {
       ...(!tiktok && row.maxDiscountAmount !== '' && { maxDiscountAmount: Number(row.maxDiscountAmount) }),
       ...(tiktok && { tiktokBatchTitle: row.batchTitle.trim() }),
     }))
-    const problem = !tiers.length ? 'Add at least one tier.'
-      : tiers.some(t => !t.name) ? 'Every tier needs a name.'
-        : new Set(tiers.map(t => t.name.toLowerCase())).size !== tiers.length ? 'Tier names must be different.'
-          : new Set(tiers.map(t => t.requiredPoints)).size !== tiers.length ? 'Two tiers cannot need the same points.'
-            : tiers.some(t => !Number.isInteger(t.discountPercent)) ? (tiktok ? 'TikTok code batches take a whole-number discount.' : 'Shopee vouchers take a whole-number discount.')
-              : tiers.some(t => t.minOrderAmount != null && t.minOrderAmount < 0) ? 'Min spend must be 0 or more.'
-                : tiers.some(t => t.maxDiscountAmount != null && t.maxDiscountAmount < 0) ? 'Max discount must be 0 or more.'
+    const problem = !tiers.length ? t('loyalty.tiers.validation.atLeastOne')
+      : tiers.some(tier => !tier.name) ? t('loyalty.tiers.validation.needName')
+        : new Set(tiers.map(tier => tier.name.toLowerCase())).size !== tiers.length ? t('loyalty.tiers.validation.uniqueNames')
+          : new Set(tiers.map(tier => tier.requiredPoints)).size !== tiers.length ? t('loyalty.tiers.validation.uniquePoints')
+            : tiers.some(tier => !Number.isInteger(tier.discountPercent)) ? (tiktok ? t('loyalty.tiers.validation.wholePercentTiktok') : t('loyalty.tiers.validation.wholePercentShopee'))
+              : tiers.some(tier => tier.minOrderAmount != null && tier.minOrderAmount < 0) ? t('loyalty.tiers.validation.minSpendNonNegative')
+                : tiers.some(tier => tier.maxDiscountAmount != null && tier.maxDiscountAmount < 0) ? t('loyalty.tiers.validation.maxDiscountNonNegative')
                   : tiktok ? tiktokProblem(tiers) : ''
     setValidation(problem)
     if (problem) return
-    void action.run(() => loyaltyApi.saveTiers({ connectionId: shop.connectionId, tiers }), 'Tiers saved.', saved)
+    void action.run(() => loyaltyApi.saveTiers({ connectionId: shop.connectionId, tiers }), t('loyalty.tiers.saved'), saved)
   }
 
   const columns = tiktok ? styles.tableTiktok : styles.tableShopee
@@ -110,51 +127,55 @@ function ShopTiers({ shop, saved }) {
       <h3 id={headingId}>{channelLabel(shop.platform)}{shop.shopName ? ` · ${shop.shopName}` : ''}</h3>
       <div className={portal.actions}>
         {tiktok && <Button type="button" variant="outline" size="sm" disabled={batchResource.loading} onClick={batchResource.reload}>
-          <RefreshCw size={16} aria-hidden="true" />{batchResource.loading ? 'Loading batches…' : 'Refresh batches'}</Button>}
-        <Button type="button" variant="outline" size="sm" disabled={tiktok && batchResource.loading} onClick={applySuggestion}>Use suggestion</Button>
+          <RefreshCw size={16} aria-hidden="true" />{batchResource.loading ? t('loyalty.tiers.loadingBatches') : t('loyalty.tiers.refreshBatches')}</Button>}
+        <Button type="button" variant="outline" size="sm" disabled={tiktok && batchResource.loading} onClick={applySuggestion}>{t('loyalty.tiers.useSuggestion')}</Button>
       </div>
     </div>
-    <p className={portal.note}>{tiktok
-      ? 'TikTok Shop does not let apps create vouchers. For each tier, create a code batch in TikTok Seller Center with the same percent off and enough codes, then choose it here. SmartOmni hands out only codes of that batch, takes its free codes as the tier quantity and ends the tier when the batch ends.'
-      : 'SmartOmni creates a single-use private Shopee voucher for each customer who reaches a tier. Min spend and max discount are optional (leave blank for no limit).'}</p>
-    {tiktok && batchResource.error && <Feedback value={{ error: true, message: `Could not load TikTok code batches: ${batchResource.error}` }} />}
-    {tiktok && batchResource.data && !batches.length && <p className={portal.note}>No ongoing code batch found on TikTok Shop yet.</p>}
+    <p className={portal.note}>{tiktok ? t('loyalty.tiers.tiktokNote') : t('loyalty.tiers.shopeeNote')}</p>
+    {tiktok && batchResource.error && <Feedback value={{ error: true, message: t('loyalty.tiers.batchesLoadError', { error: batchResource.error }) }} />}
+    {tiktok && batchResource.data && !batches.length && <p className={portal.note}>{t('loyalty.tiers.noOngoingBatch')}</p>}
     <form onSubmit={submit} className={styles.form}>
-      {rows.length > 0 && <div className={`${styles.table} ${columns}`} role="group" aria-label={`${channelLabel(shop.platform)} tiers`}>
-        <span aria-hidden="true">Tier name</span><span aria-hidden="true">Points needed</span><span aria-hidden="true">Voucher %</span>
-        {tiktok ? <span aria-hidden="true">TikTok code batch</span> : <><span aria-hidden="true">Min spend (VND)</span><span aria-hidden="true">Max discount (VND)</span></>}
+      {rows.length > 0 && <div className={`${styles.table} ${columns}`} role="group" aria-label={t('loyalty.tiers.tableAriaLabel', { platform: channelLabel(shop.platform) })}>
+        <span aria-hidden="true">{t('loyalty.tiers.columns.tierName')}</span><span aria-hidden="true">{t('loyalty.tiers.columns.pointsNeeded')}</span><span aria-hidden="true">{t('loyalty.tiers.columns.voucherPercent')}</span>
+        {tiktok ? <span aria-hidden="true">{t('loyalty.tiers.columns.tiktokBatch')}</span> : <><span aria-hidden="true">{t('loyalty.tiers.columns.minSpend')}</span><span aria-hidden="true">{t('loyalty.tiers.columns.maxDiscount')}</span></>}
         <span />
         {rows.map((row, i) => {
           const linked = tiktok && row.batchTitle ? batchFor(batches, row) : null
           const missing = tiktok && row.batchTitle && !batches.some(b => sameText(b.title, row.batchTitle))
           return <div key={i} className={styles.row}>
-            <input aria-label={`Tier ${i + 1} name`} value={row.name} maxLength={60} required onChange={e => update(i, 'name', e.target.value)} />
-            <input aria-label={`Tier ${i + 1} points`} type="number" min="1" step="1" value={row.requiredPoints} required onChange={e => update(i, 'requiredPoints', e.target.value)} />
-            <input aria-label={`Tier ${i + 1} voucher percent`} type="number" min="1" max="100" step="1" value={row.discountPercent} required onChange={e => update(i, 'discountPercent', e.target.value)} />
+            <input aria-label={t('loyalty.tiers.aria.tierName', { index: i + 1 })} value={row.name} maxLength={60} required onChange={e => update(i, 'name', e.target.value)} />
+            <input aria-label={t('loyalty.tiers.aria.tierPoints', { index: i + 1 })} type="number" min="1" step="1" value={row.requiredPoints} required onChange={e => update(i, 'requiredPoints', e.target.value)} />
+            <input aria-label={t('loyalty.tiers.aria.tierPercent', { index: i + 1 })} type="number" min="1" max="100" step="1" value={row.discountPercent} required onChange={e => update(i, 'discountPercent', e.target.value)} />
             {!tiktok && <>
-              <input aria-label={`Tier ${i + 1} min spend`} type="number" min="0" step="1000" placeholder="No min" value={row.minOrderAmount} onChange={e => update(i, 'minOrderAmount', e.target.value)} />
-              <input aria-label={`Tier ${i + 1} max discount`} type="number" min="0" step="1000" placeholder="No cap" value={row.maxDiscountAmount} onChange={e => update(i, 'maxDiscountAmount', e.target.value)} />
+              <input aria-label={t('loyalty.tiers.aria.tierMinSpend', { index: i + 1 })} type="number" min="0" step="1000" placeholder={t('loyalty.tiers.placeholders.noMin')} value={row.minOrderAmount} onChange={e => update(i, 'minOrderAmount', e.target.value)} />
+              <input aria-label={t('loyalty.tiers.aria.tierMaxDiscount', { index: i + 1 })} type="number" min="0" step="1000" placeholder={t('loyalty.tiers.placeholders.noCap')} value={row.maxDiscountAmount} onChange={e => update(i, 'maxDiscountAmount', e.target.value)} />
             </>}
-            {tiktok && <select aria-label={`Tier ${i + 1} TikTok code batch`} value={row.batchTitle} onChange={e => update(i, 'batchTitle', e.target.value)}
+            {tiktok && <select aria-label={t('loyalty.tiers.aria.tierBatch', { index: i + 1 })} value={row.batchTitle} onChange={e => update(i, 'batchTitle', e.target.value)}
               aria-invalid={Boolean(row.batchTitle) && !linked} title={linked ? batchLabel(linked) : undefined}>
-              <option value="">Choose a code batch</option>
-              {missing && <option value={row.batchTitle}>{row.batchTitle} · no ongoing codes</option>}
+              <option value="">{t('loyalty.tiers.placeholders.chooseBatch')}</option>
+              {missing && <option value={row.batchTitle}>{t('loyalty.tiers.placeholders.noOngoingCodesSuffix', { title: row.batchTitle })}</option>}
               {batches.map((b, j) => <option key={j} value={b.title}>{batchLabel(b)}</option>)}
             </select>}
-            <Button type="button" variant="ghost" size="icon" aria-label={`Remove tier ${i + 1}`} onClick={() => setRows(current => current.filter((_, j) => j !== i))}><Trash2 size={16} aria-hidden="true" /></Button>
+            <Button type="button" variant="ghost" size="icon" aria-label={t('loyalty.tiers.aria.removeTier', { index: i + 1 })} onClick={() => setRows(current => current.filter((_, j) => j !== i))}><Trash2 size={16} aria-hidden="true" /></Button>
           </div>
         })}
       </div>}
-      {tiktok && shop.tiers.some(t => t.tiktokBatchTitle) && <ul className={styles.usage} aria-label="Saved TikTok tiers">
-        {shop.tiers.filter(t => t.tiktokBatchTitle).map(t => <li key={t.campaignId}>
-          {t.name}: {t.availableQuantity} of {t.quantity} codes left from “{t.tiktokBatchTitle}”, until {dateTime(t.endsAt)}
+      {tiktok && shop.tiers.some(tier => tier.tiktokBatchTitle) && <ul className={styles.usage} aria-label={t('loyalty.tiers.aria.savedTiktokTiers')}>
+        {shop.tiers.filter(tier => tier.tiktokBatchTitle).map(tier => <li key={tier.campaignId}>
+          {t('loyalty.tiers.usageLine', {
+            name: tier.name,
+            available: tier.availableQuantity,
+            quantity: tier.quantity,
+            batchTitle: tier.tiktokBatchTitle,
+            endsAt: dateTime(tier.endsAt),
+          })}
         </li>)}
       </ul>}
-      {!rows.length && <p className={portal.note}>No tiers yet. Use the suggestion (Gold 500 · Platinum 1,000 · Diamond 1,500 points, 10/20/30%) or add your own.</p>}
+      {!rows.length && <p className={portal.note}>{t('loyalty.tiers.emptyNote')}</p>}
       <Feedback value={validation ? { error: true, message: validation } : action.feedback} />
       <div className={portal.actions}>
-        <Button type="button" variant="outline" disabled={rows.length >= MAX_TIERS} onClick={() => setRows(current => [...current, toRow({})])}><Plus size={16} aria-hidden="true" />Add tier</Button>
-        <Button type="submit" disabled={action.busy}>{action.busy ? 'Saving…' : 'Save tiers'}</Button>
+        <Button type="button" variant="outline" disabled={rows.length >= MAX_TIERS} onClick={() => setRows(current => [...current, toRow({})])}><Plus size={16} aria-hidden="true" />{t('loyalty.tiers.addTier')}</Button>
+        <Button type="submit" disabled={action.busy}>{action.busy ? t('loyalty.tiers.saving') : t('loyalty.tiers.saveTiers')}</Button>
       </div>
     </form>
   </section>

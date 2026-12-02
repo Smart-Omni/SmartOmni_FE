@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, ArrowUpRight } from 'lucide-react'
 import { Brand } from '@/shared/components/Brand'
+import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import { TrialButton } from '../components/TrialButton'
@@ -9,6 +10,7 @@ import { navigation } from '../data/content'
 import styles from './Header.module.css'
 
 export function Header() {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [activeSection, setActiveSection] = useState('#product')
   const headerRef = useRef(null)
@@ -104,20 +106,20 @@ export function Header() {
     </svg>
     <div className={styles.bar}>
       <Brand />
-      <nav className={styles.glassNav} ref={navRef} data-gradient-rim="" aria-label="Main navigation">
-        {navigation.map(({ label, href }) => <a key={href} href={href} aria-current={activeSection === href ? 'location' : undefined}>{label}</a>)}
+      <nav className={styles.glassNav} ref={navRef} data-gradient-rim="" aria-label={t('landing.nav.mainAria')}>
+        {navigation.map(({ labelKey, href }) => <a key={href} href={href} aria-current={activeSection === href ? 'location' : undefined}>{t(labelKey)}</a>)}
       </nav>
-      <div className={styles.auth}><Link to="/auth/login" className={styles.signIn}>Sign in</Link><TrialButton compact /></div>
-      <Link to="/auth/login" className={styles.mobileTopSignIn}>Sign in</Link>
+      <div className={styles.auth}><Link to="/auth/login" className={styles.signIn}>{t('landing.actions.signIn')}</Link><TrialButton compact /></div>
+      <Link to="/auth/login" className={styles.mobileTopSignIn}>{t('landing.actions.signIn')}</Link>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild><Button variant="ghost" size="icon" className={styles.menuTrigger} aria-label="Open menu"><Menu size={22} /></Button></DialogTrigger>
+        <DialogTrigger asChild><Button variant="ghost" size="icon" className={styles.menuTrigger} aria-label={t('landing.nav.openMenu')}><Menu size={22} /></Button></DialogTrigger>
         <DialogContent className={styles.mobilePanel}>
           <DialogTitle><Brand linked={false} /></DialogTitle>
-          <DialogDescription className="sr-only">Explore SmartOmni or access your account.</DialogDescription>
-          <nav className={styles.mobileNav} aria-label="Mobile navigation">
-            {navigation.map(({ label, href }) => <a key={href} href={href} aria-current={activeSection === href ? 'location' : undefined} onClick={() => setOpen(false)}>{label}<ArrowUpRight size={18} aria-hidden="true" /></a>)}
+          <DialogDescription className="sr-only">{t('landing.nav.mobileDescription')}</DialogDescription>
+          <nav className={styles.mobileNav} aria-label={t('landing.nav.mobileAria')}>
+            {navigation.map(({ labelKey, href }) => <a key={href} href={href} aria-current={activeSection === href ? 'location' : undefined} onClick={() => setOpen(false)}>{t(labelKey)}<ArrowUpRight size={18} aria-hidden="true" /></a>)}
           </nav>
-          <div className={styles.mobileAuth}><TrialButton onClick={() => setOpen(false)} /><Link to="/auth/login" onClick={() => setOpen(false)} className={styles.mobileSignIn}>Sign in</Link></div>
+          <div className={styles.mobileAuth}><TrialButton onClick={() => setOpen(false)} /><Link to="/auth/login" onClick={() => setOpen(false)} className={styles.mobileSignIn}>{t('landing.actions.signIn')}</Link></div>
         </DialogContent>
       </Dialog>
     </div>

@@ -1,5 +1,6 @@
 // SmartOmni warehouse records for physical marketplace returns, joined onto marketplace requests by return number.
 import { shopeeApi } from '@/services/api/shopee'
+import { t } from '@/shared/i18n'
 
 const PAGE_SIZE = 100
 
@@ -10,8 +11,14 @@ export const INSPECTION_RESULTS = {
   MISSING_ITEMS: 'Missing items',
 }
 
-export const inspectionLabel = record => INSPECTION_RESULTS[record.inspection_result]
-  || (record.inspection_result === 'PENDING' ? 'Pending' : record.inspection_result || '—')
+export const inspectionResultLabel = key =>
+  Object.hasOwn(INSPECTION_RESULTS, key) ? t(`returns.inspection.results.${key}`) : key
+
+export const inspectionLabel = record => (
+  Object.hasOwn(INSPECTION_RESULTS, record.inspection_result)
+    ? t(`returns.inspection.results.${record.inspection_result}`)
+    : (record.inspection_result === 'PENDING' ? t('returns.inspection.pending') : record.inspection_result || '—')
+)
 
 export function pendingInspection(record) {
   if (record?.inspection_result !== 'PENDING') return false

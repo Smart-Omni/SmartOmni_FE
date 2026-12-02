@@ -6,31 +6,34 @@ import { Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspac
 import portal from '@/features/portal/OwnerWorkspace.module.css'
 import { loyaltyApi } from '@/services/api/loyalty'
 import { channelLabel } from '@/services/api/storefront'
+import { useI18n } from '@/shared/i18n'
 import { newIdempotencyKey, useApiAction } from './apiHelpers'
 import { LoyaltyResource } from './LoyaltyResults'
 import { useApiResource } from './useApiResource'
 import styles from './LoyaltyProgress.module.css'
 
-const number = value => new Intl.NumberFormat('vi-VN').format(Number(value || 0))
+const formatNumber = (value, locale = 'vi-VN') => new Intl.NumberFormat(locale).format(Number(value || 0))
 
 /**
  * Customer loyalty page: one points wallet, and per marketplace a horizontal bar against that shop's tier milestones.
  * A reached milestone can be redeemed once for a voucher on that marketplace; points are never deducted.
  */
 export function LoyaltyProgressPage() {
+  const { t } = useI18n()
   const profile = useApiResource(loyaltyApi.profile)
   return <>
-    <OwnerPanel title="Loyalty points">
+    <OwnerPanel title={t('loyalty.progress.pointsTitle')}>
       <LoyaltyResource resource={profile}>{data => <Progress profile={data} reload={profile.reload} />}</LoyaltyResource>
     </OwnerPanel>
-    <OwnerPanel title="Earn points from an order">
+    <OwnerPanel title={t('loyalty.progress.earnTitle')}>
       <ClaimOrderForm claimed={profile.reload} />
-      <p className={portal.note}><Link to="/customer/history">View claim history</Link></p>
+      <p className={portal.note}><Link to="/customer/history">{t('loyalty.progress.viewClaimHistory')}</Link></p>
     </OwnerPanel>
   </>
 }
 
 function Progress({ profile, reload }) {
+  const { t, locale } = useI18n()
   const platforms = profile.platforms || []
   const [selected, setSelected] = useState(platforms[0]?.connectionId)
   const current = platforms.find(item => item.connectionId === selected) || platforms[0]
@@ -50,9 +53,9 @@ function Progress({ profile, reload }) {
     return () => clearTimeout(timer)
   }, [hasPending, profile, reload])
   return <div className={styles.progress}>
-    <p className={styles.total}><span>Your points</span><strong>{number(profile.totalPoints)}</strong></p>
-    {!platforms.length && <p className={portal.note}>This store has not set up loyalty tiers yet. Your points are saved and will count once tiers are available.</p>}
-    {platforms.length > 1 && <div role="tablist" aria-label="Choose marketplace" className={styles.tabs}>
+    <p className={styles.total}><span>{t('loyalty.progress.yourPoints')}</span><strong>{formatNumber(profile.totalPoints, locale)}</strong></p>
+    {!platforms.length && <p className={portal.note}>{t('loyalty.progress.noTiersNote')}</p>}
+    {platforms.length > 1 && <div role="tablist" aria-label={t('loyalty.progress.chooseMarketplace')} className={styles.tabs}>
       {platforms.map(item => <button key={item.connectionId} type="button" role="tab" id={`tier-tab-${item.connectionId}`}
         aria-selected={item.connectionId === current.connectionId} aria-controls="tier-panel"
         className={item.connectionId === current.connectionId ? styles.tabActive : styles.tab}
@@ -62,9 +65,13 @@ function Progress({ profile, reload }) {
       aria-labelledby={platforms.length > 1 ? `tier-tab-${current.connectionId}` : undefined}>
       <TierBar points={profile.totalPoints} platform={current} />
       <p className={styles.next} role="status">{current.nextTier
-        ? `${number(current.pointsToNextTier)} more points to ${current.nextTier} on ${channelLabel(current.platform)}.`
-        : `You reached the top tier on ${channelLabel(current.platform)}.`}</p>
-      <ul className={styles.rewards} aria-label={`${channelLabel(current.platform)} vouchers`}>
+        ? t('loyalty.progress.morePointsToTier', {
+          points: formatNumber(current.pointsToNextTier, locale),
+          tier: current.nextTier,
+          platform: channelLabel(current.platform),
+        })
+        : t('loyalty.progress.reachedTopTier', { platform: channelLabel(current.platform) })}</p>
+      <ul className={styles.rewards} aria-label={t('loyalty.progress.platformVouchersAria', { platform: channelLabel(current.platform) })}>
         {current.milestones.map(milestone => <Reward key={milestone.campaignId} milestone={milestone} platform={current.platform} reload={reload} />)}
       </ul>
     </div>}
@@ -72,74 +79,85 @@ function Progress({ profile, reload }) {
 }
 
 function TierBar({ points, platform }) {
+  const { t, locale } = useI18n()
   const top = Math.max(...platform.milestones.map(m => m.requiredPoints), 1)
   const fill = Math.min(points / top, 1) * 100
   return <div className={styles.barWrap}>
-    <div className={styles.bar} role="progressbar" aria-label={`Progress to ${platform.milestones.at(-1)?.name} on ${channelLabel(platform.platform)}`}
-      aria-valuemin={0} aria-valuemax={top} aria-valuenow={Math.min(points, top)} aria-valuetext={`${number(points)} of ${number(top)} points`}>
+    <div className={styles.bar} role="progressbar" aria-label={t('loyalty.progress.progressAria', { tier: platform.milestones.at(-1)?.name, platform: channelLabel(platform.platform) })}
+      aria-valuemin={0} aria-valuemax={top} aria-valuenow={Math.min(points, top)} aria-valuetext={t('loyalty.progress.progressValueText', { points: formatNumber(points, locale), top: formatNumber(top, locale) })}>
       <div className={styles.fill} style={{ width: `${fill}%` }} />
       {platform.milestones.map(m => <span key={m.campaignId} className={m.reached ? styles.markReached : styles.mark}
         style={{ left: `${(m.requiredPoints / top) * 100}%` }} aria-hidden="true" />)}
     </div>
     <ol className={styles.labels}>
       {platform.milestones.map(m => <li key={m.campaignId} style={{ '--at': `${(m.requiredPoints / top) * 100}%` }} className={m.reached ? styles.reached : undefined}>
-        <strong>{m.name}{m.reached && <Check size={13} aria-label=" reached" />}</strong>
-        <span>{number(m.requiredPoints)} pts · -{Number(m.discountPercent)}%</span>
+        <strong>{m.name}{m.reached && <Check size={13} aria-label={t('loyalty.progress.reachedAria')} />}</strong>
+        <span>{t('loyalty.progress.milestoneMeta', { points: formatNumber(m.requiredPoints, locale), percent: Number(m.discountPercent) })}</span>
       </li>)}
     </ol>
   </div>
 }
 
 function Reward({ milestone, platform, reload }) {
+  const { t } = useI18n()
   const action = useApiAction()
   const [copied, setCopied] = useState(false)
   const reward = milestone.reward
-  const label = `${milestone.name} · ${Number(milestone.discountPercent)}% off on ${channelLabel(platform)}`
+  const label = t('loyalty.progress.rewardLabel', {
+    name: milestone.name,
+    percent: Number(milestone.discountPercent),
+    platform: channelLabel(platform),
+  })
   async function copy() {
     try { await navigator.clipboard.writeText(reward.code); setCopied(true) } catch { setCopied(false) }
   }
   let body
   if (reward?.status === 'issued') {
-    body = <span className={styles.code}><code>{reward.code}</code><Button variant="outline" size="sm" onClick={copy}><Copy size={14} aria-hidden="true" />{copied ? 'Copied' : 'Copy code'}</Button></span>
+    body = <span className={styles.code}><code>{reward.code}</code><Button variant="outline" size="sm" onClick={copy}><Copy size={14} aria-hidden="true" />{copied ? t('loyalty.progress.copied') : t('loyalty.progress.copyCode')}</Button></span>
   } else if (reward?.status === 'pending') {
-    body = <span className={styles.muted}>Creating your voucher… <Button variant="ghost" size="sm" onClick={reload}>Refresh</Button></span>
+    body = <span className={styles.muted}>{t('loyalty.progress.creatingVoucher')}<Button variant="ghost" size="sm" onClick={reload}>{t('loyalty.progress.refresh')}</Button></span>
   } else if (!milestone.reached) {
-    body = <span className={styles.muted}>Locked</span>
+    body = <span className={styles.muted}>{t('loyalty.progress.locked')}</span>
   } else if (milestone.availableQuantity <= 0) {
-    body = <span className={styles.muted}>No vouchers left</span>
+    body = <span className={styles.muted}>{t('loyalty.progress.noVouchersLeft')}</span>
   } else {
     body = <Button size="sm" disabled={action.busy} onClick={() => action.run(
       () => loyaltyApi.requestReward({ campaignId: milestone.campaignId, idempotencyKey: newIdempotencyKey() }),
-      'Voucher requested.', reload)}>{action.busy ? 'Requesting…' : reward?.status === 'failed' ? 'Try again' : 'Get voucher'}</Button>
+      t('loyalty.progress.voucherRequested'), reload)}>{action.busy ? t('loyalty.progress.requesting') : reward?.status === 'failed' ? t('loyalty.progress.tryAgain') : t('loyalty.progress.getVoucher')}</Button>
   }
   return <li className={styles.reward}>
-    <span>{label}{reward?.status === 'failed' && <small className={styles.failed}>Last request failed{reward.failureReason ? `: ${reward.failureReason}` : ''}</small>}</span>
+    <span>{label}{reward?.status === 'failed' && <small className={styles.failed}>{reward.failureReason ? t('loyalty.progress.lastRequestFailedWithReason', { reason: reward.failureReason }) : t('loyalty.progress.lastRequestFailed')}</small>}</span>
     {body}
     <Feedback value={action.feedback?.error ? action.feedback : null} />
   </li>
 }
 
-const claimErrors = {
-  ORDER_NOT_FOUND: 'We could not find this order in this store. Check the order number.',
-  ORDER_NOT_COMPLETED: 'This order is not completed yet.',
-  ORDER_ALREADY_CLAIMED: 'Points for this order have already been claimed.',
-  PLATFORM_REQUIRED: 'This order number exists on more than one marketplace. Choose the marketplace and try again.',
-  ORDER_SYNCING: 'The order is being synced from the marketplace. Try again in a few minutes.',
-  ORDER_HAS_APPROVED_RETURN: 'Orders with an approved return or refund do not earn points.',
-  TOO_MANY_CLAIM_ATTEMPTS: 'Too many unknown order numbers. Try again in an hour.',
-}
+const knownClaimErrorCodes = new Set([
+  'ORDER_NOT_FOUND',
+  'ORDER_NOT_COMPLETED',
+  'ORDER_ALREADY_CLAIMED',
+  'PLATFORM_REQUIRED',
+  'ORDER_SYNCING',
+  'ORDER_HAS_APPROVED_RETURN',
+  'TOO_MANY_CLAIM_ATTEMPTS',
+])
 
-function claimMessage(error) {
+function claimMessage(error, t) {
   if (error.code === 'ORDER_NOT_ELIGIBLE_YET') {
     const date = /eligible from (\d{4}-\d{2}-\d{2})/.exec(error.message)?.[1]
-    return date ? `Points can be claimed 15 days after the order is completed, from ${date.split('-').reverse().join('/')}.`
-      : 'Points can be claimed 15 days after the order is completed.'
+    return date
+      ? t('loyalty.progress.claimForm.errors.ORDER_NOT_ELIGIBLE_YET_DATE', { date: date.split('-').reverse().join('/') })
+      : t('loyalty.progress.claimForm.errors.ORDER_NOT_ELIGIBLE_YET')
   }
-  return claimErrors[error.code] || error.message
+  if (knownClaimErrorCodes.has(error.code)) {
+    return t(`loyalty.progress.claimForm.errors.${error.code}`)
+  }
+  return error.message
 }
 
 /** Claim with the order number shown on Shopee or TikTok Shop. Who placed the order is not checked. */
 export function ClaimOrderForm({ claimed }) {
+  const { t, locale } = useI18n()
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(null)
   async function submit(event) {
@@ -149,18 +167,18 @@ export function ClaimOrderForm({ claimed }) {
     setBusy(true); setFeedback(null)
     try {
       const result = await loyaltyApi.claim({ platformOrderId: values.get('platformOrderId').trim(), ...(values.get('platform') ? { platform: values.get('platform') } : {}) })
-      setFeedback({ message: `You earned ${number(result.pointsAwarded)} points.` })
+      setFeedback({ message: t('loyalty.progress.claimForm.earnedPoints', { points: formatNumber(result.pointsAwarded, locale) }) })
       form.reset()
       claimed?.()
     } catch (error) {
-      setFeedback({ error: true, message: claimMessage(error) })
+      setFeedback({ error: true, message: claimMessage(error, t) })
     } finally { setBusy(false) }
   }
   return <form className={portal.form} onSubmit={submit}>
-    <p className={portal.note}>Paste the order number from Shopee or TikTok Shop. 1,000 VND = 1 point; an order can be claimed once, 15 days after it is completed.</p>
-    <label className={portal.field}>Order number<input name="platformOrderId" required maxLength={64} autoComplete="off" inputMode="text" /></label>
-    <label className={portal.field}>Marketplace<select name="platform" defaultValue=""><option value="">Detect automatically</option><option value="tiktok_shop">TikTok Shop</option><option value="shopee">Shopee</option></select></label>
+    <p className={portal.note}>{t('loyalty.progress.claimForm.note')}</p>
+    <label className={portal.field}>{t('loyalty.progress.claimForm.orderNumber')}<input name="platformOrderId" required maxLength={64} autoComplete="off" inputMode="text" /></label>
+    <label className={portal.field}>{t('loyalty.progress.claimForm.marketplace')}<select name="platform" defaultValue=""><option value="">{t('loyalty.progress.claimForm.detectAutomatically')}</option><option value="tiktok_shop">TikTok Shop</option><option value="shopee">Shopee</option></select></label>
     <Feedback value={feedback} />
-    <div className={portal.actions}><Button type="submit" disabled={busy}>{busy ? 'Checking…' : 'Claim points'}</Button></div>
+    <div className={portal.actions}><Button type="submit" disabled={busy}>{busy ? t('loyalty.progress.claimForm.checking') : t('loyalty.progress.claimForm.claimPoints')}</Button></div>
   </form>
 }

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { getLocale } from '@/shared/i18n'
 
 export function useApiAction() {
   const lock = useRef(false)
@@ -18,11 +19,11 @@ export function useApiAction() {
   return { busy, feedback, run }
 }
 
-export const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(Number(value || 0))
+export const money = value => new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'VND' }).format(Number(value || 0))
 export const dateTime = value => {
   if (!value) return '—'
   const ms = typeof value === 'number' ? (value > 1e12 ? value : value * 1000) : value
-  return new Date(ms).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+  return new Date(ms).toLocaleString(getLocale(), { timeZone: 'Asia/Ho_Chi_Minh' })
 }
 
 export function newIdempotencyKey() {

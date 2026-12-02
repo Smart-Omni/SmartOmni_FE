@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { apiBaseUrl } from './config'
 import { clearApiSession, readApiSession, saveApiSession } from './session'
+import { t } from '@/shared/i18n'
 
 const transport = axios.create({ baseURL: apiBaseUrl, timeout: 120_000 })
 const refreshes = new Map()
@@ -14,7 +15,7 @@ function apiMessage(message, fallback) {
     ? message.normalize('NFC').trim().replace(/\s+/g, ' ').replace(/[.!…]+$/u, '')
     : ''
   if (normalized === 'Gói Free chỉ hỗ trợ kết nối tối đa 1 sàn TMĐT') {
-    return 'The Free plan supports up to 1 marketplace connection.'
+    return t('common.apiErrors.freePlanMarketplaceLimit')
   }
   return message || fallback
 }
@@ -24,7 +25,7 @@ async function failure(error) {
   if (body instanceof Blob) {
     try { body = JSON.parse(await body.text()) } catch { body = null }
   }
-  return new ApiError(apiMessage(body?.message, error.response?.status === 502 ? 'Backend is starting or unavailable. Please try again.' : error.response ? `Request failed (${error.response.status}).` : 'Cannot reach SmartOmni API. Check that the backend is running.'), error.response?.status, body?.code || body?.errorCode)
+  return new ApiError(apiMessage(body?.message, error.response?.status === 502 ? t('common.apiErrors.backendStarting') : error.response ? t('common.apiErrors.requestFailed', { status: error.response.status }) : t('common.apiErrors.cannotReachApi')), error.response?.status, body?.code || body?.errorCode)
 }
 
 function isAccessTokenFailure(error) {
@@ -36,7 +37,7 @@ async function refresh(session) {
   if (!refreshes.has(token)) {
     const refreshing = transport.post('/api/v1/auth/refresh', { refresh_token: token })
       .then(response => {
-        if (!response.data.success) throw new ApiError('Your session has expired. Sign in again.', 401)
+        if (!response.data.success) throw new ApiError(t('common.apiErrors.sessionExpired'), 401)
         if (readApiSession()?.refreshToken === token) saveApiSession(response.data.data)
       }).catch(error => {
         if (readApiSession()?.refreshToken === token) clearApiSession()
@@ -50,7 +51,7 @@ async function refresh(session) {
 export async function request(path, { method = 'GET', body, params, signal, authenticated = true, blob = false } = {}) {
   const initialSession = readApiSession()
   async function send(session) {
-    if (authenticated && !session) throw new ApiError('Your session has expired. Sign in again.', 401)
+    if (authenticated && !session) throw new ApiError(t('common.apiErrors.sessionExpired'), 401)
     return transport.request({ url: path, method, data: body, params, signal, responseType: blob ? 'blob' : 'json', headers: authenticated ? { Authorization: `Bearer ${session.accessToken}` } : {} })
   }
   let response
@@ -67,7 +68,7 @@ export async function request(path, { method = 'GET', body, params, signal, auth
       try {
         if (readApiSession()?.refreshToken === initialSession.refreshToken) await refresh(initialSession)
         retrySession = readApiSession()
-        if (retrySession?.account.id !== initialSession.account.id) throw new ApiError('Session changed. Please try again.', 401)
+        if (retrySession?.account.id !== initialSession.account.id) throw new ApiError(t('common.apiErrors.sessionChanged'), 401)
         response = await send(retrySession)
       } catch (retryError) {
         if (axios.isCancel(retryError)) throw retryError
@@ -78,9 +79,9 @@ export async function request(path, { method = 'GET', body, params, signal, auth
     } else { throw error instanceof ApiError ? error : await failure(error) }
   }
   if (blob) {
-    if (!response.headers['content-type']?.includes('application/pdf')) throw new ApiError('The server did not return a PDF document.', response.status)
+    if (!response.headers['content-type']?.includes('application/pdf')) throw new ApiError(t('common.apiErrors.notPdfDocument'), response.status)
     return response.data
   }
-  if (response.data?.success !== true) throw new ApiError(apiMessage(response.data?.message, 'Unexpected API response.'), response.status, response.data?.code || response.data?.errorCode)
+  if (response.data?.success !== true) throw new ApiError(apiMessage(response.data?.message, t('common.apiErrors.unexpectedResponse')), response.status, response.data?.code || response.data?.errorCode)
   return response.data.data ?? null
 }

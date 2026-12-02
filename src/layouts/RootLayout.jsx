@@ -1,37 +1,40 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
+import { useI18n } from '@/shared/i18n'
 import styles from './RootLayout.module.css'
 
-const titles = {
-  '/': 'SmartOmni — One workspace for every sales channel',
-  '/stores': 'Explore stores — SmartOmni',
-  '/auth/login': 'Sign in — SmartOmni',
-  '/auth/reset-password': 'Reset password — SmartOmni',
-  '/auth/register': 'Create your account — SmartOmni',
-  '/auth/register/manager': 'Team registration — SmartOmni',
-  '/auth/register/customer': 'Customer registration — SmartOmni',
-  '/customer': 'Your membership — SmartOmni',
-  '/customer/loyalty': 'Loyalty points — SmartOmni',
-  '/customer/claim': 'Claim order points — SmartOmni',
-  '/customer/history': 'Claim history — SmartOmni',
-  '/customer/vouchers': 'Tier vouchers — SmartOmni',
-  '/customer/login': 'Customer sign in — SmartOmni',
-  '/customer/verify-email': 'Verify your email — SmartOmni',
-  '/customer/reset-password': 'Reset customer password — SmartOmni',
-  '/auth/register/owner': 'Create tenant account — SmartOmni',
-  '/merchant/setup/plan': 'Select your plan — SmartOmni',
-  '/merchant/setup/channels': 'Sales channels — SmartOmni',
-  '/merchant/setup/import': 'Initial import — SmartOmni',
-  '/merchant/setup/welcome': 'Welcome preview — SmartOmni',
+const titleKeys = {
+  '/': 'common.titles.home',
+  '/stores': 'common.titles.stores',
+  '/auth/login': 'common.titles.login',
+  '/auth/reset-password': 'common.titles.resetPassword',
+  '/auth/register': 'common.titles.register',
+  '/auth/register/manager': 'common.titles.registerManager',
+  '/auth/register/customer': 'common.titles.registerCustomer',
+  '/customer': 'common.titles.customerMembership',
+  '/customer/loyalty': 'common.titles.customerLoyalty',
+  '/customer/claim': 'common.titles.customerClaim',
+  '/customer/history': 'common.titles.customerHistory',
+  '/customer/vouchers': 'common.titles.customerVouchers',
+  '/customer/login': 'common.titles.customerLogin',
+  '/customer/verify-email': 'common.titles.customerVerifyEmail',
+  '/customer/reset-password': 'common.titles.customerResetPassword',
+  '/auth/register/owner': 'common.titles.registerOwner',
+  '/merchant/setup/plan': 'common.titles.setupPlan',
+  '/merchant/setup/channels': 'common.titles.setupChannels',
+  '/merchant/setup/import': 'common.titles.setupImport',
+  '/merchant/setup/welcome': 'common.titles.setupWelcome',
 }
 
 export function RootLayout() {
   const { pathname } = useLocation()
+  const { t, lang } = useI18n()
 
   useEffect(() => {
-    document.title = titles[pathname] || (pathname.startsWith('/merchant/') ? 'Workspace — SmartOmni' : pathname.startsWith('/admin') ? 'Platform — SmartOmni' : pathname.startsWith('/store/') ? 'SmartOmni Storefront — SmartOmni' : 'Page not found — SmartOmni')
+    const key = titleKeys[pathname] || (pathname.startsWith('/merchant/') ? 'common.titles.merchantWorkspace' : pathname.startsWith('/admin') ? 'common.titles.adminPlatform' : pathname.startsWith('/store/') ? 'common.titles.storefront' : 'common.titles.notFound')
+    document.title = t(key)
     window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [pathname])
+  }, [pathname, lang, t])
 
-  return <><a className={styles.skipLink} href="#main-content">Skip to content</a><Outlet /></>
+  return <><a className={styles.skipLink} href="#main-content">{t('common.skipToContent')}</a><Outlet /></>
 }
