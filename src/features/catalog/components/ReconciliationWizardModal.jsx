@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Link2, Sparkles, Unlink, X } from 'lucide-react'
 import { productApi } from '@/services/api/operations'
+import { useI18n } from '@/shared/i18n'
 
 const formatPrice = (val) => {
   if (val == null) return '—'
@@ -8,6 +9,7 @@ const formatPrice = (val) => {
 }
 
 export default function ReconciliationWizardModal({ products = [], onClose, onComplete, onNotify }) {
+  const { t } = useI18n()
   const [activeTab, setActiveTab] = useState('AUTO')
   const [unmappedShopee, setUnmappedShopee] = useState([])
   const [unmappedTiktok, setUnmappedTiktok] = useState([])
@@ -70,7 +72,9 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
             skuCode: sku.skuCode,
             shopee: sp,
             tiktok: tt,
-            reason: exactSku ? `Exact Seller SKU (${sp.sellerSku})` : 'Linked cross-channel SKU'
+            reason: exactSku
+              ? t('catalog.reconciliation.reasons.exactSellerSku', { sku: sp.sellerSku })
+              : t('catalog.reconciliation.reasons.linkedCrossChannel')
           })
           continue
         }
@@ -169,7 +173,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
       shopeePool: spOnly,
       tiktokPool: ttOnly
     }
-  }, [products, unmappedShopee, unmappedTiktok, dismissedSkuIds, approvedSkuIds, unlinkedSkuIds, customMatchedPairs])
+  }, [products, unmappedShopee, unmappedTiktok, dismissedSkuIds, approvedSkuIds, unlinkedSkuIds, customMatchedPairs, t])
 
   const handleUnlink = async (row) => {
     const targetLinkId = row.tiktok?.id || row.shopee?.id
@@ -178,10 +182,10 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
     try {
       await productApi.unbindMapping(targetLinkId)
       setUnlinkedSkuIds(prev => new Set(prev).add(row.skuId))
-      onNotify?.(`Unlinked ${row.skuCode || row.productName} — moved to Unmatched Pool`)
+      onNotify?.(t('catalog.reconciliation.messages.unlinkedMoved', { name: row.skuCode || row.productName }))
       await loadUnmapped()
     } catch (err) {
-      onNotify?.(err.message || 'Failed to unlink mapping', 'error')
+      onNotify?.(err.message || t('catalog.reconciliation.messages.unlinkFailed'), 'error')
     } finally {
       setBusyKey(null)
     }
@@ -218,12 +222,15 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
           skuCode: item.skuCode,
           shopee: sug.platform === 'SHOPEE' ? createdLink : item.shopee,
           tiktok: sug.platform === 'TIKTOK_SHOP' ? createdLink : item.tiktok,
-          reason: `Approved Smart Suggestion (${sug.confidence}% · ${sug.reason || 'High confidence'})`
+          reason: t('catalog.reconciliation.reasons.approvedSuggestion', {
+            confidence: sug.confidence,
+            reason: sug.reason || t('catalog.reconciliation.reasons.highConfidence')
+          })
         }
       ])
-      onNotify?.(`Approved match for ${item.productName}`)
+      onNotify?.(t('catalog.reconciliation.messages.approvedMatch', { name: item.productName }))
     } catch (err) {
-      onNotify?.(err.message || 'Failed to approve suggestion', 'error')
+      onNotify?.(err.message || t('catalog.reconciliation.messages.approveFailed'), 'error')
     } finally {
       setBusyKey(null)
     }
@@ -242,7 +249,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
     try {
       const targetSkuId = selectedShopee.skuId || selectedTiktok.skuId
       if (!targetSkuId) {
-        onNotify?.('At least one side must have a SmartOmni SKU to bind.', 'error')
+        onNotify?.(t('catalog.reconciliation.messages.requireSmartOmniSku'), 'error')
         setBusyKey(null)
         return
       }
@@ -278,14 +285,14 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
           skuCode: selectedShopee.sellerSku || selectedTiktok.sellerSku,
           shopee: bindingTiktok ? selectedShopee : boundDto,
           tiktok: bindingTiktok ? boundDto : selectedTiktok,
-          reason: 'Manually matched in Reconciliation Wizard'
+          reason: t('catalog.reconciliation.reasons.manuallyMatched')
         }
       ])
       setSelectedShopee(null)
       setSelectedTiktok(null)
-      onNotify?.('Matched Shopee & TikTok items and synced inventory!')
+      onNotify?.(t('catalog.reconciliation.messages.matchedPairSuccess'))
     } catch (err) {
-      onNotify?.(err.message || 'Failed to match selected pair', 'error')
+      onNotify?.(err.message || t('catalog.reconciliation.messages.matchPairFailed'), 'error')
     } finally {
       setBusyKey(null)
     }
@@ -295,7 +302,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Cross-Channel Catalog Reconciliation Wizard"
+      aria-label={t('catalog.reconciliation.title')}
       style={{
         position: 'fixed',
         inset: 0,
@@ -330,15 +337,15 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
         }}>
           <div>
             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#171717' }}>
-              Cross-Channel Catalog Reconciliation Wizard
+              {t('catalog.reconciliation.title')}
             </h3>
             <span style={{ fontSize: '12px', color: '#737373' }}>
-              Review auto-matched products, approve smart suggestions, or manually pair Shopee &amp; TikTok Shop listings
+              {t('catalog.reconciliation.subtitle')}
             </span>
           </div>
           <button
             type="button"
-            aria-label="Close reconciliation wizard"
+            aria-label={t('catalog.reconciliation.closeAria')}
             onClick={onClose}
             style={{ background: 'transparent', border: 'none', color: '#737373', cursor: 'pointer' }}
           >
@@ -349,9 +356,9 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
         {/* 3-Step Tabs */}
         <div style={{ display: 'flex', borderBottom: '1px solid #e5e5e5', background: '#fafafa', padding: '0 24px', gap: '12px' }}>
           {[
-            { id: 'AUTO', label: `1. Auto-Matched (${autoMatched.length})` },
-            { id: 'SUGGEST', label: `2. Smart Suggestions (${suggestions.length})` },
-            { id: 'UNMATCHED', label: `3. Unmatched Pool (${shopeePool.length} SP · ${tiktokPool.length} TT)` }
+            { id: 'AUTO', label: t('catalog.reconciliation.tabs.auto', { count: autoMatched.length }) },
+            { id: 'SUGGEST', label: t('catalog.reconciliation.tabs.suggest', { count: suggestions.length }) },
+            { id: 'UNMATCHED', label: t('catalog.reconciliation.tabs.unmatched', { shopeeCount: shopeePool.length, tiktokCount: tiktokPool.length }) }
           ].map(tab => (
             <button
               key={tab.id}
@@ -378,16 +385,16 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
           {activeTab === 'AUTO' && (
             autoMatched.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '32px', color: '#737373', fontSize: '13px' }}>
-                No cross-channel matched SKUs yet. Check Smart Suggestions or pair items in Unmatched Pool.
+                {t('catalog.reconciliation.autoTab.empty')}
               </div>
             ) : (
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #e5e5e5', color: '#737373', textAlign: 'left', fontSize: '11px', textTransform: 'uppercase' }}>
-                    <th style={{ padding: '8px 10px' }}>Shopee Catalog</th>
-                    <th style={{ padding: '8px 10px', textAlign: 'center' }}>Connection &amp; Reason</th>
-                    <th style={{ padding: '8px 10px' }}>TikTok Shop Catalog</th>
-                    <th style={{ padding: '8px 10px', textAlign: 'right' }}>Action</th>
+                    <th style={{ padding: '8px 10px' }}>{t('catalog.reconciliation.autoTab.colShopeeCatalog')}</th>
+                    <th style={{ padding: '8px 10px', textAlign: 'center' }}>{t('catalog.reconciliation.autoTab.colConnectionReason')}</th>
+                    <th style={{ padding: '8px 10px' }}>{t('catalog.reconciliation.autoTab.colTiktokCatalog')}</th>
+                    <th style={{ padding: '8px 10px', textAlign: 'right' }}>{t('catalog.reconciliation.autoTab.colAction')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -401,7 +408,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
                       </td>
                       <td style={{ padding: '10px', textAlign: 'center' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 600, color: '#16a34a', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: '12px' }}>
-                          <CheckCircle2 size={12} /> Connected
+                          <CheckCircle2 size={12} /> {t('catalog.reconciliation.autoTab.connected')}
                         </span>
                         <div style={{ fontSize: '11px', color: '#737373', marginTop: '4px' }}>{row.reason}</div>
                       </td>
@@ -431,7 +438,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
                               cursor: 'pointer'
                             }}
                           >
-                            <Unlink size={12} /> Unlink
+                            <Unlink size={12} /> {t('catalog.reconciliation.autoTab.unlink')}
                           </button>
                         )}
                       </td>
@@ -445,7 +452,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
           {activeTab === 'SUGGEST' && (
             suggestions.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '32px', color: '#737373', fontSize: '13px' }}>
-                No pending smart suggestions. Use Unmatched Pool to pair remaining items manually.
+                {t('catalog.reconciliation.suggestTab.empty')}
               </div>
             ) : (
               <div>
@@ -464,16 +471,16 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
                       cursor: 'pointer'
                     }}
                   >
-                    Approve All ({suggestions.length})
+                    {t('catalog.reconciliation.suggestTab.approveAll', { count: suggestions.length })}
                   </button>
                 </div>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid #e5e5e5', color: '#737373', textAlign: 'left', fontSize: '11px', textTransform: 'uppercase' }}>
-                      <th style={{ padding: '8px 10px' }}>Shopee Item</th>
-                      <th style={{ padding: '8px 10px', textAlign: 'center' }}>Match Confidence &amp; Reason</th>
-                      <th style={{ padding: '8px 10px' }}>TikTok Shop Item</th>
-                      <th style={{ padding: '8px 10px', textAlign: 'right' }}>Decision</th>
+                      <th style={{ padding: '8px 10px' }}>{t('catalog.reconciliation.suggestTab.colShopeeItem')}</th>
+                      <th style={{ padding: '8px 10px', textAlign: 'center' }}>{t('catalog.reconciliation.suggestTab.colConfidenceReason')}</th>
+                      <th style={{ padding: '8px 10px' }}>{t('catalog.reconciliation.suggestTab.colTiktokItem')}</th>
+                      <th style={{ padding: '8px 10px', textAlign: 'right' }}>{t('catalog.reconciliation.suggestTab.colDecision')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -496,10 +503,10 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
                           </td>
                           <td style={{ padding: '10px', textAlign: 'center' }}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 700, background: '#171717', color: '#ffffff', padding: '2px 8px', borderRadius: '4px' }}>
-                              <Sparkles size={11} /> {sug.confidence}% Confidence
+                              <Sparkles size={11} /> {t('catalog.reconciliation.suggestTab.confidenceBadge', { confidence: sug.confidence })}
                             </span>
                             <div style={{ fontSize: '11px', color: '#737373', marginTop: '4px' }}>
-                              {sug.reason || 'Name & price similarity'}
+                              {sug.reason || t('catalog.reconciliation.reasons.nameAndPriceSimilarity')}
                             </div>
                           </td>
                           <td style={{ padding: '10px' }}>
@@ -525,7 +532,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
                                 marginRight: '6px'
                               }}
                             >
-                              Approve
+                              {t('catalog.reconciliation.suggestTab.approve')}
                             </button>
                             <button
                               type="button"
@@ -540,7 +547,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
                                 cursor: 'pointer'
                               }}
                             >
-                              Dismiss
+                              {t('catalog.reconciliation.suggestTab.dismiss')}
                             </button>
                           </td>
                         </tr>
@@ -556,7 +563,11 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', padding: '10px 14px', background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: '8px' }}>
                 <span style={{ fontSize: '12px', color: '#525252' }}>
-                  Select one <strong>Shopee</strong> item on the left and one <strong>TikTok Shop</strong> item on the right to link them together.
+                  {t('catalog.reconciliation.unmatchedTab.hintPrefix')}
+                  <strong>Shopee</strong>
+                  {t('catalog.reconciliation.unmatchedTab.hintMiddle')}
+                  <strong>TikTok Shop</strong>
+                  {t('catalog.reconciliation.unmatchedTab.hintSuffix')}
                 </span>
                 <button
                   type="button"
@@ -576,24 +587,24 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
                     cursor: selectedShopee && selectedTiktok ? 'pointer' : 'not-allowed'
                   }}
                 >
-                  <Link2 size={14} /> Match Selected Pair
+                  <Link2 size={14} /> {t('catalog.reconciliation.unmatchedTab.matchSelectedPair')}
                 </button>
               </div>
 
               {loadingPools ? (
                 <div style={{ padding: '24px', textAlign: 'center', color: '#737373', fontSize: '12px' }}>
-                  Loading unmapped marketplace listings...
+                  {t('catalog.reconciliation.unmatchedTab.loading')}
                 </div>
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   {/* Shopee Pool */}
                   <div style={{ border: '1px solid #e5e5e5', borderRadius: '8px', overflow: 'hidden' }}>
                     <div style={{ padding: '10px 12px', background: '#fff7ed', borderBottom: '1px solid #fed7aa', fontSize: '12px', fontWeight: 700, color: '#c2410c' }}>
-                      Shopee Catalog ({shopeePool.length})
+                      {t('catalog.reconciliation.unmatchedTab.shopeeCatalogCount', { count: shopeePool.length })}
                     </div>
                     <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
                       {shopeePool.length === 0 ? (
-                        <div style={{ padding: '20px', textAlign: 'center', color: '#737373', fontSize: '12px' }}>All Shopee items matched!</div>
+                        <div style={{ padding: '20px', textAlign: 'center', color: '#737373', fontSize: '12px' }}>{t('catalog.reconciliation.unmatchedTab.allShopeeMatched')}</div>
                       ) : (
                         shopeePool.map(item => {
                           const isSelected = selectedShopee?.key === item.key
@@ -628,11 +639,11 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
                   {/* TikTok Pool */}
                   <div style={{ border: '1px solid #e5e5e5', borderRadius: '8px', overflow: 'hidden' }}>
                     <div style={{ padding: '10px 12px', background: '#f5f5f5', borderBottom: '1px solid #e5e5e5', fontSize: '12px', fontWeight: 700, color: '#171717' }}>
-                      TikTok Shop Catalog ({tiktokPool.length})
+                      {t('catalog.reconciliation.unmatchedTab.tiktokCatalogCount', { count: tiktokPool.length })}
                     </div>
                     <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
                       {tiktokPool.length === 0 ? (
-                        <div style={{ padding: '20px', textAlign: 'center', color: '#737373', fontSize: '12px' }}>All TikTok items matched!</div>
+                        <div style={{ padding: '20px', textAlign: 'center', color: '#737373', fontSize: '12px' }}>{t('catalog.reconciliation.unmatchedTab.allTiktokMatched')}</div>
                       ) : (
                         tiktokPool.map(item => {
                           const isSelected = selectedTiktok?.key === item.key
@@ -679,7 +690,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
           background: '#fafafa'
         }}>
           <span style={{ fontSize: '11px', color: '#737373' }}>
-            All approved mappings sync real-time central available inventory.
+            {t('catalog.reconciliation.footer.note')}
           </span>
           <button
             type="button"
@@ -695,7 +706,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
               cursor: 'pointer'
             }}
           >
-            Complete Setup &amp; Sync Inventory
+            {t('catalog.reconciliation.footer.complete')}
           </button>
         </div>
       </div>

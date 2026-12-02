@@ -1,18 +1,20 @@
 import { useState, useEffect } from 'react'
-import { Sparkles, Copy, Check, AlertTriangle } from 'lucide-react'
+import { Copy, Check, AlertTriangle } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { DataTable, Feedback, OwnerPanel, SummaryMetrics } from '@/features/portal/components/OwnerWorkspaceUI'
 import { subscriptionApi } from '@/services/api/subscription'
 import SepayVietQrModal from '@/features/portal/components/SepayVietQrModal'
+import { useI18n } from '@/shared/i18n'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 
-function money(amount) {
+function money(amount, locale = 'vi-VN') {
   if (!amount && amount !== 0) return '0 ₫'
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(amount)
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(amount)
 }
 
 export default function ApiBilling() {
+  const { t, locale } = useI18n()
   const [invoices, setInvoices] = useState([])
   const [summary, setSummary] = useState(null)
   const [revision, setRevision] = useState(0)
@@ -56,14 +58,14 @@ export default function ApiBilling() {
       const data = await subscriptionApi.checkout()
       setCheckoutData(data)
     } catch (err) {
-      setFeedback({ error: true, message: err.message || 'Unable to start SePay checkout. Please try again.' })
+      setFeedback({ error: true, message: err.message || t('billing.errors.checkoutFailed') })
     } finally {
       setIsCheckingOut(false)
     }
   }
 
   const handlePaymentSuccess = () => {
-    setFeedback({ message: 'Your payment for SmartOmni Pro via SePay was successful.' })
+    setFeedback({ message: t('billing.feedback.paymentSuccess') })
     setRevision(value => value + 1)
   }
 
@@ -94,9 +96,9 @@ export default function ApiBilling() {
     <>
       <SummaryMetrics
         items={[
-          ['Current plan', isPro ? 'SmartOmni Pro' : 'Free Tier'],
-          ['Payment method', 'Automatic VietQR (SePay)'],
-          ['Total invoices', invoices.length],
+          [t('billing.metrics.currentPlan'), isPro ? t('billing.metrics.proPlanName') : t('billing.metrics.freeTier')],
+          [t('billing.metrics.paymentMethod'), t('billing.metrics.automaticVietQr')],
+          [t('billing.metrics.totalInvoices'), invoices.length],
         ]}
       />
 
@@ -129,10 +131,10 @@ export default function ApiBilling() {
             </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: '#92400e', marginBottom: 4 }}>
-                <span>Your SmartOmni Pro plan expires soon ({daysRemaining} days remaining)</span>
+                <span>{t('billing.earlyRenewal.title', { days: daysRemaining })}</span>
               </div>
               <p style={{ margin: 0, fontSize: 13, color: '#b45309', lineHeight: 1.5 }}>
-                Your current billing period ends on <strong>{summary?.periodEnd || 'an upcoming date'}</strong>. Renew early to extend your subscription without interrupting AI assistance or marketplace connections.
+                {t('billing.earlyRenewal.descBefore')}<strong>{summary?.periodEnd || t('billing.earlyRenewal.upcomingDate')}</strong>{t('billing.earlyRenewal.descAfter')}
               </p>
             </div>
           </div>
@@ -141,36 +143,36 @@ export default function ApiBilling() {
             disabled={isCheckingOut}
             onClick={handleUpgrade}
           >
-            {isCheckingOut ? 'Creating VietQR...' : 'Renew Pro (499,000 ₫)'}
+            {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : t('billing.earlyRenewal.renewButton')}
           </Button>
         </div>
       )}
 
-      <OwnerPanel title="Plans & upgrades">
-        <p>Choose a plan that fits your business. Upgrade to Pro to unlock all marketplace connections and AI assistance.</p>
+      <OwnerPanel title={t('billing.plans.title')}>
+        <p>{t('billing.plans.subtitle')}</p>
         <div className={styles.grid}>
           {/* Free Plan */}
           <article className={styles.plan}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3>Free{!isPro ? ' · Current plan' : ''}</h3>
-              {!isPro && <span style={{ background: '#f1f5f9', color: '#475569', fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px' }}>ACTIVE</span>}
+              <h3>{t('billing.plans.free.name')}{!isPro ? t('billing.plans.currentPlanSuffix') : ''}</h3>
+              {!isPro && <span style={{ background: '#f1f5f9', color: '#475569', fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px' }}>{t('billing.plans.activeBadge')}</span>}
             </div>
-            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>0 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ month</span></p>
+            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>0 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>{t('billing.plans.perMonth')}</span></p>
             <ul>
-              <li>Up to 100 products / SKUs</li>
-              <li>Up to 1 marketplace connection</li>
-              <li>Basic order and inventory management</li>
+              <li>{t('billing.plans.free.feature1')}</li>
+              <li>{t('billing.plans.free.feature2')}</li>
+              <li>{t('billing.plans.free.feature3')}</li>
             </ul>
-            <p className={styles.note}>A basic plan to get started.</p>
+            <p className={styles.note}>{t('billing.plans.free.note')}</p>
             <Button variant="outline" disabled style={{ color: '#64748b' }}>
-              {!isPro ? 'Active' : 'Free plan'}
+              {!isPro ? t('billing.plans.free.activeButton') : t('billing.plans.free.inactiveButton')}
             </Button>
           </article>
 
           {/* Pro Plan */}
           <article className={styles.plan} style={{ borderColor: isPro ? '#22c55e' : '#2563eb', background: isPro ? 'rgba(34, 197, 94, 0.03)' : 'rgba(37, 99, 235, 0.02)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3>SmartOmni Pro{isPro ? ' · Current plan' : ''}</h3>
+              <h3>{t('billing.plans.pro.name')}{isPro ? t('billing.plans.currentPlanSuffix') : ''}</h3>
               {isPro && (
                 <span style={{
                   background: canRenewEarly ? '#fef3c7' : '#dcfce7',
@@ -180,19 +182,19 @@ export default function ApiBilling() {
                   padding: '2px 8px',
                   borderRadius: '4px',
                 }}>
-                  {canRenewEarly ? `EXPIRING SOON (${daysRemaining} days)` : 'ACTIVE'}
+                  {canRenewEarly ? t('billing.plans.expiringSoonBadge', { days: daysRemaining }) : t('billing.plans.activeBadge')}
                 </span>
               )}
             </div>
-            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ month</span></p>
+            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>{t('billing.plans.perMonth')}</span></p>
             <ul>
-              <li>Unlimited SKUs and products</li>
-              <li>Automatic connections to Shopee and TikTok Shop</li>
-              <li>AI Advisor for inventory forecasts and shopping trends</li>
-              <li>Real-time inventory and price synchronization</li>
-              <li>Automatic VietQR payments via SePay</li>
+              <li>{t('billing.plans.pro.feature1')}</li>
+              <li>{t('billing.plans.pro.feature2')}</li>
+              <li>{t('billing.plans.pro.feature3')}</li>
+              <li>{t('billing.plans.pro.feature4')}</li>
+              <li>{t('billing.plans.pro.feature5')}</li>
             </ul>
-            <p className={styles.note}>A professional plan for multichannel sellers.</p>
+            <p className={styles.note}>{t('billing.plans.pro.note')}</p>
             {isPro ? (
               canRenewEarly ? (
                 <Button
@@ -200,11 +202,11 @@ export default function ApiBilling() {
                   disabled={isCheckingOut}
                   onClick={handleUpgrade}
                 >
-                  {isCheckingOut ? 'Creating VietQR...' : `Renew Pro early (${daysRemaining} days remaining)`}
+                  {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : t('billing.plans.pro.renewEarlyButton', { days: daysRemaining })}
                 </Button>
               ) : (
                 <Button variant="outline" disabled style={{ borderColor: '#22c55e', color: '#15803d' }}>
-                  Pro plan active ({daysRemaining} days remaining)
+                  {t('billing.plans.pro.activeButton', { days: daysRemaining })}
                 </Button>
               )
             ) : (
@@ -213,41 +215,52 @@ export default function ApiBilling() {
                 disabled={isCheckingOut}
                 onClick={handleUpgrade}
               >
-                {isCheckingOut ? 'Creating VietQR...' : 'Upgrade to SmartOmni Pro (499,000 ₫)'}
+                {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : t('billing.plans.pro.upgradeButton')}
               </Button>
             )}
           </article>
         </div>
       </OwnerPanel>
 
-      <OwnerPanel title="Invoice history">
+      <OwnerPanel title={t('billing.invoices.title')}>
         <div className={styles.filters}>
-          <label className={styles.field}>Invoice status
+          <label className={styles.field}>{t('billing.invoices.statusLabel')}
             <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-              <option value="ALL">All statuses</option>
-              <option value="PAID">Paid (PAID)</option>
-              <option value="PENDING">Pending (PENDING)</option>
-              <option value="FAILED">Failed (FAILED)</option>
+              <option value="ALL">{t('billing.invoices.statusAll')}</option>
+              <option value="PAID">{t('billing.invoices.statusPaid')}</option>
+              <option value="PENDING">{t('billing.invoices.statusPending')}</option>
+              <option value="FAILED">{t('billing.invoices.statusFailed')}</option>
             </select>
           </label>
         </div>
 
         {loading ? (
-          <p>Loading invoices...</p>
+          <p>{t('billing.invoices.loading')}</p>
         ) : filteredInvoices.length === 0 ? (
           <p style={{ color: '#64748b', fontSize: '14px', padding: '12px 0' }}>
-            No invoices yet. Subscription invoices will be issued and stored here automatically after a successful payment.
+            {t('billing.invoices.empty')}
           </p>
         ) : (
-          <DataTable label="Invoice history" headings={['Invoice number', 'Transfer reference', 'Service period', 'Amount', 'Status', 'Due date', 'Actions']}>
+          <DataTable
+            label={t('billing.invoices.tableLabel')}
+            headings={[
+              t('billing.invoices.headings.invoiceNumber'),
+              t('billing.invoices.headings.transferReference'),
+              t('billing.invoices.headings.servicePeriod'),
+              t('billing.invoices.headings.amount'),
+              t('billing.invoices.headings.status'),
+              t('billing.invoices.headings.dueDate'),
+              t('billing.invoices.headings.actions'),
+            ]}
+          >
             {filteredInvoices.map(inv => (
               <tr key={inv.id}>
                 <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{inv.invoiceNumber || `INV-${inv.id}`}</td>
                 <td style={{ fontFamily: 'monospace', fontSize: 13, color: '#15803d', fontWeight: 600 }}>
                   {inv.paymentCode || `PRO000${inv.id}`}
                 </td>
-                <td>{inv.period || '1 month'}</td>
-                <td style={{ fontWeight: 600 }}>{money(inv.amount)}</td>
+                <td>{inv.period || t('billing.invoices.defaultPeriod')}</td>
+                <td style={{ fontWeight: 600 }}>{money(inv.amount, locale)}</td>
                 <td>
                   <span
                     className={styles.status}
@@ -262,7 +275,7 @@ export default function ApiBilling() {
                 <td>{inv.dueDate || '—'}</td>
                 <td>
                   <Button variant="outline" size="sm" onClick={() => setSelectedInvoice(inv)}>
-                    Details
+                    {t('billing.invoices.detailsButton')}
                   </Button>
                 </td>
               </tr>
@@ -276,24 +289,24 @@ export default function ApiBilling() {
       {/* Invoice Details Dialog */}
       <Dialog open={Boolean(selectedInvoice)} onOpenChange={open => { if (!open) setSelectedInvoice(null) }}>
         <DialogContent className={styles.dialog}>
-          <DialogTitle>{`Invoice details ${selectedInvoice?.invoiceNumber || `INV-${selectedInvoice?.id}`}`}</DialogTitle>
-          <DialogDescription>Subscription invoice details and bank reconciliation references for SmartOmni.</DialogDescription>
+          <DialogTitle>{t('billing.invoices.dialogTitle', { number: selectedInvoice?.invoiceNumber || `INV-${selectedInvoice?.id}` })}</DialogTitle>
+          <DialogDescription>{t('billing.invoices.dialogDescription')}</DialogDescription>
           {selectedInvoice && (
             <dl className={styles.details}>
               <div>
-                <dt>Invoice number</dt>
+                <dt>{t('billing.invoices.fields.invoiceNumber')}</dt>
                 <dd style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedInvoice.invoiceNumber || `INV-${selectedInvoice.id}`}</dd>
               </div>
               <div>
-                <dt>Subscription plan</dt>
-                <dd>SmartOmni Pro</dd>
+                <dt>{t('billing.invoices.fields.subscriptionPlan')}</dt>
+                <dd>{t('billing.plans.pro.name')}</dd>
               </div>
               <div>
-                <dt>Payment method</dt>
-                <dd>{selectedInvoice.paymentMethod || 'SePay bank transfer (VietQR)'}</dd>
+                <dt>{t('billing.invoices.fields.paymentMethod')}</dt>
+                <dd>{selectedInvoice.paymentMethod || t('billing.invoices.fields.defaultPaymentMethod')}</dd>
               </div>
               <div>
-                <dt>Transfer reference (memo)</dt>
+                <dt>{t('billing.invoices.fields.transferReference')}</dt>
                 <dd style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{
                     fontFamily: 'monospace',
@@ -314,24 +327,24 @@ export default function ApiBilling() {
                     onClick={() => copyToClipboard(selectedInvoice.paymentCode || `PRO000${selectedInvoice.id}`)}
                   >
                     {copiedCode ? <Check size={12} /> : <Copy size={12} />}
-                    {copiedCode ? 'Copied' : 'Copy'}
+                    {copiedCode ? t('billing.invoices.copied') : t('billing.invoices.copy')}
                   </Button>
                 </dd>
               </div>
               <div>
-                <dt>SePay transaction ID</dt>
+                <dt>{t('billing.invoices.fields.sepayTransactionId')}</dt>
                 <dd style={{ fontFamily: 'monospace', color: '#0f172a' }}>{selectedInvoice.gatewayTransactionId || '—'}</dd>
               </div>
               <div>
-                <dt>Billing period</dt>
-                <dd>{selectedInvoice.period || '1 month'}</dd>
+                <dt>{t('billing.invoices.fields.billingPeriod')}</dt>
+                <dd>{selectedInvoice.period || t('billing.invoices.defaultPeriod')}</dd>
               </div>
               <div>
-                <dt>Amount</dt>
-                <dd style={{ fontWeight: 600, color: '#16a34a' }}>{money(selectedInvoice.amount)}</dd>
+                <dt>{t('billing.invoices.fields.amount')}</dt>
+                <dd style={{ fontWeight: 600, color: '#16a34a' }}>{money(selectedInvoice.amount, locale)}</dd>
               </div>
               <div>
-                <dt>Status</dt>
+                <dt>{t('billing.invoices.fields.status')}</dt>
                 <dd>
                   <span style={{
                     background: selectedInvoice.status === 'PAID' ? '#dcfce7' : '#fee2e2',
@@ -346,11 +359,11 @@ export default function ApiBilling() {
                 </dd>
               </div>
               <div>
-                <dt>Paid at</dt>
-                <dd>{selectedInvoice.paidAt ? new Date(selectedInvoice.paidAt).toLocaleString('en-US') : '—'}</dd>
+                <dt>{t('billing.invoices.fields.paidAt')}</dt>
+                <dd>{selectedInvoice.paidAt ? new Date(selectedInvoice.paidAt).toLocaleString(locale) : '—'}</dd>
               </div>
               <div>
-                <dt>Due date</dt>
+                <dt>{t('billing.invoices.fields.dueDate')}</dt>
                 <dd>{selectedInvoice.dueDate || '—'}</dd>
               </div>
             </dl>

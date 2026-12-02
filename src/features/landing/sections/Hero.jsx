@@ -4,10 +4,12 @@ import { Link } from 'react-router-dom'
 import { AuthActions } from '../components/TrialButton'
 import { DashboardPreview } from '../components/DashboardPreview'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
+import { useI18n } from '@/shared/i18n'
 import { HeroConnection } from '../components/HeroConnection'
 import styles from './Hero.module.css'
 
 export function Hero() {
+  const { t } = useI18n()
   const stageRef = useRef(null)
   const introRef = useRef(null)
 
@@ -52,25 +54,25 @@ export function Hero() {
     <div className={styles.intro} ref={introRef}>
       <HeroConnection />
       <div className={styles.copy}>
-        <p className={styles.eyebrow}><span /> MULTI-CHANNEL, MADE CLEAR</p>
-        <h1 id="hero-title"><span data-hero-lead>One workspace</span><br /> for every sales channel.</h1>
-        <p className={styles.subtitle}>Connect Shopee and TikTok Shop, sync your products, manage orders and inventory, and run your store from one unified workspace.</p>
+        <p className={styles.eyebrow}><span /> {t('landing.hero.eyebrow')}</p>
+        <h1 id="hero-title"><span data-hero-lead>{t('landing.hero.titleLead')}</span><br /> {t('landing.hero.titleRest')}</h1>
+        <p className={styles.subtitle}>{t('landing.hero.subtitle')}</p>
         <AuthActions />
-        <p className={styles.context}>Built for merchants selling on <strong>Shopee</strong> and <strong>TikTok Shop</strong>.</p>
-        <p className={styles.shopEntry}>Here to shop? <Link to="/stores">Explore stores <ArrowUpRight size={15} aria-hidden="true" /></Link></p>
+        <p className={styles.context}>{t('landing.hero.contextBefore')} <strong>Shopee</strong> {t('landing.hero.contextAnd')} <strong>TikTok Shop</strong>{t('landing.hero.contextAfter')}</p>
+        <p className={styles.shopEntry}>{t('landing.hero.shopEntryPrompt')} <Link to="/stores">{t('landing.hero.exploreStores')} <ArrowUpRight size={15} aria-hidden="true" /></Link></p>
       </div>
     </div>
-    <div className={styles.stage} ref={stageRef} aria-label="Illustrative SmartOmni dashboard with products and marketplace listings">
+    <div className={styles.stage} ref={stageRef} aria-label={t('landing.hero.stageAria')}>
       <div className={styles.stageInner}>
         <span className={styles.orbit} aria-hidden="true" />
         <DashboardPreview className={styles.dashboard} />
         <div className={styles.listingCard} aria-hidden="true">
           <span className={styles.miniIcon}><Link2 size={16} /></span>
-          <span><small>CHANNEL LISTINGS</small><strong>One SKU, two shops</strong><em><MarketplaceLogo marketplace="shopee" size={16} decorative /> Shopee <b>+</b> <MarketplaceLogo marketplace="tiktok" size={16} decorative /> TikTok Shop</em></span>
+          <span><small>{t('landing.hero.listingCardLabel')}</small><strong>{t('landing.hero.listingCardTitle')}</strong><em><MarketplaceLogo marketplace="shopee" size={16} decorative /> Shopee <b>+</b> <MarketplaceLogo marketplace="tiktok" size={16} decorative /> TikTok Shop</em></span>
         </div>
         <div className={styles.mappingCard} aria-hidden="true">
           <span className={styles.miniIcon}><PackageSearch size={16} /></span>
-          <span><small>MAPPING REVIEW</small><strong>Catalog stays organized</strong><em><Check size={13} /> 3 mapped · 1 to review</em></span>
+          <span><small>{t('landing.hero.mappingCardLabel')}</small><strong>{t('landing.hero.mappingCardTitle')}</strong><em><Check size={13} /> {t('landing.hero.mappingCardMeta')}</em></span>
         </div>
       </div>
     </div>

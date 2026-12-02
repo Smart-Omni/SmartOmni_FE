@@ -1,18 +1,20 @@
 import { useRef, useState } from 'react'
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Store, Users, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useI18n } from '@/shared/i18n'
 import { AuthLayout } from '../components/AuthLayout'
 import { Button } from '@/shared/ui/button'
 import formStyles from '../components/AuthForm.module.css'
 import styles from './RegisterPage.module.css'
 
 const roles = [
-  { id: 'customer', label: 'Customer', icon: UserRound, title: "I'm a Customer", description: 'Claim points from your purchases and keep track of your membership rewards.', action: 'Continue as Customer' },
-  { id: 'owner', label: 'Owner', icon: Store, title: "I'm a Store Owner", description: 'Create and manage your own workspace, connect sales channels, and bring your products together.', action: 'Continue as Owner' },
-  { id: 'manager', label: 'Manager', icon: Users, title: "I'm a Team Member", description: 'Create your account and join a workspace when a store owner invites you.', action: 'Continue as Manager' },
+  { id: 'customer', icon: UserRound },
+  { id: 'owner', icon: Store },
+  { id: 'manager', icon: Users },
 ]
 
 export function RegisterPage() {
+  const { t } = useI18n()
   const [selected, setSelected] = useState(0)
   const [offset, setOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
@@ -48,28 +50,28 @@ export function RegisterPage() {
     choose(target)
   }
   return <AuthLayout showBackLink={false}
-    footerStart={<Link to="/" className={styles.back}><ArrowLeft size={15} aria-hidden="true" />Back to SmartOmni</Link>}
-    footer={<>Already have an account? <Link to="/auth/login">Sign in</Link></>}><div className={formStyles.container}>
+    footerStart={<Link to="/" className={styles.back}><ArrowLeft size={15} aria-hidden="true" />{t('auth.common.backToSmartOmni')}</Link>}
+    footer={<>{t('auth.common.alreadyHaveAccount')} <Link to="/auth/login">{t('auth.common.signIn')}</Link></>}><div className={formStyles.container}>
     <div className={formStyles.intro}>
-      <p className={formStyles.eyebrow}>YOUR NEXT CHAPTER</p>
-      <h1>How will you use SmartOmni?</h1>
-      <p className={formStyles.subtitle}>Swipe or use the arrows to choose your role.</p>
+      <p className={formStyles.eyebrow}>{t('auth.register.eyebrow')}</p>
+      <h1>{t('auth.register.title')}</h1>
+      <p className={formStyles.subtitle}>{t('auth.register.subtitle')}</p>
     </div>
-    <div className={styles.roles} role="region" aria-roledescription="carousel" aria-label="Registration roles">
-      <div className={styles.viewport} tabIndex={0} aria-label="Role cards. Use left and right arrow keys to choose a role." onKeyDown={keyDown} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={event => endDrag(event, true)} onLostPointerCapture={event => endDrag(event, true)}>
+    <div className={styles.roles} role="region" aria-roledescription="carousel" aria-label={t('auth.register.carouselAria')}>
+      <div className={styles.viewport} tabIndex={0} aria-label={t('auth.register.viewportAria')} onKeyDown={keyDown} onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={event => endDrag(event, true)} onLostPointerCapture={event => endDrag(event, true)}>
       <div className={`${styles.track} ${dragging ? styles.dragging : ''}`} style={{ transform: `translateX(calc(${-selected * 100}% - ${selected * 16}px + ${offset}px))` }}>
-      {roles.map(({ id, icon: Icon, title, description, action }, index) => <section key={id} className={styles.card} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${roles.length}`} aria-hidden={selected !== index} inert={selected !== index}>
+      {roles.map(({ id, icon: Icon }, index) => <section key={id} className={styles.card} role="group" aria-roledescription="slide" aria-label={t('auth.register.slideAria', { current: index + 1, total: roles.length })} aria-hidden={selected !== index} inert={selected !== index}>
           <span className={styles.icon}><Icon size={22} aria-hidden="true" /></span>
-          <div className={styles.roleCopy}><h2>{title}</h2><p>{description}</p></div>
-        <Button asChild className={styles.continue}><Link draggable={false} to={`/auth/register/${id}`}>{action}<ArrowUpRight aria-hidden="true" /></Link></Button>
+          <div className={styles.roleCopy}><h2>{t(`auth.register.roles.${id}.title`)}</h2><p>{t(`auth.register.roles.${id}.description`)}</p></div>
+        <Button asChild className={styles.continue}><Link draggable={false} to={`/auth/register/${id}`}>{t(`auth.register.roles.${id}.action`)}<ArrowUpRight aria-hidden="true" /></Link></Button>
       </section>)}
       </div></div>
       <div className={styles.controls}>
-        <Button type="button" variant="outline" size="icon" aria-label="Previous role" disabled={selected === 0} onClick={() => choose(selected - 1)}><ChevronLeft aria-hidden="true" /></Button>
-        <div className={styles.indicators} aria-label="Choose registration role">{roles.map(({ id, label }, index) => <button key={id} type="button" aria-label={`Select ${label}`} aria-pressed={selected === index} className={styles.indicator} onClick={() => choose(index)}><span /></button>)}</div>
-        <Button type="button" variant="outline" size="icon" aria-label="Next role" disabled={selected === roles.length - 1} onClick={() => choose(selected + 1)}><ChevronRight aria-hidden="true" /></Button>
+        <Button type="button" variant="outline" size="icon" aria-label={t('auth.register.previousRole')} disabled={selected === 0} onClick={() => choose(selected - 1)}><ChevronLeft aria-hidden="true" /></Button>
+        <div className={styles.indicators} aria-label={t('auth.register.chooseRoleAria')}>{roles.map(({ id }, index) => <button key={id} type="button" aria-label={t('auth.register.selectRoleAria', { label: t(`auth.register.roles.${id}.label`) })} aria-pressed={selected === index} className={styles.indicator} onClick={() => choose(index)}><span /></button>)}</div>
+        <Button type="button" variant="outline" size="icon" aria-label={t('auth.register.nextRole')} disabled={selected === roles.length - 1} onClick={() => choose(selected + 1)}><ChevronRight aria-hidden="true" /></Button>
       </div>
-      <p className={styles.position} role="status" aria-live="polite">{roles[selected].label} · {selected + 1} of {roles.length}</p>
+      <p className={styles.position} role="status" aria-live="polite">{t('auth.register.position', { label: t(`auth.register.roles.${roles[selected].id}.label`), current: selected + 1, total: roles.length })}</p>
     </div>
   </div></AuthLayout>
 }

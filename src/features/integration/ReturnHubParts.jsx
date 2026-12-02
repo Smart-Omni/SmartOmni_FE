@@ -1,4 +1,5 @@
 // Layout pieces shared by the marketplace return hubs, so Shopee and TikTok stay visually identical.
+import { useI18n } from '@/shared/i18n'
 import demo from './ReturnHubDemo.module.css'
 
 export function KpiGrid({ cards }) {
@@ -21,8 +22,9 @@ export function KpiGrid({ cards }) {
 }
 
 export function StageTabs({ tabs, stage, counts, onSelect }) {
+  const { t } = useI18n()
   return (
-    <div className={demo.stageTabs} role="tablist" aria-label="Return stages">
+    <div className={demo.stageTabs} role="tablist" aria-label={t('returns.parts.returnStagesAria')}>
       {tabs.map(tab => (
         <button
           key={tab.id}

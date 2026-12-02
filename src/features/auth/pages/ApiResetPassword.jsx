@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { authApi } from '@/services/api/auth'
 import { clearApiSession } from '@/services/api/session'
+import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { AuthLayout } from '../components/AuthLayout'
 import { Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
@@ -9,6 +10,7 @@ import { useApiAction } from '@/features/integration/apiHelpers'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 
 export default function ApiResetPassword() {
+  const { t } = useI18n()
   const [params] = useSearchParams()
   const location = useLocation()
   const token = params.get('token')
@@ -21,10 +23,10 @@ export default function ApiResetPassword() {
     event.preventDefault()
     action.run(async () => {
       if (!token) return authApi.forgotPassword(email.trim())
-      if (password !== confirmation) throw new Error('Passwords do not match.')
+      if (password !== confirmation) throw new Error(t('auth.apiResetPassword.passwordsMismatch'))
       await authApi.resetPassword(token, password, confirmation)
       clearApiSession(); setPassword(''); setConfirmation('')
-    }, token ? 'Password updated. Sign in with your new password.' : 'If this email is registered, the server will process your reset request.', () => setDone(true))
+    }, token ? t('auth.apiResetPassword.updatedSuccess') : t('auth.apiResetPassword.requestedSuccess'), () => setDone(true))
   }
-  return <AuthLayout showBackLink={false} footer={<Link to="/auth/login">Back to sign in</Link>}><div className={styles.page}><h1>{token ? 'Set a new password' : 'Reset password'}</h1>{!done && <form className={styles.form} onSubmit={submit}>{token ? <><label className={styles.field}>New password<input required minLength={6} maxLength={100} type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} /></label><label className={styles.field}>Confirm new password<input required minLength={6} maxLength={100} type="password" autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} /></label></> : <label className={styles.field}>Email address<input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} /></label>}<Button type="submit" disabled={action.busy}>{action.busy ? 'Submitting…' : token ? 'Update password' : 'Request password reset'}</Button></form>}<Feedback value={action.feedback} /></div></AuthLayout>
+  return <AuthLayout showBackLink={false} footer={<Link to="/auth/login">{t('auth.common.backToSignIn')}</Link>}><div className={styles.page}><h1>{token ? t('auth.apiResetPassword.setNewTitle') : t('auth.apiResetPassword.resetTitle')}</h1>{!done && <form className={styles.form} onSubmit={submit}>{token ? <><label className={styles.field}>{t('auth.apiResetPassword.newPassword')}<input required minLength={6} maxLength={100} type="password" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} /></label><label className={styles.field}>{t('auth.apiResetPassword.confirmNewPassword')}<input required minLength={6} maxLength={100} type="password" autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} /></label></> : <label className={styles.field}>{t('auth.common.emailAddress')}<input required type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} /></label>}<Button type="submit" disabled={action.busy}>{action.busy ? t('auth.common.submitting') : token ? t('auth.apiResetPassword.updatePassword') : t('auth.apiResetPassword.requestReset')}</Button></form>}<Feedback value={action.feedback} /></div></AuthLayout>
 }

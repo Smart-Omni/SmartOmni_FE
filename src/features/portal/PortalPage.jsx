@@ -12,6 +12,7 @@ import { ownerNavigationGroups, ownerScreens } from './data/ownerNavigation'
 import { managerCan, managerScreens } from '@/features/manager/data/managerNavigation'
 import styles from './PortalPage.module.css'
 import { apiMode } from '@/services/api/config'
+import { useI18n } from '@/shared/i18n'
 const ApiPortal = lazy(() => import('@/features/integration/ApiPortal'))
 
 const OwnerDashboard = lazy(() => import('./OwnerDashboard'))
@@ -24,7 +25,8 @@ const OwnerConsole = lazy(() => import('./OwnerConsole'))
 const ManagerConsole = lazy(() => import('@/features/manager/ManagerConsole'))
 
 export function PortalPage() {
-  return apiMode ? <Suspense fallback={<p role="status">Loading workspace…</p>}><ApiPortal /></Suspense> : <DemoPortalPage />
+  const { t } = useI18n()
+  return apiMode ? <Suspense fallback={<p role="status">{t('common.loadingWorkspace')}</p>}><ApiPortal /></Suspense> : <DemoPortalPage />
 }
 
 function DemoPortalPage() {

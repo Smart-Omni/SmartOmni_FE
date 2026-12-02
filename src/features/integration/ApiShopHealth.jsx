@@ -1,58 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Activity, AlertTriangle, CalendarDays, Clock3, PackageCheck, RefreshCw, ShieldAlert, TrendingDown } from 'lucide-react'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { insightsApi } from '@/services/api/insights'
+import { useI18n } from '@/shared/i18n'
 import ApiOrderOutcomes from './ApiOrderOutcomes'
 import MetricInfoHint from './MetricInfoHint'
 import styles from './InsightsDemo.module.css'
 
-const HINTS = {
-  shopeePenalty: {
-    title: 'Điểm Sao Quả Tạ · Shopee',
-    definition: 'Điểm phạt tích lũy khi shop vi phạm chỉ số vận hành, đăng bán hoặc CSKH.',
-    formula: 'Cộng dồn trong quý; từ 3 điểm trở lên bắt đầu bị hạn chế đặc quyền (7 / 14 / 28 ngày).',
-    period: 'Cộng dồn trong quý hiện tại · cập nhật thứ Hai hàng tuần, reset cuối quý.',
-  },
-  shopeeLsr: {
-    title: 'Tỷ lệ giao hàng trễ (LSR) · Shopee',
-    definition: 'Phần trăm đơn bàn giao cho đơn vị vận chuyển sau hạn ship_by_date.',
-    formula: 'Đơn giao trễ / Tổng đơn đã giao trong kỳ đánh giá. Mục tiêu Shopee: < 10%.',
-    period: 'Tuần đánh giá gần nhất (T2–CN) · Shopee không hỗ trợ lọc 7/30 ngày.',
-  },
-  shopeeNfr: {
-    title: 'Tỷ lệ đơn không hoàn tất (NFR) · Shopee',
-    definition: 'Phần trăm đơn bị hủy hoặc trả hàng/hoàn tiền phát sinh do lỗi người bán.',
-    formula: 'Đơn lỗi người bán / (Đơn thành công + Đơn lỗi người bán). Mục tiêu: < 10% (khuyến nghị < 2%).',
-    period: 'Tuần đánh giá gần nhất (T2–CN) · cập nhật thứ Hai hàng tuần.',
-  },
-  tiktokLdr: {
-    title: 'Tỷ lệ gửi hàng muộn (LDR) · TikTok Shop',
-    definition: 'Phần trăm đơn chưa chuyển sang trạng thái Đã gửi trước hạn bàn giao của sàn.',
-    formula: '(Đơn gửi muộn + Đơn quá hạn chưa gửi) / Tổng đơn hợp lệ. Mục tiêu TikTok VN: < 4%.',
-    period: '7 ngày theo lịch gần nhất.',
-  },
-  tiktokSfcr: {
-    title: 'Tỷ lệ hủy lỗi người bán (SFCR) · TikTok Shop',
-    definition: 'Phần trăm đơn bị shop hủy hoặc hệ thống tự hủy do quá hạn chuẩn bị hàng.',
-    formula: 'Đơn hủy lỗi người bán / Tổng đơn đặt trong 7 ngày. Mục tiêu TikTok VN: < 2,5%.',
-    period: '7 ngày theo lịch gần nhất.',
-  },
-  tiktokCollection: {
-    title: 'Trễ mốc hãng vận chuyển nhận hàng · TikTok Shop',
-    definition: 'Chẩn đoán nội bộ các đơn được hãng vận chuyển lấy hàng sau hạn collection_due_time / tts_sla_time.',
-    formula: 'Đơn có collection_time > collection_due_time trên tổng đơn trong cửa sổ 7 ngày.',
-    period: '7 ngày theo lịch gần nhất.',
-  },
-  dueSoon: {
-    title: 'Đơn gần đến hạn xử lý',
-    definition: 'Số đơn đang chờ chuẩn bị (TO_SHIP / AWAITING_SHIPMENT) đã quá hạn hoặc sắp đến hạn giao trong 24 giờ.',
-    formula: 'Đếm trực tiếp các đơn mở có sla_deadline <= hiện tại + 24 giờ.',
-    period: 'Ảnh chụp thời gian thực (Hiện tại) · không phụ thuộc bộ lọc 7 / 30 ngày.',
-  },
+function buildHints(t) {
+  const keys = ['shopeePenalty', 'shopeeLsr', 'shopeeNfr', 'tiktokLdr', 'tiktokSfcr', 'tiktokCollection', 'dueSoon']
+  return Object.fromEntries(keys.map(k => [
+    k,
+    {
+      title: t(`insights.health.hints.${k}.title`),
+      definition: t(`insights.health.hints.${k}.definition`),
+      formula: t(`insights.health.hints.${k}.formula`),
+      period: t(`insights.health.hints.${k}.period`),
+    },
+  ]))
 }
-
-const number = value => new Intl.NumberFormat('vi-VN').format(Number(value || 0))
-const percent = value => (value == null ? '—' : `${Number(value).toFixed(1).replace('.', ',')}%`)
 
 function penaltyTone(points) {
   if (points == null) return null
@@ -70,9 +36,9 @@ function rateTone(value, target) {
   return 'healthy'
 }
 
-function formatVnDate(iso) {
+function formatVnDate(iso, locale) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleString('vi-VN', {
+  return new Date(iso).toLocaleString(locale, {
     timeZone: 'Asia/Ho_Chi_Minh',
     day: '2-digit',
     month: '2-digit',
@@ -82,9 +48,9 @@ function formatVnDate(iso) {
   })
 }
 
-function formatEpochDay(epochSec) {
+function formatEpochDay(epochSec, locale) {
   if (!epochSec) return ''
-  return new Date(epochSec * 1000).toLocaleDateString('vi-VN', {
+  return new Date(epochSec * 1000).toLocaleDateString(locale, {
     timeZone: 'Asia/Ho_Chi_Minh',
     day: '2-digit',
     month: '2-digit',
@@ -92,8 +58,17 @@ function formatEpochDay(epochSec) {
 }
 
 export default function ApiShopHealth() {
+  const { t, locale, lang } = useI18n()
+  const hints = useMemo(() => buildHints(t), [t])
   const [reloadTick, setReloadTick] = useState(0)
   const [state, setState] = useState({ loading: true, error: '', data: null })
+
+  const number = value => new Intl.NumberFormat(locale).format(Number(value || 0))
+  const percent = value => {
+    if (value == null) return '—'
+    const fixed = Number(value).toFixed(1)
+    return `${lang === 'vi' ? fixed.replace('.', ',') : fixed}%`
+  }
 
   useEffect(() => {
     const controller = new AbortController()
@@ -104,14 +79,14 @@ export default function ApiShopHealth() {
       })
       .catch(err => {
         if (active && err?.name !== 'CanceledError' && err?.code !== 'ERR_CANCELED') {
-          setState(prev => ({ ...prev, loading: false, error: err?.message || 'Không thể tải dữ liệu sức khỏe shop.' }))
+          setState(prev => ({ ...prev, loading: false, error: err?.message || t('insights.health.loadError') }))
         }
       })
     return () => {
       active = false
       controller.abort()
     }
-  }, [reloadTick])
+  }, [reloadTick, t])
 
   const data = state.data
   const shopee = data?.shopee
@@ -123,8 +98,8 @@ export default function ApiShopHealth() {
     <div className={`${styles.page} ${styles.shopHealthPage}`}>
       <div className={styles.pageHeading}>
         <div>
-          <span className={styles.eyebrow}><Activity size={14} /> VẬN HÀNH &amp; SỨC KHỎE SHOP</span>
-          <p>Nắm bắt chỉ số vận hành, nguy cơ vi phạm và những đơn cần xử lý theo đúng chu kỳ từng sàn.</p>
+          <span className={styles.eyebrow}><Activity size={14} /> {t('insights.health.eyebrow')}</span>
+          <p>{t('insights.health.subtitle')}</p>
         </div>
         <button
           type="button"
@@ -133,20 +108,20 @@ export default function ApiShopHealth() {
           disabled={state.loading}
           onClick={() => {
             setState(prev => ({ ...prev, loading: true, error: '' }))
-            setReloadTick(t => t + 1)
+            setReloadTick(tick => tick + 1)
           }}
         >
-          <RefreshCw size={14} className={state.loading ? styles.advisorSpin : ''} /> Làm mới
+          <RefreshCw size={14} className={state.loading ? styles.advisorSpin : ''} /> {t('insights.common.refresh')}
         </button>
       </div>
 
       <div className={styles.toolbar}>
         <span className={styles.dateLabel}>
           <CalendarDays size={15} />
-          {data ? `Cập nhật lúc ${formatVnDate(data.updatedAt)}` : 'Đang đồng bộ...'}
+          {data ? t('insights.health.updatedAt', { time: formatVnDate(data.updatedAt, locale) }) : t('insights.health.syncing')}
           <span>· GMT+7</span>
         </span>
-        <span className={styles.periodHint}>Chỉ số tuân thủ hiển thị theo chu kỳ cố định của Shopee &amp; TikTok Shop; di chuột hoặc bấm vào (?) để xem chi tiết.</span>
+        <span className={styles.periodHint}>{t('insights.health.periodHint')}</span>
       </div>
 
       {state.error && (
@@ -154,48 +129,48 @@ export default function ApiShopHealth() {
       )}
 
       {state.loading && !data ? (
-        <div className={styles.card}><p>Đang tổng hợp dữ liệu sức khỏe shop từ các kênh…</p></div>
+        <div className={styles.card}><p>{t('insights.health.loadingSummary')}</p></div>
       ) : data && (
         <>
           <div className={styles.metricGrid}>
             <HealthMetric
               icon={ShieldAlert}
-              label="Điểm Sao Quả Tạ · Shopee"
-              value={shopeeAvailable && shopee.penaltyPoints != null ? `${number(shopee.penaltyPoints)} điểm` : '—'}
-              detail={shopeeAvailable ? `${shopee.quarterLabel} · tích lũy theo quý` : (shopee?.unavailableReason || 'Chưa có dữ liệu từ Shopee')}
-              hint={HINTS.shopeePenalty}
+              label={t('insights.health.penaltyLabel')}
+              value={shopeeAvailable && shopee.penaltyPoints != null ? t('insights.health.pointsUnit', { count: number(shopee.penaltyPoints) }) : '—'}
+              detail={shopeeAvailable ? t('insights.health.quarterlyAccumulated', { quarter: shopee.quarterLabel }) : (shopee?.unavailableReason || t('insights.health.noShopeeData'))}
+              hint={hints.shopeePenalty}
               tone={shopeeAvailable ? penaltyTone(shopee.penaltyPoints) : null}
             />
             <HealthMetric
               icon={TrendingDown}
-              label="Tỷ lệ giao trễ (LSR) · Shopee"
+              label={t('insights.health.shopeeLsrLabel')}
               value={shopeeAvailable ? percent(shopee.lsr?.currentPeriod) : '—'}
-              detail={shopeeAvailable ? `${shopee.weekLabel} · mục tiêu <10%` : 'Không lấy được dữ liệu từ Shopee'}
-              hint={HINTS.shopeeLsr}
+              detail={shopeeAvailable ? t('insights.health.shopeeLsrDetail', { week: shopee.weekLabel }) : t('insights.health.cannotLoadShopee')}
+              hint={hints.shopeeLsr}
               tone={shopeeAvailable ? rateTone(shopee.lsr?.currentPeriod, shopee.lsr?.targetValue ?? 10) : null}
             />
             <HealthMetric
               icon={Clock3}
-              label="Tỷ lệ gửi hàng muộn (LDR) · TikTok"
+              label={t('insights.health.tiktokLdrLabel')}
               value={tiktokAvailable ? percent(tiktok.estimatedLdr) : '—'}
-              detail={tiktokAvailable ? `${tiktok.windowLabel} · ước tính · mục tiêu <4%` : (tiktok?.unavailableReason || 'Chưa kết nối TikTok Shop')}
-              hint={HINTS.tiktokLdr}
+              detail={tiktokAvailable ? t('insights.health.tiktokLdrDetail', { window: tiktok.windowLabel }) : (tiktok?.unavailableReason || t('insights.health.tiktokNotConnected'))}
+              hint={hints.tiktokLdr}
               tone={tiktokAvailable ? rateTone(tiktok.estimatedLdr, 4) : null}
             />
             <HealthMetric
               icon={AlertTriangle}
-              label="Đơn gần đến hạn xử lý"
+              label={t('insights.health.dueSoonLabel')}
               value={number(data.totalDueSoon)}
-              detail={`Hiện tại · Shopee ${number(shopee?.dueSoon)} · TikTok ${number(tiktok?.dueSoon)}`}
-              hint={HINTS.dueSoon}
+              detail={t('insights.health.dueSoonDetail', { shopee: number(shopee?.dueSoon), tiktok: number(tiktok?.dueSoon) })}
+              hint={hints.dueSoon}
               hintAlign="right"
               attention={data.totalDueSoon > 0}
             />
           </div>
 
           <div className={styles.shopHealthGrid}>
-            <ShopeeHealthCard data={shopee} />
-            <TiktokHealthCard data={tiktok} />
+            <ShopeeHealthCard data={shopee} hints={hints} number={number} percent={percent} />
+            <TiktokHealthCard data={tiktok} hints={hints} number={number} percent={percent} />
           </div>
         </>
       )}
@@ -203,9 +178,9 @@ export default function ApiShopHealth() {
       <section className={styles.outcomeTrendSection}>
         <div className={styles.outcomeSectionHeading}>
           <div>
-            <span className={styles.eyebrow}><PackageCheck size={13} /> CHẤT LƯỢNG ĐƠN HÀNG</span>
-            <h3>Hủy &amp; Hoàn</h3>
-            <p>Thống kê lý do đơn bị hủy và yêu cầu trả hàng / hoàn tiền theo khoảng thời gian chọn.</p>
+            <span className={styles.eyebrow}><PackageCheck size={13} /> {t('insights.health.outcomesEyebrow')}</span>
+            <h3>{t('insights.health.outcomesTitle')}</h3>
+            <p>{t('insights.health.outcomesSubtitle')}</p>
           </div>
         </div>
         <ApiOrderOutcomes embedded />
@@ -235,7 +210,8 @@ function HealthMetric({ icon: Icon, label, value, detail, hint, hintAlign = 'lef
   )
 }
 
-function ShopeeHealthCard({ data }) {
+function ShopeeHealthCard({ data, hints, number, percent }) {
+  const { t, locale } = useI18n()
   const available = data?.state === 'AVAILABLE'
   const lsrVal = Number(data?.lsr?.currentPeriod ?? 0)
   const nfrVal = Number(data?.nfr?.currentPeriod ?? 0)
@@ -253,68 +229,70 @@ function ShopeeHealthCard({ data }) {
       <div className={styles.healthPlatformHeader}>
         <div>
           <MarketplaceLogo marketplace="shopee" size={29} decorative />
-          <div><span>SỨC KHỎE SÀN</span><h3>Shopee</h3></div>
+          <div><span>{t('insights.health.platformHealth')}</span><h3>Shopee</h3></div>
         </div>
-        <span className={styles.healthPeriodPill}>{data?.weekLabel || 'Tuần đánh giá gần nhất'}</span>
+        <span className={styles.healthPeriodPill}>{data?.weekLabel || t('insights.health.latestWeek')}</span>
       </div>
 
       {!available ? (
         <div className={styles.healthStateNotice}>
-          <strong>Chỉ số Shopee không khả dụng</strong>
-          {data?.unavailableReason || 'Chưa lấy được dữ liệu AccountHealth từ Shopee.'}
+          <strong>{t('insights.health.shopeeUnavailableTitle')}</strong>
+          {data?.unavailableReason || t('insights.health.shopeeUnavailableFallback')}
         </div>
       ) : (
         <>
           <div className={`${styles.penaltySummary} ${penaltyToneClass}`}>
             <div>
               <span className={styles.metricLabel}>
-                Điểm Sao Quả Tạ · {data.quarterLabel}
-                <MetricInfoHint {...HINTS.shopeePenalty} />
+                {t('insights.health.penaltyQuarterTitle', { quarter: data.quarterLabel })}
+                <MetricInfoHint {...hints.shopeePenalty} />
               </span>
-              <strong>{number(data.penaltyPoints)}<small> điểm</small></strong>
+              <strong>{number(data.penaltyPoints)}<small>{t('insights.health.pointsSuffix')}</small></strong>
             </div>
             <span className={styles.penaltyStatus}>
               <i />
-              {data.ongoingPunishments?.length > 0 ? `${data.ongoingPunishments.length} hạn chế đang áp dụng` : 'Không có hạn chế'}
+              {data.ongoingPunishments?.length > 0
+                ? t('insights.health.ongoingPunishments', { count: data.ongoingPunishments.length })
+                : t('insights.health.noPunishments')}
             </span>
           </div>
           <div className={styles.penaltyBreakdown}>
             {data.penaltyEvents?.length > 0 ? (
               data.penaltyEvents.slice(0, 4).map(ev => (
                 <span key={ev.referenceId}>
-                  <i />{formatEpochDay(ev.issueTimeEpochSec)} · {ev.points} điểm ({ev.label})
+                  <i />{formatEpochDay(ev.issueTimeEpochSec, locale)} · {t('insights.health.pointsUnit', { count: ev.points })} ({ev.label})
                 </span>
               ))
             ) : (
-              <span className={styles.penaltyCycle}>Chưa ghi nhận điểm phạt Sao Quả Tạ trong quý này.</span>
+              <span className={styles.penaltyCycle}>{t('insights.health.noPenaltyEvents')}</span>
             )}
           </div>
           <div className={styles.healthDivider} />
           <HealthRate
-            label="Tỷ lệ giao trễ (LSR)"
+            label={t('insights.health.lsrShort')}
             value={percent(data.lsr?.currentPeriod)}
-            target={`Mục tiêu ${data.lsr?.targetComparator || '<'}${number(data.lsr?.targetValue ?? 10)}%`}
+            target={t('insights.health.targetFormat', { comp: data.lsr?.targetComparator || '<', value: number(data.lsr?.targetValue ?? 10) })}
             count={[
-              data.lsr?.affectedCount != null ? `${number(data.lsr.affectedCount)} đơn giao trễ` : null,
-              data.lsr?.lastPeriod != null ? `kỳ trước ${percent(data.lsr.lastPeriod)}` : null,
-            ].filter(Boolean).join(' · ') || 'Số liệu chính thức từ Shopee'}
+              data.lsr?.affectedCount != null ? t('insights.health.lateOrdersCount', { count: number(data.lsr.affectedCount) }) : null,
+              data.lsr?.lastPeriod != null ? t('insights.health.lastPeriodPct', { pct: percent(data.lsr.lastPeriod) }) : null,
+            ].filter(Boolean).join(' · ') || t('insights.health.officialShopeeData')}
             width={lsrVal * 5}
             platform="shopee"
             tone={rateTone(data.lsr?.currentPeriod, data.lsr?.targetValue ?? 10)}
-            hint={HINTS.shopeeLsr}
+            hint={hints.shopeeLsr}
           />
           <HealthRate
-            label="Tỷ lệ đơn không hoàn tất (NFR)"
+            label={t('insights.health.nfrShort')}
             value={percent(data.nfr?.currentPeriod)}
-            target={`Mục tiêu ${data.nfr?.targetComparator || '<'}${number(data.nfr?.targetValue ?? 10)}%`}
+            target={t('insights.health.targetFormat', { comp: data.nfr?.targetComparator || '<', value: number(data.nfr?.targetValue ?? 10) })}
             count={[
-              data.nfr?.affectedCount != null ? `${number(data.nfr.affectedCount)} đơn lỗi người bán` : null,
-              data.nfr?.lastPeriod != null ? `kỳ trước ${percent(data.nfr.lastPeriod)}` : null,
-            ].filter(Boolean).join(' · ') || 'Số liệu chính thức từ Shopee'}
+              data.nfr?.affectedCount != null ? t('insights.health.sellerFaultOrdersCount', { count: number(data.nfr.affectedCount) }) : null,
+              data.nfr?.lastPeriod != null ? t('insights.health.lastPeriodPct', { pct: percent(data.nfr.lastPeriod) }) : null,
+            ].filter(Boolean).join(' · ') || t('insights.health.officialShopeeData')}
             width={nfrVal * 5}
             platform="shopee"
             tone={rateTone(data.nfr?.currentPeriod, data.nfr?.targetValue ?? 10)}
-            hint={HINTS.shopeeNfr}
+            hint={hints.shopeeNfr}
           />
         </>
       )}
@@ -322,11 +300,11 @@ function ShopeeHealthCard({ data }) {
       <div className={`${styles.lateOrdersCallout} ${(data?.dueSoon ?? 0) > 0 ? styles.lateOrdersCalloutWarning : ''}`}>
         <Clock3 size={16} />
         <span>
-          <strong>{number(data?.dueSoon)} đơn cần chú ý · Hiện tại</strong>
+          <strong>{t('insights.health.dueSoonCalloutTitle', { count: number(data?.dueSoon) })}</strong>
           <small>
             {available && data?.lateOrdersCount > 0
-              ? `${number(data.lateOrdersCount)} đơn quá hạn từ Shopee · theo dõi sát sla_deadline`
-              : 'Đơn trễ hạn hoặc gần đến hạn gửi hàng (24 giờ tới)'}
+              ? t('insights.health.shopeeOverdueNote', { count: number(data.lateOrdersCount) })
+              : t('insights.health.dueSoonFallbackNote')}
           </small>
         </span>
       </div>
@@ -334,7 +312,8 @@ function ShopeeHealthCard({ data }) {
   )
 }
 
-function TiktokHealthCard({ data }) {
+function TiktokHealthCard({ data, hints, number, percent }) {
+  const { t } = useI18n()
   const connected = data?.connected && data?.state !== 'UNAVAILABLE'
   const ldrVal = Number(data?.estimatedLdr ?? 0)
   const sfcrVal = Number(data?.estimatedSfcr ?? 0)
@@ -354,65 +333,65 @@ function TiktokHealthCard({ data }) {
       <div className={styles.healthPlatformHeader}>
         <div>
           <MarketplaceLogo marketplace="tiktok" size={29} decorative />
-          <div><span>SỨC KHỎE SÀN</span><h3>TikTok Shop</h3></div>
+          <div><span>{t('insights.health.platformHealth')}</span><h3>TikTok Shop</h3></div>
         </div>
         <div className={styles.healthHeaderPills}>
-          <span className={styles.inlineEstimateBadge}>SmartOmni ước tính</span>
-          <span className={styles.healthPeriodPill}>{data?.windowLabel || '7 ngày gần nhất'}</span>
+          <span className={styles.inlineEstimateBadge}>{t('insights.health.smartomniEstimated')}</span>
+          <span className={styles.healthPeriodPill}>{data?.windowLabel || t('insights.health.last7Days')}</span>
         </div>
       </div>
 
       {!connected ? (
         <div className={styles.healthStateNotice}>
-          <strong>Chưa có dữ liệu TikTok Shop</strong>
-          {data?.unavailableReason || 'Chưa kết nối TikTok Shop đang hoạt động.'}
+          <strong>{t('insights.health.tiktokUnavailableTitle')}</strong>
+          {data?.unavailableReason || t('insights.health.tiktokUnavailableFallback')}
         </div>
       ) : (
         <>
           <div className={`${styles.healthRateHero} ${heroToneClass}`}>
             <div>
               <span className={styles.metricLabel}>
-                Tỷ lệ gửi hàng muộn (LDR · ước tính)
-                <MetricInfoHint {...HINTS.tiktokLdr} />
+                {t('insights.health.tiktokLdrHeroLabel')}
+                <MetricInfoHint {...hints.tiktokLdr} />
               </span>
               <strong>{percent(data.estimatedLdr)}</strong>
             </div>
-            <span>Mục tiêu<br /><b>&lt; 4%</b></span>
+            <span>{t('insights.health.targetWord')}<br /><b>&lt; 4%</b></span>
           </div>
           <HealthRate
-            label="LDR · tỷ lệ đơn quá hạn gửi"
+            label={t('insights.health.tiktokLdrRowLabel')}
             value={percent(data.estimatedLdr)}
-            target="TikTok VN · 7 ngày"
-            count={`${number(data.lateDispatchCount)} / ${number(data.checkedOrders)} đơn · ước tính từ rts_sla_time`}
+            target={t('insights.health.tiktokVn7Days')}
+            count={t('insights.health.tiktokLdrCount', { late: number(data.lateDispatchCount), checked: number(data.checkedOrders) })}
             width={ldrVal * 5}
             platform="tiktok"
             tone={ldrTone}
-            hint={HINTS.tiktokLdr}
+            hint={hints.tiktokLdr}
           />
           <HealthRate
-            label="Tỷ lệ hủy do lỗi người bán (SFCR)"
+            label={t('insights.health.tiktokSfcrLabel')}
             value={data.sfcrState === 'ESTIMATED' ? percent(data.estimatedSfcr) : '—'}
-            target="Mục tiêu <2,5%"
+            target={t('insights.health.tiktokSfcrTarget')}
             count={data.sfcrState === 'ESTIMATED'
-              ? `${number(data.sfcrOrders)} / ${number(data.checkedOrders)} đơn lỗi người bán · 7 ngày`
-              : 'Chưa đồng bộ trường cancellation_initiator từ TikTok'}
+              ? t('insights.health.tiktokSfcrCount', { count: number(data.sfcrOrders), checked: number(data.checkedOrders) })
+              : t('insights.health.tiktokSfcrMissing')}
             width={sfcrVal * 5}
             platform="tiktok"
             tone={data.sfcrState === 'ESTIMATED' ? rateTone(data.estimatedSfcr, 2.5) : null}
-            hint={HINTS.tiktokSfcr}
+            hint={hints.tiktokSfcr}
           />
           <div className={styles.healthDivider} />
           <HealthRate
-            label="Trễ mốc hãng vận chuyển nhận hàng"
+            label={t('insights.health.tiktokCollectionLabel')}
             value={data.collectionDelayState === 'ESTIMATED' ? percent(data.collectionDelayRate) : '—'}
-            target="Chẩn đoán SmartOmni · không phải LDR"
+            target={t('insights.health.tiktokCollectionTarget')}
             count={data.collectionDelayState === 'ESTIMATED'
-              ? `${number(data.lateCollectionCount)} / ${number(data.checkedOrders)} đơn`
-              : 'Chưa đồng bộ hạn collection_due_time / tts_sla_time từ TikTok'}
+              ? t('insights.health.tiktokCollectionCount', { late: number(data.lateCollectionCount), checked: number(data.checkedOrders) })
+              : t('insights.health.tiktokCollectionMissing')}
             width={colVal * 5}
             platform="tiktok"
             tone={data.collectionDelayState === 'ESTIMATED' ? rateTone(data.collectionDelayRate, 5) : null}
-            hint={HINTS.tiktokCollection}
+            hint={hints.tiktokCollection}
           />
         </>
       )}
@@ -420,11 +399,11 @@ function TiktokHealthCard({ data }) {
       <div className={`${styles.lateOrdersCallout} ${(data?.dueSoon ?? 0) > 0 ? styles.lateOrdersCalloutWarning : ''}`}>
         <Clock3 size={16} />
         <span>
-          <strong>{number(data?.dueSoon)} đơn gần hạn SLA · Hiện tại</strong>
-          <small>Hạn gửi hàng (rts_sla_time) trong 24 giờ tới hoặc đã quá hạn</small>
+          <strong>{t('insights.health.tiktokDueSoonTitle', { count: number(data?.dueSoon) })}</strong>
+          <small>{t('insights.health.tiktokDueSoonNote')}</small>
         </span>
       </div>
-      <p className={styles.healthFootnote}>LDR chính thức dựa trên hạn “Đã gửi”. TikTok không mở Account Health API công khai nên các tỷ lệ trên là ước tính chẩn đoán từ Order API.</p>
+      <p className={styles.healthFootnote}>{t('insights.health.tiktokFootnote')}</p>
     </section>
   )
 }

@@ -4,6 +4,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useDemoSession } from '../hooks/useDemoSession'
 import { tenantApi } from '@/services/api/tenant'
 import { tenantWebsiteUrl, validSubdomain } from '@/services/api/storefront'
+import { t as translateGlobal, useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { AuthLayout } from '../components/AuthLayout'
 import { PasswordField } from '../components/PasswordField'
@@ -12,16 +13,14 @@ import { useApiAction } from '@/features/integration/apiHelpers'
 import styles from '../components/AuthForm.module.css'
 import pageStyles from './ApiRegisterOwner.module.css'
 
-const steps = ['Owner details', 'Store details', 'Review']
+const stepKeys = ['owner', 'store', 'review']
 const emptyDraft = { adminFullName: '', adminEmail: '', adminPassword: '', confirmPassword: '', companyName: '', subdomain: '' }
-const subdomainUnavailable = 'This subdomain is unavailable.'
-const subdomainCheckFailed = 'Could not check this subdomain. Try again.'
 
 async function checkSubdomain(subdomain, signal) {
   try {
     return await tenantApi.checkSubdomain(subdomain, signal)
   } catch (error) {
-    throw new Error(subdomainCheckFailed, { cause: error })
+    throw new Error(translateGlobal('auth.apiRegisterOwner.subdomainCheckFailed'), { cause: error })
   }
 }
 
@@ -30,12 +29,13 @@ async function createOwner(details) {
     return await tenantApi.onboard(details)
   } catch (error) {
     throw new Error(error.status === 409
-      ? 'The email address or subdomain is already in use. Go back to update it.'
-      : 'Could not create your account and store. Try again.', { cause: error })
+      ? translateGlobal('auth.apiRegisterOwner.conflictError')
+      : translateGlobal('auth.apiRegisterOwner.createFailed'), { cause: error })
   }
 }
 
 export default function ApiRegisterOwner() {
+  const { t } = useI18n()
   const id = useId()
   const session = useDemoSession()
   const [draft, setDraft] = useState(emptyDraft)
@@ -87,14 +87,14 @@ export default function ApiRegisterOwner() {
   function submit(event) {
     event.preventDefault()
     if (step === 0) {
-      if (!draft.adminFullName.trim()) return setStepError('Enter your full name.')
-      if (draft.adminPassword.length < 6 || draft.adminPassword.length > 100) return setStepError('Password must contain 6–100 characters.')
-      if (draft.adminPassword !== draft.confirmPassword) return setStepError('Passwords do not match.')
+      if (!draft.adminFullName.trim()) return setStepError(t('auth.apiRegisterOwner.enterFullName'))
+      if (draft.adminPassword.length < 6 || draft.adminPassword.length > 100) return setStepError(t('auth.apiRegisterOwner.passwordLength'))
+      if (draft.adminPassword !== draft.confirmPassword) return setStepError(t('auth.apiRegisterOwner.passwordsMismatch'))
       goTo(1)
       return
     }
     if (step === 1) {
-      if (!draft.companyName.trim()) return setStepError('Enter your store name.')
+      if (!draft.companyName.trim()) return setStepError(t('auth.apiRegisterOwner.enterStoreName'))
       if (currentCheck?.error) {
         setAvailability(null)
         setCheckAttempt(attempt => attempt + 1)
@@ -107,7 +107,7 @@ export default function ApiRegisterOwner() {
     const email = draft.adminEmail.trim().toLowerCase()
     action.run(async () => {
       const result = await checkSubdomain(subdomain)
-      if (!result.available) throw new Error('This subdomain is unavailable. Go back to choose another one.')
+      if (!result.available) throw new Error(t('auth.apiRegisterOwner.subdomainUnavailableSubmit'))
       const tenant = await createOwner({
         companyName: draft.companyName.trim(),
         subdomain,
@@ -117,7 +117,7 @@ export default function ApiRegisterOwner() {
         plan_type: 'FREE',
       })
       return { email, website: tenantWebsiteUrl(tenant.tenantUrl) }
-    }, 'Your store and Owner account have been created.', result => {
+    }, t('auth.apiRegisterOwner.createdSuccess'), result => {
       setCreated(result)
       setDraft(emptyDraft)
     })
@@ -133,9 +133,9 @@ export default function ApiRegisterOwner() {
 
   const invalidSlug = Boolean(subdomain) && !valid
   const unavailable = currentCheck?.available === false
-  const checkMessage = invalidSlug ? 'Use 3–30 lowercase letters, numbers or hyphens.'
-    : valid && (currentCheck?.error || (unavailable ? subdomainUnavailable
-      : currentCheck?.available ? 'Subdomain is available.' : 'Checking availability…'))
+  const checkMessage = invalidSlug ? t('auth.apiRegisterOwner.subdomainInvalid')
+    : valid && (currentCheck?.error || (unavailable ? t('auth.apiRegisterOwner.subdomainUnavailable')
+      : currentCheck?.available ? t('auth.apiRegisterOwner.subdomainAvailable') : t('auth.apiRegisterOwner.subdomainChecking')))
 
   if (session) return <Navigate to={session.role === 'SUPER_ADMIN' ? '/admin/tenants' : session.role === 'CUSTOMER' ? '/customer/profile' : '/merchant/shops'} replace />
 
@@ -146,44 +146,44 @@ export default function ApiRegisterOwner() {
         <Check size={34} strokeWidth={3} />
       </div>
       <div>
-        <h1 id={`${id}-success`} ref={heading} tabIndex={-1}>Your store is ready.</h1>
-        <p>Sign in to set up your store.</p>
+        <h1 id={`${id}-success`} ref={heading} tabIndex={-1}>{t('auth.apiRegisterOwner.successTitle')}</h1>
+        <p>{t('auth.apiRegisterOwner.successSubtitle')}</p>
       </div>
-      <Button asChild className={pageStyles.signIn}><Link to="/auth/login?setup=1" state={{ email: created.email }}>Continue to sign in</Link></Button>
-      {created.website && <a className={pageStyles.storeLink} href={created.website} target="_blank" rel="noreferrer">Open store website</a>}
+      <Button asChild className={pageStyles.signIn}><Link to="/auth/login?setup=1" state={{ email: created.email }}>{t('auth.apiRegisterOwner.continueToSignIn')}</Link></Button>
+      {created.website && <a className={pageStyles.storeLink} href={created.website} target="_blank" rel="noreferrer">{t('auth.apiRegisterOwner.openStoreWebsite')}</a>}
     </section>
   </main>
 
   return <AuthLayout wide formCardClassName={pageStyles.card} showInfoCard={false} showBackLink={false}
-    footer={<>Already have an account? <Link to="/auth/login?setup=1">Sign in</Link></>}>
+    footer={<>{t('auth.common.alreadyHaveAccount')} <Link to="/auth/login?setup=1">{t('auth.common.signIn')}</Link></>}>
     <div className={pageStyles.wizard}>
       <aside className={pageStyles.sidebar}>
-        <p className={pageStyles.title}>Create your tenant account</p>
-        <nav aria-label="Owner registration progress">
-          <p className={pageStyles.mobileProgress}>Step {step + 1} of {steps.length}</p>
+        <p className={pageStyles.title}>{t('auth.apiRegisterOwner.sidebarTitle')}</p>
+        <nav aria-label={t('auth.apiRegisterOwner.progressAria')}>
+          <p className={pageStyles.mobileProgress}>{t('auth.apiRegisterOwner.mobileProgress', { current: step + 1, total: stepKeys.length })}</p>
           <ol className={pageStyles.steps}>
-            {steps.map((label, index) => (
-              <li key={label} aria-current={index === step ? 'step' : undefined} data-complete={index < step}>
+            {stepKeys.map((key, index) => (
+              <li key={key} aria-current={index === step ? 'step' : undefined} data-complete={index < step}>
                 <span className={pageStyles.number} aria-hidden="true">{index < step ? <Check size={16} /> : index + 1}</span>
-                <span>{label}</span>
+                <span>{t(`auth.apiRegisterOwner.steps.${key}`)}</span>
               </li>
             ))}
           </ol>
         </nav>
       </aside>
-      <form onSubmit={submit} className={pageStyles.form} aria-label="Tenant account registration">
-        <h1 ref={heading} tabIndex={-1}>{steps[step]}</h1>
+      <form onSubmit={submit} className={pageStyles.form} aria-label={t('auth.apiRegisterOwner.formAria')}>
+        <h1 ref={heading} tabIndex={-1}>{t(`auth.apiRegisterOwner.steps.${stepKeys[step]}`)}</h1>
         <fieldset disabled={action.busy} className={pageStyles.fields}>
           {step === 0 && <>
-            {field('adminFullName', 'Full name', 'text', 'name', 100)}
-            {field('adminEmail', 'Email address', 'email', 'email', 254)}
+            {field('adminFullName', t('auth.common.fullName'), 'text', 'name', 100)}
+            {field('adminEmail', t('auth.common.emailAddress'), 'email', 'email', 254)}
             <PasswordField id={`${id}-password`} name="adminPassword" value={draft.adminPassword} onChange={change} />
-            <PasswordField id={`${id}-confirmPassword`} name="confirmPassword" label="Confirm password" value={draft.confirmPassword} onChange={change} />
+            <PasswordField id={`${id}-confirmPassword`} name="confirmPassword" label={t('auth.common.confirmPassword')} value={draft.confirmPassword} onChange={change} />
           </>}
           {step === 1 && <>
-            {field('companyName', 'Store name', 'text', 'organization', 100)}
+            {field('companyName', t('auth.common.storeName'), 'text', 'organization', 100)}
             <div className={styles.field}>
-              <label htmlFor={`${id}-subdomain`}>Store subdomain</label>
+              <label htmlFor={`${id}-subdomain`}>{t('auth.common.storeSubdomain')}</label>
               <div className={pageStyles.subdomainInput}>
                 <input id={`${id}-subdomain`} className={styles.input} name="subdomain" required maxLength={30}
                   autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={invalidSlug || unavailable}
@@ -194,21 +194,21 @@ export default function ApiRegisterOwner() {
             </div>
           </>}
           {step === 2 && <dl className={pageStyles.review}>
-            <div><dt>Full name</dt><dd>{draft.adminFullName.trim()}</dd></div>
-            <div><dt>Email address</dt><dd>{draft.adminEmail.trim().toLowerCase()}</dd></div>
-            <div><dt>Store name</dt><dd>{draft.companyName.trim()}</dd></div>
-            <div><dt>Store subdomain</dt><dd>{subdomain}</dd></div>
-            <div><dt>Plan</dt><dd>Free</dd></div>
+            <div><dt>{t('auth.common.fullName')}</dt><dd>{draft.adminFullName.trim()}</dd></div>
+            <div><dt>{t('auth.common.emailAddress')}</dt><dd>{draft.adminEmail.trim().toLowerCase()}</dd></div>
+            <div><dt>{t('auth.common.storeName')}</dt><dd>{draft.companyName.trim()}</dd></div>
+            <div><dt>{t('auth.common.storeSubdomain')}</dt><dd>{subdomain}</dd></div>
+            <div><dt>{t('auth.common.plan')}</dt><dd>{t('auth.common.freePlan')}</dd></div>
           </dl>}
         </fieldset>
         {stepError && <p role="alert" className={styles.error}>{stepError}</p>}
         {step === 2 && <Feedback value={action.feedback} />}
         <div className={pageStyles.actions}>
-          {step === 0 ? <Link className={pageStyles.back} to="/auth/register"><ArrowLeft size={16} aria-hidden="true" />Back to Account Type</Link>
-            : <button className={pageStyles.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}><ArrowLeft size={16} aria-hidden="true" />Back</button>}
+          {step === 0 ? <Link className={pageStyles.back} to="/auth/register"><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.backToAccountType')}</Link>
+            : <button className={pageStyles.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.back')}</button>}
           <Button type="submit" disabled={action.busy || (step === 1 && (!currentCheck || unavailable))}>
-            {step === 2 ? (action.busy ? 'Creating…' : 'Create account')
-              : step === 1 && currentCheck?.error ? 'Try again' : 'Continue'}
+            {step === 2 ? (action.busy ? t('auth.common.creating') : t('auth.common.createAccount'))
+              : step === 1 && currentCheck?.error ? t('auth.common.tryAgain') : t('auth.common.continue')}
           </Button>
         </div>
       </form>

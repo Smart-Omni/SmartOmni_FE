@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useI18n } from '@/shared/i18n'
 import styles from './CatalogBanner.module.css'
 
 const TAU = Math.PI * 2
@@ -16,6 +17,7 @@ const sparks = Array.from({ length: 40 }, (_, index) => {
 })
 
 export function CatalogBanner() {
+  const { t } = useI18n()
   const canvasRef = useRef(null)
   const phase = useRef(0)
 
@@ -105,7 +107,7 @@ export function CatalogBanner() {
   }, [])
 
   return <section className={styles.banner} aria-labelledby="collection-title">
-    <div className={styles.copy}><p>THE EVERYDAY EDIT</p><h1 id="collection-title">LESS, BUT{' '}<br />BETTER.</h1><span>Thoughtful things for the way you live.<br />Your favourites, on your preferred marketplace.</span></div>
-    <div className={styles.scene}><canvas ref={canvasRef} role="img" aria-label="Rotating three-dimensional sphere traced with luminous contours and moving particles" /></div>
+    <div className={styles.copy}><p>{t('storefront.catalogBanner.eyebrow')}</p><h1 id="collection-title">{t('storefront.catalogBanner.titleLine1')}{' '}<br />{t('storefront.catalogBanner.titleLine2')}</h1><span>{t('storefront.catalogBanner.descLine1')}<br />{t('storefront.catalogBanner.descLine2')}</span></div>
+    <div className={styles.scene}><canvas ref={canvasRef} role="img" aria-label={t('storefront.catalogBanner.canvasAria')} /></div>
   </section>
 }

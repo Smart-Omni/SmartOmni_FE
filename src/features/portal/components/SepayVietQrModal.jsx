@@ -3,11 +3,12 @@ import { Check, Copy, Clock, CircleCheck, AlertCircle, Loader2 } from 'lucide-re
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { Button } from '@/shared/ui/button'
 import { subscriptionApi } from '@/services/api/subscription'
+import { useI18n } from '@/shared/i18n'
 import styles from './SepayVietQrModal.module.css'
 
-function formatVnd(amount) {
+function formatVnd(amount, locale = 'vi-VN') {
   if (!amount && amount !== 0) return '0 ₫'
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'VND' }).format(amount)
+  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' }).format(amount)
 }
 
 function formatTimer(seconds) {
@@ -22,6 +23,7 @@ export default function SepayVietQrModal({ checkout, open, onClose, onSuccess })
 }
 
 function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
+  const { t, locale } = useI18n()
   const [copiedField, setCopiedField] = useState(null)
   const [initialSeconds] = useState(() => {
     const remaining = Math.floor((new Date(checkout.expiresAt).getTime() - Date.now()) / 1000)
@@ -50,7 +52,7 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
       setPaidDetails(successData)
     } catch (err) {
       console.error('Simulation error:', err)
-      setSimError(err.message || 'Unable to simulate payment')
+      setSimError(err.message || t('billing.sepayModal.simulateError'))
     } finally {
       setIsSimulating(false)
     }
@@ -144,9 +146,9 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
         {isSimulating && (
           <div className={styles.simulatingOverlay}>
             <Loader2 className={styles.simulatingSpinner} />
-            <div className={styles.simulatingTitle}>Waiting for payment confirmation from SePay...</div>
+            <div className={styles.simulatingTitle}>{t('billing.sepayModal.simulatingTitle')}</div>
             <div className={styles.simulatingDesc}>
-              We are verifying your VietQR transaction and activating Pro features for your business.
+              {t('billing.sepayModal.simulatingDesc')}
             </div>
           </div>
         )}
@@ -154,27 +156,27 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
         {paymentStatus === 'PAID' ? (
           <div className={styles.successView}>
             <CircleCheck className={styles.successIcon} />
-            <DialogTitle className={styles.successTitle}>Payment successful!</DialogTitle>
+            <DialogTitle className={styles.successTitle}>{t('billing.sepayModal.successTitle')}</DialogTitle>
             <DialogDescription className={styles.successDesc}>
-              Your business has been upgraded to <strong>SmartOmni Pro</strong> through SePay.
+              {t('billing.sepayModal.successDescBefore')}<strong>SmartOmni Pro</strong>{t('billing.sepayModal.successDescAfter')}
             </DialogDescription>
 
             <div className={styles.successCard}>
               <div className={styles.successRow}>
-                <span>Subscription plan</span>
+                <span>{t('billing.sepayModal.subscriptionPlan')}</span>
                 <span>SmartOmni {paidDetails?.planName || checkout.planName || 'PRO'}</span>
               </div>
               <div className={styles.successRow}>
-                <span>Transaction ID</span>
+                <span>{t('billing.sepayModal.transactionId')}</span>
                 <span style={{ fontFamily: 'monospace' }}>{checkout.orderCode}</span>
               </div>
               <div className={styles.successRow}>
-                <span>Amount paid</span>
-                <span>{formatVnd(checkout.amount)}</span>
+                <span>{t('billing.sepayModal.amountPaid')}</span>
+                <span>{formatVnd(checkout.amount, locale)}</span>
               </div>
               <div className={styles.successRow}>
-                <span>Status</span>
-                <span>ACTIVATED</span>
+                <span>{t('billing.sepayModal.status')}</span>
+                <span>{t('billing.sepayModal.statusActivated')}</span>
               </div>
             </div>
 
@@ -187,28 +189,28 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
               }}
               style={{ minWidth: 160 }}
             >
-              Start using Pro
+              {t('billing.sepayModal.startUsingPro')}
             </Button>
           </div>
         ) : paymentStatus === 'EXPIRED' ? (
           <div className={styles.expiredView}>
             <AlertCircle className={styles.expiredIcon} />
-            <DialogTitle className={styles.successTitle}>Payment session expired</DialogTitle>
+            <DialogTitle className={styles.successTitle}>{t('billing.sepayModal.expiredTitle')}</DialogTitle>
             <DialogDescription className={styles.successDesc}>
-              The VietQR code for this order has expired after 15 minutes. Please create a new payment code to continue upgrading.
+              {t('billing.sepayModal.expiredDesc')}
             </DialogDescription>
             <div className={styles.footer}>
               <Button variant="outline" onClick={onClose}>
-                Close
+                {t('billing.sepayModal.close')}
               </Button>
             </div>
           </div>
         ) : (
           <div>
             <div className={styles.header}>
-              <DialogTitle>Upgrade to SmartOmni Pro</DialogTitle>
+              <DialogTitle>{t('billing.sepayModal.upgradeTitle')}</DialogTitle>
               <DialogDescription>
-                Scan the VietQR code with your banking app to complete payment through SePay.
+                {t('billing.sepayModal.upgradeDesc')}
               </DialogDescription>
             </div>
 
@@ -217,16 +219,16 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
               <div className={styles.qrContainer}>
                 <img
                   src={checkout.qrUrl}
-                  alt={`VietQR payment ${checkout.orderCode}`}
+                  alt={t('billing.sepayModal.qrAlt', { orderCode: checkout.orderCode })}
                   className={styles.qrImage}
                 />
                 <div className={styles.timer}>
                   <Clock size={15} />
-                  <span>Valid for: {formatTimer(secondsRemaining)}</span>
+                  <span>{t('billing.sepayModal.validFor', { time: formatTimer(secondsRemaining) })}</span>
                 </div>
                 <div className={styles.pulseStatus}>
                   <span className={styles.pulseDot} />
-                  <span>Waiting for bank transfer...</span>
+                  <span>{t('billing.sepayModal.waitingTransfer')}</span>
                 </div>
               </div>
 
@@ -234,14 +236,14 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
               <div className={styles.detailsList}>
                 <div className={styles.detailRow}>
                   <div className={styles.detailLabel}>
-                    <span>Receiving bank</span>
+                    <span>{t('billing.sepayModal.receivingBank')}</span>
                     <span className={styles.detailValue}>{checkout.bankId || 'MBBank'}</span>
                   </div>
                 </div>
 
                 <div className={styles.detailRow}>
                   <div className={styles.detailLabel}>
-                    <span>Account number</span>
+                    <span>{t('billing.sepayModal.accountNumber')}</span>
                     <span className={styles.detailValue}>{checkout.accountNumber || '0000000001'}</span>
                   </div>
                   <Button
@@ -252,32 +254,32 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
                     onClick={() => copyToClipboard(checkout.accountNumber || '0000000001', 'acc')}
                   >
                     {copiedField === 'acc' ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedField === 'acc' ? 'Copied' : 'Copy'}
+                    {copiedField === 'acc' ? t('billing.sepayModal.copied') : t('billing.sepayModal.copy')}
                   </Button>
                 </div>
 
                 <div className={styles.detailRow}>
                   <div className={styles.detailLabel}>
-                    <span>Account holder</span>
+                    <span>{t('billing.sepayModal.accountHolder')}</span>
                     <span className={styles.detailValue}>{checkout.accountHolder || 'HO KINH DOANH SmartOmni'}</span>
                   </div>
                 </div>
 
                 <div className={styles.detailRow}>
                   <div className={styles.detailLabel}>
-                    <span>Amount</span>
+                    <span>{t('billing.sepayModal.amount')}</span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <span className={`${styles.detailValue} ${styles.amountValue}`}>
-                        {formatVnd(checkout.amount)}
+                        {formatVnd(checkout.amount, locale)}
                       </span>
-                      <span className={styles.autoLockBadge}>Filled automatically when scanning QR</span>
+                      <span className={styles.autoLockBadge}>{t('billing.sepayModal.autoLockBadge')}</span>
                     </div>
                   </div>
                 </div>
 
                 <div className={`${styles.detailRow} ${styles.memoRow}`}>
                   <div className={styles.detailLabel}>
-                    <span>Transfer memo</span>
+                    <span>{t('billing.sepayModal.transferMemo')}</span>
                     <span className={`${styles.detailValue} ${styles.memoValue}`}>
                       {checkout.memo || checkout.orderCode}
                     </span>
@@ -290,18 +292,18 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
                     onClick={() => copyToClipboard(checkout.memo || checkout.orderCode, 'memo')}
                   >
                     {copiedField === 'memo' ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedField === 'memo' ? 'Copied' : 'Copy'}
+                    {copiedField === 'memo' ? t('billing.sepayModal.copied') : t('billing.sepayModal.copy')}
                   </Button>
                 </div>
 
                 <div className={styles.memoNotice}>
-                  Scanning VietQR with your banking app automatically fills in the amount and transfer memo. No manual entry is required.
+                  {t('billing.sepayModal.memoNotice')}
                 </div>
 
                 <details className={styles.simulationBox}>
-                  <summary className={styles.simulationHeader}>Test environment (Sandbox / Dev)</summary>
+                  <summary className={styles.simulationHeader}>{t('billing.sepayModal.simulationHeader')}</summary>
                   <p className={styles.simulationText}>
-                    Use the button below to simulate a successful bank payment notification to SePay:
+                    {t('billing.sepayModal.simulationText')}
                   </p>
                   <Button
                     type="button"
@@ -311,7 +313,7 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
                     className={styles.simulateBtn}
                   >
                     {isSimulating ? <Loader2 size={15} className="animate-spin" /> : null}
-                    {isSimulating ? 'Processing transaction...' : 'Simulate successful SePay payment'}
+                    {isSimulating ? t('billing.sepayModal.processingTransaction') : t('billing.sepayModal.simulateButton')}
                   </Button>
                   {simError && <p className={styles.simulationError}>{simError}</p>}
                 </details>
@@ -320,7 +322,7 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
 
             <div className={styles.footer}>
               <Button variant="outline" onClick={onClose}>
-                Cancel
+                {t('billing.sepayModal.cancel')}
               </Button>
             </div>
           </div>

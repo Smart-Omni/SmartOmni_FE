@@ -15,6 +15,7 @@ import {
   ArrowUpRight
 } from 'lucide-react'
 import { productApi, inventoryApi } from '@/services/api/operations'
+import { t as translateGlobal, useI18n } from '@/shared/i18n'
 import ReconciliationWizardModal from './components/ReconciliationWizardModal'
 import { shopeeApi } from '@/services/api/shopee'
 import { tiktokApi } from '@/services/api/tiktok'
@@ -45,6 +46,7 @@ function resolveShopeeProductUrl(url, platformItemId) {
 }
 
 export default function ProductsPage() {
+  const { t } = useI18n()
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -130,11 +132,11 @@ export default function ProductsPage() {
       }
     } catch (err) {
       console.error('Failed to load unified catalog:', err)
-      setError(err.message || 'Failed to load catalog from server.')
+      setError(err.message || translateGlobal('catalog.products.messages.loadError'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [checkConnections])
 
   useEffect(() => {
     loadCatalog()
@@ -161,7 +163,7 @@ export default function ProductsPage() {
   const saveEditStock = async (skuId) => {
     const newQty = parseInt(stockInputVal, 10)
     if (isNaN(newQty) || newQty < 0) {
-      showToast('Please enter a valid stock number', 'error')
+      showToast(t('catalog.products.messages.invalidStock'), 'error')
       setEditingStockSkuId(null)
       return
     }
@@ -174,10 +176,10 @@ export default function ProductsPage() {
         skus: p.skus.map(s => s.id === skuId ? { ...s, availableQuantity: newQty } : s)
       })))
       setEditingStockSkuId(null)
-      showToast(`Stock updated to ${newQty}. Outbox webhook dispatched to Shopee & TikTok simulators!`)
+      showToast(t('catalog.products.messages.stockUpdated', { qty: newQty }))
     } catch (err) {
       console.error('Failed to adjust stock:', err)
-      showToast(err.message || 'Failed to adjust stock', 'error')
+      showToast(err.message || t('catalog.products.messages.stockUpdateFailed'), 'error')
     } finally {
       setIsSavingStock(false)
     }
@@ -193,7 +195,7 @@ export default function ProductsPage() {
     const trimmed = costInputVal.trim()
     const parsed = trimmed === '' ? null : Number(trimmed)
     if (parsed !== null && (Number.isNaN(parsed) || parsed < 0)) {
-      showToast('Giá vốn phải là số không âm (hoặc để trống để xóa).', 'error')
+      showToast(t('catalog.products.messages.invalidCostPrice'), 'error')
       return
     }
     setIsSavingCost(true)
@@ -204,10 +206,12 @@ export default function ProductsPage() {
         skus: p.skus.map(s => s.id === skuId ? { ...s, costPrice: parsed } : s)
       })))
       setEditingCostSkuId(null)
-      showToast(parsed != null ? `Updated SKU cost price to ${formatMoney(parsed)}.` : 'Cleared SKU cost price.')
+      showToast(parsed != null
+        ? t('catalog.products.messages.costPriceUpdated', { price: formatMoney(parsed) })
+        : t('catalog.products.messages.costPriceCleared'))
     } catch (err) {
       console.error('Failed to update SKU cost price:', err)
-      showToast(err.message || 'Failed to update SKU cost price', 'error')
+      showToast(err.message || t('catalog.products.messages.costPriceUpdateFailed'), 'error')
     } finally {
       setIsSavingCost(false)
     }
@@ -227,24 +231,27 @@ export default function ProductsPage() {
       })
 
       setMappingModal(null)
-      showToast(`Linked SKU to ${platform === 'SHOPEE' ? 'Shopee' : 'TikTok Shop'} (${selectedListing.externalSkuId})!`)
+      showToast(t('catalog.products.messages.linkedSuccess', {
+        platform: platform === 'SHOPEE' ? 'Shopee' : 'TikTok Shop',
+        externalSkuId: selectedListing.externalSkuId
+      }))
       loadCatalog()
     } catch (err) {
       console.error('Failed to bind SKU mapping:', err)
-      showToast(err.message || 'Failed to bind mapping', 'error')
+      showToast(err.message || t('catalog.products.messages.bindFailed'), 'error')
     }
   }
 
   // Unlink mapping
   const handleUnlink = async (linkId, skuCode, platformLabel) => {
-    if (!window.confirm(`Unlink SKU "${skuCode}" from ${platformLabel}?`)) return
+    if (!window.confirm(t('catalog.products.messages.unlinkConfirm', { skuCode, platform: platformLabel }))) return
     try {
       await productApi.unbindMapping(linkId)
-      showToast(`Unlinked ${skuCode} from ${platformLabel}.`)
+      showToast(t('catalog.products.messages.unlinkedSuccess', { skuCode, platform: platformLabel }))
       loadCatalog()
     } catch (err) {
       console.error('Failed to unbind mapping:', err)
-      showToast(err.message || 'Failed to unlink mapping', 'error')
+      showToast(err.message || t('catalog.products.messages.unlinkFailed'), 'error')
     }
   }
 
@@ -254,11 +261,13 @@ export default function ProductsPage() {
     setIsSyncingShopee(true)
     try {
       const res = await shopeeApi.importProducts()
-      showToast(`Shopee sync completed: ${res?.productsSeen || res?.imported || 'Products'} processed.`)
+      showToast(t('catalog.products.messages.shopeeSyncCompleted', {
+        count: res?.productsSeen || res?.imported || t('catalog.products.messages.shopeeProductsFallback')
+      }))
       loadCatalog()
     } catch (err) {
       console.error('Shopee sync failed:', err)
-      showToast(err.message || 'Shopee sync failed', 'error')
+      showToast(err.message || t('catalog.products.messages.shopeeSyncFailed'), 'error')
     } finally {
       setIsSyncingShopee(false)
     }
@@ -269,11 +278,17 @@ export default function ProductsPage() {
     setIsSyncingTiktok(true)
     try {
       const res = await tiktokApi.autoImport()
-      showToast(`TikTok Shop import ${res?.status ?? 'completed'}: ${res?.importedCount ?? 0} imported, ${res?.linkedExistingCount ?? 0} linked, ${res?.skippedCount ?? 0} skipped.${res?.status === 'STOPPED_SKU_LIMIT' ? ' Plan SKU limit reached.' : ''}`)
+      showToast(t('catalog.products.messages.tiktokSyncCompleted', {
+        status: res?.status ?? t('catalog.products.messages.tiktokImportCompleted'),
+        imported: res?.importedCount ?? 0,
+        linked: res?.linkedExistingCount ?? 0,
+        skipped: res?.skippedCount ?? 0,
+        limitNote: res?.status === 'STOPPED_SKU_LIMIT' ? t('catalog.products.messages.tiktokPlanLimitReached') : ''
+      }))
       loadCatalog()
     } catch (err) {
       console.error('TikTok sync failed:', err)
-      showToast(err.message || 'TikTok Shop sync failed', 'error')
+      showToast(err.message || t('catalog.products.messages.tiktokSyncFailed'), 'error')
     } finally {
       setIsSyncingTiktok(false)
     }
@@ -353,10 +368,10 @@ export default function ProductsPage() {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span style={{ background: '#171717', color: '#ffffff', fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px' }}>
-              ✨ AI Match Engine
+              {t('catalog.products.aiBanner.badge')}
             </span>
             <span style={{ fontSize: '13px', color: '#171717', fontWeight: 500 }}>
-              We caught newly synced marketplace listings that match your existing products!
+              {t('catalog.products.aiBanner.message')}
             </span>
           </div>
           <div style={{ display: 'flex', gap: '8px' }}>
@@ -373,7 +388,7 @@ export default function ProductsPage() {
                 cursor: 'pointer'
               }}
             >
-              Filter Suggestions &rarr;
+              {t('catalog.products.aiBanner.filterSuggestions')}
             </button>
             {canUseWizard && (
               <button
@@ -389,7 +404,7 @@ export default function ProductsPage() {
                   cursor: 'pointer'
                 }}
               >
-                Reconciliation Wizard
+                {t('catalog.products.actions.reconciliationWizard')}
               </button>
             )}
           </div>
@@ -418,18 +433,18 @@ export default function ProductsPage() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, letterSpacing: '-0.02em', color: '#171717' }}>
-                Products &amp; Channel Mapping
+                {t('catalog.products.title')}
               </h1>
             </div>
             <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#737373' }}>
-              Master catalog mapped across Shopee &amp; TikTok simulators with instant stock adjustment &amp; channel analytics.
+              {t('catalog.products.subtitle')}
             </p>
           </div>
 
           {/* Sync & Wizard Buttons with Connection Gating Tooltips */}
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             {/* Reconciliation Wizard Button */}
-            <div style={{ position: 'relative' }} title={!canUseWizard ? 'Reconciliation Wizard requires both Shopee and TikTok Shop to be connected. Go to Shop connections to link both stores.' : 'Reconcile and verify cross-channel catalog'}>
+            <div style={{ position: 'relative' }} title={!canUseWizard ? t('catalog.products.tooltips.wizardRequiresBoth') : t('catalog.products.tooltips.wizardEnabled')}>
               <button
                 onClick={() => canUseWizard && setOnboardingWizardOpen(true)}
                 disabled={!canUseWizard}
@@ -449,12 +464,12 @@ export default function ProductsPage() {
                 }}
               >
                 <Zap size={13} />
-                Reconciliation Wizard
+                {t('catalog.products.actions.reconciliationWizard')}
               </button>
             </div>
 
             {/* Sync Shopee Button */}
-            <div style={{ position: 'relative' }} title={!isShopeeConnected ? 'Shopee is not connected. Go to Shop connections to link your Shopee store.' : 'Synchronize products from Shopee Simulator'}>
+            <div style={{ position: 'relative' }} title={!isShopeeConnected ? t('catalog.products.tooltips.shopeeNotConnected') : t('catalog.products.tooltips.syncShopeeEnabled')}>
               <button
                 onClick={handleSyncShopee}
                 disabled={!isShopeeConnected || isSyncingShopee}
@@ -474,12 +489,12 @@ export default function ProductsPage() {
                 }}
               >
                 <RefreshCw size={13} className={isSyncingShopee ? 'animate-spin' : ''} />
-                {isSyncingShopee ? 'Syncing...' : 'Sync Shopee'}
+                {isSyncingShopee ? t('catalog.products.actions.syncing') : t('catalog.products.actions.syncShopee')}
               </button>
             </div>
 
             {/* Sync TikTok Button */}
-            <div style={{ position: 'relative' }} title={!isTiktokConnected ? 'TikTok Shop is not connected. Go to Shop connections to link your TikTok store.' : 'Synchronize products from TikTok Shop Simulator'}>
+            <div style={{ position: 'relative' }} title={!isTiktokConnected ? t('catalog.products.tooltips.tiktokNotConnected') : t('catalog.products.tooltips.syncTiktokEnabled')}>
               <button
                 onClick={handleSyncTiktok}
                 disabled={!isTiktokConnected || isSyncingTiktok}
@@ -499,7 +514,7 @@ export default function ProductsPage() {
                 }}
               >
                 <RefreshCw size={13} className={isSyncingTiktok ? 'animate-spin' : ''} />
-                {isSyncingTiktok ? 'Syncing...' : 'Sync TikTok Shop'}
+                {isSyncingTiktok ? t('catalog.products.actions.syncing') : t('catalog.products.actions.syncTiktok')}
               </button>
             </div>
           </div>
@@ -518,7 +533,7 @@ export default function ProductsPage() {
             <Search size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#a3a3a3' }} />
             <input
               type="text"
-              placeholder="Search product title or SKU code..."
+              placeholder={t('catalog.products.filters.searchPlaceholder')}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
               style={{
@@ -545,11 +560,11 @@ export default function ProductsPage() {
           {/* Filter Pills */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             {[
-              { id: 'ALL', label: `All (${products.length})` },
-              { id: 'SHOPEE', label: 'Shopee Linked' },
-              { id: 'TIKTOK', label: 'TikTok Linked' },
-              { id: 'UNMAPPED', label: `Unmapped (${unmappedSkuCount})` },
-              ...(hasSuggestions ? [{ id: 'SUGGESTIONS', label: '✨ Suggestions' }] : [])
+              { id: 'ALL', label: t('catalog.products.filters.all', { count: products.length }) },
+              { id: 'SHOPEE', label: t('catalog.products.filters.shopeeLinked') },
+              { id: 'TIKTOK', label: t('catalog.products.filters.tiktokLinked') },
+              { id: 'UNMAPPED', label: t('catalog.products.filters.unmapped', { count: unmappedSkuCount }) },
+              ...(hasSuggestions ? [{ id: 'SUGGESTIONS', label: t('catalog.products.filters.suggestions') }] : [])
             ].map(tab => (
               <button
                 key={tab.id}
@@ -587,9 +602,9 @@ export default function ProductsPage() {
                 cursor: 'pointer'
               }}
             >
-              <option value="ALL">All Stock Levels</option>
-              <option value="IN_STOCK">In Stock (&gt; 0)</option>
-              <option value="OUT_OF_STOCK">Out of Stock (0)</option>
+              <option value="ALL">{t('catalog.products.filters.stockAll')}</option>
+              <option value="IN_STOCK">{t('catalog.products.filters.stockInStock')}</option>
+              <option value="OUT_OF_STOCK">{t('catalog.products.filters.stockOutOfStock')}</option>
             </select>
 
             <div style={{ display: 'flex', gap: '4px', marginLeft: '6px' }}>
@@ -605,7 +620,7 @@ export default function ProductsPage() {
                   cursor: 'pointer'
                 }}
               >
-                Expand all
+                {t('catalog.products.actions.expandAll')}
               </button>
               <button
                 onClick={collapseAll}
@@ -619,7 +634,7 @@ export default function ProductsPage() {
                   cursor: 'pointer'
                 }}
               >
-                Collapse all
+                {t('catalog.products.actions.collapseAll')}
               </button>
             </div>
           </div>
@@ -635,7 +650,7 @@ export default function ProductsPage() {
           {loading ? (
             <div style={{ padding: '60px 20px', textAlign: 'center', color: '#737373' }}>
               <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px' }} />
-              <p style={{ margin: 0, fontSize: '13px', fontWeight: 500 }}>Loading unified catalog...</p>
+              <p style={{ margin: 0, fontSize: '13px', fontWeight: 500 }}>{t('catalog.products.table.loading')}</p>
             </div>
           ) : error ? (
             <div style={{ padding: '40px 20px', textAlign: 'center', color: '#dc2626' }}>
@@ -645,7 +660,7 @@ export default function ProductsPage() {
                 onClick={loadCatalog}
                 style={{ marginTop: '12px', padding: '6px 14px', background: '#171717', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
               >
-                Retry
+                {t('catalog.products.actions.retry')}
               </button>
             </div>
           ) : (
@@ -653,11 +668,11 @@ export default function ProductsPage() {
               <thead>
                 <tr style={{ background: '#fafafa', borderBottom: '1px solid #e5e5e5', color: '#737373', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                   <th style={{ padding: '12px 14px', width: '38px' }}></th>
-                  <th style={{ padding: '12px 14px' }}>Product / SKU Code</th>
-                  <th style={{ padding: '12px 14px', width: '150px' }}>Available Stock</th>
-                  <th style={{ padding: '12px 14px', width: '220px' }}>Shopee (Price & Link)</th>
-                  <th style={{ padding: '12px 14px', width: '220px' }}>TikTok Shop (Price & Link)</th>
-                  <th style={{ padding: '12px 14px', width: '110px', textAlign: 'right' }}>Details</th>
+                  <th style={{ padding: '12px 14px' }}>{t('catalog.products.table.colProductSku')}</th>
+                  <th style={{ padding: '12px 14px', width: '150px' }}>{t('catalog.products.table.colAvailableStock')}</th>
+                  <th style={{ padding: '12px 14px', width: '220px' }}>{t('catalog.products.table.colShopee')}</th>
+                  <th style={{ padding: '12px 14px', width: '220px' }}>{t('catalog.products.table.colTiktok')}</th>
+                  <th style={{ padding: '12px 14px', width: '110px', textAlign: 'right' }}>{t('catalog.products.table.colDetails')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -665,8 +680,8 @@ export default function ProductsPage() {
                   <tr>
                     <td colSpan={6} style={{ padding: '40px 20px', textAlign: 'center', color: '#737373' }}>
                       <Package size={32} style={{ margin: '0 auto 10px', color: '#d4d4d4' }} />
-                      <p style={{ margin: 0, fontWeight: 500 }}>No products matched your criteria.</p>
-                      <span style={{ fontSize: '12px' }}>Try adjusting your search terms or filters.</span>
+                      <p style={{ margin: 0, fontWeight: 500 }}>{t('catalog.products.table.emptyTitle')}</p>
+                      <span style={{ fontSize: '12px' }}>{t('catalog.products.table.emptySubtitle')}</span>
                     </td>
                   </tr>
                 ) : (
@@ -725,12 +740,15 @@ export default function ProductsPage() {
           paddingTop: '8px'
         }}>
           <div>
-            Showing <strong style={{ color: '#171717' }}>{filteredProducts.length}</strong> of{' '}
-            <strong style={{ color: '#171717' }}>{products.length}</strong> products ({totalSkuCount} SKU variants total)
+            {t('catalog.products.footer.showingPrefix')}
+            <strong style={{ color: '#171717' }}>{filteredProducts.length}</strong>
+            {t('catalog.products.footer.showingOf')}
+            <strong style={{ color: '#171717' }}>{products.length}</strong>
+            {t('catalog.products.footer.showingSuffix', { skuCount: totalSkuCount })}
           </div>
           <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-            <span>● Click available stock to update directly</span>
-            <span style={{ color: '#16a34a', fontWeight: 600 }}>API Connected</span>
+            <span>{t('catalog.products.footer.stockHint')}</span>
+            <span style={{ color: '#16a34a', fontWeight: 600 }}>{t('catalog.products.footer.apiConnected')}</span>
           </div>
         </div>
       </div>
@@ -762,7 +780,7 @@ export default function ProductsPage() {
           onNotify={showToast}
           onComplete={() => {
             setOnboardingWizardOpen(false)
-            showToast('Catalog reconciliation completed & inventory synced!')
+            showToast(t('catalog.products.messages.reconciliationCompleted'))
             loadCatalog()
           }}
         />
@@ -826,6 +844,7 @@ function ProductRowGroup({
   onOpenComparison,
   onUnlink
 }) {
+  const { t } = useI18n()
   const shopeePrices = product.skus.map(s => s.shopeeMapping?.platformPrice).filter(p => p != null && p > 0)
   const tiktokPrices = product.skus.map(s => s.tiktokMapping?.platformPrice).filter(p => p != null && p > 0)
 
@@ -874,7 +893,11 @@ function ProductRowGroup({
                 {product.name}
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '11px', color: '#737373' }}>{product.skus.length} SKU variant{product.skus.length > 1 ? 's' : ''}</span>
+                <span style={{ fontSize: '11px', color: '#737373' }}>
+                  {product.skus.length > 1
+                    ? t('catalog.products.table.skuVariantPlural', { count: product.skus.length })
+                    : t('catalog.products.table.skuVariantSingular', { count: product.skus.length })}
+                </span>
 
                 {/* Direct Simulator Links on PRODUCT LEVEL ONLY */}
                 {resolveShopeeProductUrl(product.shopeeProductUrl, product.skus?.[0]?.shopeeMapping?.platformItemId) && (
@@ -892,7 +915,7 @@ function ProductRowGroup({
                       textDecoration: 'none'
                     }}
                   >
-                    Shopee Sim <ArrowUpRight size={11} />
+                    {t('catalog.products.table.shopeeSimLink')} <ArrowUpRight size={11} />
                   </a>
                 )}
                 {product.tiktokProductUrl && (
@@ -910,7 +933,7 @@ function ProductRowGroup({
                       textDecoration: 'none'
                     }}
                   >
-                    TikTok Sim <ArrowUpRight size={11} />
+                    {t('catalog.products.table.tiktokSimLink')} <ArrowUpRight size={11} />
                   </a>
                 )}
               </div>
@@ -927,7 +950,7 @@ function ProductRowGroup({
               fontSize: '13px',
               color: isOutOfStock ? '#dc2626' : '#171717'
             }}>
-              {totalAvail} available
+              {t('catalog.products.table.availableCount', { count: totalAvail })}
             </span>
           </div>
           {isOutOfStock && (
@@ -941,7 +964,7 @@ function ProductRowGroup({
               borderRadius: '3px',
               marginTop: '2px'
             }}>
-              Out of stock
+              {t('catalog.products.table.outOfStock')}
             </span>
           )}
         </td>
@@ -981,7 +1004,7 @@ function ProductRowGroup({
             </div>
           ) : (
             <span style={{ fontSize: '11px', color: '#a3a3a3', fontStyle: 'italic' }}>
-              Not connected
+              {t('catalog.products.table.notConnected')}
             </span>
           )}
         </td>
@@ -1021,7 +1044,7 @@ function ProductRowGroup({
             </div>
           ) : (
             <span style={{ fontSize: '11px', color: '#a3a3a3', fontStyle: 'italic' }}>
-              Not connected
+              {t('catalog.products.table.notConnected')}
             </span>
           )}
         </td>
@@ -1031,7 +1054,7 @@ function ProductRowGroup({
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             <button
               onClick={e => { e.stopPropagation(); onOpenComparison() }}
-              title="Compare side-by-side prices, ratings, and metrics across channels"
+              title={t('catalog.products.tooltips.compareChannels')}
               style={{
                 background: '#ffffff',
                 border: '1px solid #d4d4d4',
@@ -1043,7 +1066,7 @@ function ProductRowGroup({
                 borderRadius: '4px'
               }}
             >
-              Compare
+              {t('catalog.products.actions.compare')}
             </button>
             <button
               onClick={e => { e.stopPropagation(); onToggle() }}
@@ -1057,7 +1080,7 @@ function ProductRowGroup({
                 padding: '4px 6px'
               }}
             >
-              {isExpanded ? 'Hide' : 'SKUs'}
+              {isExpanded ? t('catalog.products.actions.hide') : t('catalog.products.actions.skus')}
             </button>
           </div>
         </td>
@@ -1108,7 +1131,7 @@ function ProductRowGroup({
                       step="1000"
                       autoFocus
                       disabled={isSavingCost}
-                      placeholder="Giá vốn (₫)"
+                      placeholder={t('catalog.products.table.costPricePlaceholder')}
                       value={costInputVal}
                       onChange={e => onCostInputChange(e.target.value)}
                       onKeyDown={e => {
@@ -1128,7 +1151,7 @@ function ProductRowGroup({
                     <button
                       onClick={() => onSaveEditCost(sku.id)}
                       disabled={isSavingCost}
-                      title="Save cost price"
+                      title={t('catalog.products.actions.saveCostPrice')}
                       style={{ background: '#171717', color: '#fff', border: 'none', borderRadius: '4px', padding: '3px 5px', cursor: 'pointer' }}
                     >
                       <Check size={10} />
@@ -1136,7 +1159,7 @@ function ProductRowGroup({
                     <button
                       onClick={onCancelEditCost}
                       disabled={isSavingCost}
-                      title="Cancel"
+                      title={t('catalog.products.actions.cancel')}
                       style={{ background: 'transparent', color: '#737373', border: 'none', padding: '3px', cursor: 'pointer' }}
                     >
                       <X size={10} />
@@ -1146,7 +1169,7 @@ function ProductRowGroup({
                   <button
                     type="button"
                     onClick={() => onStartEditCost(sku.id, sku.costPrice)}
-                    title="Click to edit SKU cost price (Giá vốn / COGS)"
+                    title={t('catalog.products.tooltips.editCostPrice')}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1160,7 +1183,11 @@ function ProductRowGroup({
                       cursor: 'pointer'
                     }}
                   >
-                    <span>Giá vốn: {sku.costPrice != null ? formatMoney(sku.costPrice) : 'Chưa nhập'}</span>
+                    <span>
+                      {t('catalog.products.table.costPriceLabel', {
+                        value: sku.costPrice != null ? formatMoney(sku.costPrice) : t('catalog.products.table.costPriceUnset')
+                      })}
+                    </span>
                     <Edit2 size={10} />
                   </button>
                 )}
@@ -1196,7 +1223,7 @@ function ProductRowGroup({
                   <button
                     onClick={() => onSaveEditStock(sku.id)}
                     disabled={isSavingStock}
-                    title="Save & sync outbox"
+                    title={t('catalog.products.actions.saveAndSyncOutbox')}
                     style={{
                       background: '#171717',
                       color: '#ffffff',
@@ -1211,7 +1238,7 @@ function ProductRowGroup({
                   <button
                     onClick={onCancelEditStock}
                     disabled={isSavingStock}
-                    title="Cancel"
+                    title={t('catalog.products.actions.cancel')}
                     style={{
                       background: 'transparent',
                       color: '#737373',
@@ -1226,7 +1253,7 @@ function ProductRowGroup({
               ) : (
                 <div
                   onClick={() => onStartEditStock(sku.id, sku.availableQuantity)}
-                  title="Click to adjust central stock and sync with Shopee & TikTok"
+                  title={t('catalog.products.tooltips.editStock')}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1266,7 +1293,7 @@ function ProductRowGroup({
                     }}
                   >
                     <Check size={11} style={{ color: '#16a34a' }} />
-                    Linked
+                    {t('catalog.products.table.linked')}
                   </span>
                   {sku.shopeeMapping.platformPrice && (
                     <span style={{ fontSize: '11px', color: '#525252', fontVariantNumeric: 'tabular-nums' }}>
@@ -1275,7 +1302,7 @@ function ProductRowGroup({
                   )}
                   <button
                     onClick={() => onUnlink(sku.shopeeMapping.id, sku.skuCode, 'Shopee')}
-                    title="Unlink Shopee mapping"
+                    title={t('catalog.products.tooltips.unlinkShopee')}
                     style={{ background: 'transparent', border: 'none', color: '#a3a3a3', cursor: 'pointer', padding: '2px' }}
                   >
                     <X size={12} />
@@ -1285,7 +1312,7 @@ function ProductRowGroup({
                 <button
                   onClick={() => isShopeeConnected && onOpenMapping(sku, 'SHOPEE')}
                   disabled={!isShopeeConnected}
-                  title={!isShopeeConnected ? 'Shopee is not connected. Go to Shop connections to link your Shopee store.' : 'Link this SKU with a Shopee product'}
+                  title={!isShopeeConnected ? t('catalog.products.tooltips.shopeeNotConnected') : t('catalog.products.tooltips.linkShopeeSku')}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1300,7 +1327,7 @@ function ProductRowGroup({
                     cursor: isShopeeConnected ? 'pointer' : 'not-allowed'
                   }}
                 >
-                  + Link Shopee
+                  {t('catalog.products.actions.linkShopee')}
                 </button>
               )}
             </td>
@@ -1324,7 +1351,7 @@ function ProductRowGroup({
                     }}
                   >
                     <Check size={11} style={{ color: '#16a34a' }} />
-                    Linked
+                    {t('catalog.products.table.linked')}
                   </span>
                   {sku.tiktokMapping.platformPrice && (
                     <span style={{ fontSize: '11px', color: '#525252', fontVariantNumeric: 'tabular-nums' }}>
@@ -1333,7 +1360,7 @@ function ProductRowGroup({
                   )}
                   <button
                     onClick={() => onUnlink(sku.tiktokMapping.id, sku.skuCode, 'TikTok Shop')}
-                    title="Unlink TikTok mapping"
+                    title={t('catalog.products.tooltips.unlinkTiktok')}
                     style={{ background: 'transparent', border: 'none', color: '#a3a3a3', cursor: 'pointer', padding: '2px' }}
                   >
                     <X size={12} />
@@ -1343,7 +1370,7 @@ function ProductRowGroup({
                 <button
                   onClick={() => isTiktokConnected && onOpenMapping(sku, 'TIKTOK_SHOP')}
                   disabled={!isTiktokConnected}
-                  title={!isTiktokConnected ? 'TikTok Shop is not connected. Go to Shop connections to link your TikTok store.' : 'Link this SKU with a TikTok Shop product'}
+                  title={!isTiktokConnected ? t('catalog.products.tooltips.tiktokNotConnected') : t('catalog.products.tooltips.linkTiktokSku')}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -1358,7 +1385,7 @@ function ProductRowGroup({
                     cursor: isTiktokConnected ? 'pointer' : 'not-allowed'
                   }}
                 >
-                  + Link TikTok
+                  {t('catalog.products.actions.linkTiktok')}
                 </button>
               )}
             </td>
@@ -1378,6 +1405,7 @@ function ProductRowGroup({
 // Component: VisualSkuMappingModal
 // -------------------------------------------------------------
 function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
+  const { t } = useI18n()
   const [filterText, setFilterText] = useState('')
   const [loading, setLoading] = useState(true)
   const [unmappedListings, setUnmappedListings] = useState([])
@@ -1467,10 +1495,10 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
         }}>
           <div>
             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#171717' }}>
-              Select {platformLabel} Listing to Map
+              {t('catalog.products.mappingModal.title', { platform: platformLabel })}
             </h3>
             <span style={{ fontSize: '12px', color: '#737373' }}>
-              Pick from detected unmapped listings synced from your marketplace store
+              {t('catalog.products.mappingModal.subtitle')}
             </span>
           </div>
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#737373', cursor: 'pointer' }}>
@@ -1487,7 +1515,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
             padding: '12px 16px',
             fontSize: '12px'
           }}>
-            <div style={{ color: '#737373', marginBottom: '4px' }}>Target Internal SKU</div>
+            <div style={{ color: '#737373', marginBottom: '4px' }}>{t('catalog.products.mappingModal.targetSkuLabel')}</div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <span style={{
                 fontFamily: 'monospace',
@@ -1505,7 +1533,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
               <span style={{ color: '#737373' }}>• {formatMoney(sku.basePrice)}</span>
             </div>
             <div style={{ marginTop: '4px', fontSize: '11px', color: '#a3a3a3' }}>
-              Product: {product.name}
+              {t('catalog.products.mappingModal.productLabel', { name: product.name })}
             </div>
           </div>
         </div>
@@ -1514,7 +1542,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
         <div style={{ padding: '12px 24px 0' }}>
           <input
             type="text"
-            placeholder={`Filter ${platformLabel} listings...`}
+            placeholder={t('catalog.products.mappingModal.filterPlaceholder', { platform: platformLabel })}
             value={filterText}
             onChange={e => setFilterText(e.target.value)}
             style={{
@@ -1533,11 +1561,11 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
         <div style={{ padding: '12px 24px 16px', maxHeight: '280px', overflowY: 'auto', display: 'grid', gap: '8px' }}>
           {loading ? (
             <div style={{ padding: '30px 0', textAlign: 'center', color: '#737373', fontSize: '12px' }}>
-              Loading unmapped listings...
+              {t('catalog.products.mappingModal.loading')}
             </div>
           ) : sortedListings.length === 0 ? (
             <div style={{ padding: '30px 0', textAlign: 'center', color: '#737373', fontSize: '12px' }}>
-              No unmapped listings found for this store.
+              {t('catalog.products.mappingModal.empty')}
             </div>
           ) : (
             sortedListings.map(item => {
@@ -1571,15 +1599,15 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
                           borderRadius: '3px',
                           marginBottom: '4px'
                         }}>
-                          ★ Recommended Match ({sku.suggestedMapping.confidence}%)
+                          {t('catalog.products.mappingModal.recommendedMatch', { confidence: sku.suggestedMapping.confidence })}
                         </span>
                       )}
                       <div style={{ fontWeight: 600, fontSize: '13px', color: '#171717' }}>
                         {item.name}
                       </div>
                       <div style={{ fontSize: '11px', color: '#737373', marginTop: '2px' }}>
-                        Ext SKU: <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#171717' }}>{item.externalSkuId}</span>
-                        {item.sellerSku && <span> • Seller SKU: {item.sellerSku}</span>}
+                        {t('catalog.products.mappingModal.extSkuLabel')} <span style={{ fontFamily: 'monospace', fontWeight: 600, color: '#171717' }}>{item.externalSkuId}</span>
+                        {item.sellerSku && <span> {t('catalog.products.mappingModal.sellerSkuLabel')} {item.sellerSku}</span>}
                       </div>
                     </div>
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -1615,7 +1643,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
               cursor: 'pointer'
             }}
           >
-            Cancel
+            {t('catalog.products.mappingModal.cancel')}
           </button>
           <button
             onClick={handleConfirm}
@@ -1632,7 +1660,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
               opacity: selectedListing && !submitting ? 1 : 0.6
             }}
           >
-            {submitting ? 'Linking...' : 'Confirm Link'}
+            {submitting ? t('catalog.products.mappingModal.linking') : t('catalog.products.mappingModal.confirmLink')}
           </button>
         </div>
       </div>
@@ -1644,6 +1672,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
 // Component: ProductComparisonModal
 // -------------------------------------------------------------
 function ProductComparisonModal({ product, onClose }) {
+  const { t } = useI18n()
   const shopeeSku = product.skus.find(s => s.shopeeMapping)?.shopeeMapping
   const tiktokSku = product.skus.find(s => s.tiktokMapping)?.tiktokMapping
 
@@ -1723,10 +1752,10 @@ function ProductComparisonModal({ product, onClose }) {
         }}>
           <div>
             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#171717' }}>
-              Product Channel Comparison
+              {t('catalog.products.comparisonModal.title')}
             </h3>
             <span style={{ fontSize: '12px', color: '#737373' }}>
-              Side-by-side pricing, inventory, and simulator product links across channels
+              {t('catalog.products.comparisonModal.subtitle')}
             </span>
           </div>
           <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#737373', cursor: 'pointer' }}>
@@ -1752,7 +1781,11 @@ function ProductComparisonModal({ product, onClose }) {
             />
             <div>
               <div style={{ fontWeight: 600, fontSize: '15px', color: '#171717' }}>{product.name}</div>
-              <div style={{ fontSize: '12px', color: '#737373', marginTop: '2px' }}>{product.skus.length} SKU variant{product.skus.length > 1 ? 's' : ''}</div>
+              <div style={{ fontSize: '12px', color: '#737373', marginTop: '2px' }}>
+                {product.skus.length > 1
+                  ? t('catalog.products.table.skuVariantPlural', { count: product.skus.length })
+                  : t('catalog.products.table.skuVariantSingular', { count: product.skus.length })}
+              </div>
             </div>
           </div>
 
@@ -1761,17 +1794,17 @@ function ProductComparisonModal({ product, onClose }) {
             {/* SmartOmni Master */}
             <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: '8px', padding: '16px', display: 'grid', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: '13px', color: '#171717' }}>SmartOmni Master</strong>
-                <span style={{ fontSize: '10px', background: '#e4e4e7', color: '#525252', padding: '1px 5px', borderRadius: '3px', fontWeight: 600 }}>INTERNAL</span>
+                <strong style={{ fontSize: '13px', color: '#171717' }}>{t('catalog.products.comparisonModal.masterTitle')}</strong>
+                <span style={{ fontSize: '10px', background: '#e4e4e7', color: '#525252', padding: '1px 5px', borderRadius: '3px', fontWeight: 600 }}>{t('catalog.products.comparisonModal.internalBadge')}</span>
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: '#737373' }}>Central Available Stock</div>
+                <div style={{ fontSize: '11px', color: '#737373' }}>{t('catalog.products.comparisonModal.centralAvailableStock')}</div>
                 <div style={{ fontSize: '18px', fontWeight: 700, color: '#171717', fontVariantNumeric: 'tabular-nums' }}>
-                  {product.skus.reduce((sum, s) => sum + (s.availableQuantity || 0), 0)} units
+                  {t('catalog.products.comparisonModal.unitsCount', { count: product.skus.reduce((sum, s) => sum + (s.availableQuantity || 0), 0) })}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '11px', color: '#737373' }}>Internal Base Price</div>
+                <div style={{ fontSize: '11px', color: '#737373' }}>{t('catalog.products.comparisonModal.internalBasePrice')}</div>
                 <div style={{ fontSize: '14px', fontWeight: 600, color: '#171717', fontVariantNumeric: 'tabular-nums' }}>
                   {product.skus.length === 1
                     ? formatMoney(product.skus[0].basePrice)
@@ -1783,7 +1816,7 @@ function ProductComparisonModal({ product, onClose }) {
             {/* Shopee Simulator */}
             <div style={{ background: '#ffffff', border: '1px solid #e5e5e5', borderRadius: '8px', padding: '16px', display: 'grid', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: '13px', color: '#171717' }}>Shopee Simulator</strong>
+                <strong style={{ fontSize: '13px', color: '#171717' }}>{t('catalog.products.comparisonModal.shopeeTitle')}</strong>
                 {resolveShopeeProductUrl(product.shopeeProductUrl, shopeeSku?.platformItemId) && (
                   <a
                     href={resolveShopeeProductUrl(product.shopeeProductUrl, shopeeSku?.platformItemId)}
@@ -1791,24 +1824,24 @@ function ProductComparisonModal({ product, onClose }) {
                     rel="noopener noreferrer"
                     style={{ fontSize: '11px', color: '#525252', display: 'inline-flex', alignItems: 'center', gap: '2px', textDecoration: 'none' }}
                   >
-                    Visit ↗
+                    {t('catalog.products.comparisonModal.visit')}
                   </a>
                 )}
               </div>
               {shopeeSku ? (
                 <>
                   <div>
-                    <div style={{ fontSize: '11px', color: '#737373' }}>Channel Listing Price</div>
+                    <div style={{ fontSize: '11px', color: '#737373' }}>{t('catalog.products.comparisonModal.channelListingPrice')}</div>
                     <div style={{ fontSize: '16px', fontWeight: 700, color: '#171717', fontVariantNumeric: 'tabular-nums' }}>
                       {formatMoney(shopeePrice)}
                     </div>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', paddingTop: '4px', borderTop: '1px solid #f0f0f0' }}>
                     <div>
-                      <div style={{ fontSize: '10px', color: '#737373', textTransform: 'uppercase' }}>Rating</div>
+                      <div style={{ fontSize: '10px', color: '#737373', textTransform: 'uppercase' }}>{t('catalog.products.comparisonModal.rating')}</div>
                       <div style={{ fontSize: '12px', fontWeight: 600, color: '#171717', display: 'flex', alignItems: 'center', gap: '3px' }}>
                         {loadingMetrics ? (
-                          <span style={{ color: '#a3a3a3', fontSize: '11px', fontWeight: 400 }}>Loading...</span>
+                          <span style={{ color: '#a3a3a3', fontSize: '11px', fontWeight: 400 }}>{t('catalog.products.comparisonModal.loading')}</span>
                         ) : shopeeMetrics ? (
                           <>
                             <Star size={11} fill={shopeeMetrics.rating_star > 0 ? "#eab308" : "none"} color={shopeeMetrics.rating_star > 0 ? "#eab308" : "#a3a3a3"} />
@@ -1821,26 +1854,26 @@ function ProductComparisonModal({ product, onClose }) {
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '10px', color: '#737373', textTransform: 'uppercase' }}>Units Sold</div>
+                      <div style={{ fontSize: '10px', color: '#737373', textTransform: 'uppercase' }}>{t('catalog.products.comparisonModal.unitsSold')}</div>
                       <div style={{ fontSize: '12px', fontWeight: 600, color: '#171717', fontVariantNumeric: 'tabular-nums' }}>
                         {loadingMetrics ? (
-                          <span style={{ color: '#a3a3a3', fontSize: '11px', fontWeight: 400 }}>Loading...</span>
+                          <span style={{ color: '#a3a3a3', fontSize: '11px', fontWeight: 400 }}>{t('catalog.products.comparisonModal.loading')}</span>
                         ) : (
-                          `${shopeeMetrics?.sale ?? 0} sold`
+                          t('catalog.products.comparisonModal.soldCount', { count: shopeeMetrics?.sale ?? 0 })
                         )}
                       </div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', paddingTop: '6px', borderTop: '1px solid #f0f0f0' }}>
-                    <span style={{ color: '#737373' }}>Category</span>
+                    <span style={{ color: '#737373' }}>{t('catalog.products.comparisonModal.category')}</span>
                     <span style={{ fontWeight: 500, color: shopeeCategory ? '#171717' : '#a3a3a3' }}>
-                      {loadingMetrics ? 'Loading...' : (shopeeCategory || '—')}
+                      {loadingMetrics ? t('catalog.products.comparisonModal.loading') : (shopeeCategory || '—')}
                     </span>
                   </div>
                 </>
               ) : (
                 <div style={{ color: '#a3a3a3', fontSize: '12px', padding: '20px 0', textAlign: 'center' }}>
-                  Not listed on Shopee
+                  {t('catalog.products.comparisonModal.notListedShopee')}
                 </div>
               )}
             </div>
@@ -1848,43 +1881,43 @@ function ProductComparisonModal({ product, onClose }) {
             {/* TikTok Shop Simulator */}
             <div style={{ background: '#ffffff', border: '1px solid #e5e5e5', borderRadius: '8px', padding: '16px', display: 'grid', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ fontSize: '13px', color: '#171717' }}>TikTok Simulator</strong>
+                <strong style={{ fontSize: '13px', color: '#171717' }}>{t('catalog.products.comparisonModal.tiktokTitle')}</strong>
                 {product.tiktokProductUrl && (
                   <a href={product.tiktokProductUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11px', color: '#525252', display: 'inline-flex', alignItems: 'center', gap: '2px', textDecoration: 'none' }}>
-                    Visit ↗
+                    {t('catalog.products.comparisonModal.visit')}
                   </a>
                 )}
               </div>
               {tiktokSku ? (
                 <>
                   <div>
-                    <div style={{ fontSize: '11px', color: '#737373' }}>Channel Listing Price</div>
+                    <div style={{ fontSize: '11px', color: '#737373' }}>{t('catalog.products.comparisonModal.channelListingPrice')}</div>
                     <div style={{ fontSize: '16px', fontWeight: 700, color: '#171717', fontVariantNumeric: 'tabular-nums' }}>
                       {formatMoney(tiktokPrice)}
                     </div>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', paddingTop: '4px', borderTop: '1px solid #f0f0f0' }}>
                     <div>
-                      <div style={{ fontSize: '10px', color: '#737373', textTransform: 'uppercase' }}>Rating</div>
+                      <div style={{ fontSize: '10px', color: '#737373', textTransform: 'uppercase' }}>{t('catalog.products.comparisonModal.rating')}</div>
                       <div style={{ fontSize: '12px', fontWeight: 600, color: '#171717', display: 'flex', alignItems: 'center', gap: '3px' }}>
                         <span style={{ color: '#a3a3a3', fontSize: '11px', fontWeight: 400 }}>—</span>
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '10px', color: '#737373', textTransform: 'uppercase' }}>Units Sold</div>
+                      <div style={{ fontSize: '10px', color: '#737373', textTransform: 'uppercase' }}>{t('catalog.products.comparisonModal.unitsSold')}</div>
                       <div style={{ fontSize: '12px', fontWeight: 600, color: '#171717', fontVariantNumeric: 'tabular-nums' }}>
                         <span style={{ color: '#a3a3a3', fontSize: '11px', fontWeight: 400 }}>—</span>
                       </div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', paddingTop: '6px', borderTop: '1px solid #f0f0f0' }}>
-                    <span style={{ color: '#737373' }}>Category</span>
+                    <span style={{ color: '#737373' }}>{t('catalog.products.comparisonModal.category')}</span>
                     <span style={{ color: '#a3a3a3' }}>—</span>
                   </div>
                 </>
               ) : (
                 <div style={{ color: '#a3a3a3', fontSize: '12px', padding: '20px 0', textAlign: 'center' }}>
-                  Not listed on TikTok Shop
+                  {t('catalog.products.comparisonModal.notListedTiktok')}
                 </div>
               )}
             </div>
@@ -1905,7 +1938,12 @@ function ProductComparisonModal({ product, onClose }) {
             }}>
               <AlertCircle size={16} style={{ flexShrink: 0 }} />
               <span>
-                <strong>Price Variance Detected:</strong> Shopee listing is priced at {formatMoney(shopeePrice)} while TikTok Shop is {formatMoney(tiktokPrice)} (diff of {formatMoney(Math.abs(shopeePrice - tiktokPrice))}).
+                <strong>{t('catalog.products.comparisonModal.priceVarianceTitle')}</strong>{' '}
+                {t('catalog.products.comparisonModal.priceVarianceBody', {
+                  shopeePrice: formatMoney(shopeePrice),
+                  tiktokPrice: formatMoney(tiktokPrice),
+                  diff: formatMoney(Math.abs(shopeePrice - tiktokPrice))
+                })}
               </span>
             </div>
           )}
@@ -1914,7 +1952,7 @@ function ProductComparisonModal({ product, onClose }) {
         {/* Footer */}
         <div style={{ padding: '14px 24px', borderTop: '1px solid #f0f0f0', display: 'flex', justifyContent: 'flex-end', background: '#fafafa' }}>
           <button onClick={onClose} style={{ padding: '8px 16px', background: '#171717', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
-            Close Comparison
+            {t('catalog.products.comparisonModal.close')}
           </button>
         </div>
       </div>

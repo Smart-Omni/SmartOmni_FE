@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Sparkles, Store, Zap } from 'lucide-react'
 import { Brand } from '@/shared/components/Brand'
+import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import { useDemoSession } from '@/features/auth/hooks/useDemoSession'
@@ -34,50 +35,51 @@ import workspace from '@/features/portal/OwnerWorkspace.module.css'
 import menu from './ApiPortal.module.css'
 
 const merchantNavigation = [
-  ['Channels', Store, [
-    ['/merchant/shops', 'Shop connections'],
-    ['/merchant/manager/shopee-vouchers', 'Shopee vouchers'],
-    ['/merchant/manager/tiktok-vouchers', 'TikTok vouchers'],
+  ['portal.nav.groups.channels', Store, [
+    ['/merchant/shops', 'portal.nav.items.shopConnections'],
+    ['/merchant/manager/shopee-vouchers', 'portal.nav.items.shopeeVouchers'],
+    ['/merchant/manager/tiktok-vouchers', 'portal.nav.items.tiktokVouchers'],
   ]],
-  ['Catalog & stock', Boxes, [
-    ['/merchant/manager/products', 'Products'],
-    ['/merchant/manager/imports', 'Product imports log'],
+  ['portal.nav.groups.catalogStock', Boxes, [
+    ['/merchant/manager/products', 'portal.nav.items.products'],
+    ['/merchant/manager/imports', 'portal.nav.items.productImportsLog'],
   ]],
-  ['Orders', Package, [
-    ['/merchant/manager/orders', 'Orders & shipping'],
-    ['/merchant/manager/returns', 'Returns & refunds'],
+  ['portal.nav.groups.orders', Package, [
+    ['/merchant/manager/orders', 'portal.nav.items.ordersShipping'],
+    ['/merchant/manager/returns', 'portal.nav.items.returnsRefunds'],
   ]],
-  ['Finance', CreditCard, [
-    ['/merchant/billing', 'Subscription & Billing'],
-    ['/merchant/manager/settlements', 'TikTok settlements'],
+  ['portal.nav.groups.finance', CreditCard, [
+    ['/merchant/billing', 'portal.nav.items.subscriptionBilling'],
+    ['/merchant/manager/settlements', 'portal.nav.items.tiktokSettlements'],
   ]],
-  ['Loyalty', Sparkles, [
-    ['/merchant/vouchers', 'Voucher campaigns'],
-    ['/merchant/voucher-results', 'Voucher requests'],
+  ['portal.nav.groups.loyalty', Sparkles, [
+    ['/merchant/vouchers', 'portal.nav.items.voucherCampaigns'],
+    ['/merchant/voucher-results', 'portal.nav.items.voucherRequests'],
   ]],
-  ['Analytics', Sparkles, [
-    ['/merchant/insights/sales', 'Sales revenue'],
-    ['/merchant/insights/health', 'Shop health'],
-    ['/merchant/forecasts', 'AI insights'],
-    ['/merchant/insights/sales-calendar', 'Sales calendar & events'],
+  ['portal.nav.groups.analytics', Sparkles, [
+    ['/merchant/insights/sales', 'portal.nav.items.salesRevenue'],
+    ['/merchant/insights/health', 'portal.nav.items.shopHealth'],
+    ['/merchant/forecasts', 'portal.nav.items.aiInsights'],
+    ['/merchant/insights/sales-calendar', 'portal.nav.items.salesCalendarEvents'],
   ]],
-  ['Settings', CircleUserRound, [
-    ['/merchant/settings/profile', 'Store settings'],
-    ['/merchant/profile', 'Your profile'],
-    ['/merchant/users', 'User accounts'],
-    ['/merchant/invitations', 'Manager invitations'],
+  ['portal.nav.groups.settings', CircleUserRound, [
+    ['/merchant/settings/profile', 'portal.nav.items.storeSettings'],
+    ['/merchant/profile', 'portal.nav.items.yourProfile'],
+    ['/merchant/users', 'portal.nav.items.userAccounts'],
+    ['/merchant/invitations', 'portal.nav.items.managerInvitations'],
   ]],
 ]
-const adminNavigation = [['/admin/tenants', 'Tenants'], ['/admin/profile', 'Your profile']]
+const adminNavigation = [['/admin/tenants', 'portal.nav.items.tenants'], ['/admin/profile', 'portal.nav.items.yourProfile']]
 const customerNavigation = [
-  ['/customer', 'My membership'],
-  ['/customer/loyalty', 'Loyalty points'],
-  ['/customer/history', 'Claim history'],
-  ['/customer/vouchers', 'Loyalty vouchers'],
+  ['/customer', 'portal.nav.items.myMembership'],
+  ['/customer/loyalty', 'portal.nav.items.loyaltyPoints'],
+  ['/customer/history', 'portal.nav.items.claimHistory'],
+  ['/customer/vouchers', 'portal.nav.items.loyaltyVouchers'],
 ]
 const marketplacePages = new Set(['/merchant/shops', '/merchant/manager/orders', '/merchant/manager/returns'])
 
 export default function ApiPortal() {
+  const { t } = useI18n()
   const session = useDemoSession()
   const { pathname } = useLocation()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -93,17 +95,18 @@ export default function ApiPortal() {
   if (!admin && pathname.startsWith('/admin')) return <Navigate to="/merchant/shops" replace />
   if (admin && pathname === '/admin') return <Navigate to="/admin/tenants" replace />
   if (merchant && ['/merchant/dashboard', '/merchant', '/merchant/channels'].includes(pathname)) return <Navigate to="/merchant/shops" replace />
-  const groups = merchantNavigation.map(([label, Icon, items]) => [
-    label, Icon, items.filter(([path]) => (
+  const groups = merchantNavigation.map(([labelKey, Icon, items]) => [
+    labelKey, Icon, items.filter(([path]) => (
       (!['/merchant/settings/profile', '/merchant/manager/settlements', '/merchant/billing'].includes(path) || session.role === 'TENANT_OWNER')
       && (path !== '/merchant/users' || canManageUsers(session))
       && (path !== '/merchant/invitations' || canViewInvitations)
       && (session.role !== 'TENANT_MANAGER' || session.tenantId || ['/merchant/invitations', '/merchant/profile'].includes(path))
     )),
   ]).filter(([, , items]) => items.length)
-  const links = customer ? [...(session.tenantId ? customerNavigation : []), ['/customer/profile', 'Your profile']] : admin ? adminNavigation : groups.flatMap(([, , items]) => items)
+  const links = customer ? [...(session.tenantId ? customerNavigation : []), ['/customer/profile', 'portal.nav.items.yourProfile']] : admin ? adminNavigation : groups.flatMap(([, , items]) => items)
   const activePath = pathname === '/merchant/manager/forecasts' ? '/merchant/forecasts' : pathname
   const current = links.find(([path]) => path === activePath)
+  const currentLabel = current ? t(current[1]) : t('portal.shell.yourWorkspace')
   const settings = pathname === '/merchant/settings/profile'
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
   const marketplacePage = marketplacePages.has(pathname)
@@ -121,9 +124,9 @@ export default function ApiPortal() {
   } else if (admin && pathname === '/admin/tenants') {
     content = <ApiTenants />
   } else if (settings) {
-    content = session.role === 'TENANT_OWNER' && session.tenantId ? <ApiStoreSettings /> : <OwnerPanel title="Owner access required"><p>Only the tenant Owner can edit storefront settings.</p></OwnerPanel>
+    content = session.role === 'TENANT_OWNER' && session.tenantId ? <ApiStoreSettings /> : <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerStorefrontMessage')}</p></OwnerPanel>
   } else if (!admin && (!merchant || !session.tenantId)) {
-    content = <OwnerPanel title="Workspace unavailable"><p>This account has no tenant workspace assigned. Contact your administrator.</p></OwnerPanel>
+    content = <OwnerPanel title={t('portal.access.workspaceUnavailableTitle')}><p>{t('portal.access.workspaceUnavailableMessage')}</p></OwnerPanel>
   } else {
     const pages = {
       '/merchant/shops': <MarketplaceWorkspace session={session} screen="shops" />,
@@ -133,8 +136,8 @@ export default function ApiPortal() {
       '/merchant/manager/tiktok-vouchers': <TiktokVouchers />,
       '/merchant/manager/orders': <OrderHubDemo />,
       '/merchant/manager/returns': <ReturnHubDemo />,
-      '/merchant/billing': session.role === 'TENANT_OWNER' ? <ApiBilling /> : <OwnerPanel title="Owner access required"><p>Only the tenant Owner can manage subscriptions and billing.</p></OwnerPanel>,
-      '/merchant/manager/settlements': session.role === 'TENANT_OWNER' ? <TiktokSettlements /> : <OwnerPanel title="Owner access required"><p>Only the tenant Owner can view TikTok settlements.</p></OwnerPanel>,
+      '/merchant/billing': session.role === 'TENANT_OWNER' ? <ApiBilling /> : <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerBillingMessage')}</p></OwnerPanel>,
+      '/merchant/manager/settlements': session.role === 'TENANT_OWNER' ? <TiktokSettlements /> : <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerSettlementsMessage')}</p></OwnerPanel>,
       '/merchant/forecasts': <ApiInsights />,
       '/merchant/manager/forecasts': <ApiInsights />,
       '/merchant/insights/sales': <ApiSalesInsights />,
@@ -150,17 +153,17 @@ export default function ApiPortal() {
   return <div className={merchant ? `${styles.shell} ${styles.merchantShell} ${menu.shell}` : styles.shell}
     data-sidebar-collapsed={merchant && sidebarCollapsed}>
     {merchant ? <MerchantSidebar key={pathname} groups={groups} activePath={activePath} session={session}
-      collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} /> : <aside className={styles.sidebar} aria-label="Workspace navigation">
+      collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} /> : <aside className={styles.sidebar} aria-label={t('portal.shell.workspaceNavigationAria')}>
       <div className={styles.brand}><Brand /></div>
       <div className={styles.workspace}><span className={styles.storeIcon}><Store size={19} /></span><div><strong>{session.tenantName || 'SmartOmni'}</strong><span>{session.roleLabel}</span></div></div>
-      <p className={styles.navLabel}>{admin ? 'PLATFORM' : 'WORKSPACE'}</p>
-      <nav>{links.map(([path, label]) => <Link key={path} to={path} aria-current={path === pathname ? 'page' : undefined}>{label}</Link>)}</nav>
-      <div className={styles.sidebarBottom}><p>Connected backend<span>{admin ? 'Platform administration' : `Tenant ${session.tenantId || '—'}`}</span></p><Button variant="ghost" onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}><LogOut size={16} />Sign out</Button></div>
+      <p className={styles.navLabel}>{admin ? t('portal.shell.platformUpper') : t('portal.shell.workspaceUpper')}</p>
+      <nav>{links.map(([path, labelKey]) => <Link key={path} to={path} aria-current={path === pathname ? 'page' : undefined}>{t(labelKey)}</Link>)}</nav>
+      <div className={styles.sidebarBottom}><p>{t('portal.shell.connectedBackend')}<span>{admin ? t('portal.shell.platformAdministration') : t('portal.shell.tenantLabel', { id: session.tenantId || '—' })}</span></p><Button variant="ghost" onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}><LogOut size={16} />{t('portal.shell.signOut')}</Button></div>
     </aside>}
     <div className={customer && pathname === '/customer' ? `${styles.main} ${menu.square}` : styles.main}>
-      <header className={merchant ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? 'Platform' : 'Workspace'}<span className={styles.slash}>/</span><strong>{current?.[1] || 'Your workspace'}</strong></span></header>
+      <header className={merchant ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
       <main id="main-content" tabIndex={-1} className={marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content}><div className={marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page}>
-        {!settings && !profile && <div className={workspace.heading}><h1>{current?.[1] || 'Your workspace'}</h1><p>{session.name} · {session.tenantDomain || session.roleLabel}</p></div>}
+        {!settings && !profile && <div className={workspace.heading}><h1>{currentLabel}</h1><p>{session.name} · {session.tenantDomain || session.roleLabel}</p></div>}
         {content}
       </div></main>
     </div>
@@ -168,6 +171,7 @@ export default function ApiPortal() {
 }
 
 function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed }) {
+  const { t } = useI18n()
   const activeGroup = groups.find(([, , items]) => items.some(([path]) => path === activePath))?.[0]
   const [openGroup, setOpenGroup] = useState(activeGroup)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -197,45 +201,46 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
     summary?.canRenewEarly || (isPro && summary?.daysRemaining !== undefined && summary.daysRemaining <= 5)
   )
   const daysRemaining = summary?.daysRemaining ?? 0
-  const expiryLabel = daysRemaining > 0 ? `${daysRemaining} days remaining` : 'Expires today'
+  const expiryLabel = daysRemaining > 0 ? t('portal.shell.daysRemaining', { count: daysRemaining }) : t('portal.shell.expiresToday')
 
-  return <aside className={menu.sidebar} aria-label="Workspace navigation" data-mobile-open={mobileOpen}>
+  return <aside className={menu.sidebar} aria-label={t('portal.shell.workspaceNavigationAria')} data-mobile-open={mobileOpen}>
     <div className={menu.header}>
       <Brand className={menu.wordmark} />
       <Button variant="ghost" size="icon" className={menu.desktopToggle}
-        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        aria-label={collapsed ? t('portal.shell.expandSidebar') : t('portal.shell.collapseSidebar')}
+        title={collapsed ? t('portal.shell.expandSidebar') : t('portal.shell.collapseSidebar')}
         aria-expanded={!collapsed} aria-controls="merchant-navigation" onClick={() => setCollapsed(!collapsed)}>
         {collapsed ? <PanelLeftOpen size={18} aria-hidden="true" /> : <PanelLeftClose size={18} aria-hidden="true" />}
       </Button>
-      <Button variant="ghost" size="icon" className={menu.mobileToggle} aria-label="Workspace menu"
+      <Button variant="ghost" size="icon" className={menu.mobileToggle} aria-label={t('portal.shell.workspaceMenuAria')}
         aria-expanded={mobileOpen} aria-controls="merchant-navigation" onClick={() => setMobileOpen(open => !open)}>
         <Menu size={18} aria-hidden="true" />
       </Button>
     </div>
     <div className={menu.body} id="merchant-navigation">
-      <nav aria-label="Workspace features" className={menu.navigation}>
-        {groups.map(([label, Icon, items], index) => {
-          const open = openGroup === label && (!collapsed || mobileOpen)
+      <nav aria-label={t('portal.shell.workspaceFeaturesAria')} className={menu.navigation}>
+        {groups.map(([labelKey, Icon, items], index) => {
+          const label = t(labelKey)
+          const open = openGroup === labelKey && (!collapsed || mobileOpen)
           const groupId = `merchant-nav-group-${index}`
-          return <div key={label}>
+          return <div key={labelKey}>
             <button type="button" className={menu.group} aria-expanded={open} aria-controls={groupId}
-              data-active={activeGroup === label} title={label} onClick={() => {
+              data-active={activeGroup === labelKey} title={label} onClick={() => {
                 const iconOnly = collapsed && window.matchMedia('(min-width: 701px)').matches
                 if (iconOnly) setCollapsed(false)
-                setOpenGroup(iconOnly || !open ? label : null)
+                setOpenGroup(iconOnly || !open ? labelKey : null)
               }}>
               <Icon size={18} aria-hidden="true" />
               <span className={menu.groupLabel}>{label}</span>
               <ChevronDown size={15} aria-hidden="true" className={menu.chevron} />
             </button>
             <div id={groupId} className={menu.children} hidden={!open}>
-              {items.map(([path, name]) => <Link key={path} to={path} aria-current={path === activePath ? 'page' : undefined}
+              {items.map(([path, nameKey]) => <Link key={path} to={path} aria-current={path === activePath ? 'page' : undefined}
                 onClick={() => setMobileOpen(false)}>
-                {name}
+                {t(nameKey)}
                 {path === '/merchant/forecasts' && (
                   <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, background: '#dbeafe', color: '#1d4ed8', padding: '1px 5px', borderRadius: 4 }}>
-                    PRO
+                    {t('portal.shell.proBadge')}
                   </span>
                 )}
               </Link>)}
@@ -253,7 +258,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap', marginTop: 2, marginBottom: 2 }}>
               <Link
                 to="/merchant/billing"
-                title="SmartOmni Pro — Manage subscription"
+                title={t('portal.shell.proPlanTitle')}
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -272,12 +277,12 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
                 }}
               >
                 <Sparkles size={9} style={{ flexShrink: 0 }} />
-                <span style={{ display: 'inline', fontSize: '9px', color: 'inherit', fontWeight: 700 }}>Pro plan</span>
+                <span style={{ display: 'inline', fontSize: '9px', color: 'inherit', fontWeight: 700 }}>{t('portal.shell.proPlan')}</span>
               </Link>
               {canRenewEarly && (
                 <Link
                   to="/merchant/billing"
-                  title={`Your Pro plan expires ${summary?.periodEnd || 'soon'} (${expiryLabel}). Click to renew.`}
+                  title={t('portal.shell.proExpiresTitle', { date: summary?.periodEnd || t('portal.shell.soon'), expiryLabel })}
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -303,7 +308,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
           )}
           <span>{session.roleLabel}</span>
         </div>
-        <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out"
+        <Button variant="ghost" size="icon" aria-label={t('portal.shell.signOut')} title={t('portal.shell.signOut')}
           onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}>
           <LogOut size={16} aria-hidden="true" />
         </Button>
@@ -313,6 +318,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
 }
 
 function UpgradeCard({ isPro, onProActivated }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [checkoutData, setCheckoutData] = useState(null)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
@@ -326,7 +332,7 @@ function UpgradeCard({ isPro, onProActivated }) {
       setCheckoutData(data)
       setOpen(false)
     } catch (err) {
-      setError(err.message || 'Unable to start SePay checkout. Please try again.')
+      setError(err.message || t('portal.upgrade.checkoutError'))
     } finally {
       setIsCheckingOut(false)
     }
@@ -354,40 +360,40 @@ function UpgradeCard({ isPro, onProActivated }) {
 
   return <>
     <Dialog open={open} onOpenChange={setOpen}>
-      <section className={menu.upgrade} aria-label="Workspace upgrade">
+      <section className={menu.upgrade} aria-label={t('portal.upgrade.sectionAria')}>
         <div className={menu.upgradeIntro}>
           <Sparkles size={16} aria-hidden="true" />
-          <div><strong>SmartOmni Pro</strong><p>More sales channels and AI insights.</p></div>
+          <div><strong>{t('portal.upgrade.title')}</strong><p>{t('portal.upgrade.subtitle')}</p></div>
         </div>
         <DialogTrigger asChild>
-          <Button className={menu.upgradeButton} aria-label="Upgrade to Pro" title="Upgrade to Pro">
-            <Zap size={16} aria-hidden="true" /><span>Upgrade to Pro</span>
+          <Button className={menu.upgradeButton} aria-label={t('portal.upgrade.button')} title={t('portal.upgrade.button')}>
+            <Zap size={16} aria-hidden="true" /><span>{t('portal.upgrade.button')}</span>
           </Button>
         </DialogTrigger>
       </section>
       <DialogContent>
-        <DialogTitle>Upgrade to SmartOmni Pro</DialogTitle>
+        <DialogTitle>{t('portal.upgrade.dialogTitle')}</DialogTitle>
         <DialogDescription>
-          Expand your multichannel business and unlock AI assistance with a subscription paid through SePay.
+          {t('portal.upgrade.dialogDescription')}
         </DialogDescription>
         <p style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', margin: '4px 0' }}>
-          499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>/ month</span>
+          499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>{t('portal.upgrade.perMonth')}</span>
         </p>
         <ul className={menu.proFeatures}>
-          <li>Unlimited connections to Shopee and TikTok Shop</li>
-          <li>AI assistance for demand forecasting and product recommendations</li>
-          <li>Automatic real-time inventory and price synchronization</li>
-          <li>Automatic VietQR payments with activation within 3 seconds</li>
+          <li>{t('portal.upgrade.features.unlimitedChannels')}</li>
+          <li>{t('portal.upgrade.features.aiAssistance')}</li>
+          <li>{t('portal.upgrade.features.realtimeSync')}</li>
+          <li>{t('portal.upgrade.features.vietQrActivation')}</li>
         </ul>
         {error && <p role="alert" style={{ color: '#dc2626', fontSize: '13px', margin: 0 }}>{error}</p>}
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>{t('portal.upgrade.cancel')}</Button>
           <Button
             style={{ background: '#2563eb', color: '#ffffff' }}
             disabled={isCheckingOut}
             onClick={handleStartCheckout}
           >
-            {isCheckingOut ? 'Creating VietQR...' : 'Upgrade now (VietQR)'}
+            {isCheckingOut ? t('portal.upgrade.creatingVietQr') : t('portal.upgrade.upgradeNowVietQr')}
           </Button>
         </div>
       </DialogContent>

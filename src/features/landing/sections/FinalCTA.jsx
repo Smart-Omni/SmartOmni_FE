@@ -1,8 +1,10 @@
+import { useI18n } from '@/shared/i18n'
 import { AuthActions } from '../components/TrialButton'
 import styles from './FinalCTA.module.css'
 
 export function FinalCTA() {
+  const { t } = useI18n()
   return <section className={styles.section} aria-labelledby="final-cta-title">
-    <div className={styles.inner}><p className={styles.eyebrow}>A CLEARER WAY TO WORK</p><h2 id="final-cta-title">Run your multi-channel store with less friction.</h2><p>Bring your products, orders and inventory into one workspace.</p><AuthActions /></div>
+    <div className={styles.inner}><p className={styles.eyebrow}>{t('landing.finalCta.eyebrow')}</p><h2 id="final-cta-title">{t('landing.finalCta.title')}</h2><p>{t('landing.finalCta.description')}</p><AuthActions /></div>
   </section>
 }
