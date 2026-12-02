@@ -29,9 +29,8 @@ function conversationDate(date) {
 function formatContextMeta(meta) {
   if (!meta || typeof meta !== 'object') return ''
   const parts = []
-  if (meta.snapshotPeriodDays) parts.push(`Snapshot ${meta.snapshotPeriodDays} ngày`)
+  if (meta.snapshotPeriodDays) parts.push(`Phân tích ${meta.snapshotPeriodDays} ngày`)
   if (meta.upcomingEventCount > 0) parts.push(`${meta.upcomingEventCount} sự kiện sắp tới`)
-  if (meta.model) parts.push(meta.model)
   return parts.join(' · ')
 }
 
@@ -883,9 +882,9 @@ export default function ApiInsights() {
       setChatDraft('')
     } catch (error) {
       if (error?.status === 503 || error?.code === 'AI_LLM_NOT_CONFIGURED') {
-        setChatError('AI Advisor chưa được cấu hình GEMINI_API_KEY trên máy chủ. Vui lòng thiết lập khóa Gemini API và thử lại.')
+        setChatError('Trợ lý AI hiện chưa sẵn sàng trên máy chủ. Vui lòng thử lại sau.')
       } else if (error?.status === 429 || error?.code === 'AI_LLM_RATE_LIMITED') {
-        setChatError('AI Advisor tạm thời chạm giới hạn tốc độ Gemini. Vui lòng chờ ít phút rồi gửi lại.')
+        setChatError('Trợ lý AI đang tạm thời quá tải. Vui lòng chờ ít phút rồi gửi lại.')
       } else {
         setChatError(error?.message || 'Không thể gửi tin nhắn tới AI Advisor.')
       }
@@ -1870,7 +1869,7 @@ export default function ApiInsights() {
               <span><MessageCircle size={19} /></span>
               <div>
                 <strong id="advisor-chat-title">Trò chuyện với AI Advisor</strong>
-                <small>Gemini AI · Ngữ cảnh tồn kho, biên lợi nhuận 2 sàn, sức khỏe shop &amp; Lịch sale</small>
+                <small>Ngữ cảnh tồn kho, biên lợi nhuận 2 sàn, sức khỏe shop &amp; Lịch sale</small>
               </div>
               <button type="button" aria-label="Đóng khung chat" onClick={() => setChatOpen(false)}><X size={19} /></button>
             </header>
@@ -1955,7 +1954,7 @@ export default function ApiInsights() {
                   {sendingChat && (
                     <div className={`${styles.advisorChatMessage} ${styles.advisorChatAssistant}`}>
                       <span>AI Advisor</span>
-                      <p>Đang phân tích dữ liệu shop với Gemini...</p>
+                      <p>Đang phân tích dữ liệu shop...</p>
                     </div>
                   )}
                   <div ref={chatEndRef} />
