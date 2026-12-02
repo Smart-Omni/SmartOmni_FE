@@ -73,6 +73,11 @@ export default function ProductsPage() {
   const [stockInputVal, setStockInputVal] = useState('')
   const [isSavingStock, setIsSavingStock] = useState(false)
 
+  // Inline Cost Price (Giá vốn / COGS) Edit State
+  const [editingCostSkuId, setEditingCostSkuId] = useState(null)
+  const [costInputVal, setCostInputVal] = useState('')
+  const [isSavingCost, setIsSavingCost] = useState(false)
+
   const showToast = useCallback((msg, type = 'success') => {
     setToastMessage({ text: msg, type })
     setTimeout(() => setToastMessage(null), 4000)
@@ -175,6 +180,36 @@ export default function ProductsPage() {
       showToast(err.message || 'Failed to adjust stock', 'error')
     } finally {
       setIsSavingStock(false)
+    }
+  }
+
+  // Inline Cost Price (COGS / Giá vốn) Update
+  const startEditCost = (skuId, currentVal) => {
+    setEditingCostSkuId(skuId)
+    setCostInputVal(currentVal != null ? String(Math.round(Number(currentVal))) : '')
+  }
+
+  const saveEditCost = async (skuId) => {
+    const trimmed = costInputVal.trim()
+    const parsed = trimmed === '' ? null : Number(trimmed)
+    if (parsed !== null && (Number.isNaN(parsed) || parsed < 0)) {
+      showToast('Giá vốn phải là số không âm (hoặc để trống để xóa).', 'error')
+      return
+    }
+    setIsSavingCost(true)
+    try {
+      await productApi.updateSkuCostPrice(skuId, parsed)
+      setProducts(prev => prev.map(p => ({
+        ...p,
+        skus: p.skus.map(s => s.id === skuId ? { ...s, costPrice: parsed } : s)
+      })))
+      setEditingCostSkuId(null)
+      showToast(parsed != null ? `Updated SKU cost price to ${formatMoney(parsed)}.` : 'Cleared SKU cost price.')
+    } catch (err) {
+      console.error('Failed to update SKU cost price:', err)
+      showToast(err.message || 'Failed to update SKU cost price', 'error')
+    } finally {
+      setIsSavingCost(false)
     }
   }
 
@@ -660,6 +695,13 @@ export default function ProductsPage() {
                         onStockInputChange={setStockInputVal}
                         onSaveEditStock={saveEditStock}
                         onCancelEditStock={() => setEditingStockSkuId(null)}
+                        editingCostSkuId={editingCostSkuId}
+                        costInputVal={costInputVal}
+                        isSavingCost={isSavingCost}
+                        onStartEditCost={startEditCost}
+                        onCostInputChange={setCostInputVal}
+                        onSaveEditCost={saveEditCost}
+                        onCancelEditCost={() => setEditingCostSkuId(null)}
                         onToggle={() => toggleExpand(product.id)}
                         onOpenMapping={(sku, platform) => setMappingModal({ sku, platform, product })}
                         onOpenComparison={() => setComparisonModalProduct(product)}
@@ -772,6 +814,13 @@ function ProductRowGroup({
   onStockInputChange,
   onSaveEditStock,
   onCancelEditStock,
+  editingCostSkuId,
+  costInputVal,
+  isSavingCost,
+  onStartEditCost,
+  onCostInputChange,
+  onSaveEditCost,
+  onCancelEditCost,
   onToggle,
   onOpenMapping,
   onOpenComparison,
@@ -1033,9 +1082,9 @@ function ProductRowGroup({
               └─
             </td>
 
-            {/* Variant Name & Monospace SKU Code */}
+            {/* Variant Name, Monospace SKU Code & Inline Cost Price (COGS) */}
             <td style={{ padding: '10px 14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span style={{
                   fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
                   fontSize: '11px',
@@ -1051,6 +1100,70 @@ function ProductRowGroup({
                 <span style={{ fontSize: '12px', color: '#525252' }}>
                   {sku.variantName}
                 </span>
+                {editingCostSkuId === sku.id ? (
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    <input
+                      type="number"
+                      min="0"
+                      step="1000"
+                      autoFocus
+                      disabled={isSavingCost}
+                      placeholder="Giá vốn (₫)"
+                      value={costInputVal}
+                      onChange={e => onCostInputChange(e.target.value)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter') onSaveEditCost(sku.id)
+                        if (e.key === 'Escape') onCancelEditCost()
+                      }}
+                      style={{
+                        width: '100px',
+                        height: '24px',
+                        padding: '0 6px',
+                        fontSize: '11px',
+                        border: '1px solid #171717',
+                        borderRadius: '4px',
+                        outline: 'none'
+                      }}
+                    />
+                    <button
+                      onClick={() => onSaveEditCost(sku.id)}
+                      disabled={isSavingCost}
+                      title="Save cost price"
+                      style={{ background: '#171717', color: '#fff', border: 'none', borderRadius: '4px', padding: '3px 5px', cursor: 'pointer' }}
+                    >
+                      <Check size={10} />
+                    </button>
+                    <button
+                      onClick={onCancelEditCost}
+                      disabled={isSavingCost}
+                      title="Cancel"
+                      style={{ background: 'transparent', color: '#737373', border: 'none', padding: '3px', cursor: 'pointer' }}
+                    >
+                      <X size={10} />
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onStartEditCost(sku.id, sku.costPrice)}
+                    title="Click to edit SKU cost price (Giá vốn / COGS)"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      fontSize: '11px',
+                      padding: '1px 6px',
+                      borderRadius: '4px',
+                      border: '1px dashed #d4d4d4',
+                      background: sku.costPrice != null ? '#f0fdf4' : '#fafafa',
+                      color: sku.costPrice != null ? '#166534' : '#737373',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <span>Giá vốn: {sku.costPrice != null ? formatMoney(sku.costPrice) : 'Chưa nhập'}</span>
+                    <Edit2 size={10} />
+                  </button>
+                )}
               </div>
             </td>
 

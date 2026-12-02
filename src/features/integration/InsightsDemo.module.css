@@ -596,8 +596,12 @@
 .salesCalendar { display: grid; gap: 18px; color: #344b43; }
 .salesCalendarHero { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding: 4px 2px 6px; }
 .salesCalendarHero h2 { margin: 9px 0 5px; color: #193b34; font-size: 28px; letter-spacing: -.7px; }
-.salesCalendarHero p, .salesCalendarSectionHead p { margin: 0; color: #778780; font-size: 14px; line-height: 1.55; }
-.salesCalendarAdd, .salesCalendarAddSecondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; color: #fff; background: #26785f; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.salesCalendarHero p, .salesCalendarSectionHead p { margin: 0; color: #647a72; font-size: 13.5px; line-height: 1.5; max-width: 620px; }
+.salesCalendarHeroActions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.salesCalendarRefresh { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 13px; border: 1px solid #d5e4dc; border-radius: 9px; color: #265243; background: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.salesCalendarRefresh:hover { border-color: #9bc0ad; background: #f3faf6; }
+.salesCalendarRefresh:disabled { opacity: .65; cursor: wait; }
+.salesCalendarAdd, .salesCalendarAddSecondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; color: #fff; background: #26785f; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 .salesCalendarAdd:hover, .salesCalendarAddSecondary:hover { background: #1d634e; }
 .salesCalendarNotice { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid #e6eadd; border-radius: 10px; color: #78816f; background: #fbfcf7; }
 .salesCalendarNotice svg { flex: none; margin-top: 2px; color: #8c9b61; }
@@ -769,7 +773,7 @@
 
 /* Larger type for the AI and sale-calendar pages */
 .advisorPage .eyebrow, .salesCalendar .eyebrow { font-size: 12px; }
-.advisorPage .pageHeading p, .salesCalendarHero p { font-size: 16px; line-height: 1.55; }
+.advisorPage .pageHeading p { font-size: 16px; line-height: 1.55; }
 .advisorPage .demoPill { font-size: 13px; }
 .advisorSelect > span, .advisorPriorityStat > span:first-child, .advisorPriorityStat > span:nth-of-type(2), .advisorMetricGrid > article > span,
 .advisorPriorityLabel, .advisorRisk, .advisorRiskOk, .advisorEvidence span, .advisorUpdated { font-size: 12px; }
@@ -833,7 +837,7 @@
 .salesCalendarDay, .salesCalendarBlank { min-height: 116px; }
 
 @media (max-width: 700px) {
-  .advisorPage .pageHeading p, .salesCalendarHero p { font-size: 15px; }
+  .advisorPage .pageHeading p { font-size: 15px; }
   .advisorTableRow { font-size: 14px; }
   .advisorProductCell small, .advisorTableRow > span > small { font-size: 13px; }
   .advisorRiskProduct span, .advisorRiskMetric > span, .advisorRiskCover > span, .advisorRiskSuggestion > span,
@@ -845,7 +849,7 @@
   .salesCalendarWeekday { font-size: 10px; }
 }
 
-.advisorGenerateButton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 13px; border: 1px solid #397b60; border-radius: 9px; color: #fff; background: #397b60; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.advisorGenerateButton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 13px; border: 1px solid #397b60; border-radius: 9px; color: #fff; background: #397b60; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 .advisorGenerateButton:hover { border-color: #28684e; background: #28684e; }
 .advisorGenerateButton:disabled { opacity: .7; cursor: wait; }
 .advisorSpin { animation: advisor-spin .8s linear infinite; }
@@ -916,7 +920,7 @@
 .advisorConfigBadge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 99px; font-size: 11px; font-weight: 700; color: #3d6b57; background: #e9f4ee; }
 .advisorConfigBadgeSystem { color: #7a6635; background: #f8f2dc; }
 .advisorChatMeta { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 99px; background: #edf6f1; color: #366a54; font-size: 11px; font-weight: 600; }
-.advisorChatError { margin: 8px 14px 0; padding: 10px 12px; border: 1px solid #efd4ca; border-radius: 9px; background: #fff7f4; color: #8b4e37; font-size: 12px; line-height: 1.45; }
+.advisorChatError { flex: none; margin: 12px 18px 0; padding: 10px 13px; border: 1px solid #efd4ca; border-radius: 9px; background: #fff7f4; color: #8b4e37; font-size: 12.5px; line-height: 1.45; }
 .advisorChatDeleteBtn { border: 0; background: transparent; color: #8c9a92; cursor: pointer; padding: 4px; border-radius: 6px; display: inline-flex; align-items: center; }
 .advisorChatDeleteBtn:hover { color: #b44c3a; background: #fbece8; }
 .advisorLookupMetrics small { color: #7d8d84; font-size: 11px; font-weight: 500; }
@@ -927,8 +931,9 @@
   .advisorLookupForm button { min-height: 40px; }
   .advisorLookupMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.advisorChatLauncher { position: fixed; z-index: 80; right: 28px; bottom: 26px; display: inline-flex; align-items: center; gap: 9px; min-height: 52px; padding: 0 17px; border: 0; border-radius: 999px; color: #fff; background: #266c52; box-shadow: 0 8px 24px #153c2c35; font: inherit; font-size: 15px; font-weight: 750; cursor: pointer; }
-.advisorChatLauncher:hover { background: #1d5b44; box-shadow: 0 10px 28px #153c2c45; }
+.advisorChatLauncher { position: fixed; z-index: 80; right: 26px; bottom: 26px; display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 999px; color: #fff; background: #266c52; box-shadow: 0 8px 24px #153c2c38; font: inherit; cursor: grab; touch-action: none; user-select: none; transition: background .15s, box-shadow .15s, transform .12s; }
+.advisorChatLauncher:hover { background: #1d5b44; box-shadow: 0 10px 28px #153c2c48; transform: scale(1.04); }
+.advisorChatLauncher:active { cursor: grabbing; transform: scale(.98); }
 .advisorChatBackdrop { position: fixed; z-index: 120; inset: 0; display: grid; place-items: center; padding: 24px; background: #15251f99; backdrop-filter: blur(3px); }
 .advisorChatModal { display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(980px, 100%); height: min(800px, 86vh); min-height: 460px; overflow: hidden; border: 1px solid #dce8e2; border-radius: 18px; background: #f8faf9; box-shadow: 0 24px 80px #14251f55; }
 .advisorChatHeader { display: flex; align-items: center; gap: 11px; padding: 16px 18px; border-bottom: 1px solid #e6ece8; background: #fff; }
@@ -951,15 +956,13 @@
 .advisorChatConversation > small { color: #89968e; font-size: 10px; }
 .advisorChatConversationActive { border-color: #dce9e1; background: #eef5f0; }
 .advisorChatSidebarEmpty { margin: 13px; color: #8a9890; font-size: 12px; line-height: 1.5; }
-.advisorChatMain { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
-.advisorChatHistory { display: flex; flex-direction: column; gap: 13px; min-height: 0; overflow-y: auto; padding: 20px; }
-.advisorChatWelcome { display: grid; justify-items: center; align-content: center; gap: 9px; width: min(480px, 100%); min-height: 100%; margin: 0 auto; text-align: center; }
-.advisorChatWelcome > span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 15px; color: #4d8a6e; background: #eaf4ee; }
-.advisorChatWelcome > strong { color: #3d594d; font-size: 20px; }
-.advisorChatWelcome > p { max-width: 400px; margin: 0; color: #7c8d83; font-size: 14px; line-height: 1.55; }
-.advisorChatWelcome > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 7px; }
-.advisorChatWelcome button { padding: 9px 11px; border: 1px solid #dce8e1; border-radius: 999px; color: #547461; background: #fff; font: inherit; font-size: 13px; cursor: pointer; }
-.advisorChatWelcome button:hover { border-color: #98b9a4; background: #f4f9f5; }
+.advisorChatMain { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.advisorChatHistory { flex: 1; display: flex; flex-direction: column; gap: 13px; min-height: 0; overflow-y: auto; padding: 18px 20px; }
+.advisorChatWelcome { display: grid; justify-items: center; align-content: start; gap: 10px; width: 100%; max-width: 680px; margin: 0 auto; padding-top: 4px; text-align: center; }
+.advisorChatWelcome > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; color: #4d8a6e; background: #eaf4ee; }
+.advisorChatWelcome > strong { color: #24463b; font-size: 18px; }
+.advisorChatWelcome > p { max-width: 520px; margin: 0; color: #677d74; font-size: 13px; line-height: 1.5; }
+.advPromptSectionLabel { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 4px 12px; border-radius: 999px; background: #e9f4ee; color: #1f5946; font-size: 11.5px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; }
 .advisorChatMessage { display: grid; gap: 5px; width: min(82%, 600px); }
 .advisorChatMessage > span { color: #829187; font-size: 12px; font-weight: 700; }
 .advisorChatMessage p, .advisorChatBubble { width: fit-content; max-width: 100%; margin: 0; padding: 11px 13px; border: 1px solid #e5ece8; border-radius: 5px 13px 13px 13px; color: #4c6256; background: #fff; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
@@ -1014,3 +1017,131 @@
 @media (max-width: 700px) {
   .hintPopover { left: 50%; right: auto; transform: translateX(-50%); width: min(280px, 84vw); }
 }
+
+
+/* =====================================================================
+   Revamped AI Advisor 3-Tab Workspace, Per-Channel Margin & Detail Drawer
+   ===================================================================== */
+.advPage { display: grid; gap: 18px; font-size: 13px; color: #2b443b; }
+.advHeader { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.advHeader h2 { margin: 6px 0 4px; color: #193a30; font-size: clamp(21px, 2.2vw, 26px); letter-spacing: -.02em; }
+.advHeader p { margin: 0; color: #647a72; font-size: 13.5px; line-height: 1.5; max-width: 720px; }
+
+.advToolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid #e1ebe6; border-radius: 13px; background: #fff; }
+.advSelect { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border: 1px solid #d9e6e0; border-radius: 9px; background: #f9fcfb; color: #2f4e44; font-size: 13px; }
+.advSelect > span { color: #6b8178; font-size: 12px; font-weight: 600; }
+.advSelect select { border: 0; outline: 0; background: transparent; color: #1d4337; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
+.advUpdated { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; color: #6f837b; font-size: 12px; }
+
+.advKpiGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.advKpiCard { display: grid; gap: 6px; padding: 15px 17px; border: 1px solid #e1ebe6; border-radius: 13px; background: #fff; }
+.advKpiCard > span { display: inline-flex; align-items: center; gap: 6px; color: #687e75; font-size: 12px; font-weight: 600; }
+.advKpiCard > strong { color: #193d32; font-size: 24px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.advKpiCard > small { color: #748880; font-size: 12px; line-height: 1.4; }
+.advKpiWarn { border-color: #f2d8cc; background: linear-gradient(145deg, #fff, #fff8f5); }
+.advKpiWarn > strong { color: #b44b2b; }
+
+.advTabs { display: flex; align-items: center; gap: 6px; padding: 5px; border: 1px solid #dde9e3; border-radius: 12px; background: #eff6f2; overflow-x: auto; }
+.advTab { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 0; border-radius: 9px; background: transparent; color: #546e64; font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer; white-space: nowrap; transition: background .15s, color .15s; }
+.advTab:hover { color: #1b4a3c; background: #ffffff88; }
+.advTabActive { color: #154235; background: #fff; box-shadow: 0 2px 8px #15352a14; }
+.advTabBadge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e3f0ea; color: #245c48; }
+.advTabBadgeDanger { background: #fee2e2; color: #b91c1c; }
+
+.advCard { display: grid; gap: 16px; padding: 20px 22px; border: 1px solid #e0eae5; border-radius: 15px; background: #fff; }
+.advCardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.advCardHead h3 { margin: 4px 0 3px; color: #1a3f34; font-size: 17px; }
+.advCardHead p { margin: 0; color: #677d74; font-size: 13px; line-height: 1.5; }
+
+.advFilterBar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.advSearchBox { position: relative; flex: 1; min-width: 220px; max-width: 340px; }
+.advSearchBox svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #7e9289; pointer-events: none; }
+.advSearchBox input { width: 100%; height: 38px; padding: 0 12px 0 34px; border: 1px solid #d9e6e0; border-radius: 9px; font: inherit; font-size: 13px; color: #234237; background: #fff; outline: none; }
+.advSearchBox input:focus { border-color: #5b997e; box-shadow: 0 0 0 3px #4b8e7218; }
+
+.advPills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.advPill { padding: 7px 12px; border: 1px solid #dce8e2; border-radius: 999px; background: #fff; color: #546c62; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.advPill:hover { border-color: #9ec0ae; color: #1c4c3d; }
+.advPillActive { border-color: #2c6d55; background: #e8f5ee; color: #174939; font-weight: 700; }
+
+.advTableWrap { width: 100%; overflow-x: auto; border: 1px solid #e5eeea; border-radius: 12px; }
+.advTable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.advTable th { padding: 11px 13px; text-align: left; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: #62786f; background: #f6faf8; border-bottom: 1px solid #e4ede9; white-space: nowrap; }
+.advTable td { padding: 12px 13px; border-bottom: 1px solid #edf3f0; vertical-align: middle; color: #274138; }
+.advTable tbody tr:last-child td { border-bottom: 0; }
+.advTable tbody tr:hover { background: #f9fcfa; }
+.advTableRowClickable { cursor: pointer; }
+.advNum { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.advSkuCell { display: grid; gap: 2px; min-width: 180px; }
+.advSkuCell strong { color: #1c3c31; font-size: 13.5px; font-weight: 650; }
+.advSkuCell span { color: #6f847b; font-size: 12px; }
+
+.advBadge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.advBadgeSafe { background: #dcfce7; color: #166534; }
+.advBadgeWarn { background: #fef3c7; color: #92400e; }
+.advBadgeDanger { background: #fee2e2; color: #b91c1c; }
+.advBadgeMuted { background: #f1f5f9; color: #526477; }
+
+.advDiscountPanel { display: grid; gap: 14px; padding: 16px 18px; border: 1px solid #d9e9e1; border-radius: 13px; background: linear-gradient(125deg, #f3faf6 0%, #ffffff 72%); }
+.advDiscountRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.advSliderWrap { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; }
+.advSliderWrap input[type="range"] { flex: 1; accent-color: #24684f; cursor: pointer; }
+.advSliderValue { min-width: 68px; text-align: center; padding: 6px 10px; border: 1px solid #c9dfd4; border-radius: 9px; background: #fff; color: #184a3b; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.advFeeStrip { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12.5px; color: #4d675d; }
+.advFeeChip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid #dce8e2; font-weight: 600; color: #26493d; }
+
+.advInlineCost { display: inline-flex; align-items: center; gap: 5px; }
+.advInlineCost input { width: 108px; height: 32px; padding: 0 8px; border: 1px solid #cfdcd6; border-radius: 7px; font: inherit; font-size: 13px; text-align: right; color: #1d3c32; background: #fff; font-variant-numeric: tabular-nums; }
+.advInlineCost input:focus { border-color: #2d7358; outline: none; box-shadow: 0 0 0 2px #2d735820; }
+.advInlineCostSaved { color: #15803d; font-size: 11px; font-weight: 700; }
+
+.advChannelBox { display: grid; gap: 3px; min-width: 155px; }
+.advChannelLine { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.advChannelSub { font-size: 11.5px; color: #687e75; }
+
+/* Right-side SKU Detail Drawer */
+.advDrawerBackdrop { position: fixed; inset: 0; z-index: 110; background: #14251f66; backdrop-filter: blur(2px); display: flex; justify-content: flex-end; }
+.advDrawer { width: min(480px, 100%); height: 100%; background: #fff; box-shadow: -12px 0 40px #10241d2e; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.advDrawerHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 20px; border-bottom: 1px solid #e4ede9; background: #f8fbf9; }
+.advDrawerHead h3 { margin: 4px 0 2px; color: #183c31; font-size: 18px; }
+.advDrawerHead p { margin: 0; color: #657b72; font-size: 12.5px; }
+.advDrawerHead button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 8px; background: #ebf2ee; color: #476056; cursor: pointer; }
+.advDrawerBody { overflow-y: auto; padding: 18px 20px 28px; display: grid; align-content: start; gap: 16px; }
+.advDrawerGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.advDrawerStat { padding: 11px 13px; border: 1px solid #e5eeea; border-radius: 10px; background: #fbfdfc; display: grid; gap: 3px; }
+.advDrawerStat span { font-size: 11.5px; color: #6f847b; }
+.advDrawerStat strong { font-size: 17px; color: #1c4034; font-variant-numeric: tabular-nums; }
+.advDrawerSection { display: grid; gap: 10px; padding: 14px; border: 1px solid #e4ede9; border-radius: 11px; background: #fff; }
+.advDrawerSection h4 { margin: 0; font-size: 13.5px; color: #20463a; }
+.advFormulaList { display: grid; gap: 8px; font-size: 12.5px; color: #496359; }
+.advFormulaList > div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed #ebf2ee; padding-bottom: 6px; }
+.advFormulaList > div:last-child { border-bottom: 0; padding-bottom: 0; }
+.advFormulaList strong { color: #193e32; font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Categorized AI Advisor Chat Starter Groups */
+.advPromptGroups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; max-width: 660px; margin-top: 8px; text-align: left; }
+.advPromptGroup { display: grid; align-content: start; gap: 7px; padding: 12px 13px; border: 1px solid #e0ece6; border-radius: 12px; background: #fff; }
+.advPromptGroupHead { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 750; color: #215242; text-transform: uppercase; letter-spacing: .03em; }
+.advPromptGroup button { text-align: left; padding: 8px 10px; border: 1px solid #e4eee9; border-radius: 9px; background: #f9fcfb; color: #36574b; font: inherit; font-size: 12.5px; line-height: 1.4; cursor: pointer; transition: border-color .15s, background .15s; }
+.advPromptGroup button:hover { border-color: #7eb09a; background: #eef7f2; color: #173f32; }
+
+@media (max-width: 960px) {
+  .advKpiGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .advPromptGroups { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .advKpiGrid { grid-template-columns: 1fr; }
+}
+
+/* Table Pagination Bar */
+.advPagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 4px; font-size: 12.5px; color: #5b7369; }
+.advPaginationLeft { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.advPaginationSize { display: inline-flex; align-items: center; gap: 6px; }
+.advPaginationSize select { height: 30px; padding: 0 8px; border: 1px solid #d5e3dc; border-radius: 7px; background: #fff; color: #204539; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.advPaginationControls { display: inline-flex; align-items: center; gap: 4px; }
+.advPageBtn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid #dce8e2; border-radius: 8px; background: #fff; color: #36564b; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.advPageBtn:hover:not(:disabled) { border-color: #8db5a1; background: #f2f9f5; color: #164436; }
+.advPageBtn:disabled { opacity: .45; cursor: not-allowed; }
+.advPageBtnActive { border-color: #266c52; background: #266c52; color: #fff; }
+.advPageBtnActive:hover:not(:disabled) { background: #1e5943; color: #fff; }
+.advPageEllipsis { padding: 0 4px; color: #83968e; }
