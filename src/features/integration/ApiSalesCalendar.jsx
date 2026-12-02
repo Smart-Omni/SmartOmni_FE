@@ -305,8 +305,8 @@ export default function ApiSalesCalendar() {
   return <div className={styles.salesCalendar}>
     <header className={styles.salesCalendarHero}>
       <div><span className={styles.eyebrow}><CalendarDays size={15} /> KẾ HOẠCH BÁN HÀNG</span><h2>Lên kế hoạch cho mùa cao điểm</h2><p>SmartOmni tự động dự báo mức tăng trưởng từng đợt sale từ lịch sử đơn hàng; bạn chỉ cần chọn tham gia hoặc thêm chương trình riêng.</p></div>
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <button type="button" className={styles.advisorGenerateButton} style={{ padding: '8px 12px', fontSize: 12 }} disabled={calendarState.loading} onClick={() => setReloadTick(t => t + 1)}><RefreshCw size={14} className={calendarState.loading ? styles.advisorSpin : ''} /> Làm mới</button>
+      <div className={styles.salesCalendarHeroActions}>
+        <button type="button" className={styles.salesCalendarRefresh} disabled={calendarState.loading} onClick={() => setReloadTick(t => t + 1)}><RefreshCw size={14} className={calendarState.loading ? styles.advisorSpin : ''} /> Làm mới</button>
         <button type="button" className={styles.salesCalendarAdd} onClick={() => openCreateForm()}><Plus size={16} /> Thêm đợt sale của shop</button>
       </div>
     </header>

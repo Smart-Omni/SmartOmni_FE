@@ -596,8 +596,12 @@
 .salesCalendar { display: grid; gap: 18px; color: #344b43; }
 .salesCalendarHero { display: flex; justify-content: space-between; align-items: end; gap: 20px; padding: 4px 2px 6px; }
 .salesCalendarHero h2 { margin: 9px 0 5px; color: #193b34; font-size: 28px; letter-spacing: -.7px; }
-.salesCalendarHero p, .salesCalendarSectionHead p { margin: 0; color: #778780; font-size: 14px; line-height: 1.55; }
-.salesCalendarAdd, .salesCalendarAddSecondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; color: #fff; background: #26785f; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.salesCalendarHero p, .salesCalendarSectionHead p { margin: 0; color: #647a72; font-size: 13.5px; line-height: 1.5; max-width: 620px; }
+.salesCalendarHeroActions { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.salesCalendarRefresh { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 13px; border: 1px solid #d5e4dc; border-radius: 9px; color: #265243; background: #fff; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.salesCalendarRefresh:hover { border-color: #9bc0ad; background: #f3faf6; }
+.salesCalendarRefresh:disabled { opacity: .65; cursor: wait; }
+.salesCalendarAdd, .salesCalendarAddSecondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 9px; color: #fff; background: #26785f; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 .salesCalendarAdd:hover, .salesCalendarAddSecondary:hover { background: #1d634e; }
 .salesCalendarNotice { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid #e6eadd; border-radius: 10px; color: #78816f; background: #fbfcf7; }
 .salesCalendarNotice svg { flex: none; margin-top: 2px; color: #8c9b61; }
@@ -769,7 +773,7 @@
 
 /* Larger type for the AI and sale-calendar pages */
 .advisorPage .eyebrow, .salesCalendar .eyebrow { font-size: 12px; }
-.advisorPage .pageHeading p, .salesCalendarHero p { font-size: 16px; line-height: 1.55; }
+.advisorPage .pageHeading p { font-size: 16px; line-height: 1.55; }
 .advisorPage .demoPill { font-size: 13px; }
 .advisorSelect > span, .advisorPriorityStat > span:first-child, .advisorPriorityStat > span:nth-of-type(2), .advisorMetricGrid > article > span,
 .advisorPriorityLabel, .advisorRisk, .advisorRiskOk, .advisorEvidence span, .advisorUpdated { font-size: 12px; }
@@ -833,7 +837,7 @@
 .salesCalendarDay, .salesCalendarBlank { min-height: 116px; }
 
 @media (max-width: 700px) {
-  .advisorPage .pageHeading p, .salesCalendarHero p { font-size: 15px; }
+  .advisorPage .pageHeading p { font-size: 15px; }
   .advisorTableRow { font-size: 14px; }
   .advisorProductCell small, .advisorTableRow > span > small { font-size: 13px; }
   .advisorRiskProduct span, .advisorRiskMetric > span, .advisorRiskCover > span, .advisorRiskSuggestion > span,
@@ -845,7 +849,7 @@
   .salesCalendarWeekday { font-size: 10px; }
 }
 
-.advisorGenerateButton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 13px; border: 1px solid #397b60; border-radius: 9px; color: #fff; background: #397b60; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.advisorGenerateButton { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 13px; border: 1px solid #397b60; border-radius: 9px; color: #fff; background: #397b60; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
 .advisorGenerateButton:hover { border-color: #28684e; background: #28684e; }
 .advisorGenerateButton:disabled { opacity: .7; cursor: wait; }
 .advisorSpin { animation: advisor-spin .8s linear infinite; }
