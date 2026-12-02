@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { ChevronRight, ImageOff, Search } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
+import { useI18n } from '@/shared/i18n'
 import { useApiResource } from '@/features/integration/useApiResource'
 import { channelLabel, productPriceRange, storefrontApi, storefrontImageUrl } from '@/services/api/storefront'
 import { formatPrice } from '../data/catalog'
@@ -19,6 +20,7 @@ export default function ApiCatalogPage() {
 }
 
 function Catalog({ query }) {
+  const { t } = useI18n()
   const { base, storeSlug } = useOutletContext()
   const [params, setParams] = useSearchParams()
   const [draft, setDraft] = useState(query)
@@ -49,38 +51,38 @@ function Catalog({ query }) {
 
   return <section className={styles.catalog} aria-labelledby="catalog-heading">
     <div className={styles.toolbar}>
-      <h2 id="catalog-heading">{query ? `Results for “${query}”` : 'All products'}</h2>
+      <h2 id="catalog-heading">{query ? t('storefront.apiCatalog.resultsFor', { query }) : t('storefront.apiCatalog.allProducts')}</h2>
       <form role="search" className={styles.search} onSubmit={search}>
-        <label htmlFor="store-search" className="sr-only">Search this store</label>
-        <input id="store-search" type="search" value={draft} onChange={event => setDraft(event.target.value)} placeholder="Search this store" maxLength={100} />
-        <Button type="submit" variant="outline" aria-label="Search"><Search size={16} aria-hidden="true" /></Button>
+        <label htmlFor="store-search" className="sr-only">{t('storefront.apiCatalog.searchStoreLabel')}</label>
+        <input id="store-search" type="search" value={draft} onChange={event => setDraft(event.target.value)} placeholder={t('storefront.apiCatalog.searchStorePlaceholder')} maxLength={100} />
+        <Button type="submit" variant="outline" aria-label={t('storefront.apiCatalog.searchButtonAria')}><Search size={16} aria-hidden="true" /></Button>
       </form>
     </div>
-    {data && <p className={styles.count} role="status">{data.total} {data.total === 1 ? 'product' : 'products'}</p>}
-    {resource.error && !resource.loading && <div className={styles.error} role="alert"><p>{resource.error}</p><Button variant="outline" onClick={resource.reload}>Try again</Button></div>}
-    {!data && resource.loading && <p role="status" className={styles.count}>Loading products…</p>}
+    {data && <p className={styles.count} role="status">{data.total === 1 ? t('storefront.apiCatalog.productCountOne', { count: data.total }) : t('storefront.apiCatalog.productCountOther', { count: data.total })}</p>}
+    {resource.error && !resource.loading && <div className={styles.error} role="alert"><p>{resource.error}</p><Button variant="outline" onClick={resource.reload}>{t('storefront.apiCatalog.tryAgain')}</Button></div>}
+    {!data && resource.loading && <p role="status" className={styles.count}>{t('storefront.apiCatalog.loadingProducts')}</p>}
     {data && <div className={grid.grid}>
       {data.products.map(product => {
         const { min, soldOut, channels } = productPriceRange(product)
         const image = storefrontImageUrl(product.imageUrl)
         const url = `${base}/products/${product.id}`
         return <article className={grid.card} key={product.id}>
-          <Link className={grid.imageLink} to={url} aria-label={`View ${product.name}`}>
-            {image ? <img src={image} alt={product.name} loading="lazy" decoding="async" /> : <span className={styles.placeholder}><ImageOff size={28} aria-hidden="true" /><span>No image</span></span>}
-            {soldOut && <span className={grid.badge}>Sold out</span>}
+          <Link className={grid.imageLink} to={url} aria-label={t('storefront.apiCatalog.viewProductAria', { name: product.name })}>
+            {image ? <img src={image} alt={product.name} loading="lazy" decoding="async" /> : <span className={styles.placeholder}><ImageOff size={28} aria-hidden="true" /><span>{t('storefront.apiCatalog.noImage')}</span></span>}
+            {soldOut && <span className={grid.badge}>{t('storefront.apiCatalog.soldOut')}</span>}
           </Link>
           <div className={grid.cardBody}>
             <h2><Link to={url}>{product.name}</Link></h2>
-            {min != null && <p className={grid.price}><span>From</span> {formatPrice(min)}</p>}
-            <p className={grid.variants}>{product.variants.length} {product.variants.length === 1 ? 'option' : 'options'}</p>
+            {min != null && <p className={grid.price}><span>{t('storefront.apiCatalog.from')}</span> {formatPrice(min)}</p>}
+            <p className={grid.variants}>{product.variants.length === 1 ? t('storefront.apiCatalog.optionCountOne', { count: product.variants.length }) : t('storefront.apiCatalog.optionCountOther', { count: product.variants.length })}</p>
             <p className={grid.channels}>{channels.map(channelLabel).join(' / ')}</p>
           </div>
         </article>
       })}
-      {!data.products.length && <div className={grid.empty}><h2>{query ? 'No products match your search.' : 'This store has no products on sale yet.'}</h2><p>{query ? 'Try another keyword.' : 'Check back soon.'}</p>{query && <Button variant="outline" onClick={() => setParams({})}>Clear search</Button>}</div>}
+      {!data.products.length && <div className={grid.empty}><h2>{query ? t('storefront.apiCatalog.noMatchingProducts') : t('storefront.apiCatalog.noProductsOnSale')}</h2><p>{query ? t('storefront.apiCatalog.tryAnotherKeyword') : t('storefront.apiCatalog.checkBackSoon')}</p>{query && <Button variant="outline" onClick={() => setParams({})}>{t('storefront.apiCatalog.clearSearch')}</Button>}</div>}
     </div>}
     {data && data.products.length < data.total && <Button variant="outline" className={grid.discoverMore} disabled={resource.loading} onClick={() => setPages(value => value + 1)}>
-      {resource.loading ? 'Loading…' : 'Discover more'}<ChevronRight size={16} aria-hidden="true" />
+      {resource.loading ? t('storefront.apiCatalog.loading') : t('storefront.apiCatalog.discoverMore')}<ChevronRight size={16} aria-hidden="true" />
     </Button>}
   </section>
 }

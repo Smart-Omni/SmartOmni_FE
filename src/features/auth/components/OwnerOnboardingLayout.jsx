@@ -2,6 +2,7 @@ import { useEffect, useReducer, useRef } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Brand } from '@/shared/components/Brand'
+import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { ownerSteps, OWNER_BASE } from '../data/onboardingContent'
 import { allowedStep, confirmedShops, createOwnerState, ownerReducer } from '../lib/ownerState'
@@ -25,6 +26,7 @@ export function OwnerOnboardingLayout() {
 }
 
 function OwnerSetup({ session }) {
+  const { t } = useI18n()
   const [state, dispatch] = useReducer(ownerReducer, session, account => ({ ...createOwnerState(), ownerInfo: { ...createOwnerState().ownerInfo, fullName: account.name, email: account.email } }))
   const { pathname, key } = useLocation()
   const navigate = useNavigate()
@@ -37,12 +39,12 @@ function OwnerSetup({ session }) {
   function logout() { signOutDemo(); navigate('/auth/login?setup=1', { replace: true }) }
   return <OwnerOnboardingContext.Provider value={{ state, dispatch, confirmedShops: confirmedShops(state) }}>
     <main id="main-content" className={styles.page} tabIndex={-1}>
-      <header className={styles.header}><div><Brand /><span className={styles.context}>Workspace setup · {session.name}</span></div><div><Button variant="ghost" onClick={reset} className={styles.restart}>Restart preview</Button><Button variant="ghost" onClick={logout}>Sign out</Button></div></header>
+      <header className={styles.header}><div><Brand /><span className={styles.context}>{t('auth.onboarding.contextHeader', { name: session.name })}</span></div><div><Button variant="ghost" onClick={reset} className={styles.restart}>{t('auth.onboarding.restartPreview')}</Button><Button variant="ghost" onClick={logout}>{t('auth.common.signOut')}</Button></div></header>
       <OnboardingStepper current={Math.max(0, current)} allowed={allowed} />
       <div className={styles.content} ref={content}>
         <div className={styles.step} key={`${pathname}-${state.resetKey}`}><Outlet /></div>
       </div>
-      <footer className={styles.footer}><Link to="/merchant/dashboard"><ArrowLeft size={16} aria-hidden="true" />Back to workspace</Link><span>Setup preview · signed in as {session.email}</span></footer>
+      <footer className={styles.footer}><Link to="/merchant/dashboard"><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.backToWorkspace')}</Link><span>{t('auth.onboarding.footerStatus', { email: session.email })}</span></footer>
     </main>
   </OwnerOnboardingContext.Provider>
 }

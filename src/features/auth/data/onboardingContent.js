@@ -1,20 +1,20 @@
 export const OWNER_BASE = '/merchant/setup'
 export const ownerSteps = [
-  { path: `${OWNER_BASE}/plan`, label: 'Select your plan' },
-  { path: `${OWNER_BASE}/channels`, label: 'Configure workspace' },
-  { path: `${OWNER_BASE}/import`, label: 'Initial import' },
-  { path: `${OWNER_BASE}/welcome`, label: 'Welcome' },
+  { path: `${OWNER_BASE}/plan`, labelKey: 'auth.onboarding.steps.plan' },
+  { path: `${OWNER_BASE}/channels`, labelKey: 'auth.onboarding.steps.channels' },
+  { path: `${OWNER_BASE}/import`, labelKey: 'auth.onboarding.steps.import' },
+  { path: `${OWNER_BASE}/welcome`, labelKey: 'auth.onboarding.steps.welcome' },
 ]
 
 export const marketplaces = [
-  { key: 'shopee', name: 'Shopee', description: 'Preview bringing your Shopee shop into your workspace.' },
-  { key: 'tiktok', name: 'TikTok Shop', description: 'Preview bringing your TikTok Shop catalog together.' },
+  { key: 'shopee', name: 'Shopee', descriptionKey: 'auth.onboarding.marketplaces.shopee' },
+  { key: 'tiktok', name: 'TikTok Shop', descriptionKey: 'auth.onboarding.marketplaces.tiktok' },
 ]
 
 export const importStates = {
-  NOT_STARTED: { label: 'Not started', description: 'Review your confirmed demo shops, then start the synchronization preview.' },
-  IN_PROGRESS: { label: 'In progress', description: 'The demo is paused at an in-progress state. Choose a scenario to see its outcome.' },
-  COMPLETED: { label: 'Completed · demo', description: 'The simulated import is complete. No real marketplace products were imported.' },
-  PARTIAL: { label: 'Partially completed · demo', description: 'Some sample records succeeded, while others need attention. The overall import is incomplete.' },
-  FAILED: { label: 'Failed · demo', description: 'This simulated attempt failed. No sample records were imported in this attempt.' },
+  NOT_STARTED: { labelKey: 'auth.onboarding.importStates.NOT_STARTED.label', descriptionKey: 'auth.onboarding.importStates.NOT_STARTED.description' },
+  IN_PROGRESS: { labelKey: 'auth.onboarding.importStates.IN_PROGRESS.label', descriptionKey: 'auth.onboarding.importStates.IN_PROGRESS.description' },
+  COMPLETED: { labelKey: 'auth.onboarding.importStates.COMPLETED.label', descriptionKey: 'auth.onboarding.importStates.COMPLETED.description' },
+  PARTIAL: { labelKey: 'auth.onboarding.importStates.PARTIAL.label', descriptionKey: 'auth.onboarding.importStates.PARTIAL.description' },
+  FAILED: { labelKey: 'auth.onboarding.importStates.FAILED.label', descriptionKey: 'auth.onboarding.importStates.FAILED.description' },
 }

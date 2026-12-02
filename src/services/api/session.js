@@ -1,3 +1,5 @@
+import { t } from '@/shared/i18n'
+
 const key = 'smartomni.api-session.v1'
 const eventName = 'smartomni:api-session'
 let snapshot
@@ -14,13 +16,13 @@ export function readApiSession() {
 
 export function saveApiSession(data) {
   const user = data.user_info
-  if (!data.access_token || !data.refresh_token || !user?.id) throw new Error('Invalid authentication response.')
+  if (!data.access_token || !data.refresh_token || !user?.id) throw new Error(t('common.apiErrors.invalidAuthResponse'))
   // MANAGER is the backend's tenant manager role.
   const roles = { TENANT_ADMIN: 'TENANT_OWNER', ADMIN: 'TENANT_OWNER', MANAGER: 'TENANT_MANAGER' }
   const role = roles[user.role?.toUpperCase()] || user.role?.toUpperCase()
   const account = {
     id: user.id, email: user.email, name: user.full_name || user.fullName || user.email, phone: user.phone, avatar: user.avatar, role, backendRole: user.role,
-    roleLabel: role === 'TENANT_OWNER' ? 'Tenant Owner' : role === 'TENANT_MANAGER' ? 'Tenant Manager' : role === 'SUPER_ADMIN' ? 'Super Admin' : 'Customer',
+    roleLabel: t(`common.roles.${role === 'TENANT_OWNER' || role === 'TENANT_MANAGER' || role === 'SUPER_ADMIN' ? role : 'CUSTOMER'}`),
     tenantId: user.tenant_id, tenantDomain: user.subdomain, tenantName: user.subdomain,
     membershipStatus: user.tenant_id ? 'ACTIVE' : null, source: 'api',
   }

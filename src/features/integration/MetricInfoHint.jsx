@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { CircleHelp } from 'lucide-react'
+import { useI18n } from '@/shared/i18n'
 import styles from './InsightsDemo.module.css'
 
 /**
  * Accessible info popover (`?`) triggered on hover, keyboard focus, or click/tap.
  */
 export default function MetricInfoHint({ title, definition, formula, period, source, align = 'left' }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
   const wrapRef = useRef(null)
@@ -43,7 +45,7 @@ export default function MetricInfoHint({ title, definition, formula, period, sou
       <button
         type="button"
         className={styles.hintButton}
-        aria-label={`Giải thích chỉ số: ${title}`}
+        aria-label={t('insights.hint.ariaLabel', { title })}
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
         onFocus={() => setOpen(true)}
@@ -70,10 +72,10 @@ export default function MetricInfoHint({ title, definition, formula, period, sou
           className={`${styles.hintPopover} ${align === 'right' ? styles.hintPopoverRight : ''}`}
         >
           <strong>{title}</strong>
-          {definition && <span className={styles.hintRow}><b>Ý nghĩa:</b> {definition}</span>}
-          {formula && <span className={styles.hintRow}><b>Cách tính:</b> {formula}</span>}
-          {period && <span className={styles.hintRow}><b>Chu kỳ:</b> {period}</span>}
-          {source && <span className={styles.hintRow}><b>Nguồn:</b> {source}</span>}
+          {definition && <span className={styles.hintRow}><b>{t('insights.hint.definition')}</b> {definition}</span>}
+          {formula && <span className={styles.hintRow}><b>{t('insights.hint.formula')}</b> {formula}</span>}
+          {period && <span className={styles.hintRow}><b>{t('insights.hint.period')}</b> {period}</span>}
+          {source && <span className={styles.hintRow}><b>{t('insights.hint.source')}</b> {source}</span>}
         </span>
       )}
     </span>

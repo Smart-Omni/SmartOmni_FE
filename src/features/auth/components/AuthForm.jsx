@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Info } from 'lucide-react'
+import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { PasswordField } from './PasswordField'
 import { GoogleContinue } from './GoogleContinue'
@@ -13,6 +14,7 @@ import { demoAccounts } from '../data/demoAccounts'
 import { apiMode } from '@/services/api/config'
 
 export function AuthForm() {
+  const { t } = useI18n()
   const id = useId()
   const session = useDemoSession()
   const navigate = useNavigate()
@@ -75,7 +77,7 @@ export function AuthForm() {
       return
     }
     setValues({ email: '', password: '' })
-    setNotice(`Signed in as ${result.account.roleLabel}.`)
+    setNotice(t('auth.login.signedInAs', { role: result.account.roleLabel }))
     navigate(destination(result.account), { replace: true })
   }
 
@@ -83,29 +85,29 @@ export function AuthForm() {
 
   return <div className={styles.container}>
     <div className={styles.intro}>
-      <p className={styles.eyebrow}>YOUR WORKSPACE, TOGETHER</p>
-      <h1>Welcome back.</h1>
-      <p className={styles.subtitle}>{params.get('setup') === '1' ? 'Sign in as a Tenant Owner to choose your plan and set up your workspace.' : 'Sign in to your SmartOmni workspace.'}</p>
+      <p className={styles.eyebrow}>{t('auth.login.eyebrow')}</p>
+      <h1>{t('auth.login.title')}</h1>
+      <p className={styles.subtitle}>{params.get('setup') === '1' ? t('auth.login.subtitleSetup') : t('auth.login.subtitleDefault')}</p>
     </div>
-    <form className={styles.loginForm} noValidate onSubmit={submit} aria-label="Sign in">
+    <form className={styles.loginForm} noValidate onSubmit={submit} aria-label={t('auth.login.formAria')}>
       <div className={styles.field}>
-        <label htmlFor={`${id}-email`}>Email address</label>
+        <label htmlFor={`${id}-email`}>{t('auth.common.emailAddress')}</label>
         <input id={`${id}-email`} name="email" type="email" required autoComplete="email"
           autoCapitalize="none" spellCheck={false} value={values.email} onChange={change} onBlur={blur}
-          placeholder="you@example.com" className={styles.input}
+          placeholder={t('auth.common.emailPlaceholder')} className={styles.input}
           aria-invalid={Boolean(errors.email)} aria-describedby={`${id}-email-error`} />
         <p id={`${id}-email-error`} className={styles.error} aria-live="polite">{errors.email || ''}</p>
       </div>
       <PasswordField id={`${id}-password`} value={values.password} onChange={change} onBlur={blur}
         error={errors.password} autoComplete="current-password" />
       <div className={styles.actions}>
-        <Button type="button" variant="link" size="sm" className={styles.forgot} onClick={resetPassword}>Forgot password?</Button>
-        <Button type="submit" disabled={busy} className={styles.submit}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+        <Button type="button" variant="link" size="sm" className={styles.forgot} onClick={resetPassword}>{t('auth.login.forgotPassword')}</Button>
+        <Button type="submit" disabled={busy} className={styles.submit}>{busy ? t('auth.login.signingIn') : t('auth.common.signIn')}</Button>
       </div>
-      <GoogleContinue onContinue={() => setNotice('Google sign-in is not connected yet. You have not been signed in.')} />
+      <GoogleContinue onContinue={() => setNotice(t('auth.google.notConnectedSignIn'))} />
       <div className={styles.notice} role="status" aria-live="polite" aria-atomic="true">
         {notice && <div className={styles.noticeContent}><Info size={18} aria-hidden="true" /><p>{notice}</p></div>}
-        {needsVerification && <Link to="/customer/verify-email" state={{ email: values.email }}>Verify your email address</Link>}
+        {needsVerification && <Link to="/customer/verify-email" state={{ email: values.email }}>{t('auth.login.verifyEmailLink')}</Link>}
       </div>
     </form>
   </div>
