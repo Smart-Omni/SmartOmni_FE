@@ -535,7 +535,7 @@ export default function ApiInsights() {
       if (isProGateError(error)) {
         setProRequired(true)
       } else {
-        setLoadError(error?.message || 'Không thể tải dữ liệu AI Advisor.')
+        setLoadError(error?.message || 'Không thể tải dữ liệu Trợ lý Omni.')
       }
     } finally {
       setLoading(false)
@@ -882,11 +882,11 @@ export default function ApiInsights() {
       setChatDraft('')
     } catch (error) {
       if (error?.status === 503 || error?.code === 'AI_LLM_NOT_CONFIGURED') {
-        setChatError('Trợ lý AI hiện chưa sẵn sàng trên máy chủ. Vui lòng thử lại sau.')
+        setChatError('Trợ lý Omni hiện chưa sẵn sàng trên máy chủ. Vui lòng thử lại sau.')
       } else if (error?.status === 429 || error?.code === 'AI_LLM_RATE_LIMITED') {
-        setChatError('Trợ lý AI đang tạm thời quá tải. Vui lòng chờ ít phút rồi gửi lại.')
+        setChatError('Trợ lý Omni đang tạm thời quá tải. Vui lòng chờ ít phút rồi gửi lại.')
       } else {
-        setChatError(error?.message || 'Không thể gửi tin nhắn tới AI Advisor.')
+        setChatError(error?.message || 'Không thể gửi tin nhắn tới Trợ lý Omni.')
       }
     } finally {
       setSendingChat(false)
@@ -898,15 +898,15 @@ export default function ApiInsights() {
       <div className={`${styles.page} ${styles.advPage}`}>
         <div className={styles.advHeader}>
           <div>
-            <span className={styles.eyebrow}><Sparkles size={14} /> AI ADVISOR</span>
+            <span className={styles.eyebrow}><Sparkles size={14} /> TRỢ LÝ OMNI</span>
             <h2>Ưu tiên đúng sản phẩm, định giá đúng từng sàn.</h2>
-            <p>Phân tích tồn kho dùng chung, biên lợi nhuận riêng Shopee &amp; TikTok Shop, mô phỏng Lịch sale và trợ lý AI Advisor dành riêng cho gói SmartOmni Pro.</p>
+            <p>Phân tích tồn kho dùng chung, biên lợi nhuận riêng Shopee &amp; TikTok Shop, mô phỏng Lịch sale và Trợ lý Omni dành riêng cho gói SmartOmni Pro.</p>
           </div>
         </div>
         <section className={styles.advisorProGate} role="region" aria-label="Yêu cầu gói SmartOmni Pro">
           <span><Lock size={24} /></span>
           <h3>Tính năng dành cho gói SmartOmni Pro</h3>
-          <p>Nâng cấp lên SmartOmni Pro để mở khóa kế hoạch nhập hàng, kiểm tra biên lợi nhuận 2 sàn, mô phỏng chiến dịch và trò chuyện trực tiếp cùng AI Advisor.</p>
+          <p>Nâng cấp lên SmartOmni Pro để mở khóa kế hoạch nhập hàng, kiểm tra biên lợi nhuận 2 sàn, mô phỏng chiến dịch và trò chuyện trực tiếp cùng Trợ lý Omni.</p>
           <Link to="/merchant/billing">Nâng cấp gói SmartOmni Pro <ArrowUpRight size={16} /></Link>
         </section>
       </div>
@@ -920,7 +920,7 @@ export default function ApiInsights() {
     <div className={`${styles.page} ${styles.advPage}`}>
       <header className={styles.advHeader}>
         <div>
-          <span className={styles.eyebrow}><Sparkles size={14} /> AI ADVISOR</span>
+          <span className={styles.eyebrow}><Sparkles size={14} /> TRỢ LÝ OMNI</span>
           <h2>Ưu tiên đúng sản phẩm, định giá đúng từng sàn.</h2>
           <p>Theo dõi tồn kho dùng chung, ước tính lãi ròng riêng cho Shopee &amp; TikTok Shop và mô phỏng tác động Lịch sale trước khi chạy khuyến mãi.</p>
         </div>
@@ -975,7 +975,7 @@ export default function ApiInsights() {
         )}
       </div>
 
-      {loadError && <div className={styles.advisorHistoryError} role="alert"><AlertTriangle size={19} /><div><strong>Không thể tải dữ liệu AI Advisor</strong><p>{loadError}</p></div></div>}
+      {loadError && <div className={styles.advisorHistoryError} role="alert"><AlertTriangle size={19} /><div><strong>Không thể tải dữ liệu Trợ lý Omni</strong><p>{loadError}</p></div></div>}
 
       {historyError && (
         <div className={styles.advisorHistoryError} role="alert">
@@ -1303,7 +1303,7 @@ export default function ApiInsights() {
                 className={styles.advisorSecondaryBtn}
                 onClick={() => openChat(`Mình định chạy giảm giá ${marginDiscount}% (${platformLabel(marginPlatform)}). Dựa trên giá bán từng sàn, phí sàn thực tế và giá vốn hiện tại, những SKU nào nên chạy và mức giảm an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)}
               >
-                <MessageCircle size={14} /> Hỏi AI tư vấn mức giảm
+                <MessageCircle size={14} /> Hỏi Trợ lý Omni tư vấn mức giảm
               </button>
             </div>
           </div>
@@ -1619,7 +1619,7 @@ export default function ApiInsights() {
                   `Mình đang giả lập chiến dịch ${selectedCalEvent ? `"${selectedCalEvent.name}"` : 'tùy chỉnh'} trên ${platformLabel(whatIfPlatform)} trong ${whatIfDays} ngày với mức tăng nhu cầu +${whatIfUplift}% và giảm giá ${whatIfDiscount}%. Shop có nên chạy kịch bản này không, cần nhập thêm SKU nào trước và nên giữ mức giảm bao nhiêu trên mỗi sàn?`
                 )}
               >
-                <MessageCircle size={14} /> Hỏi AI đánh giá kịch bản
+                <MessageCircle size={14} /> Hỏi Trợ lý Omni đánh giá kịch bản
               </button>
             </div>
 
@@ -1775,7 +1775,7 @@ export default function ApiInsights() {
                     openChat(`Phân tích chi tiết SKU ${code} (${name}): tồn kho hiện tại có đủ cho đợt sale sắp tới không, nên nhập thêm bao nhiêu và mức giảm giá an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)
                   }}
                 >
-                  <MessageCircle size={14} /> Hỏi AI về SKU này
+                  <MessageCircle size={14} /> Hỏi Trợ lý Omni về SKU này
                 </button>
               </div>
             </div>
@@ -1848,12 +1848,12 @@ export default function ApiInsights() {
         </div>
       )}
 
-      {/* ==================== AI ADVISOR CHAT MODAL ==================== */}
+      {/* ==================== TRỢ LÝ OMNI CHAT MODAL ==================== */}
       <button
         type="button"
         className={styles.advisorChatLauncher}
-        aria-label="Chat với AI Advisor"
-        title="Chat với AI Advisor (kéo để di chuyển)"
+        aria-label="Chat với Trợ lý Omni"
+        title="Trợ lý Omni (kéo để di chuyển)"
         style={launcherPos ? { left: launcherPos.x, top: launcherPos.y, right: 'auto', bottom: 'auto' } : undefined}
         onPointerDown={handleLauncherPointerDown}
         onPointerMove={handleLauncherPointerMove}
@@ -1868,7 +1868,7 @@ export default function ApiInsights() {
             <header className={styles.advisorChatHeader}>
               <span><MessageCircle size={19} /></span>
               <div>
-                <strong id="advisor-chat-title">Trò chuyện với AI Advisor</strong>
+                <strong id="advisor-chat-title">Trợ lý Omni</strong>
                 <small>Ngữ cảnh tồn kho, biên lợi nhuận 2 sàn, sức khỏe shop &amp; Lịch sale</small>
               </div>
               <button type="button" aria-label="Đóng khung chat" onClick={() => setChatOpen(false)}><X size={19} /></button>
@@ -1917,8 +1917,8 @@ export default function ApiInsights() {
                   {!loadingMessages && !chatMessages.length && (
                     <div className={styles.advisorChatWelcome}>
                       <span><Sparkles size={20} /></span>
-                      <strong>Bạn muốn AI Advisor tư vấn điều gì?</strong>
-                      <p>AI đọc trực tiếp tồn kho, giá &amp; phí từng sàn, Lịch sale và sức khỏe shop của bạn.</p>
+                      <strong>Bạn muốn Trợ lý Omni tư vấn điều gì?</strong>
+                      <p>Trợ lý Omni đọc trực tiếp tồn kho, giá &amp; phí từng sàn, Lịch sale và sức khỏe shop của bạn.</p>
                       <div className={styles.advPromptSectionLabel}>
                         <Lightbulb size={13} /> Câu hỏi gợi ý (ví dụ) · Bấm để chọn nhanh
                       </div>
@@ -1943,7 +1943,7 @@ export default function ApiInsights() {
                     const metaLabel = message.role === 'assistant' ? formatContextMeta(message.contextMeta) : ''
                     return (
                       <div className={`${styles.advisorChatMessage} ${message.role === 'user' ? styles.advisorChatUser : styles.advisorChatAssistant}`} key={message.id}>
-                        <span>{message.role === 'user' ? 'Bạn' : 'AI Advisor'}</span>
+                        <span>{message.role === 'user' ? 'Bạn' : 'Trợ lý Omni'}</span>
                         {message.role === 'assistant'
                           ? <FormattedChatContent content={message.content} />
                           : <p style={{ whiteSpace: 'pre-wrap' }}>{message.content}</p>}
@@ -1953,7 +1953,7 @@ export default function ApiInsights() {
                   })}
                   {sendingChat && (
                     <div className={`${styles.advisorChatMessage} ${styles.advisorChatAssistant}`}>
-                      <span>AI Advisor</span>
+                      <span>Trợ lý Omni</span>
                       <p>Đang phân tích dữ liệu shop...</p>
                     </div>
                   )}
@@ -1961,7 +1961,7 @@ export default function ApiInsights() {
                 </div>
                 <form className={styles.advisorChatComposer} onSubmit={sendChatMessage}>
                   <textarea
-                    aria-label="Tin nhắn cho AI Advisor"
+                    aria-label="Tin nhắn cho Trợ lý Omni"
                     rows={2}
                     maxLength={1500}
                     disabled={sendingChat}

@@ -311,7 +311,7 @@ export default function ApiSalesCalendar() {
       </div>
     </header>
 
-    <div className={styles.salesCalendarNotice}><Clock3 size={17} /><p><strong>Lịch sale sàn là mốc tham khảo.</strong> Xác nhận ngày và điều kiện tham gia trên Seller Center. Lựa chọn tham gia ở đây lưu trong SmartOmni để dự báo nhu cầu và làm ngữ cảnh cho AI Advisor.</p></div>
+    <div className={styles.salesCalendarNotice}><Clock3 size={17} /><p><strong>Lịch sale sàn là mốc tham khảo.</strong> Xác nhận ngày và điều kiện tham gia trên Seller Center. Lựa chọn tham gia ở đây lưu trong SmartOmni để dự báo nhu cầu và làm ngữ cảnh cho Trợ lý Omni.</p></div>
 
     {calendarState.error && <div className={styles.advisorHistoryError} role="alert"><div><strong>Không tải được lịch sale</strong><p>{calendarState.error}</p></div></div>}
 
@@ -461,7 +461,7 @@ export default function ApiSalesCalendar() {
                 to={`/merchant/forecasts?askAi=${encodeURIComponent(buildAskAiEventPrompt(selectedEvent))}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 11px', borderRadius: 8, border: '1px solid #c6ddd2', background: '#fff', color: '#1f5a49', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}
               >
-                <MessageCircle size={14} /> Hỏi AI có nên tham gia?
+                <MessageCircle size={14} /> Hỏi Trợ lý Omni có nên tham gia?
               </Link>
             </div>
           </div>
