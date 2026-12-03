@@ -5,7 +5,7 @@ const tiktok = '/api/v1/tiktok/products'
 const run = (id, status, extra = {}) => ({ runId: id, status, startedAt: '2026-12-03T07:30:00Z', finishedAt: status === 'running' ? null : '2026-12-03T07:32:00Z', counters: { productsSeen: 42, productsCreated: 10, productsUpdated: 30, productsFailed: 2, productsSkipped: 0, skusCreated: 65, skusLinked: 63, skusUnmatched: 2, skusConflicted: 0 }, ...extra })
 const reports = [run(105, 'completed_with_errors', { skuLimitReached: true, items: [{ externalProductId: 'item-1', externalSkuId: 'sku-1', outcome: 'UNMATCHED', message: 'Missing seller SKU' }], itemsOmitted: 2 }), run(104, 'completed', { counters: { productsSeen: 30, productsCreated: 0, productsUpdated: 30, productsFailed: 0, productsSkipped: 0, skusCreated: 0, skusLinked: 0, skusUnmatched: 0, skusConflicted: 0 } }), run(103, 'failed', { errorMessage: 'Channel unavailable' })]
 
-async function setup(page, { mode = 'loaded', running = false, language = 'en', reauthorization = null } = {}) {
+async function setup(page, { mode = 'loaded', running = false, language = 'en', reauthorization = null, systemFailure = false, mixedDetails = false } = {}) {
   const writes = []
   const reads = []
   let currentMode = mode
@@ -29,8 +29,8 @@ async function setup(page, { mode = 'loaded', running = false, language = 'en', 
     if (path.endsWith('/products/import-runs')) {
       if (currentMode === 'error') return route.fulfill({ status: 503, json: { success: false, message: 'History temporarily unavailable' } })
       if (currentMode === 'empty') return ok([])
-      const history = reauthorization ? reports.map(report => report.runId === 103 ? { ...report, errorMessage: `${reauthorization} connection needs reauthorization` } : report) : reports
-      return ok(path.startsWith(tiktok) && !reauthorization ? [run(201, 'completed')] : running ? [run(107, 'running'), ...history] : history)
+      const history = reports.map(report => report.runId !== 103 ? report : systemFailure ? { ...report, errorMessage: 'httpStatus=0 code=null requestId=null transient=true', items: [{ externalProductId: null, externalSkuId: null, outcome: 'WAREHOUSE_SYNC_FAILED', message: 'httpStatus=0 code=null requestId=null transient=true' }, ...(mixedDetails ? reports[0].items : [])] } : reauthorization ? { ...report, errorMessage: `${reauthorization} connection needs reauthorization` } : report)
+      return ok(path.startsWith(tiktok) && !reauthorization && !systemFailure ? [run(201, 'completed')] : running ? [run(107, 'running'), ...history] : history)
     }
     if (path.endsWith('/subscription/status')) return ok({ isPro: false, planName: 'FREE' })
     return ok([])
@@ -180,5 +180,29 @@ for (const provider of ['Shopee', 'TikTok Shop']) {
     await expect(page).toHaveURL(provider === 'Shopee' ? /\/merchant\/shops$/ : /\/merchant\/shops\?marketplace=tiktok-shop$/)
     await expect(page.getByRole('combobox', { name: 'Sàn TMĐT', exact: true })).toHaveText(provider)
     expect(writes).toHaveLength(0)
+  })
+}
+
+for (const mixedDetails of [false, true]) {
+  test(`system failures are shown once while product details remain available (mixed=${mixedDetails})`, async ({ page }) => {
+    await setup(page, { language: 'vi', systemFailure: true, mixedDetails })
+    await page.getByRole('combobox', { name: 'Sàn TMĐT', exact: true }).click()
+    await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
+    await page.getByRole('button', { name: 'Xem lần nhập #103', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog.getByRole('alert')).toHaveCount(1)
+    await expect(dialog.getByRole('heading', { name: 'Chưa đồng bộ được kho hàng TikTok Shop', exact: true })).toBeVisible()
+    await expect(dialog.getByText('httpStatus=0 code=null requestId=null transient=true', { exact: true })).not.toBeVisible()
+    await expect(dialog.getByRole('table')).toHaveCount(mixedDetails ? 1 : 0)
+    if (mixedDetails) {
+      await expect(dialog.getByRole('table')).toContainText('item-1')
+      await expect(dialog.getByRole('table')).not.toContainText('WAREHOUSE_SYNC_FAILED')
+    } else {
+      await page.screenshot({ path: 'artifacts/import-history/system-error-without-table.png', animations: 'disabled' })
+    }
+    await dialog.getByText('Chi tiết lỗi', { exact: true }).click()
+    await expect(dialog.getByText('WAREHOUSE_SYNC_FAILED', { exact: true })).toBeVisible()
+    await expect(dialog.getByText('httpStatus=0 code=null requestId=null transient=true', { exact: true })).toHaveCount(1)
+    await expect(dialog.getByText('httpStatus=0 code=null requestId=null transient=true', { exact: true })).toBeVisible()
   })
 }

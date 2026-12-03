@@ -71,6 +71,7 @@ export default {
     completingAuth: 'Đang hoàn tất ủy quyền {name}…',
   },
   history: {
+    warehouseFailedTitle: 'Chưa đồng bộ được kho hàng {name}', warehouseFailedBody: 'Lượt nhập dừng ở bước đồng bộ kho hàng. Kiểm tra kết nối gian hàng rồi thử đồng bộ lại.', systemFailureBody: 'Một bước xử lý của lần nhập chưa hoàn tất. Kiểm tra chi tiết lỗi trước khi thử đồng bộ lại.', errorDetails: 'Chi tiết lỗi',
     reconnectTitle: 'Cần cấp quyền lại cho {name}', reconnectBody: 'Kết nối gian hàng cần được ủy quyền lại trước khi tiếp tục nhập sản phẩm.', checkConnection: 'Kiểm tra kết nối gian hàng', importFailedTitle: 'Không thể hoàn tất lần nhập',
     startedAt: 'Bắt đầu', finishedAt: 'Hoàn tất', noItemDetails: 'Báo cáo chưa có chi tiết kết quả từng mục.', detailsPending: 'Lần nhập đang được xử lý.',
     refresh: 'Làm mới', sync: 'Đồng bộ', search: 'Tìm mã lần nhập, trạng thái hoặc lỗi…', statusFilter: 'Lọc trạng thái nhập',

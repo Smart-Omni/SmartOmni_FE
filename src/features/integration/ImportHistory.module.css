@@ -34,5 +34,8 @@
 .reportIssue:last-child { margin-bottom: 0; }
 .issueAction { margin-top: 12px; }
 .issueAction > a { min-height: 32px; font-size: 12px; white-space: normal; }
+.diagnostics { margin-top: 12px; font-size: 12px; }
+.diagnostics summary { width: fit-content; color: var(--color-muted-foreground); cursor: pointer; }
+.diagnostics p { font-family: monospace; font-size: 11px; overflow-wrap: anywhere; }
 @media (max-width: 800px) { .tableScroll { flex: auto; max-height: 60svh; } .dialogBody { padding: 16px; } .dialogHeader { padding-left: 16px; } }
 @media (max-width: 480px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .times { grid-template-columns: minmax(0, 1fr); gap: 12px; } }

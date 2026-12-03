@@ -71,6 +71,7 @@ export default {
     completingAuth: 'Completing {name} authorization…',
   },
   history: {
+    warehouseFailedTitle: 'Could not sync {name} warehouses', warehouseFailedBody: 'The import stopped while syncing warehouses. Check the shop connection before trying again.', systemFailureBody: 'An import step could not be completed. Review the error details before trying again.', errorDetails: 'Error details',
     reconnectTitle: 'Reauthorize {name}', reconnectBody: 'Authorize the shop connection again before importing products.', checkConnection: 'Check shop connection', importFailedTitle: 'Import could not be completed',
     startedAt: 'Started', finishedAt: 'Finished', noItemDetails: 'No item-level details are available in this report.', detailsPending: 'This import is still processing.',
     refresh: 'Refresh', sync: 'Synchronize', search: 'Search run ID, status or error…', statusFilter: 'Import status filter',
