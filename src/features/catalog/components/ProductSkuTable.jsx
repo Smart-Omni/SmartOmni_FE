@@ -1,5 +1,6 @@
 import { Check, Edit2, X } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { useI18n } from '@/shared/i18n'
 import styles from '../ProductsPage.module.css'
@@ -53,9 +54,9 @@ export default function ProductSkuTable({ product, channelFilter = 'ALL', isShop
             const mapping = sku[channel.key]
             return <td data-label={channel.name} className={styles.channelCell} key={channel.key}><div className={styles.channelRow}>
               {mapping && channelFilter === 'UNMAPPED' ? <span className={styles.mappingComplete}>—</span> : mapping ? <>
-                <span className={styles.mappingValue}><strong>{formatMoney(mapping.platformPrice)}</strong><span className={styles.linked}><span aria-hidden="true" />{t('catalog.products.table.skuLinked')}</span></span>
+                <span className={styles.mappingValue}><strong>{formatMoney(mapping.platformPrice)}</strong><StatusBadge>{t('catalog.products.table.skuLinked')}</StatusBadge></span>
                 <Button size="icon-sm" variant="ghost" disabled={!mapping.id} aria-label={`${t('catalog.products.tooltips.' + channel.unlink)} · ${sku.skuCode}`} title={t('catalog.products.tooltips.' + channel.unlink)} onClick={() => onUnlink(mapping.id, sku.skuCode, channel.name)}><X size={14} aria-hidden="true" /></Button>
-              </> : <Button variant="outline" className={styles.linkMapping} disabled={!channel.connected} title={t('catalog.products.tooltips.' + (channel.connected ? channel.tooltip : channel.disconnected))} onClick={() => onOpenMapping(sku, channel.platform)}>{t('catalog.products.actions.' + channel.link)}</Button>}
+              </> : <Button variant="outline" statusTone="warning" className={styles.linkMapping} disabled={!channel.connected} title={t('catalog.products.tooltips.' + (channel.connected ? channel.tooltip : channel.disconnected))} onClick={() => onOpenMapping(sku, channel.platform)}>{t('catalog.products.actions.' + channel.link)}</Button>}
             </div></td>
           })}
       </tr>)}</tbody>

@@ -16,6 +16,7 @@ import { productApi, inventoryApi } from '@/services/api/operations'
 import { Select } from 'radix-ui'
 import { Button } from '@/shared/ui/button'
 import ProductSkuTable from './components/ProductSkuTable'
+import { StatusBadge } from '@/shared/ui/status-badge'
 import styles from './ProductsPage.module.css'
 import { t as translateGlobal, useI18n } from '@/shared/i18n'
 import ReconciliationWizardModal from './components/ReconciliationWizardModal'
@@ -358,8 +359,8 @@ export default function ProductsPage() {
           <h1 id="catalog-title">{t('catalog.products.title')}<span>{products.length}</span></h1>
           <div className={styles.headerActions}>
             <Button variant="outline" disabled={!canUseWizard} title={t(canUseWizard ? 'catalog.products.tooltips.wizardEnabled' : 'catalog.products.tooltips.wizardRequiresBoth')} onClick={() => setOnboardingWizardOpen(true)}><Zap size={16} aria-hidden="true" />{t('catalog.products.actions.reconciliationWizard')}</Button>
-            <Button variant="outline" disabled={!isShopeeConnected || isSyncingShopee} title={t(isShopeeConnected ? 'catalog.products.tooltips.syncShopeeEnabled' : 'catalog.products.tooltips.shopeeNotConnected')} onClick={handleSyncShopee}><RefreshCw size={16} className={isSyncingShopee ? 'animate-spin' : ''} aria-hidden="true" />{t(isSyncingShopee ? 'catalog.products.actions.syncing' : 'catalog.products.actions.syncShopee')}</Button>
-            <Button disabled={!isTiktokConnected || isSyncingTiktok} title={t(isTiktokConnected ? 'catalog.products.tooltips.syncTiktokEnabled' : 'catalog.products.tooltips.tiktokNotConnected')} onClick={handleSyncTiktok}><RefreshCw size={16} className={isSyncingTiktok ? 'animate-spin' : ''} aria-hidden="true" />{t(isSyncingTiktok ? 'catalog.products.actions.syncing' : 'catalog.products.actions.syncTiktok')}</Button>
+            <Button variant="outline" statusTone={isSyncingShopee ? 'processing' : undefined} disabled={!isShopeeConnected || isSyncingShopee} title={t(isShopeeConnected ? 'catalog.products.tooltips.syncShopeeEnabled' : 'catalog.products.tooltips.shopeeNotConnected')} onClick={handleSyncShopee}><RefreshCw size={16} className={isSyncingShopee ? 'animate-spin' : ''} aria-hidden="true" />{t(isSyncingShopee ? 'catalog.products.actions.syncing' : 'catalog.products.actions.syncShopee')}</Button>
+            <Button statusTone={isSyncingTiktok ? 'processing' : undefined} disabled={!isTiktokConnected || isSyncingTiktok} title={t(isTiktokConnected ? 'catalog.products.tooltips.syncTiktokEnabled' : 'catalog.products.tooltips.tiktokNotConnected')} onClick={handleSyncTiktok}><RefreshCw size={16} className={isSyncingTiktok ? 'animate-spin' : ''} aria-hidden="true" />{t(isSyncingTiktok ? 'catalog.products.actions.syncing' : 'catalog.products.actions.syncTiktok')}</Button>
           </div>
         </header>
         <div className={styles.toolbar}>
@@ -384,8 +385,8 @@ export default function ProductsPage() {
             ].map(([key, label]) => <Button key={key} variant={channelFilter === key ? 'default' : 'outline'} aria-pressed={channelFilter === key} onClick={() => setChannelFilter(key)}>{label}</Button>)}
           </div>
         </div>
-        {loading ? <div className={styles.state} role="status"><RefreshCw size={24} className="animate-spin" aria-hidden="true" /><p>{t('catalog.products.table.loading')}</p></div>
-          : error ? <div className={styles.state}><AlertCircle size={28} aria-hidden="true" /><p role="alert">{error}</p><Button onClick={loadCatalog}>{t('catalog.products.actions.retry')}</Button></div>
+        {loading ? <div className={styles.state} role="status"><RefreshCw size={24} className="animate-spin" aria-hidden="true" /><StatusBadge tone="processing">{t('catalog.products.table.loading')}</StatusBadge></div>
+          : error ? <div className={styles.state}><AlertCircle size={28} aria-hidden="true" /><StatusBadge tone="error" role="alert">{error}</StatusBadge><Button onClick={loadCatalog}>{t('catalog.products.actions.retry')}</Button></div>
           : !selectedProduct ? <div className={styles.state}><Package size={32} aria-hidden="true" /><h2>{t('catalog.products.table.emptyTitle')}</h2>{products.length > 0 && <Button variant="outline" onClick={clearFilters}>{t('catalog.products.actions.clearFilters')}</Button>}</div>
           : <div className={styles.split}>
             <nav className={styles.productList} aria-label={t('catalog.products.layout.productList')}>

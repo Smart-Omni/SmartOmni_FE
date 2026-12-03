@@ -1,6 +1,7 @@
 import { cva } from "class-variance-authority";
 import { cn } from "@/shared/lib/utils"
 import { Slot } from "radix-ui"
+import statusStyles from './status-badge.module.css'
 
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors outline-none focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-action/30 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground disabled:border-border disabled:opacity-100 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -41,6 +42,7 @@ function Button({
   variant = "default",
   size = "default",
   asChild = false,
+  statusTone,
   ...props
 }) {
   const Comp = asChild ? Slot.Root : "button"
@@ -50,7 +52,8 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-status-tone={statusTone}
+      className={cn(buttonVariants({ variant, size, className }), statusTone && statusStyles.status)}
       {...props}
     />
   )
