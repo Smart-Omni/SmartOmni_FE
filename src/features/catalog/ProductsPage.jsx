@@ -18,6 +18,7 @@ import { Button } from '@/shared/ui/button'
 import ProductSkuTable from './components/ProductSkuTable'
 import ProductSyncMenu from './components/ProductSyncMenu'
 import { StatusBadge } from '@/shared/ui/status-badge'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import styles from './ProductsPage.module.css'
 import { t as translateGlobal, useI18n } from '@/shared/i18n'
 import ReconciliationWizardModal from './components/ReconciliationWizardModal'
@@ -399,13 +400,14 @@ export default function ProductsPage() {
             </nav>
             <section className={styles.detail} aria-labelledby="selected-product-title">
               <header className={styles.detailHeader}>
-                <div><h2 id="selected-product-title">{selectedProduct.name}</h2><p>{t('catalog.products.table.skuVariantPlural', { count: selectedProduct.skus.length })} · {t('catalog.products.table.availableCount', { count: selectedStock })}</p>
+                <div className={styles.detailIdentity}><h2 id="selected-product-title">{selectedProduct.name}</h2><span>{t('catalog.products.table.skuVariantPlural', { count: selectedProduct.skus.length })} · {t('catalog.products.table.availableCount', { count: selectedStock })}</span></div>
+                <div className={styles.detailActions}>
                   <div className={styles.productLinks}>
-                    {resolveShopeeProductUrl(selectedProduct.shopeeProductUrl, selectedProduct.skus[0]?.shopeeMapping?.platformItemId) && <a href={resolveShopeeProductUrl(selectedProduct.shopeeProductUrl, selectedProduct.skus[0]?.shopeeMapping?.platformItemId)} target="_blank" rel="noopener noreferrer">{t('catalog.products.table.shopeeSimLink')}<ArrowUpRight size={13} aria-hidden="true" /></a>}
-                    {selectedProduct.tiktokProductUrl && <a href={selectedProduct.tiktokProductUrl} target="_blank" rel="noopener noreferrer">{t('catalog.products.table.tiktokSimLink')}<ArrowUpRight size={13} aria-hidden="true" /></a>}
+                    {resolveShopeeProductUrl(selectedProduct.shopeeProductUrl, selectedProduct.skus[0]?.shopeeMapping?.platformItemId) && <Button asChild variant="ghost" size="icon-sm"><a href={resolveShopeeProductUrl(selectedProduct.shopeeProductUrl, selectedProduct.skus[0]?.shopeeMapping?.platformItemId)} target="_blank" rel="noopener noreferrer" aria-label={t('catalog.products.table.shopeeSimLink')} title={t('catalog.products.table.shopeeSimLink')}><MarketplaceLogo marketplace="shopee" size={18} decorative /></a></Button>}
+                    {selectedProduct.tiktokProductUrl && <Button asChild variant="ghost" size="icon-sm"><a href={selectedProduct.tiktokProductUrl} target="_blank" rel="noopener noreferrer" aria-label={t('catalog.products.table.tiktokSimLink')} title={t('catalog.products.table.tiktokSimLink')}><MarketplaceLogo marketplace="tiktok" size={18} decorative /></a></Button>}
                   </div>
-                </div>
                 <Button variant="outline" title={t('catalog.products.tooltips.compareChannels')} onClick={() => setComparisonModalProduct(selectedProduct)}>{t('catalog.products.actions.compare')}<ArrowUpRight size={16} aria-hidden="true" /></Button>
+                </div>
               </header>
               <div className={styles.detailBody}>
                 <ProductSkuTable product={selectedProduct} channelFilter={channelFilter} isShopeeConnected={isShopeeConnected} isTiktokConnected={isTiktokConnected}
