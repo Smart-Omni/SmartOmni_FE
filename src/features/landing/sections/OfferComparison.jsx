@@ -8,9 +8,9 @@ import { SectionHeading } from '../components/SectionHeading'
 import styles from './OfferComparison.module.css'
 
 const colors = [
-  { key: 'black', swatch: '#343434', sku: 'WM-BLK', filter: 'brightness(.23)' },
-  { key: 'sand', swatch: '#c7b59b', sku: 'WM-SND', filter: 'sepia(.4) saturate(.7) brightness(.91)' },
-  { key: 'white', swatch: '#f9f9f7', sku: 'WM-WHT', filter: 'none' },
+  { key: 'silver', swatch: '#d7d7d5', sku: 'WT-SLV', filter: 'none' },
+  { key: 'gold', swatch: '#c7b083', sku: 'WT-GLD', filter: 'sepia(.65) saturate(1.2)' },
+  { key: 'black', swatch: '#343434', sku: 'WT-BLK', filter: 'brightness(.65) contrast(1.1)' },
 ]
 
 export function OfferComparison() {
@@ -39,7 +39,7 @@ export function OfferComparison() {
             <p className={styles.productDescription}>{t('landing.offerComparison.productDescLine1')}<br />{t('landing.offerComparison.productDescLine2')}</p>
             <small>SKU {selectedColor.sku}</small>
           </div>
-          <img className={styles.productImage} src="/images/storefront/wireless-mouse.png" alt={t('landing.offerComparison.productImageAlt', { color: selectedColorName })} style={{ filter: selectedColor.filter }} />
+          <img className={styles.productImage} src="/images/product/watch-face.png" alt={t('landing.offerComparison.productImageAlt', { color: selectedColorName })} style={{ filter: selectedColor.filter }} />
           <div className={styles.options}>
             <fieldset className={styles.colors}>
               <legend>{t('landing.offerComparison.colourLabel')} <strong>{selectedColorName}</strong></legend>
@@ -47,13 +47,13 @@ export function OfferComparison() {
                 {colors.map(color => {
                   const label = t(`landing.offerComparison.colors.${color.key}`)
                   return <label className={styles.swatch} key={color.key} style={{ '--swatch-color': color.swatch }}>
-                    <input type="radio" name="mouse-colour" value={color.key} checked={selectedColor.key === color.key} onChange={() => setSelectedColor(color)} aria-label={label} />
+                    <input type="radio" name="watch-colour" value={color.key} checked={selectedColor.key === color.key} onChange={() => setSelectedColor(color)} aria-label={label} />
                     <span aria-hidden="true" />
                   </label>
                 })}
               </div>
             </fieldset>
-            <div className={styles.details}><span>{t('landing.offerComparison.detailWireless')}</span><span>{t('landing.offerComparison.detailComfort')}</span><span><Check size={11} aria-hidden="true" /> {t('landing.offerComparison.detailChannels')}</span></div>
+            <div className={styles.details}><span>{t('landing.offerComparison.detailMaterial')}</span><span>{t('landing.offerComparison.detailComfort')}</span><span><Check size={11} aria-hidden="true" /> {t('landing.offerComparison.detailChannels')}</span></div>
           </div>
         </div>
         <div className={styles.offers}>
