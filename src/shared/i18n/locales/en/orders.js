@@ -1,4 +1,45 @@
 export default {
+  workspace: {
+    preparationShort: 'Prepare',
+    syncShort: 'Sync',
+    missingDeadlines: 'SLA excludes {count} pending orders without a deadline from the channel.',
+    preparation: 'Preparation',
+    sortSla: 'Nearest deadline',
+    "title": "Orders",
+    "sync": "Sync orders",
+    "slaTitle": "Shipping deadlines (SLA)",
+    "stageFilter": "Order stage",
+    "slaFilter": "SLA filter",
+    "allSla": "All SLA deadlines",
+    "clearSearch": "Clear search",
+    "selection": "{count} orders selected",
+    "loadError": "Unable to load orders",
+    "resetFilters": "Clear filters",
+    "orderList": "Order list",
+    "orderDetail": "Order details",
+    "itemCount": "{count} items",
+    "backToList": "Back to orders",
+    "noSla": "No SLA deadline provided",
+    "total": "Order total",
+    "moreActions": "More actions",
+    "pageScope": "Showing {count} / {loaded} orders on this page",
+    "sla": {
+        "ALL": "Orders to prepare",
+        "OVERDUE": "Overdue",
+        "CRITICAL": "Urgent (< 6h)",
+        "TODAY": "Due within 24h",
+        "STUCK": "Stuck / Possibly lost",
+        "UNKNOWN": "No SLA deadline"
+    },
+    "slaHints": {
+        "ALL": "Awaiting preparation",
+        "OVERDUE": "Past the ship deadline",
+        "CRITICAL": "Pack these first",
+        "TODAY": "Includes overdue and due in ≤ 24h",
+        "STUCK": "Pickup waiting > 24h or idle > 72h",
+        "UNKNOWN": "Not returned by the channel"
+    }
+},
   common: {
     shopee: 'Shopee',
     tiktokShop: 'TikTok Shop',

@@ -121,7 +121,7 @@ export function normalizeTiktokOrders(data, packedSet, tFn = t) {
       updatedAt,
       handoverAt: raw.rts_time ? raw.rts_time * 1000 : updatedAt,
       cancelRespondBy: null,
-      deadlineAt: raw.rts_sla_time ? raw.rts_sla_time * 1000 : null,
+      deadlineAt: Number.isFinite(Number(raw.rts_sla_time)) && Number(raw.rts_sla_time) > 0 ? Number(raw.rts_sla_time) * 1000 : null,
       totalAmount: Number(raw.payment?.total_amount ?? 0),
       packed: packedSet.has(id) || PACKED_STATUSES.includes(status),
       items: groupItems(raw.line_items, tFn),

@@ -120,23 +120,27 @@ async function openOrdersHub(page) {
   await openWorkspacePage(page, 'Orders', 'Orders & shipping')
 }
 
+async function chooseStage(page, name) {
+  await page.getByRole('combobox', { name: 'Order stage', exact: true }).click()
+  await page.getByRole('option', { name }).click()
+}
+
 test('excludes SmartOmni orders, sorts by SLA deadline, formats valid dates, and masks buyer PII', async ({ page }) => {
   await setupHub(page)
   await openOrdersHub(page)
 
-  const sourceSelect = page.getByLabel('Order source')
-  await expect(sourceSelect.locator('option')).toHaveText([
-    'Shopee (Live)',
-    'TikTok Shop',
-  ])
+  const sourceSelect = page.getByRole('combobox', { name: 'Order source', exact: true })
+  await sourceSelect.click()
+  await expect(page.getByRole('option')).toHaveText(['Shopee', 'TikTok Shop'])
+  await page.keyboard.press('Escape')
 
-  const tableRows = page.locator('tbody tr')
+  const tableRows = page.getByRole('list', { name: 'Order list' }).getByRole('listitem')
   await expect(tableRows).toHaveCount(2)
   await expect(tableRows.nth(0)).toContainText('SP-OVERDUE')
   await expect(tableRows.nth(1)).toContainText('SP-LATER')
 
   // Verify valid 2026+ year formatting (regression check for year 58869 bug)
-  const deadlineText = await tableRows.nth(0).textContent()
+  const deadlineText = await page.getByRole('region', { name: 'Order details', exact: true }).textContent()
   expect(deadlineText).toMatch(/\d{1,2}\/\d{1,2}\/20\d{2}/)
   expect(deadlineText).not.toContain('58869')
 
@@ -145,16 +149,18 @@ test('excludes SmartOmni orders, sorts by SLA deadline, formats valid dates, and
   expect(deadlineText).not.toContain('0903412889')
 
   // TikTok channel opens the TikTok order screen
-  await sourceSelect.selectOption('TIKTOK')
-  await expect(page.getByRole('button', { name: 'Sync TikTok orders' })).toBeVisible()
+  await sourceSelect.click()
+  await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
+  await page.getByRole('button', { name: 'Sync orders', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: 'Sync TikTok orders' })).toBeVisible()
 })
 
-test('truncates long item lists on table and shows all items in enlarged detail modal with masked address', async ({ page }) => {
+test('shows all items in the selected order panel with masked address', async ({ page }) => {
   await setupHub(page)
   await openOrdersHub(page)
 
-  await page.getByRole('button', { name: '… (+2 more items)' }).click()
-  const dialog = page.getByRole('dialog')
+  await page.getByRole('listitem').filter({ hasText: 'SP-LATER' }).getByRole('button').click()
+  const dialog = page.getByRole('region', { name: 'Order details', exact: true })
   await expect(dialog).toContainText('Order SP-LATER')
   await expect(dialog).toContainText('091****678')
   await expect(dialog).toContainText('******, District 1, HCMC')
@@ -178,7 +184,8 @@ test('aggregates SKUs in Tong hop hang can soan and submits batch shipment', asy
   })
   await openOrdersHub(page)
 
-  await page.getByRole('button', { name: /Picking list/ }).click()
+  await page.getByRole('button', { name: 'Preparation', exact: true }).click()
+  await page.getByRole('menuitem', { name: /Picking list/ }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('SKU-A')
   // SP-OVERDUE (qty 2) + SP-LATER (qty 1) = 3
@@ -211,10 +218,11 @@ test('highlights stuck orders, handles buyer cancellation, downloads AWB PDF, an
   })
   await openOrdersHub(page)
 
-  await page.getByRole('tab', { name: /Stuck \/ Possibly lost/ }).click()
-  await expect(page.locator('tbody tr')).toHaveCount(1)
-  await expect(page.locator('tbody tr').first()).toContainText('SP-STUCK-TRANSIT')
-  await page.getByRole('button', { name: 'Report to support' }).click()
+  await chooseStage(page, /Stuck \/ Possibly lost/)
+  await expect(page.getByRole('list', { name: 'Order list' }).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('list', { name: 'Order list' }).getByRole('listitem').first()).toContainText('SP-STUCK-TRANSIT')
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Report to support', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('GHN998877')
   await page.keyboard.press('Escape')
 
@@ -222,13 +230,15 @@ test('highlights stuck orders, handles buyer cancellation, downloads AWB PDF, an
   await page.getByRole('button', { name: 'Print label' }).click()
   expect((await download).suggestedFilename()).toBe('AWB-SP-STUCK-TRANSIT.pdf')
 
-  await page.getByRole('button', { name: 'View escrow' }).click()
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'View escrow', exact: true }).click()
   await expect(page.getByRole('dialog').getByText('Expected payout')).toBeVisible()
   await expect(page.getByRole('dialog').getByText('Expected payout').locator('..')).not.toContainText('-10')
   await page.keyboard.press('Escape')
 
-  await page.getByRole('tab', { name: /Cancellation requests/ }).click()
-  await page.getByRole('button', { name: 'Review cancellation' }).click()
+  await chooseStage(page, /Cancellation requests/)
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Review cancellation', exact: true }).click()
   await page.getByRole('button', { name: 'Confirm decision' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(cancelOp).toEqual({ operation: 'ACCEPT' })
@@ -277,12 +287,13 @@ test('PROCESSED order is not marked stuck until seller clicks Hand over', async 
   await openOrdersHub(page)
 
   // Before clicking Hand over, 48h-old PROCESSED order is NOT counted as stuck
-  await page.getByRole('tab', { name: /Stuck \/ Possibly lost/ }).click()
-  await expect(page.locator('tbody tr')).toHaveCount(0)
+  await chooseStage(page, /Stuck \/ Possibly lost/)
+  await expect(page.getByRole('list', { name: 'Order list' }).getByRole('listitem')).toHaveCount(0)
 
-  await page.getByRole('tab', { name: /Awaiting pickup/ }).click()
-  await expect(page.getByText('Handed over (awaiting pickup)')).toBeVisible()
-  await expect(page.getByText('Prepared · Awaiting handover')).toBeVisible()
+  await chooseStage(page, /Awaiting pickup/)
+  await expect(page.getByText('Handed over (awaiting pickup)', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Prepared · Awaiting handover', { exact: true }).first()).toBeVisible()
+  await page.getByRole('listitem').filter({ hasText: 'SP-PROCESSED-OLD' }).getByRole('button').click()
   await page.getByRole('button', { name: 'Hand over', exact: true }).click()
 
   await expect.poll(() => handoverCalls).toBe(1)

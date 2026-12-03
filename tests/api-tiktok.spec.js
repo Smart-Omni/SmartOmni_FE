@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
 import { openWorkspacePage } from './helpers/workspace-navigation'
 
 const base = '/api/v1/tiktok/orders'
@@ -16,7 +20,7 @@ async function setup(page, handler = async () => false) {
     if (path === '/api/v1/auth/login') return json(route, auth)
     if (path === '/api/v1/tenants/subscription/status') return json(route, { status: 'ACTIVE' })
     // Order Hub loads Shopee orders before switching to the TikTok channel.
-    if (path === '/api/v1/marketplace-connections/shopee/orders') return json(route, [])
+    if (path === '/api/v1/marketplace-connections/shopee/orders/page') return json(route, [])
     if (path === '/api/v1/marketplace-connections/shopee') return json(route, shop)
     if (path === '/api/v1/marketplace-connections/tiktok-shop') return json(route, { status: 'DISCONNECTED' })
     if (path === '/api/v1/orders') return json(route, { content: [], totalPages: 0, totalElements: 0 })
@@ -35,10 +39,14 @@ async function openTiktokOrders(page) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page).toHaveURL(/\/merchant\/shops$/)
   await openWorkspacePage(page, 'Orders', 'Orders & shipping')
-  await page.getByLabel('Order source').selectOption('TIKTOK')
+  await page.getByRole('combobox', { name: 'Order source', exact: true }).click()
+  await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
 }
-const showTab = (page, name) => page.getByRole('tab', { name }).click()
-const row = (page, id) => page.locator('tbody tr').filter({ hasText: id })
+const showTab = async (page, name) => {
+  await page.getByRole('combobox', { name: 'Order stage', exact: true }).click()
+  await page.getByRole('option', { name }).click()
+}
+const row = (page, id) => page.getByRole('list', { name: 'Order list' }).getByRole('listitem').filter({ hasText: id })
 
 test('TikTok authorization sends this origin as redirect_uri and exchanges the callback once', async ({ page, baseURL }) => {
   const connection = '/api/v1/marketplace-connections/tiktok-shop'
@@ -87,12 +95,13 @@ test('shows TikTok orders in the shared hub with stage tabs, masked buyer data a
     return true
   })
   await openTiktokOrders(page)
-  await expect(page.locator('tbody tr')).toHaveCount(1)
-  await expect(row(page, 'TT1')).toContainText('TikTok Shop')
-  await expect(row(page, 'TT1')).toContainText('090****889')
-  await expect(row(page, 'TT1')).toContainText('2× Áo thun')
-  await expect(page.getByRole('button', { name: /^Overdue/ })).toBeDisabled()
-  await expect(page.getByRole('button', { name: /^Overdue/ })).toContainText('—')
+  await expect(page.getByRole('list', { name: 'Order list' }).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('combobox', { name: 'Order source', exact: true })).toContainText('TikTok Shop')
+  await expect(page.getByRole('region', { name: 'Order details', exact: true })).toContainText('090****889')
+  await expect(page.getByRole('region', { name: 'Order details', exact: true })).toContainText('Áo thun')
+  await expect(page.getByRole('table', { name: 'Order items' }).locator('tbody tr')).toHaveCount(1)
+  await expect(page.getByText('SLA excludes 1 pending orders without a deadline from the channel.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Overdue', exact: true }).locator('..').locator('strong')).toHaveText('—')
   await showTab(page, /Completed/)
   await expect(row(page, 'TT2')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Previous page' })).toBeDisabled()
@@ -121,12 +130,13 @@ test('pending buyer cancellations and returns get their own tabs and the seller 
     return false
   })
   await openTiktokOrders(page)
-  await expect(page.getByRole('tab', { name: /To prepare/ })).toContainText('0')
+  await expect(page.getByRole('combobox', { name: 'Order stage', exact: true })).toContainText('0')
   await showTab(page, /Returns/)
   await expect(row(page, 'TT2')).toContainText('Return requested')
   await showTab(page, /Cancellation requests/)
   await expect(row(page, 'TT1').getByRole('button', { name: 'Prepare order' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Review cancellation' }).click()
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Review cancellation', exact: true }).click()
   await page.getByLabel('Seller decision').selectOption('reject')
   await page.getByLabel('Rejection reason (optional)').selectOption('REJECT_ALREADY_SHIPPED')
   await page.getByRole('button', { name: 'Confirm decision' }).click()
@@ -152,8 +162,8 @@ test('order details show masked address, line items and eligibility', async ({ p
     return false
   })
   await openTiktokOrders(page)
-  await page.getByRole('button', { name: 'View details' }).click()
-  const dialog = page.getByRole('dialog')
+  await row(page, 'TT1').getByRole('button').click()
+  const dialog = page.getByRole('region', { name: 'Order details', exact: true })
   await expect(dialog.getByText('Áo thun')).toBeVisible()
   await expect(dialog.getByText('AT-RED-M · Đỏ, M')).toBeVisible()
   await expect(dialog).toContainText('******, Ho Chi Minh')
@@ -179,8 +189,8 @@ test('updates one TikTok SKU with the IDs from the order and a confirmed quantit
   })
   await openTiktokOrders(page)
   await page.setViewportSize({ width: 375, height: 812 })
-  await page.getByRole('button', { name: 'View details' }).click()
-  const dialog = page.getByRole('dialog')
+  await row(page, 'TT1').getByRole('button').click()
+  const dialog = page.getByRole('region', { name: 'Order details', exact: true })
   await dialog.getByRole('button', { name: /Update TikTok stock/ }).click()
   const input = dialog.getByLabel('New TikTok stock quantity')
   const confirm = dialog.getByRole('button', { name: 'Confirm stock update' })
@@ -197,7 +207,7 @@ test('updates one TikTok SKU with the IDs from the order and a confirmed quantit
   expect(requests).toEqual(Array.from({ length: 2 }, () => ({ method: 'PUT', body: { productId, skuId, quantity: 0 } })))
 })
 
-test('sync sends the last 7 days and reports queued order counts', async ({ page }) => {
+test('sync preserves the server-default window and reports queued order counts', async ({ page }) => {
   let body
   await setup(page, async (route, path) => {
     if (path === base) { await json(route, { orders: [] }); return true }
@@ -205,10 +215,10 @@ test('sync sends the last 7 days and reports queued order counts', async ({ page
     return false
   })
   await openTiktokOrders(page)
-  await page.getByRole('button', { name: 'Sync TikTok orders' }).click()
+  await page.getByRole('button', { name: 'Sync orders', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Sync TikTok orders', exact: true }).click()
   await expect(page.getByText('Queued 2/3 TikTok orders for sync · Failed: 1.')).toBeVisible()
-  expect(body.toDate - body.fromDate).toBe(7 * 86400)
-  expect(Math.abs(body.toDate - Date.now() / 1000)).toBeLessThan(120)
+  expect(body).toEqual({})
 })
 
 test('prepare order reads packageId from order details and ships it', async ({ page }) => {
@@ -277,6 +287,7 @@ test('shipping label uses the row packageId and SHIPPING_LABEL', async ({ page }
   })
   await openTiktokOrders(page)
   await showTab(page, /All orders/)
+  await row(page, 'TT1').getByRole('button').click()
   await expect(page.getByRole('button', { name: 'Print label' })).toHaveCount(1)
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Print label' }).click()
@@ -335,8 +346,15 @@ test('cancel order is offered before shipping and sends the selected reason', as
   })
   await openTiktokOrders(page)
   await showTab(page, /All orders/)
-  await expect(page.getByRole('button', { name: 'Cancel order' })).toHaveCount(2)
-  await row(page, 'TT3').getByRole('button', { name: 'Cancel order' }).click()
+  for (const [id, allowed] of [['TT1', true], ['TT2', false], ['TT4', false]]) {
+    await row(page, id).getByRole('button').click()
+    await page.getByRole('button', { name: 'More actions', exact: true }).click()
+    await expect(page.getByRole('menuitem', { name: 'Cancel order', exact: true })).toHaveCount(allowed ? 1 : 0)
+    await page.keyboard.press('Escape')
+  }
+  await row(page, 'TT3').getByRole('button').click()
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Cancel order', exact: true }).click()
   await expect(page.getByLabel('Cancellation reason')).toHaveValue('OUT_OF_STOCK')
   await page.getByLabel('Cancellation reason').selectOption('BUYER_REQUESTED')
   await page.getByRole('button', { name: 'Confirm cancellation' }).click()
@@ -353,7 +371,8 @@ test('cancel order keeps the dialog open when TikTok refuses', async ({ page }) 
     return false
   })
   await openTiktokOrders(page)
-  await page.getByRole('button', { name: 'Cancel order' }).click()
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Cancel order', exact: true }).click()
   await page.getByRole('button', { name: 'Confirm cancellation' }).click()
   await expect(page.getByRole('dialog').getByText('TikTok did not accept this cancellation.')).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(1)
@@ -374,7 +393,7 @@ test('TikTok order conflicts show a connection link only for the disconnected co
   await expect(page.getByRole('alert')).toHaveText('Another synchronization is in progress.')
   await expect(page.getByRole('button', { name: 'Connect TikTok Shop' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByText('TikTok Shop is not connected. Connect your shop to view orders.')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveText('TikTok Shop is not connected')
   await page.getByRole('button', { name: 'Connect TikTok Shop' }).click()
   await expect(page).toHaveURL(/\/merchant\/shops\?marketplace=tiktok-shop$/)
 })
@@ -388,13 +407,16 @@ test('ship deadlines from rts_sla_time fill the TikTok SLA cards like Shopee', a
     return true
   })
   await openTiktokOrders(page)
-  const card = name => page.getByRole('button', { name })
-  await expect(card(/^Overdue/).locator('span').nth(1)).toHaveText('1')
-  await expect(card(/^Urgent/).locator('span').nth(1)).toHaveText('1')
-  await expect(card(/^Due within 24h/).locator('span').nth(1)).toHaveText('3')
-  await expect(page.locator('tbody tr').first()).toContainText('LATE')
-  await card(/^Due within 24h/).click()
-  await expect(page.locator('tbody tr')).toHaveCount(3)
-  await page.getByRole('button', { name: 'Select urgent orders (< 6h)' }).click()
+  const card = name => page.getByRole('button', { name, exact: true })
+  const count = name => card(name).locator('..').locator('strong')
+  await expect(count('Overdue')).toHaveText('1')
+  await expect(count('Urgent (< 6h)')).toHaveText('1')
+  await expect(count('Due within 24h')).toHaveText('3')
+  await expect(page.getByText('SLA excludes 1 pending orders without a deadline from the channel.')).toBeVisible()
+  await expect(page.getByRole('listitem').first()).toContainText('LATE')
+  await page.getByRole('button', { name: 'Preparation', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Select urgent orders (< 6h)', exact: true }).click()
   await expect(page.getByText('Selected 2 urgent orders to process now.')).toBeVisible()
+  await card('Due within 24h').click()
+  await expect(page.getByRole('listitem')).toHaveCount(3)
 })

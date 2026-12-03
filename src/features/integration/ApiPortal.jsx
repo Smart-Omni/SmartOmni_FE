@@ -120,7 +120,7 @@ export default function ApiPortal() {
   const currentLabel = current ? t(current[1]) : t('portal.shell.yourWorkspace')
   const settings = pathname === '/merchant/settings/profile'
   const connections = pathname === '/merchant/shops'
-  const catalog = ['/merchant/manager/products', '/merchant/manager/imports'].includes(pathname)
+  const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders'].includes(pathname)
   const fullHeightWorkspace = connections || catalog
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
   const marketplacePage = marketplacePages.has(pathname)
