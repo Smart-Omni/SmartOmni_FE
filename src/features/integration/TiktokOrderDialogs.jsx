@@ -177,9 +177,7 @@ export function TiktokEscrowDialog({ orderId, close }) {
         </dl>
       )}
       {feesUnknown && <p className={styles.note}>{t('orders.tiktok.dialogs.escrowNoFeesNote')}</p>}
-      <div className={styles.actions}>
-        <Button variant="secondary" onClick={close}>{t('orders.common.close')}</Button>
-      </div>
+
     </HubDialog>
   )
 }

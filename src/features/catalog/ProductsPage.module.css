@@ -55,7 +55,7 @@
 .editValue.editValue { gap: 6px; justify-content: flex-start; min-height: 32px; padding: 4px 6px; font-size: 13px; font-weight: 500; white-space: nowrap; }
 .editValue > svg { color: var(--color-muted-foreground); }
 .inlineEditor { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
-.inlineEditor input { width: 92px; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--color-input); border-radius: 0; font-size: 13px; }
+.inlineEditor input { width: 92px; min-width: 0; height: 32px; padding: 0 12px; border: 1px solid var(--color-input); border-radius: var(--radius-input); font-size: 13px; }
 .channelHeading { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .channelCell { min-width: 145px; }
 .channelRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }

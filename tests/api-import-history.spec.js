@@ -52,7 +52,7 @@ test('history filters, provider switching and report dialog use one flat workspa
   await expect(dialog).toContainText('2')
   await expect(dialog).toHaveCSS('border-radius', '0px')
   await page.screenshot({ path: 'artifacts/import-history/dialog-desktop.png' })
-  await dialog.locator('footer').getByRole('button', { name: 'Close', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: 'Clear search', exact: true }).click()
   await page.getByRole('combobox', { name: 'Import status filter' }).click()
   await page.getByRole('option', { name: 'Errors', exact: true }).click()
@@ -78,7 +78,7 @@ test('history action menu preserves import, warehouse and price endpoints for ea
       await expect.poll(() => writes.at(-1)).toBe(base + suffix)
       if (suffix === '/products/import') {
         await expect(page.getByRole('dialog')).toBeVisible()
-        await page.getByRole('dialog').locator('footer').getByRole('button', { name: 'Close', exact: true }).click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
       }
       await expect(page.getByRole('button', { name: 'Synchronize', exact: true })).toBeEnabled()
     }

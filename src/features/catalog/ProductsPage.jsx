@@ -582,9 +582,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
               {t('catalog.products.mappingModal.subtitle')}
             </span>
           </div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#737373', cursor: 'pointer' }}>
-            <X size={18} />
-          </button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('catalog.products.mappingModal.cancel')} onClick={onClose}><X size={18} aria-hidden="true" /></Button>
         </div>
 
         {/* Target SKU Summary Card */}
@@ -839,9 +837,7 @@ function ProductComparisonModal({ product, onClose }) {
               {t('catalog.products.comparisonModal.subtitle')}
             </span>
           </div>
-          <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: '#737373', cursor: 'pointer' }}>
-            <X size={18} />
-          </button>
+          <Button variant="ghost" size="icon-sm" aria-label={t('catalog.products.comparisonModal.close')} onClick={onClose}><X size={18} aria-hidden="true" /></Button>
         </div>
 
         {/* Content */}
@@ -1028,13 +1024,6 @@ function ProductComparisonModal({ product, onClose }) {
               </span>
             </div>
           )}
-        </div>
-
-        {/* Footer */}
-        <div style={{ padding: '14px 24px', borderTop: '1px solid #f0f0f0', display: 'flex', justifyContent: 'flex-end', background: '#fafafa' }}>
-          <button onClick={onClose} style={{ padding: '8px 16px', background: '#171717', color: '#fff', border: 'none', borderRadius: 0, fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
-            {t('catalog.products.comparisonModal.close')}
-          </button>
         </div>
       </div>
     </div>

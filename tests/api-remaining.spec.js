@@ -81,7 +81,7 @@ test('TikTok import/warehouse/price operations use only TikTok endpoints', async
   await page.getByRole('button', { name: 'Synchronize', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Import TikTok Shop products', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Import #8' })).toBeVisible()
-  await page.getByRole('dialog').locator('footer').getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: 'Synchronize', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Sync warehouses', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('2 warehouses synchronized.')

@@ -1845,7 +1845,7 @@ export default function ApiInsights() {
               {configError && <p className={styles.advisorLookupError} role="alert">{configError}</p>}
               {configMessage && <p className={styles.salesCalendarModalNote} role="status">{configMessage}</p>}
               <div className={styles.salesCalendarModalActions}>
-                <button type="button" onClick={() => setPlanningModalOpen(false)}>Đóng</button>
+
                 <button type="submit" disabled={savingConfig}>{savingConfig ? 'Đang lưu...' : 'Lưu tham số'}</button>
               </div>
             </form>

@@ -800,7 +800,7 @@ function ShopeeReturnHub({ sourceSelect }) {
                     {t('returns.shopee.disputeReturn')}
                   </Button>
                 )}
-                <Button variant="secondary" onClick={() => setDetailId(null)}>{t('returns.common.close')}</Button>
+
               </div>
             </>
           )}

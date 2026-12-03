@@ -20,5 +20,4 @@
 .dialogTable { overflow-x: auto; border: 1px solid var(--color-border); }
 .dialogTable .table { min-width: 550px; }
 .notice { margin: 0 0 16px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.dialogFooter { display: flex; justify-content: flex-end; padding: 16px 24px; border-top: 1px solid var(--color-border); }
 @media (max-width: 800px) { .tableScroll { flex: auto; max-height: 60svh; } .dialogBody { padding: 16px; } .dialogHeader { padding-left: 16px; } }

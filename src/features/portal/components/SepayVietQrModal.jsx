@@ -199,11 +199,7 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
             <DialogDescription className={styles.successDesc}>
               {t('billing.sepayModal.expiredDesc')}
             </DialogDescription>
-            <div className={styles.footer}>
-              <Button variant="outline" onClick={onClose}>
-                {t('billing.sepayModal.close')}
-              </Button>
-            </div>
+
           </div>
         ) : (
           <div>

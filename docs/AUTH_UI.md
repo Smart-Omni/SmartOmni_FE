@@ -2,6 +2,9 @@
 
 ## Shared UI style
 
+- Single-line text, numeric, search and date/time entry fields use `--radius-input` (pill shape). Focus uses a subtle gray border with no outer black outline or shadow; invalid fields retain their error border. Checkboxes, radios, file inputs and multiline text areas keep their purpose-specific shapes.
+- Dialogs close using an accessible X icon in their header. Do not add a duplicate text-only Close action in the footer. Keep explicit cancel/confirm/save actions when they represent a workflow decision.
+
 - Use the shared `ChannelSelect` for marketplace switching/filtering on shop connections, import history and products. Keep Shopee/TikTok inside one rounded selector. Product options retain the counts for All and Unmapped, with the existing SKU suggestion option when available.
 
 - Reserve solid black buttons for the primary action. Peer secondary actions, such as Shopee and TikTok synchronization, use the same neutral outline variant; neither marketplace is visually prioritized. While processing, both use the purple status style.

@@ -64,7 +64,7 @@ function Workspace({ account, onSignOut }) {
         <footer className={styles.footer}><span><ShieldCheck size={14} />Your customer space · Everyday Studio</span><span>Demo data · points, eligibility and tiers are illustrative</span></footer>
       </main>
     </div>
-    <Dialog open={Boolean(detail)} onOpenChange={open => { if (!open) setDetail(null) }}><DialogContent className={styles.detailDialog}><DialogTitle>Claim details</DialogTitle><DialogDescription>Points credited to your Everyday Studio membership.</DialogDescription>{detail && <><StatusBadge>Claimed</StatusBadge><dl className={styles.details}><div><dt>Order ID</dt><dd>{detail.orderId}</dd></div><div><dt>Marketplace</dt><dd>{detail.channel}</dd></div><div><dt>Claim date</dt><dd>{date(detail.at)}</dd></div><div><dt>Points earned</dt><dd>+{format(detail.points)} points</dd></div></dl><Button variant="outline" onClick={() => setDetail(null)}>Close details</Button></>}</DialogContent></Dialog>
+    <Dialog open={Boolean(detail)} onOpenChange={open => { if (!open) setDetail(null) }}><DialogContent className={styles.detailDialog}><DialogTitle>Claim details</DialogTitle><DialogDescription>Points credited to your Everyday Studio membership.</DialogDescription>{detail && <><StatusBadge>Claimed</StatusBadge><dl className={styles.details}><div><dt>Order ID</dt><dd>{detail.orderId}</dd></div><div><dt>Marketplace</dt><dd>{detail.channel}</dd></div><div><dt>Claim date</dt><dd>{date(detail.at)}</dd></div><div><dt>Points earned</dt><dd>+{format(detail.points)} points</dd></div></dl></>}</DialogContent></Dialog>
   </div>
 }
 

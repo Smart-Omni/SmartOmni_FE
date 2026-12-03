@@ -1,5 +1,4 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
-import { Button } from '@/shared/ui/button'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useI18n } from '@/shared/i18n'
 import { dateTime } from '../apiHelpers'
@@ -17,6 +16,6 @@ export default function ImportRunDialog({ report, onClose }) {
       {report.items?.length ? <div className={styles.dialogTable}><table className={styles.table} aria-label={t('channels.catalog.itemsTableLabel')}><thead><tr>{['itemSku', 'result', 'details'].map(key => <th key={key} scope="col">{t('channels.catalog.itemsHeadings.' + key)}</th>)}</tr></thead><tbody>{report.items.map((item, index) => <tr key={index}><td>{item.externalProductId}<small>{item.externalSkuId || '—'}</small></td><td><StatusBadge status={item.outcome}>{item.outcome}</StatusBadge></td><td>{item.message || '—'}</td></tr>)}</tbody></table></div> : <p className={styles.notice}>{t('channels.catalog.noItemErrors')}</p>}
       {report.itemsOmitted > 0 && <p className={styles.notice}>{t('channels.catalog.itemsOmitted', { count: report.itemsOmitted })}</p>}
     </div>}
-    <footer className={styles.dialogFooter}><Button variant="outline" onClick={onClose}>{t('channels.history.close')}</Button></footer>
+
   </DialogContent></Dialog>
 }

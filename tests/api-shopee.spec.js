@@ -237,7 +237,7 @@ test('import consumes nested counters, per-item errors and plan limits', async (
   await expect(page.getByText('Missing seller SKU')).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('plan SKU limit')
   expect(imports).toBe(1)
-  await page.getByRole('dialog').locator('footer').getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: 'Synchronize', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Sync prices', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('2 anomalies flagged')

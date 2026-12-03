@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
+
 async function login(page, email = 'customer@smartomni.demo', password = 'Demo@123') {
   await page.goto('/auth/login?account=customer')
   await page.getByLabel('Email address').fill(email)
@@ -36,7 +40,7 @@ test('customer claims once, sees updated points, filters history and signs out',
   await page.getByRole('searchbox', { name: 'Search claim history' }).fill('1048')
   await page.getByRole('button', { name: 'View claim ESO-1048' }).click()
   await expect(page.getByRole('dialog')).toContainText('+65 points')
-  await page.getByRole('button', { name: 'Close details' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('tab', { name: 'TikTok Shop' }).click()
   await expect(page.getByRole('heading', { name: 'No matching claims' })).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()

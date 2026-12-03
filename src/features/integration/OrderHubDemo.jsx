@@ -840,7 +840,7 @@ function ChannelOrderHub({ channel, setChannel }) {
                     <Printer size={14} /> {t('orders.hub.detail.printLabelAwb')}
                   </Button>
                 )}
-                <Button variant="secondary" onClick={() => setDetailOrderId(null)}>{t('orders.common.close')}</Button>
+
               </div>
             </>
           )}
@@ -895,7 +895,7 @@ function ChannelOrderHub({ channel, setChannel }) {
             <p className={styles.empty}>{t('orders.hub.picking.empty')}</p>
           )}
           <div className={styles.actions}>
-            <Button variant="secondary" onClick={() => setPickingOpen(false)}>{t('orders.common.close')}</Button>
+
             <Button variant="outline" onClick={markPickedOrders}>{t('orders.hub.picking.markPickedPacked')}</Button>
             <Button
               disabled={!pickingItems.orders.length}
@@ -940,7 +940,7 @@ function ChannelOrderHub({ channel, setChannel }) {
                 <p>{supportText}</p>
               </div>
               <div className={styles.actions}>
-                <Button variant="secondary" onClick={() => setSupportOrder(null)}>{t('orders.common.close')}</Button>
+
                 <Button onClick={() => {
                   navigator.clipboard?.writeText(supportText).catch(() => {})
                   setLocalNotice({ message: t('orders.hub.notices.supportCopied', { id: supportOrder.id }) })
@@ -1138,9 +1138,7 @@ function EscrowDialog({ orderSn, close }) {
             ))}
           </dl>
         )}
-        <div className={styles.actions}>
-          <Button variant="secondary" onClick={close}>{t('orders.common.close')}</Button>
-        </div>
+
       </DialogContent>
     </Dialog>
   )
