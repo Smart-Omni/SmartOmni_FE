@@ -28,7 +28,7 @@ export const router = createBrowserRouter([
       ...['tiktok', 'tiktok-shop'].map(provider => ({ path: `/merchant/channels/${provider}/callback`, lazy: async () => ({ Component: (await import('@/features/integration/TiktokCallback')).default }) })),
       { path: '/auth/reset-password', lazy: async () => ({ Component: (await import('@/features/auth/pages/ManagerResetPasswordPage')).default }) },
       { path: '/auth/register', element: <RegisterPage /> },
-      { path: '/auth/register/manager', element: apiMode ? <ApiUnavailablePage /> : <ManagerRegisterPage /> },
+      { path: '/auth/register/manager', element: <ManagerRegisterPage /> },
       { path: '/auth/register/customer', lazy: async () => ({ Component: apiMode ? (await import('@/features/auth/pages/ApiRegisterCustomer')).default : (await import('@/features/customer/CustomerRegisterPage')).CustomerRegisterPage }) },
       { path: '/customer/login', element: <Navigate to="/auth/login?account=customer" replace /> },
       { path: '/customer/verify-email', lazy: async () => ({ Component: apiMode ? ApiUnavailablePage : (await import('@/features/customer/CustomerAuth')).CustomerAuth }) },

@@ -196,6 +196,10 @@ export default {
     step2Copy: 'Kiểm tra thông tin không gian làm việc và quyền hạn được cấp.',
     step3Title: 'Tham gia không gian làm việc',
     step3Copy: 'Quyền truy cập quản trị yêu cầu tư cách thành viên đang hoạt động được hệ thống xác nhận.',
+    passwordTooShort: 'Mật khẩu phải có ít nhất {min} ký tự.',
+    emailExists: 'Email đã có tài khoản, hãy đăng nhập.',
+    goToLogin: 'Đăng nhập',
+    registerFailed: 'Không thể tạo tài khoản lúc này. Vui lòng thử lại sau.',
   },
   managerResetPassword: {
     roles: {
