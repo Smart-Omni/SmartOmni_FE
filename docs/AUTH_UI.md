@@ -2,6 +2,8 @@
 
 ## Shared UI style
 
+- Reserve solid black buttons for the primary action. Peer secondary actions, such as Shopee and TikTok synchronization, use the same neutral outline variant; neither marketplace is visually prioritized. While processing, both use the purple status style.
+
 - Status tags and status actions use a pill shape with a colored dashed border and a light tinted background. Use `StatusBadge` or `Button statusTone`: `success` (light green, OK/linked), `error` (red), `warning` (yellow, unlinked/pending attention), `processing` (purple, in progress). Ordinary action buttons keep their existing border styles. Outer panels and tables remain square.
 - For API/demo states, pass the untranslated state code to `StatusBadge status`. The shared `status-tone.js` maps these codes consistently across pages and languages. Use an explicit `tone` when a computed state adds context (for example, a return awaiting seller action). Unknown states use the attention color rather than implying success.
 
