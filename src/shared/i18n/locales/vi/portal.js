@@ -223,6 +223,7 @@ export default {
     },
     actionInvitation: '{verb} lời mời',
     noInvitations: 'Chưa có lời mời nào.',
+    awaitingInvitation: 'Hãy gửi email bạn đã đăng ký cho chủ cửa hàng. Khi họ gửi lời mời, lời mời sẽ hiện ở đây để bạn chấp nhận và tham gia cửa hàng.',
   },
   tenants: {
     title: 'Danh sách cửa hàng (Tenant)',

@@ -223,6 +223,7 @@ export default {
     },
     actionInvitation: '{verb} invitation',
     noInvitations: 'No invitations.',
+    awaitingInvitation: 'Share your registered email with the store owner. Their invitation will appear here for you to accept and join the store.',
   },
   tenants: {
     title: 'Tenant directory',

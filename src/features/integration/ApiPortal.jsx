@@ -213,8 +213,9 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
   }
 
   useEffect(() => {
-    checkProStatus()
-  }, [])
+    // A manager who has not joined a shop yet is blocked with MANAGER_NO_TENANT on subscription endpoints.
+    if (session.tenantId) checkProStatus()
+  }, [session.tenantId])
 
   const canRenewEarly = Boolean(
     summary?.canRenewEarly || (isPro && summary?.daysRemaining !== undefined && summary.daysRemaining <= 5)
