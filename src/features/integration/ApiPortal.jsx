@@ -37,8 +37,6 @@ import menu from './ApiPortal.module.css'
 const merchantNavigation = [
   ['portal.nav.groups.channels', Store, [
     ['/merchant/shops', 'portal.nav.items.shopConnections'],
-    ['/merchant/manager/shopee-vouchers', 'portal.nav.items.shopeeVouchers'],
-    ['/merchant/manager/tiktok-vouchers', 'portal.nav.items.tiktokVouchers'],
   ]],
   ['portal.nav.groups.catalogStock', Boxes, [
     ['/merchant/manager/products', 'portal.nav.items.products'],
@@ -53,6 +51,8 @@ const merchantNavigation = [
     ['/merchant/manager/settlements', 'portal.nav.items.tiktokSettlements'],
   ]],
   ['portal.nav.groups.loyalty', Sparkles, [
+    ['/merchant/manager/shopee-vouchers', 'portal.nav.items.shopeeVouchers'],
+    ['/merchant/manager/tiktok-vouchers', 'portal.nav.items.tiktokVouchers'],
     ['/merchant/vouchers', 'portal.nav.items.voucherCampaigns'],
     ['/merchant/voucher-results', 'portal.nav.items.voucherRequests'],
   ]],
