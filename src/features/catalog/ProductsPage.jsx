@@ -358,7 +358,7 @@ export default function ProductsPage() {
     <div className={styles.page}>
       <section className={styles.surface} aria-labelledby="catalog-title">
         <header className={styles.header}>
-          <h1 id="catalog-title">{t('catalog.products.title')}<span>{products.length}</span></h1>
+          <h1 id="catalog-title">{t('catalog.products.title')}</h1>
           <div className={styles.headerActions}>
             <Button variant="outline" disabled={!canUseWizard} title={t(canUseWizard ? 'catalog.products.tooltips.wizardEnabled' : 'catalog.products.tooltips.wizardRequiresBoth')} onClick={() => setOnboardingWizardOpen(true)}><Zap size={16} aria-hidden="true" />{t('catalog.products.actions.reconciliationWizard')}</Button>
             <ProductSyncMenu isShopeeConnected={isShopeeConnected} isTiktokConnected={isTiktokConnected}
