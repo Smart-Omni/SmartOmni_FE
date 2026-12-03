@@ -162,6 +162,14 @@ export default {
     passwordsMismatch: 'Passwords do not match.',
     invalidSubdomain: 'Enter a store subdomain with 3–30 lowercase letters, numbers or hyphens.',
     createdSuccess: 'Account created.',
+    emailExists: 'This email already has a SmartOmni account. It works in every shop, so sign in instead.',
+    signInInstead: 'Sign in with this email',
+  },
+  apiErrors: {
+    tenantMismatch: 'Your session belongs to another shop. Sign in again at this shop.',
+    tenantLocked: 'This shop is temporarily locked. Contact the shop or support.',
+    customerNoTenant: 'Choose a shop before continuing.',
+    storeNotFound: 'Shop not found. Check the address or shop code.',
   },
   apiResetPassword: {
     setNewTitle: 'Set a new password',
