@@ -1,5 +1,5 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useState } from 'react'
-import { CheckCircle2, Circle } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -43,10 +43,9 @@ export function ConfigureChannels() {
         return <section className={stepStyles.card} key={marketplace.key} aria-labelledby={`channel-${marketplace.key}`}>
           <div className={styles.channelHeader}><MarketplaceLogo marketplace={marketplace.key} size={48} decorative /><div><h2 id={`channel-${marketplace.key}`}>{marketplace.name}</h2><p>{t('auth.onboarding.channels.connectionPreview')}</p></div></div>
           <p className={styles.description}>{t(marketplace.descriptionKey)}</p>
-          <div className={`${styles.status} ${confirmed ? styles.confirmed : ''}`} role="status" aria-live="polite">
-            {confirmed ? <CheckCircle2 size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />}
-            <span>{confirmed ? t('auth.onboarding.channels.statusConfirmed') : shop ? t('auth.onboarding.channels.statusAwaiting') : t('auth.onboarding.channels.statusNotConnected')}</span>
-          </div>
+          <StatusBadge tone={confirmed ? 'success' : 'warning'} role="status" aria-live="polite">
+            {confirmed ? t('auth.onboarding.channels.statusConfirmed') : shop ? t('auth.onboarding.channels.statusAwaiting') : t('auth.onboarding.channels.statusNotConnected')}
+          </StatusBadge>
           {shop ? <>
             <div className={styles.shop}><strong>{shop.name}</strong><p>{t('auth.onboarding.channels.sampleFixtureNote')}</p></div>
             {!confirmed && <Button variant="outline" className={styles.action} aria-label={t('auth.onboarding.channels.confirmShopAria', { marketplace: marketplace.name })} onClick={() => dispatch({ type: 'CONFIRM_SHOP', marketplace: marketplace.key })}>{t('auth.onboarding.channels.confirmShop')}</Button>}

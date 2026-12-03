@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useEffect, useRef } from 'react'
 import { CheckCircle2, Circle, CircleAlert, PauseCircle, Package, TriangleAlert } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -33,7 +34,7 @@ export function ConfigureImport() {
       <section className={`${stepStyles.card} ${styles[status] || ''}`} aria-labelledby="sync-preview-title">
         <div className={styles.statusIcon}><Icon size={28} aria-hidden="true" /></div>
         <h2 id="sync-preview-title" ref={statusHeading} tabIndex={-1}>{t('auth.onboarding.import.syncPreviewTitle')}</h2>
-        <div className={styles.statusText} role="status" aria-live="polite" aria-atomic="true"><strong>{t(current.labelKey)}</strong><p>{t(current.descriptionKey)}</p></div>
+        <div className={styles.statusText} role="status" aria-live="polite" aria-atomic="true"><StatusBadge status={status}>{t(current.labelKey)}</StatusBadge><p>{t(current.descriptionKey)}</p></div>
         {state.importResult && <dl className={styles.results}><div><dt>{t('auth.onboarding.import.succeededLabel')}</dt><dd>{state.importResult.succeeded}</dd></div><div><dt>{t('auth.onboarding.import.needsAttentionLabel')}</dt><dd>{state.importResult.needsAttention}</dd></div></dl>}
         {status !== 'IN_PROGRESS' && <Button variant="outline" className={styles.start} onClick={() => dispatch({ type: 'START_IMPORT' })}>{status === 'NOT_STARTED' ? t('auth.onboarding.import.startSync') : t('auth.onboarding.import.restartSync')}</Button>}
       </section>

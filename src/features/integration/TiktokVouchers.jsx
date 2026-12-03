@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useI18n } from '@/shared/i18n'
 import { tiktokApi } from '@/services/api/tiktok'
 import { Button } from '@/shared/ui/button'
@@ -30,7 +31,7 @@ export default function TiktokVouchers() {
       {rows.map(row => <tr key={row.id || row.tiktokVoucherId}><td>{row.title}<p>{row.voucherCode}</p></td>
         <td>{row.discountValue}{row.discountType === 'PERCENT_OFF' ? '%' : ' VND'}</td>
         <td>{row.redeemedCount ?? 0}{row.usageLimit != null && ` / ${row.usageLimit}`}</td>
-        <td>{dateTime(row.endTime)}</td><td>{row.status}</td></tr>)}
+        <td>{dateTime(row.endTime)}</td><td><StatusBadge status={row.status}>{row.status}</StatusBadge></td></tr>)}
     </DataTable> : <p>{t('channels.tiktokVouchers.empty')}</p>)}
   </OwnerPanel>
 }

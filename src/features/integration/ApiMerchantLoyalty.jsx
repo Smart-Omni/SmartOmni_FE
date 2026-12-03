@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/shared/ui/button'
@@ -60,7 +61,7 @@ function MerchantCampaigns() {
               )}
             </td>
             <td>{item.requiredPoints}</td><td>{t('loyalty.merchant.remainingOf', { available: item.availableQuantity, total: item.quantity })}</td>
-            <td>{item.status}</td><td>{dateTime(item.endsAt)}</td>
+            <td><StatusBadge status={item.status}>{item.status}</StatusBadge></td><td>{dateTime(item.endsAt)}</td>
             <td><Button variant="outline" disabled={Boolean(editor)} onClick={() => { setFeedback(null); setEditor(item) }}>{t('loyalty.merchant.editCampaign')}</Button></td>
           </tr>)}
         </DataTable> : <p>{t('loyalty.merchant.noCampaigns')}</p>}</LoyaltyResource>

@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
+
 const base = '/api/v1/tenants/subscription'
 const now = new Date('2026-12-01T02:00:00Z')
 const ok = (route, data) => route.fulfill({ json: { success: true, data } })

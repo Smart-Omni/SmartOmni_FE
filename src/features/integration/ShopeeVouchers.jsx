@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { useI18n } from '@/shared/i18n'
 import { shopeeApi } from '@/services/api/shopee'
@@ -121,7 +122,7 @@ export default function ShopeeVouchers() {
               </td>
               <td>{row.currentUsage ?? 0} / {row.usageQuantity ?? 1}</td>
               <td>{dateTime(row.endTime)}</td>
-              <td>{row.status}</td>
+              <td><StatusBadge status={row.status}>{row.status}</StatusBadge></td>
               <td>
                 {row.status === 'ONGOING' ? (
                   <Button variant="outline" size="sm" disabled={action.busy}

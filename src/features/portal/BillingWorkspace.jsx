@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useState, useEffect } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
@@ -156,12 +157,7 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
               <td>{item.period}</td>
               <td style={{ fontWeight: 600 }}>{money(item.amount)}</td>
               <td>
-                <span className={styles.status} style={{
-                  color: item.status === 'PAID' ? '#15803d' : item.status === 'PENDING' ? '#b45309' : '#dc2626',
-                  background: item.status === 'PAID' ? '#dcfce7' : item.status === 'PENDING' ? '#fef3c7' : '#fee2e2'
-                }}>
-                  {item.status}
-                </span>
+                <StatusBadge status={item.status}>{item.status}</StatusBadge>
               </td>
               <td>
                 <div className={styles.actions}>
@@ -189,7 +185,7 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
               <tr key={item.id}>
                 <td>{item.invoiceId}</td>
                 <td>{money(item.amount)}</td>
-                <td>{item.status}</td>
+                <td><StatusBadge status={item.status}>{item.status}</StatusBadge></td>
                 <td>{item.reason}</td>
               </tr>
             ))}
@@ -208,7 +204,7 @@ export default function BillingWorkspace({ screen, state, tenant, platform }) {
               <td>{item.invoiceId}</td>
               <td>{money(item.amount)}</td>
               <td>{item.method}</td>
-              <td><span className={styles.status}>{item.status}</span></td>
+              <td><StatusBadge status={item.status}>{item.status}</StatusBadge></td>
             </tr>
           ))}
         </DataTable>

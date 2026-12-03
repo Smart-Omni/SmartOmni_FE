@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Clock, PackageCheck, RefreshCw, Scale, ShieldAlert, Truck } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
@@ -599,7 +600,7 @@ function ShopeeReturnHub({ sourceSelect }) {
                     {ret.reverseShippingFee > 0 && <p className={styles.note}>{t('returns.shopee.returnShipping', { amount: money(ret.reverseShippingFee) })}</p>}
                   </td>
                   <td>
-                    <span className={`${demo.statusBadge} ${demo[ret.meta.cls]}`}>{ret.meta.label}</span>
+                    <StatusBadge status={ret.rawStatus} tone={ret.meta.cls === 'statusAction' ? 'warning' : ret.meta.cls === 'statusDispute' ? 'processing' : undefined}>{ret.meta.label}</StatusBadge>
                     {ret.rawStatus === 'PROCESSING' && ret.needsLogistics && !ret.reverseDeliveredAt && (
                       <p className={styles.note}>
                         {t('returns.shopee.buyerReturningItem')}
@@ -629,7 +630,7 @@ function ShopeeReturnHub({ sourceSelect }) {
                     <span>{ret.reasonText || ret.reason}</span>
                     {ret.isNfrExempt && (
                       <p>
-                        <span className={`${demo.statusBadge} ${demo.statusSuccess}`}>{t('returns.shopee.nfrExempt')}</span>
+                        <StatusBadge>{t('returns.shopee.nfrExempt')}</StatusBadge>
                       </p>
                     )}
                     {ret.rulingNotes && <p className={styles.note}>{ret.rulingNotes}</p>}
@@ -698,7 +699,7 @@ function ShopeeReturnHub({ sourceSelect }) {
               <tr key={item.id}>
                 <td>{item.external_return_id || item.id}</td>
                 <td>{item.platform_order_id || item.order_id}</td>
-                <td>{item.status}</td>
+                <td><StatusBadge status={item.status}>{item.status}</StatusBadge></td>
                 <td><Button variant="outline" onClick={() => setInspectId(item.id)}>{t('returns.common.inspect')}</Button></td>
               </tr>
             ))}

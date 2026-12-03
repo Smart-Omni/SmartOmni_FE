@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Link2, Package, RefreshCw, ShieldCheck, ShoppingBag, Store, Truck, Unplug } from 'lucide-react'
@@ -62,7 +63,7 @@ export default function ShopeeConnection({ session, provider = 'shopee' }) {
       <div className={pageStyles.shopHeader}>
         <MarketplaceLogo marketplace={provider === 'shopee' ? 'shopee' : 'tiktok'} size={48} decorative />
         <div className={pageStyles.shopIdentity}><h2>{shop.shopName || shop.shopId || '—'}</h2><span>{name}</span></div>
-        <span className={pageStyles.status} data-connected={connected && !shop.needsReconnect}>{shop.needsReconnect ? t('channels.connection.needsReconnect') : statusLabel}</span>
+        <StatusBadge status={shop.needsReconnect ? 'DISCONNECTED' : shop.status}>{shop.needsReconnect ? t('channels.connection.needsReconnect') : statusLabel}</StatusBadge>
       </div>
       <div className={pageStyles.connectionGrid}>
         <div className={pageStyles.information}>
@@ -139,7 +140,7 @@ function ShopeeChannels({ close }) {
         ? <DataTable label={t('channels.shippingChannels.tableLabel')} headings={[t('channels.shippingChannels.headings.channel'), t('channels.shippingChannels.headings.availability')]}>
           {resource.data.map(channel => <tr key={channel.channelId}>
             <td>{channel.channelName || channel.channelId}</td>
-            <td>{channel.enabled == null ? t('channels.shippingChannels.statusUnknown') : channel.enabled ? t('channels.shippingChannels.enabled') : t('channels.shippingChannels.disabled')}
+            <td><StatusBadge tone={channel.enabled ? 'success' : 'warning'}>{channel.enabled == null ? t('channels.shippingChannels.statusUnknown') : channel.enabled ? t('channels.shippingChannels.enabled') : t('channels.shippingChannels.disabled')}</StatusBadge>
               <p>{channel.codEnabled == null ? t('channels.shippingChannels.codUnknown') : channel.codEnabled ? t('channels.shippingChannels.codAvailable') : t('channels.shippingChannels.codUnavailable')}</p>
             </td>
           </tr>)}

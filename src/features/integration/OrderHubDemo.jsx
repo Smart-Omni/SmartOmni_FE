@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Clock, PackageCheck, Printer, RefreshCw, Truck } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
@@ -706,7 +707,7 @@ function ChannelOrderHub({ channel, setChannel }) {
                           {order.paymentLabel && <p className={styles.note}>{order.paymentLabel}</p>}
                         </td>
                         <td>
-                          <span className={`${demo.statusBadge} ${demo[order.meta.cls]}`}>{order.meta.label}</span>
+                          <StatusBadge status={order.rawStatus}>{order.meta.label}</StatusBadge>
                           {order.stuck && (
                             <>
                               <p>

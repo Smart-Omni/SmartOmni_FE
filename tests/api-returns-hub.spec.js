@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
 import { openWorkspacePage } from './helpers/workspace-navigation'
 
 const shopee = '/api/v1/marketplace-connections/shopee'

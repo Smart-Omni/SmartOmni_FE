@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { Button } from '@/shared/ui/button'
 import { DataTable, Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import { channelLabel } from '@/services/api/storefront'
@@ -36,7 +37,7 @@ export function LoyaltyResults({ resource, merchant = false }) {
         </th>
         {merchant && <td>{item.customerId}</td>}
         <td>{dateTime(item.requestedAt)}</td>
-        <td>{item.status}</td>
+        <td><StatusBadge status={item.status}>{item.status}</StatusBadge></td>
         {!merchant && <td>{item.code || '—'}</td>}
         <td>{item.failureReason || '—'}</td>
       </tr>)}

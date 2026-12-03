@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, PackageCheck, PackageOpen, RefreshCw, Scale, ShieldAlert, Truck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -253,7 +254,7 @@ export default function TiktokReturns({ sourceSelect }) {
                     {ret.shippingRefund > 0 && <p className={styles.note}>{t('returns.tiktok.includesShipping', { amount: money(ret.shippingRefund) })}</p>}
                   </td>
                   <td>
-                    <span className={`${demo.statusBadge} ${demo[ret.meta.cls]}`}>{ret.meta.label}</span>
+                    <StatusBadge status={ret.meta.cls === 'statusDispute' ? 'IN_ARBITRATION' : ret.rawStatus}>{ret.meta.label}</StatusBadge>
                     {ret.createdAt && <p className={styles.note}>{t('returns.tiktok.createdAt', { date: dateTime(ret.createdAt) })}</p>}
                     {ret.trackingNumber && <p className={styles.note}>{t('returns.common.returnTrackingPrefix')} <strong>{ret.trackingNumber}</strong></p>}
                   </td>
@@ -318,7 +319,7 @@ export default function TiktokReturns({ sourceSelect }) {
               <tr key={item.id}>
                 <td>{item.external_return_id || item.id}</td>
                 <td>{item.platform_order_id || item.order_id}</td>
-                <td>{item.marketplace_status || item.status}</td>
+                <td><StatusBadge status={item.marketplace_status || item.status}>{item.marketplace_status || item.status}</StatusBadge></td>
                 <td><Button variant="outline" onClick={() => setInspectId(item.id)}>{t('returns.common.inspect')}</Button></td>
               </tr>
             ))}

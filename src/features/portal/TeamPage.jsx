@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/shared/ui/dialog'
@@ -77,7 +78,7 @@ export default function TeamPage() {
       <div className={styles.teamFilters}><label className={styles.field}>Search manager<input type="search" value={query} placeholder="Name, email, phone or job title" onChange={event => setQuery(event.target.value)} /></label><label className={styles.field}>Manager status<select value={status} onChange={event => setStatus(event.target.value)}><option value="ALL">All statuses</option>{Object.entries(statuses).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label></div>
       <p className={styles.notice} aria-live="polite">Showing {filtered.length} of {team.length} manager records</p>
       {!team.length ? <p>No manager invitations yet. Create an invitation above to add your first team member.</p> : !filtered.length ? <div className={styles.emptyResults}><h3>No managers match these filters.</h3><Button variant="outline" onClick={() => { setQuery(''); setStatus('ALL') }}>Clear filters</Button></div> : <ul className={styles.members}>{filtered.map(member => <li className={styles.member} key={member.id}>
-        <div className={styles.memberSummary}><div><strong>{displayName(member)}</strong><small>{member.email}</small>{member.jobTitle && <small>{member.jobTitle}</small>}</div><span className={styles.memberStatus}>{statuses[member.status]}</span></div>
+        <div className={styles.memberSummary}><div><strong>{displayName(member)}</strong><small>{member.email}</small>{member.jobTitle && <small>{member.jobTitle}</small>}</div><StatusBadge status={member.status}>{statuses[member.status]}</StatusBadge></div>
         <span className={styles.hint}>{member.permissions.map(id => managerPermissions.find(permission => permission.id === id)?.label).filter(Boolean).join(' · ') || 'No permissions'}</span>
         <div className={styles.actions}>
           <Button variant="outline" onClick={() => setPanel({ mode: 'view', member })}>View details</Button>

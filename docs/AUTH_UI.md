@@ -3,6 +3,7 @@
 ## Shared UI style
 
 - Status tags and status actions use a pill shape with a colored dashed border and a light tinted background. Use `StatusBadge` or `Button statusTone`: `success` (light green, OK/linked), `error` (red), `warning` (yellow, unlinked/pending attention), `processing` (purple, in progress). Ordinary action buttons keep their existing border styles. Outer panels and tables remain square.
+- For API/demo states, pass the untranslated state code to `StatusBadge status`. The shared `status-tone.js` maps these codes consistently across pages and languages. Use an explicit `tone` when a computed state adds context (for example, a return awaiting seller action). Unknown states use the attention color rather than implying success.
 
 - All action buttons use the same pill shape as login. Use the shared `Button` component; the global `--radius-button` token in `src/styles/index.css` also applies to legacy buttons and links rendered as buttons. Keep the pill shape for every action button size and variant, including icon buttons. Combobox triggers inside form fields, such as the phone country-code selector, retain the field's shape.
 - Required fields in Customer and store registration show a red `*` next to their label. Optional fields have no marker.

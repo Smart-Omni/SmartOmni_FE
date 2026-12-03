@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
+
 const base = '/api/v1/loyalty'
 const date = '2026-12-01T00:00:00Z'
 const campaign = {

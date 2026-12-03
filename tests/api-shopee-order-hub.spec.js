@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
 import { openWorkspacePage } from './helpers/workspace-navigation'
 
 const base = '/api/v1/marketplace-connections/shopee'
@@ -98,7 +102,7 @@ async function setupHub(page, handler = async () => false) {
     if (path === '/api/v1/tenants/subscription/status') return json(route, { isPro: false, planName: 'FREE' })
     if (path === '/api/v1/tenants/subscription/invoices') return json(route, [])
     if (path === base) return json(route, shop)
-    if (path === base + '/orders') return json(route, orders)
+    if (path === base + '/orders/page') return json(route, orders)
     if (path === '/api/v1/orders') throw new Error('SmartOmni local orders source must not be called')
     if (path === '/api/v1/tiktok/orders') return json(route, { orders: [] })
     if (path === '/api/v1/tiktok/cancellations') return json(route, { cancellations: [] })
@@ -234,7 +238,7 @@ test('PROCESSED order is not marked stuck until seller clicks Hand over', async 
   const nowSec = Math.floor(Date.now() / 1000)
   let handoverCalls = 0
   await setupHub(page, async (route, path) => {
-    if (path === '/api/v1/marketplace-connections/shopee/orders') {
+    if (path === '/api/v1/marketplace-connections/shopee/orders/page') {
       await json(route, [
         {
           orderSn: 'SP-PROCESSED-OLD',
