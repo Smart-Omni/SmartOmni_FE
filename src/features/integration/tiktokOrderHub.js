@@ -2,6 +2,7 @@
 import { tiktokApi } from '@/services/api/tiktok'
 import { t } from '@/shared/i18n'
 import { maskAddress, maskPhone } from './orderPrivacy'
+import { cancellationReasonLabel } from './cancellationReasons'
 
 export const TIKTOK_PAGE_SIZE = 50
 
@@ -112,7 +113,7 @@ export function normalizeTiktokOrders(data, packedSet, tFn = t) {
       buyerName: raw.recipient_address?.name || raw.buyer_email || tFn('orders.tiktok.defaults.buyerName'),
       buyerPhone: maskPhone(raw.recipient_address?.phone_number),
       shippingAddress: maskAddress(raw.recipient_address?.full_address),
-      buyerNote: reason ? tFn('orders.common.cancellationReasonNote', { reason }) : '',
+      buyerNote: reason ? tFn('orders.common.cancellationReasonNote', { reason: cancellationReasonLabel(reason, tFn) }) : '',
       carrier: raw.shipping_provider || tFn('orders.tiktok.defaults.carrier'),
       trackingNumber: raw.tracking_number || '',
       packageId: tiktokPackageId(raw),

@@ -10,13 +10,7 @@ import { useApiAction } from './apiHelpers'
 import { ResourceState } from './ShopeeShared'
 import OrderFormSelect from './OrderFormSelect'
 import css from './OrderActionForm.module.css'
-
-const reasonLabels = {
-  OUT_OF_STOCK: 'orders.hub.shopeeDialogs.reasonOutOfStock',
-  UNDELIVERABLE_AREA: 'orders.hub.shopeeDialogs.reasonUndeliverableArea',
-  CUSTOMER_REQUEST: 'orders.hub.shopeeDialogs.reasonBuyerRequest',
-  BUYER_REQUESTED: 'orders.cancelForm.buyerRequested',
-}
+import { cancellationReasonLabel } from './cancellationReasons'
 
 export default function CancelOrderDialog({ orderId, marketplace, close, done }) {
   const { t, lang } = useI18n()
@@ -29,9 +23,8 @@ export default function CancelOrderDialog({ orderId, marketplace, close, done })
     : Promise.resolve([]), [tiktok])
   const resource = useApiResource(loader)
   const reasons = tiktok
-    ? (resource.data || []).map(item => ({ value: item.name, label: reasonLabels[item.name]
-      ? t(reasonLabels[item.name])
-      : lang === 'vi' ? (item.textVi || item.text || item.name) : (item.text || item.textVi || item.name) }))
+    ? (resource.data || []).map(item => ({ value: item.name, label: cancellationReasonLabel(item.name, t,
+      lang === 'vi' ? (item.textVi || item.text || item.name) : (item.text || item.textVi || item.name)) }))
     : [
       { value: 'OUT_OF_STOCK', label: t('orders.hub.shopeeDialogs.reasonOutOfStock') },
       { value: 'UNDELIVERABLE_AREA', label: t('orders.hub.shopeeDialogs.reasonUndeliverableArea') },

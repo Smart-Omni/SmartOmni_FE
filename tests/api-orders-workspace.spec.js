@@ -286,6 +286,35 @@ test('TikTok cancellation blocks empty reasons and retries within the mobile for
   expect(cancelBody).toEqual({ orderId: 'TIKTOK-MISSING', cancelReason: 'UNDELIVERABLE_AREA' })
 })
 
+for (const marketplace of ['Shopee', 'TikTok Shop']) {
+  test(`${marketplace} cancelled order details display readable reasons and preserve custom text`, async ({ page }) => {
+    await setup(page, async (route, path) => {
+      if (path === base + '/orders/page') {
+        await ok(route, { orders: [
+          { ...order('CANCEL-CODE', null, 'CANCELLED'), cancelReason: 'UNDELIVERABLE_AREA' },
+          { ...order('CANCEL-TEXT', null, 'CANCELLED'), cancelReason: 'Khách nhắn: giữ nguyên nội dung này.' },
+        ] }); return true
+      }
+      if (path === '/api/v1/tiktok/orders') {
+        await ok(route, { orders: [
+          { order_id: 'CANCEL-CODE', order_status: 'CANCELLED', cancel_reason: 'UNDELIVERABLE_AREA' },
+          { order_id: 'CANCEL-TEXT', order_status: 'CANCELLED', cancel_reason: 'Khách nhắn: giữ nguyên nội dung này.' },
+        ] }); return true
+      }
+      return false
+    })
+    if (marketplace !== 'Shopee') await choose(page, 'Order source', marketplace)
+    await choose(page, 'Order stage', /^Cancelled/)
+    await list(page).getByRole('listitem').filter({ hasText: 'CANCEL-CODE' }).getByRole('button').click()
+    await page.evaluate(async () => (await import('/src/shared/i18n/index.js')).setLang('vi'))
+    const details = page.getByRole('region', { name: 'Chi tiết đơn hàng', exact: true })
+    await expect(details).toContainText('Lý do hủy: Không thể giao đến khu vực này')
+    await expect(details).not.toContainText('UNDELIVERABLE_AREA')
+    await page.getByRole('listitem').filter({ hasText: 'CANCEL-TEXT' }).getByRole('button').click()
+    await expect(details).toContainText('Khách nhắn: giữ nguyên nội dung này.')
+  })
+}
+
 for (const width of [1440, 1280, 375]) {
   test(`workspace fits ${width}px with square rows, pill controls and usable details`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })

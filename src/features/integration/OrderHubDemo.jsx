@@ -1,6 +1,7 @@
 import OrderHubWorkspace from './OrderHubWorkspace'
 import ShipOrderDialog from './ShipOrderDialog'
 import CancelOrderDialog from './CancelOrderDialog'
+import { cancellationReasonLabel } from './cancellationReasons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
@@ -97,7 +98,7 @@ function normalizeShopeeOrder(raw, packedSet, handoverMap = {}, t) {
     buyerName: raw.recipientAddress?.name || raw.buyerUsername || t('orders.hub.shopeeDefaults.buyerName'),
     buyerPhone: maskPhone(raw.recipientAddress?.phone),
     shippingAddress: maskAddress(raw.recipientAddress?.fullAddress),
-    buyerNote: cancelReasonText ? t('orders.common.cancellationReasonNote', { reason: cancelReasonText }) : '',
+    buyerNote: cancelReasonText ? t('orders.common.cancellationReasonNote', { reason: cancellationReasonLabel(cancelReasonText, t) }) : '',
     carrier: raw.shippingCarrier || t('orders.hub.shopeeDefaults.carrier'),
     trackingNumber: raw.trackingNo || raw.trackingNumber || '',
     createdAt,
