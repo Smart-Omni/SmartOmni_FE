@@ -29,8 +29,8 @@ export function getDemoSession() {
   } catch { return null }
 }
 
-export function signInDemo(email, password) {
-  if (apiMode) return authApi.login(email, password).then(account => ({ account })).catch(error => ({ error: error.message }))
+export function signInDemo(email, password, shopSubdomain) {
+  if (apiMode) return authApi.login(email, password, shopSubdomain).then(account => ({ account })).catch(error => ({ error: error.message }))
   const account = customerByEmail(email) || demoAccounts.find(item => item.email === email.trim().toLowerCase())
   if (!account || password !== (account.role === 'CUSTOMER' ? customerPassword(account.id) : demoCredentialFor(account.id))) {
     recordDemoSecurityEvent({ type: 'LOGIN_FAILURE', severity: 'WARNING', actor: account ? `${account.roleLabel} demo` : 'Unknown demo account', result: 'Rejected', message: 'Credentials did not match a demo account.', resource: '/auth/login' })

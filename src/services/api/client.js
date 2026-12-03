@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { apiBaseUrl } from './config'
+import { currentShopSubdomain } from './host'
 import { clearApiSession, readApiSession, saveApiSession } from './session'
 import { t } from '@/shared/i18n'
 
@@ -8,6 +9,14 @@ const refreshes = new Map()
 
 export class ApiError extends Error {
   constructor(message, status, code) { super(message); this.name = 'ApiError'; this.status = status; this.code = code }
+}
+
+// Shop-session errors get a fixed, localized message whatever the backend wording.
+const codeMessages = {
+  TENANT_MISMATCH: 'auth.apiErrors.tenantMismatch',
+  TENANT_LOCKED: 'auth.apiErrors.tenantLocked',
+  CUSTOMER_NO_TENANT: 'auth.apiErrors.customerNoTenant',
+  STORE_NOT_FOUND: 'auth.apiErrors.storeNotFound',
 }
 
 function apiMessage(message, fallback) {
@@ -25,6 +34,8 @@ async function failure(error) {
   if (body instanceof Blob) {
     try { body = JSON.parse(await body.text()) } catch { body = null }
   }
+  const code = body?.code || body?.errorCode
+  if (codeMessages[code]) return new ApiError(t(codeMessages[code]), error.response?.status, code)
   return new ApiError(apiMessage(body?.message, error.response?.status === 502 ? t('common.apiErrors.backendStarting') : error.response ? t('common.apiErrors.requestFailed', { status: error.response.status }) : t('common.apiErrors.cannotReachApi')), error.response?.status, body?.code || body?.errorCode)
 }
 
@@ -35,7 +46,8 @@ function isAccessTokenFailure(error) {
 async function refresh(session) {
   const token = session.refreshToken
   if (!refreshes.has(token)) {
-    const refreshing = transport.post('/api/v1/auth/refresh', { refresh_token: token })
+    const shop = currentShopSubdomain()
+    const refreshing = transport.post('/api/v1/auth/refresh', shop ? { refresh_token: token, subdomain: shop } : { refresh_token: token })
       .then(response => {
         if (!response.data.success) throw new ApiError(t('common.apiErrors.sessionExpired'), 401)
         if (readApiSession()?.refreshToken === token) saveApiSession(response.data.data)
@@ -59,7 +71,8 @@ export async function request(path, { method = 'GET', body, params, signal, auth
     if (axios.isCancel(error)) throw error
     if (error.response?.status === 401 && authenticated && initialSession && path !== '/api/v1/auth/logout') {
       const rejected = await failure(error)
-      if (rejected.code === 'TOKEN_REVOKED') {
+      // TENANT_MISMATCH: the session belongs to another shop. A refresh would keep that shop, so sign in again here.
+      if (rejected.code === 'TOKEN_REVOKED' || rejected.code === 'TENANT_MISMATCH') {
         if (readApiSession()?.accessToken === initialSession.accessToken) clearApiSession()
         throw rejected
       }

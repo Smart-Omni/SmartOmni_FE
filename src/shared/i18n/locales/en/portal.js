@@ -140,6 +140,7 @@ export default {
     changing: 'Changing…',
   },
   users: {
+    customerReadOnly: 'Shared account, view only',
     unavailableTitle: 'Account management unavailable',
     unavailableMessage: 'Your account does not have permission to manage users.',
     title: 'User accounts',
