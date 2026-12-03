@@ -13,6 +13,8 @@ export default {
       clearFilters: 'Xóa bộ lọc',
       reconciliationWizard: 'Trình đối soát danh mục',
       syncShopee: 'Đồng bộ Shopee',
+      syncProducts: 'Đồng bộ sản phẩm',
+      syncingChannel: 'Đang đồng bộ {channel}…',
       syncTiktok: 'Đồng bộ TikTok Shop',
       syncing: 'Đang đồng bộ...',
       expandAll: 'Mở rộng tất cả',

@@ -16,6 +16,7 @@ import { productApi, inventoryApi } from '@/services/api/operations'
 import { Select } from 'radix-ui'
 import { Button } from '@/shared/ui/button'
 import ProductSkuTable from './components/ProductSkuTable'
+import ProductSyncMenu from './components/ProductSyncMenu'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import styles from './ProductsPage.module.css'
 import { t as translateGlobal, useI18n } from '@/shared/i18n'
@@ -359,8 +360,9 @@ export default function ProductsPage() {
           <h1 id="catalog-title">{t('catalog.products.title')}<span>{products.length}</span></h1>
           <div className={styles.headerActions}>
             <Button variant="outline" disabled={!canUseWizard} title={t(canUseWizard ? 'catalog.products.tooltips.wizardEnabled' : 'catalog.products.tooltips.wizardRequiresBoth')} onClick={() => setOnboardingWizardOpen(true)}><Zap size={16} aria-hidden="true" />{t('catalog.products.actions.reconciliationWizard')}</Button>
-            <Button variant="outline" statusTone={isSyncingShopee ? 'processing' : undefined} disabled={!isShopeeConnected || isSyncingShopee} title={t(isShopeeConnected ? 'catalog.products.tooltips.syncShopeeEnabled' : 'catalog.products.tooltips.shopeeNotConnected')} onClick={handleSyncShopee}><RefreshCw size={16} className={isSyncingShopee ? 'animate-spin' : ''} aria-hidden="true" />{t(isSyncingShopee ? 'catalog.products.actions.syncing' : 'catalog.products.actions.syncShopee')}</Button>
-            <Button variant="outline" statusTone={isSyncingTiktok ? 'processing' : undefined} disabled={!isTiktokConnected || isSyncingTiktok} title={t(isTiktokConnected ? 'catalog.products.tooltips.syncTiktokEnabled' : 'catalog.products.tooltips.tiktokNotConnected')} onClick={handleSyncTiktok}><RefreshCw size={16} className={isSyncingTiktok ? 'animate-spin' : ''} aria-hidden="true" />{t(isSyncingTiktok ? 'catalog.products.actions.syncing' : 'catalog.products.actions.syncTiktok')}</Button>
+            <ProductSyncMenu isShopeeConnected={isShopeeConnected} isTiktokConnected={isTiktokConnected}
+              isSyncingShopee={isSyncingShopee} isSyncingTiktok={isSyncingTiktok}
+              onSyncShopee={handleSyncShopee} onSyncTiktok={handleSyncTiktok} />
           </div>
         </header>
         <div className={styles.toolbar}>

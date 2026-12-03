@@ -13,6 +13,8 @@ export default {
       clearFilters: 'Clear filters',
       reconciliationWizard: 'Reconciliation Wizard',
       syncShopee: 'Sync Shopee',
+      syncProducts: 'Sync products',
+      syncingChannel: 'Syncing {channel}…',
       syncTiktok: 'Sync TikTok Shop',
       syncing: 'Syncing...',
       expandAll: 'Expand all',

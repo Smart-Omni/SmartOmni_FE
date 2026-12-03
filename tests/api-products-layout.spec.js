@@ -11,7 +11,7 @@ const catalog = () => [
   ] },
 ]
 
-async function setup(page) {
+async function setup(page, { tiktokConnected = true } = {}) {
   const writes = []
   await page.addInitScript(() => {
     localStorage.setItem('smartomni_lang', 'en')
@@ -27,7 +27,7 @@ async function setup(page) {
     }
     const data = path.endsWith('/products/unified') ? { content: catalog() }
       : path.endsWith('/subscription/status') ? { isPro: false, planName: 'FREE' }
-        : path.includes('/marketplace-connections/') ? { status: 'CONNECTED', shopId: 'shop-1' } : []
+        : path.includes('/marketplace-connections/') ? { status: !tiktokConnected && path.includes('tiktok') ? 'DISCONNECTED' : 'CONNECTED', shopId: 'shop-1' } : []
     return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data }) })
   })
   await page.goto('/merchant/manager/products')
@@ -73,6 +73,21 @@ test('product list selection, SKU search and stock filters keep the detail pane 
   await page.setViewportSize({ width: 375, height: 812 })
   await expect(page.getByRole('table')).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('one sync menu selects a marketplace and explains disconnected channels', async ({ page }) => {
+  const writes = await setup(page, { tiktokConnected: false })
+  const trigger = page.getByRole('button', { name: 'Sync products', exact: true })
+  await expect(trigger).toHaveAttribute('data-variant', 'outline')
+  await expect(page.getByRole('button', { name: 'Sync Shopee', exact: true })).toHaveCount(0)
+  await trigger.click()
+  await expect(page.getByRole('menuitem', { name: 'Sync TikTok Shop', exact: true })).toBeDisabled()
+  await page.screenshot({ path: 'artifacts/products-sync-menu.png' })
+  await page.getByRole('menuitem', { name: 'Sync Shopee', exact: true }).click()
+  await expect.poll(() => writes.length).toBe(1)
+  expect(writes[0].path).toBe('/api/v1/marketplace-connections/shopee/products/import')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(trigger).toBeEnabled()
 })
 
 test('inline stock and cost editors submit the selected SKU to the existing API', async ({ page }) => {
