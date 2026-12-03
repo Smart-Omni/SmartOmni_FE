@@ -22,6 +22,7 @@
 .status[data-status-tone='processing'] { --status-text: #7043a5; --status-border: #b69bd8; --status-bg: #f7f1ff; }
 .status[data-status-tone='shipping'] { --status-text: #2454ac; --status-border: #9bb8e5; --status-bg: #eff5ff; }
 .status[data-status-tone='confirmation'] { --status-text: #0e7490; --status-border: #7bc9d9; --status-bg: #ecfeff; }
+.status[data-status-tone='handover'] { --status-text: #a14716; --status-border: #e5ae87; --status-bg: #fff4eb; }
 button.status { border: 1px dashed var(--status-border); background: var(--status-bg); color: var(--status-text); }
 button.status:hover:not(:disabled) { filter: brightness(.97); }
 button.status:disabled { border-color: var(--status-border); background: var(--status-bg); color: var(--status-text); opacity: .7; }

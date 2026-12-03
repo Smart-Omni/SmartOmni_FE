@@ -286,7 +286,7 @@ function ChannelOrderHub({ channel, setChannel }) {
       const baseMeta = rawMeta ? { ...rawMeta, label: t(rawMeta.labelKey) } : { label: order.rawStatus, cls: 'statusDone', stage: 'all' }
       const meta = order.rawStatus === 'PROCESSED'
         ? (order.handedOver
-          ? { ...baseMeta, label: t('orders.hub.status.PROCESSED_HANDED_OVER'), canHandover: false, canCancel: false }
+          ? { ...baseMeta, label: t('orders.hub.status.PROCESSED_HANDED_OVER'), tone: 'handover', canHandover: false, canCancel: false }
           : { ...baseMeta, canCancel: true })
         : baseMeta
       return {

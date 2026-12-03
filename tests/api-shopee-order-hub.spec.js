@@ -295,8 +295,13 @@ test('PROCESSED order is not marked stuck until seller clicks Hand over', async 
   await chooseStage(page, /Awaiting pickup/)
   await expect(page.getByText('Handed over (awaiting pickup)', { exact: true }).first()).toBeVisible()
   await expect(page.getByText('Prepared · Awaiting handover', { exact: true }).first()).toBeVisible()
+  const pendingRow = page.getByRole('listitem').filter({ hasText: 'SP-PROCESSED-OLD' })
+  await expect(pendingRow.locator('[data-status-tone]')).toHaveAttribute('data-status-tone', 'processing')
+  await expect(page.getByRole('listitem').filter({ hasText: 'SP-HANDED-OVER' }).locator('[data-status-tone]')).toHaveAttribute('data-status-tone', 'handover')
   await page.getByRole('listitem').filter({ hasText: 'SP-PROCESSED-OLD' }).getByRole('button').click()
   await page.getByRole('button', { name: 'Hand over', exact: true }).click()
 
   await expect.poll(() => handoverCalls).toBe(1)
+  await expect(pendingRow.locator('[data-status-tone]')).toHaveAttribute('data-status-tone', 'handover')
+  await expect(page.getByRole('region', { name: 'Order details', exact: true }).locator('[data-status-tone]')).toHaveAttribute('data-status-tone', 'handover')
 })

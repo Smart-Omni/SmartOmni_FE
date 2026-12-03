@@ -150,7 +150,7 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
           <button className={css.orderSelect} type="button" aria-current={activeOrder?.id === order.id ? 'true' : undefined} onClick={() => showOrder(order)}>
             <span className={css.rowLine}><strong>{order.id}</strong><span>{money(order.totalAmount)}</span></span>
             <span className={css.rowMeta}>{order.buyerName} · {t('orders.workspace.itemCount', { count: order.items.reduce((sum, item) => sum + item.qty, 0) })}</span>
-            <span className={css.rowLine}><StatusBadge status={order.rawStatus}>{order.meta.label}</StatusBadge>
+            <span className={css.rowLine}><StatusBadge status={order.rawStatus} tone={order.meta.tone}>{order.meta.label}</StatusBadge>
               <span className={css.rowDeadline} data-tone={order.sla?.bucket}>{order.sla?.label || order.stuck?.badge || (order.packed ? t('orders.hub.table.packed') : '')}</span>
             </span>
           </button>
@@ -162,7 +162,7 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
             <ArrowLeft size={16} />{t('orders.workspace.backToList')}</button>
             <h2 ref={heading} tabIndex={-1}>{t('orders.common.orderTitle', { id: activeOrder.id })}</h2>
             <p>{channel === 'SHOPEE' ? 'Shopee' : 'TikTok Shop'} · {dateTime(activeOrder.createdAt)}</p>
-          </div><StatusBadge status={activeOrder.rawStatus}>{activeOrder.meta.label}</StatusBadge>
+          </div><StatusBadge status={activeOrder.rawStatus} tone={activeOrder.meta.tone}>{activeOrder.meta.label}</StatusBadge>
         </header>
         <div className={css.detailBody}>
           <dl className={css.details}>
