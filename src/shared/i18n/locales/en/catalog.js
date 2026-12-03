@@ -73,6 +73,7 @@ export default {
       costPriceLabel: 'Cost price: {value}',
       costPriceUnset: 'Not set',
       linked: 'Linked',
+      skuLinked: 'SKU linked',
     },
     footer: {
       showingPrefix: 'Showing ',

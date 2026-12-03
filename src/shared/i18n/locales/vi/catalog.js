@@ -73,6 +73,7 @@ export default {
       costPriceLabel: 'Giá vốn: {value}',
       costPriceUnset: 'Chưa nhập',
       linked: 'Đã liên kết',
+      skuLinked: 'Đã liên kết SKU',
     },
     footer: {
       showingPrefix: 'Đang hiển thị ',

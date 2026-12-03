@@ -405,7 +405,7 @@ export default function ProductsPage() {
                 <Button variant="outline" title={t('catalog.products.tooltips.compareChannels')} onClick={() => setComparisonModalProduct(selectedProduct)}>{t('catalog.products.actions.compare')}<ArrowUpRight size={16} aria-hidden="true" /></Button>
               </header>
               <div className={styles.detailBody}>
-                <ProductSkuTable product={selectedProduct} isShopeeConnected={isShopeeConnected} isTiktokConnected={isTiktokConnected}
+                <ProductSkuTable product={selectedProduct} channelFilter={channelFilter} isShopeeConnected={isShopeeConnected} isTiktokConnected={isTiktokConnected}
                   editingStockSkuId={editingStockSkuId} stockInputVal={stockInputVal} isSavingStock={isSavingStock}
                   onStartEditStock={startEditStock} onStockInputChange={setStockInputVal} onSaveEditStock={saveEditStock} onCancelEditStock={() => setEditingStockSkuId(null)}
                   editingCostSkuId={editingCostSkuId} costInputVal={costInputVal} isSavingCost={isSavingCost}

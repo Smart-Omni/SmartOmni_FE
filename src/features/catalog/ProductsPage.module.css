@@ -49,11 +49,14 @@
 .editValue > svg { color: var(--color-muted-foreground); }
 .inlineEditor { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
 .inlineEditor input { width: 92px; min-width: 0; height: 32px; padding: 0 8px; border: 1px solid var(--color-input); border-radius: 0; font-size: 13px; }
-.channelListings { display: grid; gap: 12px; min-width: 155px; }
-.channelRow { display: flex; align-items: center; gap: 8px; }
-.mappingValue { display: grid; flex: 1; gap: 4px; }
-.mappingValue strong { font-size: 12px; font-weight: 500; white-space: nowrap; }
-.linked { display: flex; align-items: center; gap: 4px; color: #18734a; font-size: 12px; }
+.channelHeading { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.channelCell { min-width: 145px; }
+.channelRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.mappingComplete { color: var(--color-muted-foreground); }
+.mappingValue { display: grid; flex: 1; justify-items: start; gap: 8px; }
+.mappingValue strong { font-size: 13px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.linked { display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px; background: #edf7f1; color: #236343; font-size: 11px; line-height: 1.4; white-space: nowrap; }
+.linked > span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .linkMapping.linkMapping { min-height: 32px; padding: 4px 10px; font-size: 12px; white-space: normal; }
 .state { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 280px; padding: 32px 24px; text-align: center; }
 .state h2 { margin: 0; font-size: 16px; font-weight: 600; }
@@ -72,8 +75,8 @@
   .skuTable tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: 1px solid var(--color-border); }
   .skuTable tr:last-child { border-bottom: 0; }
   .skuTable td { display: block; min-width: 0; border-bottom: 0; }
-  .skuTable td:first-child, .skuTable td:last-child { grid-column: 1 / -1; }
-  .skuTable td:nth-child(2)::before, .skuTable td:nth-child(3)::before { content: attr(data-label); display: block; margin-bottom: 6px; color: var(--color-muted-foreground); font-size: 12px; }
+  .skuTable td:first-child, .skuTable .channelCell { grid-column: 1 / -1; }
+  .skuTable td:not(:first-child)::before { content: attr(data-label); display: block; margin-bottom: 6px; color: var(--color-muted-foreground); font-size: 12px; }
 }
 @media (max-width: 600px) {
   .header { padding: 20px; }
