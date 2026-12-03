@@ -24,6 +24,12 @@ const titleKeys = {
   '/merchant/setup/channels': 'common.titles.setupChannels',
   '/merchant/setup/import': 'common.titles.setupImport',
   '/merchant/setup/welcome': 'common.titles.setupWelcome',
+  '/admin/tenants': 'Tenants — SmartOmni',
+  '/admin/security': 'Security Audit — SmartOmni',
+  '/admin/tickets': 'Support Tickets — SmartOmni',
+  '/admin/plans': 'Subscription Plans — SmartOmni',
+  '/admin/ai-models': 'AI Models — SmartOmni',
+  '/admin/profile': 'Your profile — SmartOmni',
 }
 
 export function RootLayout() {

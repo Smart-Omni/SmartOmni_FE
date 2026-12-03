@@ -24,7 +24,7 @@ export function AuthForm() {
     if (apiMode) {
       if (['shopee', 'tiktok', 'tiktok-shop'].some(provider => location.state?.returnTo?.startsWith(`/merchant/channels/${provider}/callback?`))) return location.state.returnTo
       if (account.role === 'TENANT_MANAGER' && !account.tenantId) return '/merchant/invitations'
-      return account.role === 'SUPER_ADMIN' ? '/admin/profile' : account.role === 'CUSTOMER' ? '/customer/profile' : '/merchant/shops'
+      return account.role === 'SUPER_ADMIN' ? '/admin/tenants' : account.role === 'CUSTOMER' ? '/customer/profile' : '/merchant/shops'
     }
     return account.role === 'CUSTOMER' ? '/store/everyday-studio' : account.role === 'SUPER_ADMIN' ? '/admin' : account.role === 'TENANT_OWNER' && params.get('setup') === '1' ? '/merchant/setup/plan' : '/merchant/dashboard'
   }

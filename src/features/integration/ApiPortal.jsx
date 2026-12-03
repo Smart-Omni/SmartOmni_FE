@@ -21,6 +21,10 @@ import ApiSalesInsights from './ApiSalesInsights'
 import ApiShopHealth from './ApiShopHealth'
 import ApiSalesCalendar from './ApiSalesCalendar'
 import ApiTenants from './ApiTenants'
+import ApiSecurityLogs from './ApiSecurityLogs'
+import ApiSupportTickets from './ApiSupportTickets'
+import ApiSubscriptionPlans from './ApiSubscriptionPlans'
+import ApiAiModels from './ApiAiModels'
 import ApiProfile from './ApiProfile'
 import ApiUsers from './ApiUsers'
 import ApiInvitations from './ApiInvitations'
@@ -69,7 +73,14 @@ const merchantNavigation = [
     ['/merchant/invitations', 'portal.nav.items.managerInvitations'],
   ]],
 ]
-const adminNavigation = [['/admin/tenants', 'portal.nav.items.tenants'], ['/admin/profile', 'portal.nav.items.yourProfile']]
+const adminNavigation = [
+  ['/admin/tenants', 'portal.nav.items.tenants'],
+  ['/admin/security', 'Security Audit'],
+  ['/admin/tickets', 'Support Tickets'],
+  ['/admin/plans', 'Subscription Plans'],
+  ['/admin/ai-models', 'AI Models'],
+  ['/admin/profile', 'portal.nav.items.yourProfile'],
+]
 const customerNavigation = [
   ['/customer', 'portal.nav.items.myMembership'],
   ['/customer/loyalty', 'portal.nav.items.loyaltyPoints'],
@@ -90,7 +101,7 @@ export default function ApiPortal() {
   const canViewInvitations = managesInvitations || session.role === 'TENANT_MANAGER'
   const customer = session.role === 'CUSTOMER'
   if (customer && !pathname.startsWith('/customer')) return <Navigate to="/customer/profile" replace />
-  if (!customer && pathname.startsWith('/customer')) return <Navigate to={admin ? '/admin/profile' : '/merchant/profile'} replace />
+  if (!customer && pathname.startsWith('/customer')) return <Navigate to={admin ? '/admin/tenants' : '/merchant/profile'} replace />
   if (admin && !pathname.startsWith('/admin')) return <Navigate to="/admin/tenants" replace />
   if (!admin && pathname.startsWith('/admin')) return <Navigate to="/merchant/shops" replace />
   if (admin && pathname === '/admin') return <Navigate to="/admin/tenants" replace />
@@ -122,7 +133,15 @@ export default function ApiPortal() {
   } else if (pathname === '/merchant/invitations' && canViewInvitations) {
     content = <ApiInvitations key={managesInvitations ? 'sent' : 'received'} manage={managesInvitations} />
   } else if (admin && pathname === '/admin/tenants') {
-    content = <ApiTenants />
+    content = <ApiTenants session={session} />
+  } else if (admin && pathname === '/admin/security') {
+    content = <ApiSecurityLogs session={session} />
+  } else if (admin && pathname === '/admin/tickets') {
+    content = <ApiSupportTickets session={session} />
+  } else if (admin && pathname === '/admin/plans') {
+    content = <ApiSubscriptionPlans session={session} />
+  } else if (admin && pathname === '/admin/ai-models') {
+    content = <ApiAiModels session={session} />
   } else if (settings) {
     content = session.role === 'TENANT_OWNER' && session.tenantId ? <ApiStoreSettings /> : <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerStorefrontMessage')}</p></OwnerPanel>
   } else if (!admin && (!merchant || !session.tenantId)) {
@@ -194,8 +213,9 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
   }
 
   useEffect(() => {
-    checkProStatus()
-  }, [])
+    // A manager who has not joined a shop yet is blocked with MANAGER_NO_TENANT on subscription endpoints.
+    if (session.tenantId) checkProStatus()
+  }, [session.tenantId])
 
   const canRenewEarly = Boolean(
     summary?.canRenewEarly || (isPro && summary?.daysRemaining !== undefined && summary.daysRemaining <= 5)

@@ -196,6 +196,10 @@ export default {
     step2Copy: 'Review the workspace and the permissions offered.',
     step3Title: 'Join the workspace',
     step3Copy: 'Merchant access requires an active membership confirmed by the service.',
+    passwordTooShort: 'Password must be at least {min} characters.',
+    emailExists: 'This email already has an account. Please sign in.',
+    goToLogin: 'Sign in',
+    registerFailed: 'Could not create your account right now. Please try again later.',
   },
   managerResetPassword: {
     roles: {
