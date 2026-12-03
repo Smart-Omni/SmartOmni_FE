@@ -76,6 +76,6 @@ export default function ShopeeCatalog({ screen, provider = 'shopee', onProviderC
             </table></div>}
       <footer className={ui.footer}>{t('channels.history.showing', { visible: visible.length, total: runs.length })}</footer>
     </section>
-    <ImportRunDialog report={report} onClose={() => setReport(null)} />
+    <ImportRunDialog report={report} provider={provider} onClose={() => setReport(null)} />
   </div>
 }

@@ -71,6 +71,7 @@ export default {
     completingAuth: 'Completing {name} authorization…',
   },
   history: {
+    reconnectTitle: 'Reauthorize {name}', reconnectBody: 'Authorize the shop connection again before importing products.', checkConnection: 'Check shop connection', importFailedTitle: 'Import could not be completed',
     startedAt: 'Started', finishedAt: 'Finished', noItemDetails: 'No item-level details are available in this report.', detailsPending: 'This import is still processing.',
     refresh: 'Refresh', sync: 'Synchronize', search: 'Search run ID, status or error…', statusFilter: 'Import status filter',
     filters: { ALL: 'All statuses', success: 'Successful', processing: 'Processing', warning: 'Needs review', error: 'Errors' },

@@ -71,6 +71,7 @@ export default {
     completingAuth: 'Đang hoàn tất ủy quyền {name}…',
   },
   history: {
+    reconnectTitle: 'Cần cấp quyền lại cho {name}', reconnectBody: 'Kết nối gian hàng cần được ủy quyền lại trước khi tiếp tục nhập sản phẩm.', checkConnection: 'Kiểm tra kết nối gian hàng', importFailedTitle: 'Không thể hoàn tất lần nhập',
     startedAt: 'Bắt đầu', finishedAt: 'Hoàn tất', noItemDetails: 'Báo cáo chưa có chi tiết kết quả từng mục.', detailsPending: 'Lần nhập đang được xử lý.',
     refresh: 'Làm mới', sync: 'Đồng bộ', search: 'Tìm mã lần nhập, trạng thái hoặc lỗi…', statusFilter: 'Lọc trạng thái nhập',
     filters: { ALL: 'Tất cả trạng thái', success: 'Thành công', processing: 'Đang xử lý', warning: 'Cần kiểm tra', error: 'Lỗi' },

@@ -25,5 +25,14 @@
 .dialogTable { overflow-x: auto; border: 1px solid var(--color-border); }
 .dialogTable .table { min-width: 550px; }
 .notice { margin: 0 0 16px; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.reportIssue { --issue-color: #b42332; --issue-border: #e998a2; --issue-background: #fff7f8; display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; padding: 16px; border: 1px dashed var(--issue-border); border-radius: 0; background: var(--issue-background); }
+.reportIssue[data-tone='warning'] { --issue-color: #866007; --issue-border: #d9b84e; --issue-background: #fffdf3; }
+.reportIssue > svg { flex: none; margin-top: 1px; color: var(--issue-color); }
+.reportIssue > div { min-width: 0; }
+.reportIssue h3 { margin: 0; color: var(--issue-color); font-size: 13px; font-weight: 600; line-height: 1.5; }
+.reportIssue p { margin: 4px 0 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.reportIssue:last-child { margin-bottom: 0; }
+.issueAction { margin-top: 12px; }
+.issueAction > a { min-height: 32px; font-size: 12px; white-space: normal; }
 @media (max-width: 800px) { .tableScroll { flex: auto; max-height: 60svh; } .dialogBody { padding: 16px; } .dialogHeader { padding-left: 16px; } }
 @media (max-width: 480px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .times { grid-template-columns: minmax(0, 1fr); gap: 12px; } }

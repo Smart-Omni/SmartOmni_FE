@@ -5,7 +5,7 @@ const tiktok = '/api/v1/tiktok/products'
 const run = (id, status, extra = {}) => ({ runId: id, status, startedAt: '2026-12-03T07:30:00Z', finishedAt: status === 'running' ? null : '2026-12-03T07:32:00Z', counters: { productsSeen: 42, productsCreated: 10, productsUpdated: 30, productsFailed: 2, productsSkipped: 0, skusCreated: 65, skusLinked: 63, skusUnmatched: 2, skusConflicted: 0 }, ...extra })
 const reports = [run(105, 'completed_with_errors', { skuLimitReached: true, items: [{ externalProductId: 'item-1', externalSkuId: 'sku-1', outcome: 'UNMATCHED', message: 'Missing seller SKU' }], itemsOmitted: 2 }), run(104, 'completed', { counters: { productsSeen: 30, productsCreated: 0, productsUpdated: 30, productsFailed: 0, productsSkipped: 0, skusCreated: 0, skusLinked: 0, skusUnmatched: 0, skusConflicted: 0 } }), run(103, 'failed', { errorMessage: 'Channel unavailable' })]
 
-async function setup(page, { mode = 'loaded', running = false, language = 'en' } = {}) {
+async function setup(page, { mode = 'loaded', running = false, language = 'en', reauthorization = null } = {}) {
   const writes = []
   const reads = []
   let currentMode = mode
@@ -29,7 +29,8 @@ async function setup(page, { mode = 'loaded', running = false, language = 'en' }
     if (path.endsWith('/products/import-runs')) {
       if (currentMode === 'error') return route.fulfill({ status: 503, json: { success: false, message: 'History temporarily unavailable' } })
       if (currentMode === 'empty') return ok([])
-      return ok(path.startsWith(tiktok) ? [run(201, 'completed')] : running ? [run(107, 'running'), ...reports] : reports)
+      const history = reauthorization ? reports.map(report => report.runId === 103 ? { ...report, errorMessage: `${reauthorization} connection needs reauthorization` } : report) : reports
+      return ok(path.startsWith(tiktok) && !reauthorization ? [run(201, 'completed')] : running ? [run(107, 'running'), ...history] : history)
     }
     if (path.endsWith('/subscription/status')) return ok({ isPro: false, planName: 'FREE' })
     return ok([])
@@ -143,8 +144,41 @@ test('compact report balances results, focuses its title and distinguishes missi
   await page.screenshot({ path: 'artifacts/import-history/compact-report-mobile.png', animations: 'disabled' })
   await dialog.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('button', { name: 'Xem lần nhập #103', exact: true }).click()
-  await expect(dialog.getByText('Báo cáo chưa có chi tiết kết quả từng mục.', { exact: true })).toBeVisible()
+  await expect(dialog.getByRole('alert')).toContainText('Channel unavailable')
+  await expect(dialog.getByText('Báo cáo chưa có chi tiết kết quả từng mục.', { exact: true })).toHaveCount(0)
   await expect(dialog.getByText('Không có lỗi nào được ghi nhận.', { exact: true })).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 })
+
+for (const provider of ['Shopee', 'TikTok Shop']) {
+  test(`reauthorization error offers the correct ${provider} connection without starting authorization`, async ({ page }) => {
+    const { writes } = await setup(page, { reauthorization: provider, language: 'vi' })
+    if (provider === 'TikTok Shop') {
+      await page.getByRole('combobox', { name: 'Sàn TMĐT', exact: true }).click()
+      await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
+    }
+    await page.getByRole('button', { name: 'Xem lần nhập #103', exact: true }).click()
+    const dialog = page.getByRole('dialog')
+    const alert = dialog.getByRole('alert')
+    await expect(alert).toHaveCSS('border-top-style', 'dashed')
+    await expect(alert).toHaveCSS('border-left-style', 'dashed')
+    await expect(alert.getByRole('heading', { name: `Cần cấp quyền lại cho ${provider}`, exact: true })).toBeVisible()
+    await expect(alert).toContainText('Kết nối gian hàng cần được ủy quyền lại')
+    await expect(dialog.getByText('Báo cáo chưa có chi tiết kết quả từng mục.', { exact: true })).toHaveCount(0)
+    const link = alert.getByRole('link', { name: 'Kiểm tra kết nối gian hàng', exact: true })
+    await expect(link).toHaveAttribute('href', provider === 'Shopee' ? '/merchant/shops' : '/merchant/shops?marketplace=tiktok-shop')
+    await page.screenshot({ path: `artifacts/import-history/reauthorization-${provider === 'Shopee' ? 'shopee' : 'tiktok'}.png`, animations: 'disabled' })
+    if (provider === 'Shopee') {
+      await page.setViewportSize({ width: 375, height: 812 })
+      await expect(dialog).toHaveCSS('width', '343px')
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+      await page.screenshot({ path: 'artifacts/import-history/reauthorization-mobile.png', animations: 'disabled' })
+    }
+    await link.click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page).toHaveURL(provider === 'Shopee' ? /\/merchant\/shops$/ : /\/merchant\/shops\?marketplace=tiktok-shop$/)
+    await expect(page.getByRole('combobox', { name: 'Sàn TMĐT', exact: true })).toHaveText(provider)
+    expect(writes).toHaveLength(0)
+  })
+}
