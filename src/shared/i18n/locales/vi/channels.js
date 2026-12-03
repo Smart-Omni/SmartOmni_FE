@@ -9,6 +9,11 @@ export default {
     connectTiktokAction: 'Kết nối TikTok Shop',
   },
   connection: {
+    manageTitle: 'Quản lý kết nối',
+    shopIdLabel: 'Mã gian hàng',
+    regionLabel: 'Khu vực',
+    authorizationGranted: 'Đã cấp quyền kết nối',
+    statuses: { CONNECTED: 'Đã kết nối', DISCONNECTED: 'Đã ngắt kết nối', EXPIRED: 'Hết hạn', ERROR: 'Lỗi kết nối' },
     title: 'Kết nối {name}',
     subtitle: 'Ủy quyền gian hàng của bạn để nhập sản phẩm vào không gian làm việc.',
     invalidAuthUrl: 'Đường dẫn ủy quyền không hợp lệ.',

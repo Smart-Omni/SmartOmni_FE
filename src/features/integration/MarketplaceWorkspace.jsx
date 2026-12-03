@@ -20,7 +20,7 @@ export default function MarketplaceWorkspace({ session, screen }) {
       return next
     })
   }
-  if (screen === 'shops') return <section className={styles.panel} aria-labelledby="shop-connections-title">
+  if (screen === 'shops') return <section className={`${styles.panel} ${pageStyles.panel}`} aria-labelledby="shop-connections-title">
     <header className={pageStyles.header}>
       <h1 id="shop-connections-title">{t('portal.nav.items.shopConnections')}</h1>
       <div className={pageStyles.providers} role="group" aria-label={t('channels.workspace.marketplaceLabel')}>

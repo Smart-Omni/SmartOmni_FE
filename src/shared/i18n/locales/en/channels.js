@@ -9,6 +9,11 @@ export default {
     connectTiktokAction: 'Connect TikTok Shop',
   },
   connection: {
+    manageTitle: 'Manage connection',
+    shopIdLabel: 'Shop ID',
+    regionLabel: 'Region',
+    authorizationGranted: 'Connection authorized',
+    statuses: { CONNECTED: 'Connected', DISCONNECTED: 'Disconnected', EXPIRED: 'Expired', ERROR: 'Connection error' },
     title: '{name} connection',
     subtitle: 'Authorize your shop to import its products into your workspace.',
     invalidAuthUrl: 'Invalid authorization URL.',
