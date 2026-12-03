@@ -25,7 +25,7 @@ export default function ApiRegisterCustomer() {
       return authApi.register({ full_name: draft.full_name.trim(), email: draft.email.trim().toLowerCase(), phone: draft.phone.trim(), subdomain, password: draft.password })
     }, t('auth.apiRegisterCustomer.createdSuccess'), () => navigate('/customer/profile', { replace: true }))
   }
-  return <AuthLayout showBackLink={false} footer={<Link to="/auth/login?account=customer">{t('auth.apiRegisterCustomer.alreadyHaveAccount')}</Link>}><div className={styles.page}><h1>{t('auth.apiRegisterCustomer.title')}</h1><form className={styles.form} onSubmit={submit}>
+  return <AuthLayout footer={<Link to="/auth/login?account=customer">{t('auth.apiRegisterCustomer.alreadyHaveAccount')}</Link>}><div className={styles.page}><h1>{t('auth.apiRegisterCustomer.title')}</h1><form className={styles.form} onSubmit={submit}>
     {[
       ['full_name', t('auth.common.fullName'), 'text', 100, 'name'], ['email', t('auth.common.emailAddress'), 'email', 254, 'email'],
       ['phone', t('auth.apiRegisterCustomer.phoneOptional'), 'tel', 50, 'tel'], ['subdomain', t('auth.common.storeSubdomain'), 'text', 30, 'off'],

@@ -1,7 +1,5 @@
 .page { display: flex; flex-direction: column; gap: 32px; min-height: 100svh; padding: 28px 32px 40px; background: #f1f1f1; color: #171717; }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 100%; max-width: 1120px; margin-inline: auto; }
-.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #606060; font-size: 12px; text-decoration: none; }
-.back:hover { color: #171717; text-decoration: underline; text-underline-offset: 4px; }
 .stack { display: grid; grid-template-columns: 164px 164px minmax(0, 1fr); align-items: center; width: 100%; max-width: 920px; margin: auto; zoom: .85; }
 .infoCard { position: relative; z-index: 2; grid-column: 1 / 3; grid-row: 1; min-width: 0; padding: 36px 28px; background: #171717; color: #fff; box-shadow: 0 12px 32px rgb(0 0 0 / .15); }
 .eyebrow { margin: 0 0 24px; color: #bcbcbc; font-size: 9px; font-weight: 600; line-height: 1.5; letter-spacing: .13em; }
@@ -15,20 +13,6 @@
 .formCard { position: relative; z-index: 1; display: grid; grid-template-columns: 164px minmax(0, 1fr); grid-template-rows: 1fr auto; align-items: center; gap: 16px 28px; grid-column: 2 / 4; grid-row: 1; min-width: 0; min-height: 590px; padding: 40px 44px; background: #fff; box-shadow: 0 8px 36px rgb(0 0 0 / .08), 0 1px 6px rgb(0 0 0 / .04); }
 .formBody { grid-column: 2; min-width: 0; width: 100%; max-width: 420px; justify-self: center; }
 .register { grid-column: 2; margin: 0; color: #666; font-size: 13px; line-height: 1.6; text-align: center; }
-.footerRow { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; column-gap: inherit; }
-.lowerBack { display: none; }
-@media (min-width: 761px) {
-  .stack.balancedFooter { grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); }
-  .balancedFooter .infoCard { grid-row: 2; }
-  .balancedFooter .formCard { grid-row: 1 / 4; }
-  .balancedFooter .footerRow > a { display: none; }
-  .balancedFooter .footerRow { padding-bottom: 12px; }
-  .balancedFooter .lowerBack { display: flex; align-items: center; align-self: stretch; grid-column: 2 / 4; grid-row: 3; padding-left: 44px; z-index: 3; pointer-events: none; }
-  .lowerBack a { pointer-events: auto; }
-}
-@media (min-width: 761px) and (max-width: 1050px) {
-  .balancedFooter .lowerBack { padding-left: 32px; }
-}
 .register a { display: inline-flex; align-items: center; min-height: 44px; color: #171717; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .formCard input { border-radius: 4px; background: #f7f7f7; }
 .formCard input::placeholder { color: #666; }
@@ -37,8 +21,6 @@
 .stack.standalone { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; max-width: 560px; zoom: 1; }
 .standalone .formCard { grid-column: 1; grid-row: 1; grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 32px 40px; gap: 24px; }
 .standalone .formBody, .standalone .register { grid-column: 1; }
-.standalone .footerRow { width: 100%; max-width: 420px; justify-self: center; grid-template-columns: auto minmax(0, 1fr); gap: 16px; }
-.standalone .footerRow .register { grid-column: 2; text-align: right; font-size: 12px; }
 .standalone.wide { max-width: 840px; }
 .wide .formBody { max-width: none; }
 @media (max-width: 1050px) {
@@ -51,7 +33,6 @@
 @media (max-width: 760px) {
   .page { gap: 24px; padding: 20px 16px 32px; }
   .header { gap: 12px; }
-  .back { gap: 6px; font-size: 11px; }
   .stack { grid-template-columns: 16px minmax(0, 1fr) 16px; grid-template-rows: auto 24px auto; margin: 0 auto; max-width: 500px; zoom: 1; }
   .infoCard { grid-column: 2 / 4; grid-row: 1 / 3; padding: 24px; }
   .eyebrow { margin-bottom: 12px; font-size: 8px; }
@@ -61,12 +42,8 @@
   .formBody { grid-column: 1; }
   .formBody h1 { font-size: 32px; }
   .register { grid-column: 1; }
-  .footerRow { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
-  .footerRow .register { grid-column: 2; font-size: 11px; text-align: right; }
   .formCard button[type='submit'] { width: auto; min-width: 104px; }
   .standalone .formCard { padding: 24px; }
-  .standalone .footerRow { gap: 12px; }
-  .standalone .footerRow .register { font-size: 11px; }
 }
 @media (max-width: 360px) {
   .page { padding-inline: 12px; }

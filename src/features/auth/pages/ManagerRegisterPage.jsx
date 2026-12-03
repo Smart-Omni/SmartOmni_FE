@@ -24,7 +24,7 @@ export function ManagerRegisterPage() {
     form.clearCredentials()
     setPreview(true)
   }
-  return <AuthLayout compact showInfoCard={false} showBackLink={false}
+  return <AuthLayout compact showInfoCard={false}
     footer={<>{t('auth.common.alreadyHaveAccount')} <Link to="/auth/login">{t('auth.common.signIn')}</Link></>}><div className={`${styles.container} ${pageStyles.container}`}>
     {preview ? <>
       <div className={pageStyles.previewIcon}><Mail size={28} aria-hidden="true" /></div>

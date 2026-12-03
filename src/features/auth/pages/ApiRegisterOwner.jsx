@@ -154,7 +154,7 @@ export default function ApiRegisterOwner() {
     </section>
   </main>
 
-  return <AuthLayout wide formCardClassName={pageStyles.card} showInfoCard={false} showBackLink={false}
+  return <AuthLayout wide formCardClassName={pageStyles.card} showInfoCard={false}
     footer={<>{t('auth.common.alreadyHaveAccount')} <Link to="/auth/login?setup=1">{t('auth.common.signIn')}</Link></>}>
     <div className={pageStyles.wizard}>
       <aside className={pageStyles.sidebar}>
