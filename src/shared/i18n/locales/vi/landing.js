@@ -193,16 +193,16 @@ export default {
       syncStatus: 'ĐỒNG BỘ',
     },
     items: {
-      wirelessMouse: 'Chuột không dây',
-      studioHeadphones: 'Tai nghe Studio',
-      mechanicalKeyboard: 'Bàn phím cơ',
+      classicTshirt: 'Áo thun basic',
+      everydaySneakers: 'Giày sneaker',
+      astronomyWatch: 'Đồng hồ thiên văn',
       everydayTote: 'Túi Tote hằng ngày',
     },
     variants: {
-      black: 'Đen',
-      sand: 'Cát',
-      cloud: 'Mây',
-      olive: 'Ô-liu',
+      blackSizeM: 'Đen · M',
+      whiteSize38: 'Trắng · 38',
+      gold: 'Vàng',
+      white: 'Trắng',
     },
     statuses: {
       mapped: 'Đã liên kết',

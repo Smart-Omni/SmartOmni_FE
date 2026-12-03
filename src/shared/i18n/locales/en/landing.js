@@ -193,16 +193,16 @@ export default {
       syncStatus: 'SYNC STATUS',
     },
     items: {
-      wirelessMouse: 'Wireless Mouse',
-      studioHeadphones: 'Studio Headphones',
-      mechanicalKeyboard: 'Mechanical Keyboard',
+      classicTshirt: 'Basic T-shirt',
+      everydaySneakers: 'Everyday Sneakers',
+      astronomyWatch: 'Astronomy Watch',
       everydayTote: 'Everyday Tote',
     },
     variants: {
-      black: 'Black',
-      sand: 'Sand',
-      cloud: 'Cloud',
-      olive: 'Olive',
+      blackSizeM: 'Black · M',
+      whiteSize38: 'White · 38',
+      gold: 'Gold',
+      white: 'White',
     },
     statuses: {
       mapped: 'Mapped',
