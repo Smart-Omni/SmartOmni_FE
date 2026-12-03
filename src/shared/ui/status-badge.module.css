@@ -20,6 +20,7 @@
 .status[data-status-tone='error'] { --status-text: #b42332; --status-border: #e998a2; --status-bg: #fff2f3; }
 .status[data-status-tone='warning'] { --status-text: #866007; --status-border: #d9b84e; --status-bg: #fffbea; }
 .status[data-status-tone='processing'] { --status-text: #7043a5; --status-border: #b69bd8; --status-bg: #f7f1ff; }
+.status[data-status-tone='shipping'] { --status-text: #2454ac; --status-border: #9bb8e5; --status-bg: #eff5ff; }
 button.status { border: 1px dashed var(--status-border); background: var(--status-bg); color: var(--status-text); }
 button.status:hover:not(:disabled) { filter: brightness(.97); }
 button.status:disabled { border-color: var(--status-border); background: var(--status-bg); color: var(--status-text); opacity: .7; }
