@@ -140,6 +140,7 @@ export default {
     changing: 'Changing…',
   },
   users: {
+    customerReadOnly: 'Shared account, view only',
     unavailableTitle: 'Account management unavailable',
     unavailableMessage: 'Your account does not have permission to manage users.',
     title: 'User accounts',
@@ -223,6 +224,7 @@ export default {
     },
     actionInvitation: '{verb} invitation',
     noInvitations: 'No invitations.',
+    awaitingInvitation: 'Share your registered email with the store owner. Their invitation will appear here for you to accept and join the store.',
   },
   tenants: {
     title: 'Tenant directory',

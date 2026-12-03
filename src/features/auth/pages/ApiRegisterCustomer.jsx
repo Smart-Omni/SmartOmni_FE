@@ -3,7 +3,8 @@ import { ArrowLeft, Check, ChevronDown } from 'lucide-react'
 import { Select } from 'radix-ui'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { authApi } from '@/services/api/auth'
-import { tenantSubdomainFromHost, validSubdomain } from '@/services/api/storefront'
+import { linkedShopSubdomain } from '@/services/api/storefront'
+import { ApiError } from '@/services/api/client'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { AuthLayout } from '../components/AuthLayout'
@@ -14,7 +15,7 @@ import styles from '../components/AuthForm.module.css'
 import wizard from './ApiRegisterOwner.module.css'
 import pageStyles from './ApiRegisterCustomer.module.css'
 
-const stepKeys = ['personal', 'store', 'review']
+const stepKeys = ['personal', 'security', 'review']
 const countries = [
   { code: 'VN', dial: '+84' }, { code: 'SG', dial: '+65' }, { code: 'TH', dial: '+66' },
   { code: 'US', dial: '+1' }, { code: 'GB', dial: '+44' }, { code: 'JP', dial: '+81' }, { code: 'KR', dial: '+82' },
@@ -25,15 +26,15 @@ export default function ApiRegisterCustomer() {
   const id = useId()
   const heading = useRef(null)
   const [params] = useSearchParams()
-  const hostTenant = tenantSubdomainFromHost(window.location.hostname)
-  const [draft, setDraft] = useState({ full_name: '', email: '', phone: '', subdomain: params.get('subdomain') || hostTenant || '', password: '', confirmPassword: '' })
+  const [draft, setDraft] = useState({ full_name: '', email: '', phone: '', password: '', confirmPassword: '' })
   const [step, setStep] = useState(0)
   const [error, setError] = useState('')
   const [countryCode, setCountryCode] = useState('VN')
+  const [emailTaken, setEmailTaken] = useState(false)
+  const linkedShop = linkedShopSubdomain(params)
+  const loginLink = `/auth/login?account=customer${linkedShop ? `&subdomain=${linkedShop}` : ''}`
   const navigate = useNavigate()
   const action = useApiAction()
-  const subdomain = draft.subdomain.trim().toLowerCase()
-  const invalidSubdomain = Boolean(subdomain) && !validSubdomain(subdomain)
   const country = countries.find(item => item.code === countryCode)
   const phoneDigits = draft.phone.replace(/\D/g, '').replace(/^0+/, '')
   const phone = draft.phone.trim() ? country.dial + phoneDigits : ''
@@ -42,7 +43,8 @@ export default function ApiRegisterCustomer() {
 
   function change(event) {
     const { name, value } = event.target
-    setDraft(current => ({ ...current, [name]: name === 'subdomain' ? value.toLowerCase() : value }))
+    setDraft(current => ({ ...current, [name]: value }))
+    setEmailTaken(false)
     setError('')
   }
 
@@ -53,20 +55,28 @@ export default function ApiRegisterCustomer() {
 
   function submit(event) {
     event.preventDefault()
+    if (action.busy) return
     if (step === 0) {
       if (!draft.full_name.trim()) return setError(t('auth.apiRegisterCustomer.enterFullName'))
       if (draft.phone.trim() && (!/^[\d\s().-]+$/.test(draft.phone) || !phoneDigits)) return setError(t('auth.apiRegisterCustomer.invalidPhone'))
       goTo(1)
       return
     }
-    if (!validSubdomain(subdomain)) return setError(t('auth.apiRegisterCustomer.invalidSubdomain'))
     if (draft.password.length < 6 || draft.password.length > 100) return setError(t('auth.apiRegisterCustomer.passwordLength'))
     if (draft.password !== draft.confirmPassword) return setError(t('auth.apiRegisterCustomer.passwordsMismatch'))
     if (step === 1) {
       goTo(2)
       return
     }
-    action.run(() => authApi.register({ full_name: draft.full_name.trim(), email: draft.email.trim().toLowerCase(), phone, subdomain, password: draft.password }),
+    setEmailTaken(false)
+    action.run(async () => {
+      try {
+        return await authApi.register({ full_name: draft.full_name.trim(), email: draft.email.trim().toLowerCase(), phone, subdomain: linkedShop || undefined, password: draft.password })
+      } catch (error) {
+        if (error instanceof ApiError && error.code === 'EMAIL_ALREADY_EXISTS') setEmailTaken(true)
+        throw error
+      }
+    },
       t('auth.apiRegisterCustomer.createdSuccess'), () => navigate('/customer/profile', { replace: true }))
   }
 
@@ -80,7 +90,7 @@ export default function ApiRegisterCustomer() {
   }
 
   return <AuthLayout wide showInfoCard={false} formCardClassName={wizard.card + ' ' + pageStyles.card}
-    footer={<>{t('auth.common.alreadyHaveAccount')} <Link to="/auth/login?account=customer">{t('auth.common.signIn')}</Link></>}>
+    footer={<>{t('auth.common.alreadyHaveAccount')} <Link to={loginLink}>{t('auth.common.signIn')}</Link></>}>
     <div className={wizard.wizard}>
       <aside className={wizard.sidebar}>
         <p className={wizard.title}>{t('auth.apiRegisterCustomer.title')}</p>
@@ -125,12 +135,7 @@ export default function ApiRegisterCustomer() {
             </div>
           </>}
           {step === 1 && <>
-            <div className={styles.field}>
-              <label htmlFor={id + '-subdomain'}>{t('auth.common.storeSubdomain')}<span className={styles.required} aria-hidden="true">*</span></label>
-              <input id={id + '-subdomain'} className={styles.input} aria-label={t('auth.common.storeSubdomain')} name="subdomain" required maxLength={30} autoComplete="off" autoCapitalize="none" spellCheck={false}
-                aria-invalid={invalidSubdomain} aria-describedby={id + '-subdomain-hint'} value={draft.subdomain} onChange={change} />
-              <p id={id + '-subdomain-hint'} className={invalidSubdomain ? styles.error : styles.hint}>{t(invalidSubdomain ? 'auth.apiRegisterCustomer.invalidSubdomain' : 'auth.apiRegisterCustomer.storeHint')}</p>
-            </div>
+            <p className={styles.hint}>{t('auth.apiRegisterCustomer.globalAccountHint')}</p>
             <PasswordField id={id + '-password'} name="password" value={draft.password} onChange={change} showRequired />
             <PasswordField id={id + '-confirmation'} name="confirmPassword" label={t('auth.common.confirmPassword')} value={draft.confirmPassword} onChange={change} showRequired />
           </>}
@@ -138,11 +143,11 @@ export default function ApiRegisterCustomer() {
             <div><dt>{t('auth.common.fullName')}</dt><dd>{draft.full_name.trim()}</dd></div>
             <div><dt>{t('auth.common.emailAddress')}</dt><dd>{draft.email.trim().toLowerCase()}</dd></div>
             {phone && <div><dt>{t('auth.apiRegisterCustomer.phone')}</dt><dd>{phone}</dd></div>}
-            <div><dt>{t('auth.common.storeSubdomain')}</dt><dd>{subdomain}</dd></div>
+            {linkedShop && <div><dt>{t('auth.common.storeSubdomain')}</dt><dd>{linkedShop}</dd></div>}
           </dl>}
         </fieldset>
         {error && <p className={styles.error} role="alert">{error}</p>}
-        {step === 2 && <Feedback value={action.feedback} />}
+        {step === 2 && <><Feedback value={action.feedback} />{emailTaken && <p className={styles.hint}><Link to={loginLink} state={{ email: draft.email.trim().toLowerCase() }}>{t('auth.apiRegisterCustomer.signInInstead')}</Link></p>}</>}
         <div className={wizard.actions}>
           {step === 0 ? <Link className={wizard.back} to="/auth/register"><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.backToAccountType')}</Link>
             : <button className={wizard.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.back')}</button>}

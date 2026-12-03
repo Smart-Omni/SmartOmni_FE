@@ -62,7 +62,7 @@ export default function ApiInvitations({ manage }) {
           )}</div>}</td>
         </tr>
       })}
-    </DataTable> : <p>{t('portal.invitations.noInvitations')}</p>)}
+    </DataTable> : <><p>{t('portal.invitations.noInvitations')}</p>{!manage && <p>{t('portal.invitations.awaitingInvitation')}</p>}</>)}
     {decision && <ConfirmationDialog
       title={t('portal.invitations.actionInvitation', { verb: verbs[decision.type] })}
       description={manage ? decision.invitation.invitedEmail : decision.invitation.companyName || decision.invitation.subdomain}

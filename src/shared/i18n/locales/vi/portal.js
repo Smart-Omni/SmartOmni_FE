@@ -140,6 +140,7 @@ export default {
     changing: 'Đang đổi…',
   },
   users: {
+    customerReadOnly: 'Tài khoản dùng chung, chỉ xem',
     unavailableTitle: 'Quản lý tài khoản không khả dụng',
     unavailableMessage: 'Tài khoản của bạn không có quyền quản lý người dùng.',
     title: 'Tài khoản người dùng',
@@ -223,6 +224,7 @@ export default {
     },
     actionInvitation: '{verb} lời mời',
     noInvitations: 'Chưa có lời mời nào.',
+    awaitingInvitation: 'Hãy gửi email bạn đã đăng ký cho chủ cửa hàng. Khi họ gửi lời mời, lời mời sẽ hiện ở đây để bạn chấp nhận và tham gia cửa hàng.',
   },
   tenants: {
     title: 'Danh sách cửa hàng (Tenant)',

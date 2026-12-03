@@ -29,7 +29,7 @@ async function login(page) {
   await page.getByLabel('Email address').fill('owner@example.test')
   await page.getByLabel('Password', { exact: true }).fill('Testing@123')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page).toHaveURL(/\/(merchant\/shops|admin\/profile)$/)
+  await expect(page).toHaveURL(/\/(merchant\/shops|admin\/tenants)$/)
 }
 
 test('TikTok OAuth forwards code/state without Shopee shop_id and keeps the selected marketplace', async ({ page, baseURL }) => {

@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test'
 import { openWorkspacePage } from './helpers/workspace-navigation'
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
+
 const profile = { subdomain: 'real-store', storeName: 'Real Store', status: 'ACTIVE', logoUrl: 'https://images.example.test/logo.png', bannerUrl: 'https://images.example.test/banner.png', primaryColor: '#234738', supportPhone: '+84 900 123 456', address: '123 Real Street\nHo Chi Minh City' }
 const auth = { access_token: 'owner-access', refresh_token: 'owner-refresh', user_info: { id: 7, email: 'owner@example.test', fullName: 'API Owner', role: 'TENANT_ADMIN', tenant_id: 42, subdomain: 'real-store' } }
 const publicPath = '/api/v1/tenants/public/by-subdomain/'
@@ -53,7 +57,7 @@ test('loads the public storefront without JWT or fixture products', async ({ pag
   await expect(page.getByText('Everyday Studio', { exact: true })).toHaveCount(0)
 })
 
-test('tenant host opens its storefront and prefills customer registration', async ({ page, baseURL }) => {
+test('tenant host opens its storefront and preserves context without a mandatory shop field', async ({ page, baseURL }) => {
   await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   await setup(page, (route, path) => {
     expect(path).toBe(publicPath + 'real-store')
@@ -69,12 +73,14 @@ test('tenant host opens its storefront and prefills customer registration', asyn
   await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
   await page.getByLabel('Email address', { exact: true }).fill('customer@example.test')
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
-  await expect(page.getByLabel('Store subdomain')).toHaveValue('real-store')
+  await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Account security', exact: true })).toBeVisible()
   await page.goto(new URL('/auth/register/customer', tenantUrl).href)
   await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
   await page.getByLabel('Email address', { exact: true }).fill('customer@example.test')
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
-  await expect(page.getByLabel('Store subdomain')).toHaveValue('real-store')
+  await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Account security', exact: true })).toBeVisible()
 })
 
 test('404 and inactive storefront never show fixtures or stale data', async ({ page }) => {
@@ -127,17 +133,11 @@ test('does not send tenant credentials while opening a different tenant storefro
   await expect(page.getByRole('heading', { name: 'Storefront unavailable.' })).toBeVisible()
 })
 
-test('store lookup validates and normalizes subdomain instead of using a fixture directory', async ({ page }) => {
-  await setup(page, (route, path) => { expect(path).toBe(publicPath + 'real-store'); return ok(route, profile) })
+test('removed storefront directory returns to the landing page', async ({ page }) => {
   await page.goto('/stores')
-  await expect(page.getByRole('heading', { name: 'Find a storefront.' })).toBeVisible()
-  await page.getByLabel('Store subdomain').fill('invalid.store')
-  await page.getByRole('button', { name: 'Open storefront' }).click()
-  await expect(page.getByRole('alert')).toContainText('3–30')
-  await page.getByLabel('Store subdomain').fill(' REAL-STORE ')
-  await page.getByRole('button', { name: 'Open storefront' }).click()
-  await expect(page).toHaveURL(/\/store\/real-store$/)
-  await expect(page.getByRole('heading', { name: 'Real Store' })).toBeVisible()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(page.getByRole('heading', { name: 'One workspace for every sales channel.', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
 })
 
 test('flash-sale and assistant routes cannot render mock catalog in API mode', async ({ page }) => {

@@ -155,7 +155,8 @@ export default {
     openStoreWebsite: 'Mở trang web cửa hàng',
   },
   apiRegisterCustomer: {
-    steps: { personal: 'Thông tin cá nhân', store: 'Cửa hàng & bảo mật', review: 'Xác nhận thông tin' },
+    globalAccountHint: 'Một tài khoản SmartOmni dùng chung cho mọi cửa hàng.',
+    steps: { personal: 'Thông tin cá nhân', store: 'Cửa hàng & bảo mật', security: 'Bảo mật tài khoản', review: 'Xác nhận thông tin' },
     progressAria: 'Tiến trình đăng ký khách hàng',
     mobileProgress: 'Bước {current} / {total}',
     storeHint: 'Nhập tên miền phụ của cửa hàng bạn muốn tham gia.',
@@ -172,6 +173,14 @@ export default {
     passwordsMismatch: 'Mật khẩu xác nhận không khớp.',
     invalidSubdomain: 'Nhập tên miền phụ cửa hàng gồm 3–30 ký tự chữ thường, số hoặc dấu gạch ngang.',
     createdSuccess: 'Đã tạo tài khoản thành công.',
+    emailExists: 'Email này đã có tài khoản SmartOmni. Tài khoản dùng được ở mọi cửa hàng, hãy đăng nhập.',
+    signInInstead: 'Đăng nhập bằng email này',
+  },
+  apiErrors: {
+    tenantMismatch: 'Phiên đăng nhập thuộc cửa hàng khác. Vui lòng đăng nhập lại tại cửa hàng này.',
+    tenantLocked: 'Cửa hàng này đang tạm khóa. Vui lòng liên hệ cửa hàng hoặc bộ phận hỗ trợ.',
+    customerNoTenant: 'Vui lòng chọn cửa hàng trước khi tiếp tục.',
+    storeNotFound: 'Không tìm thấy cửa hàng này. Kiểm tra lại địa chỉ hoặc mã cửa hàng.',
   },
   apiResetPassword: {
     setNewTitle: 'Đặt mật khẩu mới',
@@ -206,6 +215,10 @@ export default {
     step2Copy: 'Kiểm tra thông tin không gian làm việc và quyền hạn được cấp.',
     step3Title: 'Tham gia không gian làm việc',
     step3Copy: 'Quyền truy cập quản trị yêu cầu tư cách thành viên đang hoạt động được hệ thống xác nhận.',
+    passwordTooShort: 'Mật khẩu phải có ít nhất {min} ký tự.',
+    emailExists: 'Email đã có tài khoản, hãy đăng nhập.',
+    goToLogin: 'Đăng nhập',
+    registerFailed: 'Không thể tạo tài khoản lúc này. Vui lòng thử lại sau.',
   },
   managerResetPassword: {
     roles: {

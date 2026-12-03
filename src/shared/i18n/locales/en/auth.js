@@ -155,7 +155,8 @@ export default {
     openStoreWebsite: 'Open store website',
   },
   apiRegisterCustomer: {
-    steps: { personal: 'Personal details', store: 'Store & security', review: 'Review details' },
+    globalAccountHint: 'One SmartOmni account works across all stores.',
+    steps: { personal: 'Personal details', store: 'Store & security', security: 'Account security', review: 'Review details' },
     progressAria: 'Customer registration progress',
     mobileProgress: 'Step {current} / {total}',
     storeHint: 'Enter the subdomain of the store you want to join.',
@@ -172,6 +173,14 @@ export default {
     passwordsMismatch: 'Passwords do not match.',
     invalidSubdomain: 'Enter a store subdomain with 3–30 lowercase letters, numbers or hyphens.',
     createdSuccess: 'Account created.',
+    emailExists: 'This email already has a SmartOmni account. It works in every shop, so sign in instead.',
+    signInInstead: 'Sign in with this email',
+  },
+  apiErrors: {
+    tenantMismatch: 'Your session belongs to another shop. Sign in again at this shop.',
+    tenantLocked: 'This shop is temporarily locked. Contact the shop or support.',
+    customerNoTenant: 'Choose a shop before continuing.',
+    storeNotFound: 'Shop not found. Check the address or shop code.',
   },
   apiResetPassword: {
     setNewTitle: 'Set a new password',
@@ -206,6 +215,10 @@ export default {
     step2Copy: 'Review the workspace and the permissions offered.',
     step3Title: 'Join the workspace',
     step3Copy: 'Merchant access requires an active membership confirmed by the service.',
+    passwordTooShort: 'Password must be at least {min} characters.',
+    emailExists: 'This email already has an account. Please sign in.',
+    goToLogin: 'Sign in',
+    registerFailed: 'Could not create your account right now. Please try again later.',
   },
   managerResetPassword: {
     roles: {
