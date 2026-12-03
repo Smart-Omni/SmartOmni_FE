@@ -204,7 +204,7 @@ function ChannelOrderHub({ channel, setChannel }) {
   const navigate = useNavigate()
   const [pageTokens, setPageTokens] = useState([null])
   const pageToken = pageTokens[pageTokens.length - 1]
-  const [stage, setStage] = useState('to_prepare')
+  const [stage, setStage] = useState('all')
   const [slaFilter, setSlaFilter] = useState('ALL')
   const [sortBy, setSortBy] = useState('SLA_ASC')
   const [query, setQuery] = useState('')

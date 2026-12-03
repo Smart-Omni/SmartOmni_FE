@@ -41,6 +41,8 @@ async function openTiktokOrders(page) {
   await openWorkspacePage(page, 'Orders', 'Orders & shipping')
   await page.getByRole('combobox', { name: 'Order source', exact: true }).click()
   await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
+  await expect(page.getByRole('combobox', { name: 'Order stage', exact: true })).toContainText('All orders')
+  await showTab(page, /^To prepare/)
 }
 const showTab = async (page, name) => {
   await page.getByRole('combobox', { name: 'Order stage', exact: true }).click()

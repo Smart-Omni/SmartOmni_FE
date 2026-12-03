@@ -118,6 +118,8 @@ async function openOrdersHub(page) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page).toHaveURL(/\/merchant\/shops$/)
   await openWorkspacePage(page, 'Orders', 'Orders & shipping')
+  await expect(page.getByRole('combobox', { name: 'Order stage', exact: true })).toContainText('All orders')
+  await chooseStage(page, /^To prepare/)
 }
 
 async function chooseStage(page, name) {
