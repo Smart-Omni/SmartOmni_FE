@@ -10,6 +10,7 @@ export default {
     },
     actions: {
       clearSearch: 'Xóa tìm kiếm',
+      viewMarketplace: 'Xem trên sàn',
       clearFilters: 'Xóa bộ lọc',
       reconciliationWizard: 'Trình đối soát danh mục',
       syncShopee: 'Đồng bộ Shopee',
@@ -30,6 +31,7 @@ export default {
       linkTiktok: '+ Liên kết TikTok',
     },
     tooltips: {
+      productLinkUnavailable: 'Sản phẩm chưa có liên kết trên kênh này',
       wizardRequiresBoth: 'Trình đối soát yêu cầu kết nối cả Shopee và TikTok Shop. Vào mục Kết nối gian hàng để liên kết cả hai cửa hàng.',
       wizardEnabled: 'Đối soát và xác minh danh mục đa kênh',
       shopeeNotConnected: 'Chưa kết nối Shopee. Vào mục Kết nối gian hàng để liên kết cửa hàng Shopee của bạn.',

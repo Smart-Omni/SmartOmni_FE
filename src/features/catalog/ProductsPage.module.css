@@ -43,8 +43,6 @@
 .detailIdentity > span { color: var(--color-muted-foreground); font-size: 12px; line-height: 1.5; }
 .detailActions { display: flex; flex: none; align-items: center; gap: 8px; }
 .detailActions > button { min-height: 32px; padding: 4px 10px; font-size: 12px; }
-.productLinks { display: flex; align-items: center; gap: 4px; }
-.productLinks:empty { display: none; }
 .detailBody { min-width: 0; }
 .tableFrame { width: 100%; min-width: 0; overflow-x: auto; border: 0; border-radius: 0; }
 .skuTable { width: 100%; min-width: 570px; border-collapse: collapse; text-align: left; font-size: 13px; }

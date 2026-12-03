@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 
 const mapping = (id, platform, price) => ({ id, platform, platformItemId: String(id), platformPrice: price })
 const catalog = () => [
-  { id: 101, name: 'Basic T-shirt', imageUrl: '/images/product/black-tshirt.png', skus: [
+  { id: 101, name: 'Basic T-shirt', imageUrl: '/images/product/black-tshirt.png', tiktokProductUrl: 'https://example.test/tiktok/basic', skus: [
     { id: 1001, skuCode: 'TS-BLK-M', variantName: 'Black / M', availableQuantity: 48, costPrice: 120000, shopeeMapping: mapping(501, 'SHOPEE', 490000), tiktokMapping: mapping(601, 'TIKTOK_SHOP', 450000), suggestedMapping: null },
     { id: 1002, skuCode: 'TS-BLK-L', variantName: 'Black / L', availableQuantity: 32, costPrice: 120000, shopeeMapping: null, tiktokMapping: null, suggestedMapping: null },
   ] },
@@ -105,6 +105,24 @@ test('inline stock and cost editors submit the selected SKU to the existing API'
   await expect.poll(() => writes.length).toBe(2)
   expect(writes[1]).toEqual({ path: '/api/v1/products/skus/1001/cost-price', method: 'PATCH', query: {}, body: { costPrice: 150000 } })
   await expect(sku.getByRole('button', { name: /Click to edit SKU cost price/ })).toContainText('150.000')
+})
+
+test('one marketplace menu exposes product links and disables unavailable destinations', async ({ page }) => {
+  await setup(page)
+  const trigger = page.getByRole('button', { name: 'View on marketplace', exact: true })
+  await trigger.click()
+  const shopee = page.getByRole('menuitem', { name: 'View Shopee', exact: true })
+  const tiktok = page.getByRole('menuitem', { name: 'View TikTok Shop', exact: true })
+  await expect(shopee).toHaveAttribute('target', '_blank')
+  await expect(tiktok).toHaveAttribute('href', 'https://example.test/tiktok/basic')
+  await expect(tiktok).toHaveAttribute('rel', 'noopener noreferrer')
+  await page.screenshot({ path: 'artifacts/products-marketplace-menu.png' })
+  await page.keyboard.press('Escape')
+  await expect(trigger).toBeFocused()
+  await page.getByRole('navigation', { name: 'Product list' }).getByRole('button', { name: /Everyday Sneakers/ }).click()
+  await trigger.click()
+  await expect(page.getByRole('menuitem', { name: 'View Shopee', exact: true })).toBeDisabled()
+  await expect(page.getByRole('menuitem', { name: 'View TikTok Shop', exact: true })).toBeDisabled()
 })
 
 test('channel filters control both marketplace columns and SKU rows', async ({ page }) => {

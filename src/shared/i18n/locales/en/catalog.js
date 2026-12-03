@@ -10,6 +10,7 @@ export default {
     },
     actions: {
       clearSearch: 'Clear search',
+      viewMarketplace: 'View on marketplace',
       clearFilters: 'Clear filters',
       reconciliationWizard: 'Reconciliation Wizard',
       syncShopee: 'Sync Shopee',
@@ -30,6 +31,7 @@ export default {
       linkTiktok: '+ Link TikTok',
     },
     tooltips: {
+      productLinkUnavailable: 'No product link on this channel yet',
       wizardRequiresBoth: 'Reconciliation Wizard requires both Shopee and TikTok Shop to be connected. Go to Shop connections to link both stores.',
       wizardEnabled: 'Reconcile and verify cross-channel catalog',
       shopeeNotConnected: 'Shopee is not connected. Go to Shop connections to link your Shopee store.',
