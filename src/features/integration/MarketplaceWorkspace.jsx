@@ -32,5 +32,5 @@ export default function MarketplaceWorkspace({ session, screen }) {
     </header>
     <ShopeeConnection key={provider} session={session} provider={provider} />
   </section>
-  return <><label className={styles.field}>{t('channels.workspace.marketplaceLabel')}<select value={provider} onChange={event => changeProvider(event.target.value)}>{Object.entries(marketplaces).map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}</select></label><ShopeeCatalog key={provider + screen} screen={screen} provider={provider} /></>
+  return <ShopeeCatalog key={provider + screen} screen={screen} provider={provider} onProviderChange={changeProvider} />
 }

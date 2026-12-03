@@ -70,6 +70,13 @@ export default {
     returnToConnections: 'Quay lại kết nối gian hàng',
     completingAuth: 'Đang hoàn tất ủy quyền {name}…',
   },
+  history: {
+    refresh: 'Làm mới', sync: 'Đồng bộ', search: 'Tìm mã lần nhập, trạng thái hoặc lỗi…', statusFilter: 'Lọc trạng thái nhập',
+    filters: { ALL: 'Tất cả trạng thái', success: 'Thành công', processing: 'Đang xử lý', warning: 'Cần kiểm tra', error: 'Lỗi' },
+    statuses: { COMPLETED: 'Hoàn tất', COMPLETED_WITH_ERRORS: 'Hoàn tất, cần kiểm tra', SUCCESS: 'Thành công', SUCCEEDED: 'Thành công', FAILED: 'Thất bại', RUNNING: 'Đang chạy', QUEUED: 'Đang chờ', PROCESSING: 'Đang xử lý', IN_PROGRESS: 'Đang xử lý', PARTIAL: 'Hoàn tất một phần', STOPPED_SKU_LIMIT: 'Đạt giới hạn SKU' },
+    actionFailed: 'Lỗi', actionDone: 'Hoàn tất', loadFailed: 'Không tải được lịch sử', noMatches: 'Không có lần nhập phù hợp với bộ lọc.',
+    details: 'Chi tiết', viewRun: 'Xem lần nhập #{id}', showing: 'Hiển thị {visible} / {total} lần nhập gần nhất', close: 'Đóng', limitReached: 'Giới hạn SKU',
+  },
   catalog: {
     pricesTitle: 'Đồng bộ giá {name}',
     importTitle: 'Nhập sản phẩm từ {name}',
