@@ -149,13 +149,17 @@ export default {
     },
   },
   reconciliation: {
+    poolLoadFailed: 'Không tải được danh sách sản phẩm chưa liên kết. Vui lòng thử lại.',
+    sections: 'Các mục đối soát', search: 'Tìm sản phẩm hoặc SKU…', noSearchResults: 'Không có sản phẩm phù hợp với tìm kiếm.',
+    matchedTable: 'Danh sách SKU đã khớp', suggestionsTable: 'Danh sách gợi ý ghép SKU',
+    reviewSuggestions: 'Kiểm tra thông tin hai kênh trước khi duyệt.', selectShopee: 'Chọn sản phẩm Shopee', selectTiktok: 'Chọn sản phẩm TikTok Shop', saving: 'Đang cập nhật liên kết…',
     title: 'Trình đối soát danh mục đa kênh',
     subtitle: 'Kiểm tra sản phẩm tự động khớp, duyệt gợi ý thông minh hoặc ghép nối thủ công sản phẩm Shopee & TikTok Shop',
     closeAria: 'Đóng trình đối soát danh mục',
     tabs: {
-      auto: '1. Tự động khớp ({count})',
-      suggest: '2. Gợi ý thông minh ({count})',
-      unmatched: '3. Chưa khớp ({shopeeCount} SP · {tiktokCount} TT)',
+      auto: 'Đã khớp ({count})',
+      suggest: 'Gợi ý ({count})',
+      unmatched: 'Chưa khớp ({shopeeCount} SP · {tiktokCount} TT)',
     },
     reasons: {
       exactSellerSku: 'Khớp chính xác SKU người bán ({sku})',

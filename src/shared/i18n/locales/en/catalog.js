@@ -149,13 +149,17 @@ export default {
     },
   },
   reconciliation: {
+    poolLoadFailed: 'Could not load unlinked products. Please try again.',
+    sections: 'Reconciliation sections', search: 'Search product or SKU…', noSearchResults: 'No products match your search.',
+    matchedTable: 'Matched SKU list', suggestionsTable: 'SKU matching suggestions',
+    reviewSuggestions: 'Review both channels before approving.', selectShopee: 'Select a Shopee product', selectTiktok: 'Select a TikTok Shop product', saving: 'Updating mappings…',
     title: 'Cross-Channel Catalog Reconciliation Wizard',
     subtitle: 'Review auto-matched products, approve smart suggestions, or manually pair Shopee & TikTok Shop listings',
     closeAria: 'Close reconciliation wizard',
     tabs: {
-      auto: '1. Auto-Matched ({count})',
-      suggest: '2. Smart Suggestions ({count})',
-      unmatched: '3. Unmatched Pool ({shopeeCount} SP · {tiktokCount} TT)',
+      auto: 'Auto-Matched ({count})',
+      suggest: 'Smart Suggestions ({count})',
+      unmatched: 'Unmatched Pool ({shopeeCount} SP · {tiktokCount} TT)',
     },
     reasons: {
       exactSellerSku: 'Exact Seller SKU ({sku})',
