@@ -43,6 +43,14 @@ test('product list selection, SKU search and stock filters keep the detail pane 
     await expect(item).toHaveCSS('border-radius', '0px')
   }
   await list.getByRole('button', { name: /Everyday Sneakers/ }).click()
+  const marker = await list.getByRole('button', { name: /Everyday Sneakers/ }).evaluate(element => {
+    const style = getComputedStyle(element, '::before')
+    return { top: style.top, bottom: style.bottom, height: parseFloat(style.height), rowHeight: element.clientHeight, gap: getComputedStyle(element.parentElement).rowGap }
+  })
+  expect(marker.top).toBe('0px')
+  expect(marker.bottom).toBe('0px')
+  expect(marker.height).toBe(marker.rowHeight)
+  expect(marker.gap).toBe('0px')
   await expect(list.getByRole('button', { name: /Everyday Sneakers/ })).toHaveCSS('border-radius', '0px')
   await expect(page.getByRole('table', { name: 'SKUs for Everyday Sneakers' })).toContainText('SN-WHT-38')
   const search = page.getByRole('searchbox')
