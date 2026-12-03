@@ -54,6 +54,7 @@ test('loads the public storefront without JWT or fixture products', async ({ pag
 })
 
 test('tenant host opens its storefront and prefills customer registration', async ({ page, baseURL }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   await setup(page, (route, path) => {
     expect(path).toBe(publicPath + 'real-store')
     expect(route.request().headers().authorization).toBeUndefined()
@@ -65,8 +66,14 @@ test('tenant host opens its storefront and prefills customer registration', asyn
   await expect(page).toHaveURL(/\/store\/real-store$/)
   await expect(page.getByRole('heading', { name: 'Real Store', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Sign up' }).click()
+  await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
+  await page.getByLabel('Email address', { exact: true }).fill('customer@example.test')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(page.getByLabel('Store subdomain')).toHaveValue('real-store')
   await page.goto(new URL('/auth/register/customer', tenantUrl).href)
+  await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
+  await page.getByLabel('Email address', { exact: true }).fill('customer@example.test')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(page.getByLabel('Store subdomain')).toHaveValue('real-store')
 })
 

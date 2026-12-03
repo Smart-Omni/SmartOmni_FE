@@ -103,6 +103,7 @@ test('change password uses snake_case fields and offers a new login', async ({ p
 })
 
 test('Customer registration handles conflict and creates a real API session', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   let body, calls = 0
   await setup(page, async (route, path) => {
     if (path.endsWith('/register')) {
@@ -116,16 +117,64 @@ test('Customer registration handles conflict and creates a real API session', as
   await page.goto('/auth/register/customer?subdomain=test-store')
   await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
   await page.getByLabel('Email address', { exact: true }).fill('customer@example.test')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByLabel('Store subdomain')).toHaveValue('test-store')
   await page.getByLabel('Password', { exact: true }).fill('Secret123')
   await page.getByLabel('Confirm password', { exact: true }).fill('Secret123')
-  await page.getByRole('button', { name: 'Create Customer account', exact: true }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  expect(calls).toBe(0)
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('Email already exists')
-  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Customer Name')
-  await page.getByRole('button', { name: 'Create Customer account', exact: true }).click()
+  await expect(page.getByText('Customer Name', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(page).toHaveURL(/\/customer\/profile$/)
   expect(body).toEqual({ full_name: 'Customer Name', email: 'customer@example.test', phone: '', subdomain: 'test-store', password: 'Secret123' })
   expect(await page.evaluate(() => JSON.stringify(sessionStorage) + JSON.stringify(localStorage))).not.toContain('Secret123')
   await expect(page.getByRole('link', { name: 'User accounts' })).toHaveCount(0)
+})
+
+test('Customer wizard validates steps, keeps drafts and applies the selected dial code', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+  await page.setViewportSize({ width: 375, height: 900 })
+  const requests = []
+  await setup(page, async (route, path) => {
+    if (path === '/api/v1/auth/register') {
+      requests.push(route.request().postDataJSON())
+      await fail(route, 'Registration unavailable', 503)
+      return true
+    }
+    return false
+  })
+  await page.goto('/auth/register/customer?subdomain=test-store')
+  await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
+  await page.getByLabel('Email address', { exact: true }).fill('Customer@Example.test')
+  await expect(page.getByRole('combobox', { name: 'Country code' })).toHaveText('+84')
+  await page.getByRole('combobox', { name: 'Country code' }).click()
+  await page.getByRole('option', { name: /Singapore/ }).click()
+  await page.getByLabel('Phone (optional)', { exact: true }).fill('9123 4567')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByLabel('Store subdomain').fill('invalid store')
+  await page.getByLabel('Password', { exact: true }).fill('Secret123')
+  await page.getByLabel('Confirm password', { exact: true }).fill('Different123')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Enter a store subdomain')
+  await page.getByLabel('Store subdomain').fill('test-store')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Passwords do not match.')
+  await page.getByLabel('Confirm password', { exact: true }).fill('Secret123')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByText('+6591234567', { exact: true })).toBeVisible()
+  expect(requests).toHaveLength(0)
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('Secret123')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('combobox', { name: 'Country code' })).toHaveText('+65')
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Customer Name')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Registration unavailable')
+  expect(requests).toEqual([{ full_name: 'Customer Name', email: 'customer@example.test', phone: '+6591234567', subdomain: 'test-store', password: 'Secret123' }])
 })
 
 test('user list sends filters and reads snake_case pagination', async ({ page }) => {

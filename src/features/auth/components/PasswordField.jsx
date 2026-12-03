@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/button'
 import formStyles from './AuthForm.module.css'
 import styles from './PasswordField.module.css'
 
-export function PasswordField({ id, value, onChange, onBlur, error, autoComplete = 'new-password', name = 'password', label }) {
+export function PasswordField({ id, value, onChange, onBlur, error, autoComplete = 'new-password', name = 'password', label, showRequired = false }) {
   const { t } = useI18n()
   const [visible, setVisible] = useState(false)
   const isConfirm = name === 'confirmPassword'
@@ -14,9 +14,9 @@ export function PasswordField({ id, value, onChange, onBlur, error, autoComplete
     ? t(isConfirm ? 'auth.passwordField.hideConfirmPassword' : 'auth.passwordField.hidePassword')
     : t(isConfirm ? 'auth.passwordField.showConfirmPassword' : 'auth.passwordField.showPassword')
   return <div className={formStyles.field}>
-    <label htmlFor={id}>{resolvedLabel}</label>
+    <label htmlFor={id}>{resolvedLabel}{showRequired && <span className={formStyles.required} aria-hidden="true">*</span>}</label>
     <div className={styles.control}>
-      <input id={id} name={name} type={visible ? 'text' : 'password'} required
+      <input id={id} aria-label={resolvedLabel} name={name} type={visible ? 'text' : 'password'} required
         autoComplete={autoComplete} value={value} onChange={onChange} onBlur={onBlur}
         placeholder={t(isConfirm ? 'auth.passwordField.confirmPlaceholder' : 'auth.passwordField.placeholder')} className={`${formStyles.input} ${styles.input}`}
         aria-invalid={Boolean(error)} aria-describedby={`${id}-error`} />
