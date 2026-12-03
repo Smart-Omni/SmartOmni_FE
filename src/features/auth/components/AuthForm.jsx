@@ -7,6 +7,7 @@ import { PasswordField } from './PasswordField'
 import { GoogleContinue } from './GoogleContinue'
 import { validateField } from '../lib/validation'
 import { signInDemo } from '../lib/demoSession'
+import { linkedShopSubdomain } from '@/services/api/storefront'
 import { useDemoSession } from '../hooks/useDemoSession'
 import styles from './AuthForm.module.css'
 import { customerByEmail } from '@/features/customer/customerStore'
@@ -69,7 +70,7 @@ export function AuthForm() {
       return
     }
     setBusy(true)
-    const result = await signInDemo(values.email, values.password)
+    const result = await signInDemo(values.email, values.password, linkedShopSubdomain(params))
     setBusy(false)
     if (result.error) {
       setNotice(result.error)

@@ -162,6 +162,14 @@ export default {
     passwordsMismatch: 'Mật khẩu xác nhận không khớp.',
     invalidSubdomain: 'Nhập tên miền phụ cửa hàng gồm 3–30 ký tự chữ thường, số hoặc dấu gạch ngang.',
     createdSuccess: 'Đã tạo tài khoản thành công.',
+    emailExists: 'Email này đã có tài khoản SmartOmni. Tài khoản dùng được ở mọi cửa hàng, hãy đăng nhập.',
+    signInInstead: 'Đăng nhập bằng email này',
+  },
+  apiErrors: {
+    tenantMismatch: 'Phiên đăng nhập thuộc cửa hàng khác. Vui lòng đăng nhập lại tại cửa hàng này.',
+    tenantLocked: 'Cửa hàng này đang tạm khóa. Vui lòng liên hệ cửa hàng hoặc bộ phận hỗ trợ.',
+    customerNoTenant: 'Vui lòng chọn cửa hàng trước khi tiếp tục.',
+    storeNotFound: 'Không tìm thấy cửa hàng này. Kiểm tra lại địa chỉ hoặc mã cửa hàng.',
   },
   apiResetPassword: {
     setNewTitle: 'Đặt mật khẩu mới',
