@@ -11,6 +11,7 @@ const ok = (route, data) => route.fulfill({ contentType: 'application/json', bod
 const fail = (route, status, message) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ success: false, message }) })
 
 async function setup(page, handler, role = 'TENANT_ADMIN', pro = false) {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname
     if (!path.startsWith('/api/')) return route.continue()
@@ -39,11 +40,11 @@ test('TikTok OAuth forwards code/state without Shopee shop_id and keeps the sele
     return false
   })
   await login(page)
-  await page.getByRole('combobox', { name: 'Marketplace', exact: true }).selectOption('tiktok-shop')
+  await page.getByRole('button', { name: 'TikTok Shop', exact: true }).click()
   await page.getByRole('button', { name: 'Connect TikTok Shop', exact: true }).click()
   await expect.poll(() => callbacks).toBe(1)
   await expect(page).toHaveURL(/merchant\/shops\?marketplace=tiktok-shop$/)
-  await expect(page.getByRole('combobox', { name: 'Marketplace', exact: true })).toHaveValue('tiktok-shop')
+  await expect(page.getByRole('button', { name: 'TikTok Shop', exact: true })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('TikTok configuration error and callback denial stay visible without fake connection', async ({ page }) => {
@@ -52,7 +53,7 @@ test('TikTok configuration error and callback denial stay visible without fake c
     return false
   })
   await login(page)
-  await page.getByRole('combobox', { name: 'Marketplace', exact: true }).selectOption('tiktok-shop')
+  await page.getByRole('button', { name: 'TikTok Shop', exact: true }).click()
   await page.getByRole('button', { name: 'Connect TikTok Shop', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('TikTok authorization is not configured')
   await page.goto('/merchant/channels/tiktok-shop/callback?error=access_denied')

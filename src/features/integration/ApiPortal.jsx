@@ -163,7 +163,7 @@ export default function ApiPortal() {
     <div className={customer && pathname === '/customer' ? `${styles.main} ${menu.square}` : styles.main}>
       <header className={merchant ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
       <main id="main-content" tabIndex={-1} className={marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content}><div className={marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page}>
-        {!settings && !profile && <div className={workspace.heading}><h1>{currentLabel}</h1><p>{session.name} · {session.tenantDomain || session.roleLabel}</p></div>}
+        {!settings && !profile && pathname !== '/merchant/shops' && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
         {content}
       </div></main>
     </div>

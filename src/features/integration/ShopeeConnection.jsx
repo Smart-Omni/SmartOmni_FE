@@ -6,11 +6,12 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/
 import { shopeeApi } from '@/services/api/shopee'
 import { isHostedDomain } from '@/services/api/storefront'
 import { marketplaces } from './marketplaces'
-import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
+import { DataTable, Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
 import { dateTime, useApiAction } from './apiHelpers'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
+import pageStyles from './MarketplaceWorkspace.module.css'
 
 // Return to the origin that holds this tab's session. TikTok matches redirect URIs exactly,
 // so hosted TikTok keeps the BE default (TIKTOK_REDIRECT_URI) instead of a per-subdomain URI.
@@ -47,13 +48,13 @@ export default function ShopeeConnection({ session, provider = 'shopee' }) {
       window.location.assign(target.href)
     }, t('channels.connection.redirecting', { name }))
   }
-  return <><OwnerPanel title={t('channels.connection.title', { name })}><p>{t('channels.connection.subtitle')}</p><ResourceState resource={resource} />{!resource.loading && !resource.error && <>
+  return <><div className={pageStyles.body}><ResourceState resource={resource} />{!resource.loading && !resource.error && <>
     {shop ? <DataTable label={t('channels.connection.tableLabel')} headings={[t('channels.connection.headings.shop'), t('channels.connection.headings.status'), t('channels.connection.headings.connected'), t('channels.connection.headings.tokenExpiry')]}><tr><td>{shop.shopName || shop.shopId}<p>{shop.shopId} · {shop.shopRegion}</p></td><td><strong>{shop.status}</strong>{provider === 'tiktok-shop' && (shop.grantedScopes?.length ? <p title={shop.grantedScopes.join(', ')}>{t('channels.connection.scopesGranted', { count: shop.grantedScopes.length })}</p> : <p className={styles.error}>{t('channels.connection.unknownScopesWarning')}</p>)}{shop.needsReconnect && <p>{t('channels.connection.needsReconnect')}</p>}{shop.lastErrorCode && <p className={styles.error}>{shop.lastErrorCode} · {dateTime(shop.lastErrorAt)}</p>}</td><td>{dateTime(shop.connectedAt)}</td><td>{shop.refreshTokenExpiresAt ? <>{dateTime(shop.refreshTokenExpiresAt)}<p>{t('channels.connection.refreshTokenHint', { date: dateTime(shop.accessTokenExpiresAt) })}</p></> : dateTime(shop.accessTokenExpiresAt)}</td></tr></DataTable> : <p className={styles.empty}>{t('channels.connection.empty', { name })}</p>}
     <div className={styles.actions}>{owner && <Button variant={shop && shop.status === 'CONNECTED' && !shop.needsReconnect ? 'outline' : undefined} disabled={action.busy} onClick={connect}>{shop ? t('channels.connection.reconnect', { name }) : t('channels.connection.connect', { name })}</Button>}<Button variant="outline" disabled={action.busy} onClick={resource.reload}>{t('channels.connection.refreshConnection')}</Button>{owner && shop && shop.status !== 'DISCONNECTED' && <Button variant="destructive" disabled={action.busy} onClick={() => setConfirm(true)}>{t('channels.connection.disconnect', { name })}</Button>}</div>
     {confirm && <div className={styles.message}><p>{t('channels.connection.disconnectConfirmText', { name })}</p><div className={styles.actions}><Button variant="secondary" onClick={() => setConfirm(false)}>{t('channels.connection.keepConnection')}</Button><Button variant="outline" disabled={action.busy} onClick={() => action.run(() => api.disconnect({ wipeCatalog: false }), t('channels.connection.disconnectedFeedback', { name }), () => { setConfirm(false); resource.reload() })}>{t('channels.connection.disconnectKeepCatalog')}</Button><Button variant="destructive" disabled={action.busy} onClick={() => action.run(() => api.disconnect({ wipeCatalog: true }), t('channels.connection.disconnectedWipedFeedback', { name }), () => { setConfirm(false); resource.reload() })}>{t('channels.connection.disconnectWipeData')}</Button></div></div>}
     {shop?.status === 'CONNECTED' && <div className={`${styles.actions} ${styles.relatedLinks}`}>
-      <Link to={`/merchant/manager/imports?marketplace=${provider}`}>{t('channels.connection.importProducts')}</Link>
-      <Link to={`/merchant/manager/orders?source=${provider === 'shopee' ? 'shopee' : 'tiktok'}`}>{t('channels.connection.viewOrders')}</Link>
+      <Button asChild variant="outline"><Link to={`/merchant/manager/imports?marketplace=${provider}`}>{t('channels.connection.importProducts')}</Link></Button>
+      <Button asChild variant="outline"><Link to={`/merchant/manager/orders?source=${provider === 'shopee' ? 'shopee' : 'tiktok'}`}>{t('channels.connection.viewOrders')}</Link></Button>
       {provider === 'shopee' && <Button variant="outline" onClick={() => setShowChannels(true)}>{t('channels.connection.viewShippingChannels')}</Button>}
     </div>}
     {provider === 'shopee' && shop?.status === 'CONNECTED' && typeof shop.autoImportProducts === 'boolean' &&
@@ -66,7 +67,7 @@ export default function ShopeeConnection({ session, provider = 'shopee' }) {
           }} />
         {t('channels.connection.autoImportLabel')}
       </label>}
-  </>}<Feedback value={action.feedback} /></OwnerPanel>
+  </>}<Feedback value={action.feedback} /></div>
   {showChannels && <ShopeeChannels close={() => setShowChannels(false)} />}
   </>
 }

@@ -9,6 +9,7 @@ const order = { id: 501, platformOrderId: 'SP1042', platform: 'SHOPEE', status: 
 
 async function json(route, data, status = 200) { await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ success: status < 400, data, ...(status >= 400 ? { message: data.message } : {}) }) }) }
 async function setup(page, handler = async () => false) {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname
     if (!path.startsWith('/api/')) return route.continue()
