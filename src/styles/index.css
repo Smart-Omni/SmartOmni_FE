@@ -27,6 +27,7 @@
 }
 
 :root {
+  --radius-button: 999px;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, sans-serif;
   color: #171717;
   background: #fff;
@@ -39,6 +40,8 @@ html { scroll-behavior: auto; }
 body { margin: 0; min-width: 320px; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
+/* Product-wide button shape; overrides legacy component radius declarations. */
+:root :is(button, [data-slot='button'], [role='button'], input[type='submit'], input[type='button'], input[type='reset']):not([role='combobox']) { border-radius: var(--radius-button) !important; }
 ::selection { background: #dedede; }
 :focus-visible { outline: 2px solid #171717; outline-offset: 3px; }
 

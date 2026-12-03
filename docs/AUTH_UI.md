@@ -1,5 +1,10 @@
 # Authentication and tenant registration flow
 
+## Shared UI style
+
+- All action buttons use the same pill shape as login. Use the shared `Button` component; the global `--radius-button` token in `src/styles/index.css` also applies to legacy buttons and links rendered as buttons. Keep the pill shape for every action button size and variant, including icon buttons. Combobox triggers inside form fields, such as the phone country-code selector, retain the field's shape.
+- Required fields in Customer and store registration show a red `*` next to their label. Optional fields have no marker.
+
 ## Current flow
 
 Tenant Owner account registration ends before workspace setup:
