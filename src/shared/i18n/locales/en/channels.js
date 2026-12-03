@@ -71,6 +71,7 @@ export default {
     completingAuth: 'Completing {name} authorization…',
   },
   history: {
+    startedAt: 'Started', finishedAt: 'Finished', noItemDetails: 'No item-level details are available in this report.', detailsPending: 'This import is still processing.',
     refresh: 'Refresh', sync: 'Synchronize', search: 'Search run ID, status or error…', statusFilter: 'Import status filter',
     filters: { ALL: 'All statuses', success: 'Successful', processing: 'Processing', warning: 'Needs review', error: 'Errors' },
     statuses: { COMPLETED: 'Completed', COMPLETED_WITH_ERRORS: 'Completed with issues', SUCCESS: 'Successful', SUCCEEDED: 'Successful', FAILED: 'Failed', RUNNING: 'Running', QUEUED: 'Queued', PROCESSING: 'Processing', IN_PROGRESS: 'In progress', PARTIAL: 'Partially completed', STOPPED_SKU_LIMIT: 'SKU limit reached' },

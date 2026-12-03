@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test'
 const shopee = '/api/v1/marketplace-connections/shopee'
 const tiktok = '/api/v1/tiktok/products'
 const run = (id, status, extra = {}) => ({ runId: id, status, startedAt: '2026-12-03T07:30:00Z', finishedAt: status === 'running' ? null : '2026-12-03T07:32:00Z', counters: { productsSeen: 42, productsCreated: 10, productsUpdated: 30, productsFailed: 2, productsSkipped: 0, skusCreated: 65, skusLinked: 63, skusUnmatched: 2, skusConflicted: 0 }, ...extra })
-const reports = [run(105, 'completed_with_errors', { skuLimitReached: true, items: [{ externalProductId: 'item-1', externalSkuId: 'sku-1', outcome: 'UNMATCHED', message: 'Missing seller SKU' }], itemsOmitted: 2 }), run(104, 'completed'), run(103, 'failed', { errorMessage: 'Channel unavailable' })]
+const reports = [run(105, 'completed_with_errors', { skuLimitReached: true, items: [{ externalProductId: 'item-1', externalSkuId: 'sku-1', outcome: 'UNMATCHED', message: 'Missing seller SKU' }], itemsOmitted: 2 }), run(104, 'completed', { counters: { productsSeen: 30, productsCreated: 0, productsUpdated: 30, productsFailed: 0, productsSkipped: 0, skusCreated: 0, skusLinked: 0, skusUnmatched: 0, skusConflicted: 0 } }), run(103, 'failed', { errorMessage: 'Channel unavailable' })]
 
 async function setup(page, { mode = 'loaded', running = false, language = 'en' } = {}) {
   const writes = []
@@ -123,4 +123,28 @@ test('history fits desktop and mobile with square panels and rounded controls', 
     if (width > 800) expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true)
     await page.screenshot({ path: `artifacts/import-history/vi-${width}.png`, fullPage: true })
   }
+})
+
+test('compact report balances results, focuses its title and distinguishes missing details from success', async ({ page }) => {
+  await setup(page, { language: 'vi' })
+  await page.getByRole('button', { name: 'Xem lần nhập #104', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: 'Lần nhập #104', exact: true })).toBeFocused()
+  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).not.toBeFocused()
+  await expect(dialog).toHaveCSS('width', '680px')
+  await expect(dialog.getByText('30', { exact: true })).toHaveCount(2)
+  await expect(dialog.getByText('Không có lỗi nào được ghi nhận.', { exact: true })).toBeVisible()
+  await expect(dialog.getByRole('button')).toHaveCount(1)
+  await page.screenshot({ path: 'artifacts/import-history/compact-report-desktop.png', animations: 'disabled' })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(dialog).toHaveCSS('width', '343px')
+  await expect.poll(async () => (await dialog.boundingBox()).x).toBeGreaterThanOrEqual(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: 'artifacts/import-history/compact-report-mobile.png', animations: 'disabled' })
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Xem lần nhập #103', exact: true }).click()
+  await expect(dialog.getByText('Báo cáo chưa có chi tiết kết quả từng mục.', { exact: true })).toBeVisible()
+  await expect(dialog.getByText('Không có lỗi nào được ghi nhận.', { exact: true })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 })

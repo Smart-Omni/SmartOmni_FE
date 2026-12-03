@@ -71,6 +71,7 @@ export default {
     completingAuth: 'Đang hoàn tất ủy quyền {name}…',
   },
   history: {
+    startedAt: 'Bắt đầu', finishedAt: 'Hoàn tất', noItemDetails: 'Báo cáo chưa có chi tiết kết quả từng mục.', detailsPending: 'Lần nhập đang được xử lý.',
     refresh: 'Làm mới', sync: 'Đồng bộ', search: 'Tìm mã lần nhập, trạng thái hoặc lỗi…', statusFilter: 'Lọc trạng thái nhập',
     filters: { ALL: 'Tất cả trạng thái', success: 'Thành công', processing: 'Đang xử lý', warning: 'Cần kiểm tra', error: 'Lỗi' },
     statuses: { COMPLETED: 'Hoàn tất', COMPLETED_WITH_ERRORS: 'Hoàn tất, cần kiểm tra', SUCCESS: 'Thành công', SUCCEEDED: 'Thành công', FAILED: 'Thất bại', RUNNING: 'Đang chạy', QUEUED: 'Đang chờ', PROCESSING: 'Đang xử lý', IN_PROGRESS: 'Đang xử lý', PARTIAL: 'Hoàn tất một phần', STOPPED_SKU_LIMIT: 'Đạt giới hạn SKU' },
