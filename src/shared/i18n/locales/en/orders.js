@@ -5,7 +5,7 @@ export default {
     missingDeadlines: 'SLA excludes {count} pending orders without a deadline from the channel.',
     preparation: 'Preparation',
     sortSla: 'Nearest deadline',
-    "title": "Orders",
+    "title": "Orders & shipping",
     "sync": "Sync orders",
     "slaTitle": "Shipping deadlines (SLA)",
     "stageFilter": "Order stage",

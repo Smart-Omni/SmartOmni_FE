@@ -5,7 +5,7 @@ export default {
     missingDeadlines: 'Chưa tính SLA cho {count} đơn chờ chuẩn bị vì sàn chưa trả hạn giao.',
     preparation: 'Chuẩn bị hàng',
     sortSla: 'Hạn giao gần nhất',
-    "title": "Đơn hàng",
+    "title": "Đơn hàng & vận chuyển",
     "sync": "Đồng bộ đơn hàng",
     "slaTitle": "Tổng quan hạn giao hàng (SLA)",
     "stageFilter": "Trạng thái đơn hàng",
