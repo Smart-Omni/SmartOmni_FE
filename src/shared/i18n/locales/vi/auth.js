@@ -169,7 +169,7 @@ export default {
     newPassword: 'Mật khẩu mới',
     confirmNewPassword: 'Xác nhận mật khẩu mới',
     updatePassword: 'Cập nhật mật khẩu',
-    requestReset: 'Gửi yêu cầu đặt lại mật khẩu',
+    requestReset: 'Gửi yêu cầu',
     passwordsMismatch: 'Mật khẩu xác nhận không khớp.',
     updatedSuccess: 'Đã cập nhật mật khẩu. Vui lòng đăng nhập bằng mật khẩu mới.',
     requestedSuccess: 'Nếu email này đã được đăng ký, hệ thống sẽ xử lý yêu cầu đặt lại mật khẩu của bạn.',

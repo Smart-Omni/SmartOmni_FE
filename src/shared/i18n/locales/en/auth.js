@@ -169,7 +169,7 @@ export default {
     newPassword: 'New password',
     confirmNewPassword: 'Confirm new password',
     updatePassword: 'Update password',
-    requestReset: 'Request password reset',
+    requestReset: 'Send request',
     passwordsMismatch: 'Passwords do not match.',
     updatedSuccess: 'Password updated. Sign in with your new password.',
     requestedSuccess: 'If this email is registered, the server will process your reset request.',
