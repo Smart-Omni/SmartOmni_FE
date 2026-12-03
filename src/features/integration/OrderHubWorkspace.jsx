@@ -25,6 +25,25 @@ function Filter({ label, value, onChange, options }) {
   </Select.Root>
 }
 
+function OrderActionsMenu({ actions, onAction, order, busy, tiktokTools }) {
+  const { t } = useI18n()
+  const labels = { support: 'reportSupport', review: 'reviewCancellation', cancel: 'cancelOrder', escrow: 'viewEscrow' }
+  if (!actions.length && !tiktokTools) return null
+  return <DropdownMenu.Root><DropdownMenu.Trigger asChild><Button variant="outline" disabled={busy}>
+    {t('orders.workspace.moreActions')}<ChevronDown size={14} /></Button></DropdownMenu.Trigger><DropdownMenu.Portal>
+    <DropdownMenu.Content className={css.popup} align="start" sideOffset={6} collisionPadding={16}>
+      {actions.map(type => <DropdownMenu.Item className={css.option} data-destructive={type === 'cancel'} key={type}
+        onSelect={() => onAction(type, order)}>{t('orders.hub.actions.' + labels[type])}</DropdownMenu.Item>)}
+      {tiktokTools && <>
+        {actions.length > 0 && <DropdownMenu.Separator className={css.menuSeparator} />}
+        {tiktokTools.stockItems.map(item => <DropdownMenu.Item className={css.option} key={`${item.skuId}:${item.price}`}
+          onSelect={() => tiktokTools.openStock(item)}>{t('orders.tiktok.dialogs.updateStockBtn', { sku: item.sku })}</DropdownMenu.Item>)}
+        <DropdownMenu.Item className={css.option} onSelect={tiktokTools.openEligibility}>{t('orders.common.checkAfterSalesEligibility')}</DropdownMenu.Item>
+      </>}
+    </DropdownMenu.Content></DropdownMenu.Portal>
+  </DropdownMenu.Root>
+}
+
 export default function OrderHubWorkspace({ resource, channel, setChannel, orders, loadedCount, activeOrder, selectOrder,
   stage, setStage, stageCounts, slaFilter, setSlaFilter, metrics, sortBy, setSortBy, query, setQuery,
   selectedIds, toggleSelect, selectedCount, clearSelection, selectUrgent, pickingCount, onPicking, onBatch,
@@ -52,7 +71,6 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
     ...(activeOrder.meta.canCancel ? ['cancel'] : []),
     ...(channel === 'TIKTOK' && activeOrder.rawStatus === 'UNPAID' ? [] : ['escrow']),
   ] : []
-  const actionLabels = { support: 'reportSupport', review: 'reviewCancellation', cancel: 'cancelOrder', escrow: 'viewEscrow' }
   const slaDeadline = activeOrder?.meta.isCancelReq ? activeOrder.cancelRespondBy : activeOrder?.deadlineAt
 
   return <section className={css.workspace} aria-label={t('orders.workspace.title')}>
@@ -164,16 +182,13 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
               <td>{item.qty}</td><td>{money(item.price)}</td><td>{money(item.price * item.qty)}</td></tr>)}</tbody>
           </table></div> : <p className={css.note}>{t('orders.hub.detail.noItems')}</p>}
           <div className={css.total}><span>{t('orders.workspace.total')}</span><strong>{money(activeOrder.totalAmount)}</strong></div>
-          {channel === 'TIKTOK' && <div className={css.tiktokTools}><TiktokDetailTools key={activeOrder.id} orderId={activeOrder.id} items={activeOrder.items} /></div>}
         </div>
         <footer className={css.detailActions}>
           {(activeOrder.meta.hasLabel || activeOrder.trackingNumber) && <Button variant="outline" disabled={busy} onClick={() => onAction('print', activeOrder)}><Printer size={14} />{t('orders.hub.actions.printLabel')}</Button>}
-          {extraActions.length > 0 && <DropdownMenu.Root><DropdownMenu.Trigger asChild><Button variant="outline" disabled={busy}>
-            {t('orders.workspace.moreActions')}<ChevronDown size={14} /></Button></DropdownMenu.Trigger><DropdownMenu.Portal>
-            <DropdownMenu.Content className={css.popup} align="start" sideOffset={6} collisionPadding={16}>
-              {extraActions.map(type => <DropdownMenu.Item className={css.option} data-destructive={type === 'cancel'} key={type}
-                onSelect={() => onAction(type, activeOrder)}>{t('orders.hub.actions.' + actionLabels[type])}</DropdownMenu.Item>)}
-            </DropdownMenu.Content></DropdownMenu.Portal></DropdownMenu.Root>}
+          {channel === 'TIKTOK'
+            ? <TiktokDetailTools key={activeOrder.id} orderId={activeOrder.id} items={activeOrder.items}
+              renderMenu={tools => <OrderActionsMenu actions={extraActions} onAction={onAction} order={activeOrder} busy={busy} tiktokTools={tools} />} />
+            : <OrderActionsMenu actions={extraActions} onAction={onAction} order={activeOrder} busy={busy} />}
           {activeOrder.meta.canPrepare && <Button disabled={busy} onClick={() => onAction('prepare', activeOrder)}><Truck size={14} />{t('orders.hub.actions.prepareOrder')}</Button>}
           {activeOrder.meta.canHandover && <Button disabled={busy} onClick={() => onAction('handover', activeOrder)}><Truck size={14} />{t('orders.hub.actions.handOver')}</Button>}
         </footer>

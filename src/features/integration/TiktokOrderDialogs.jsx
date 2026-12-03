@@ -262,53 +262,49 @@ export function TiktokBuyerCancelDialog({ request, close, done }) {
   )
 }
 
-// TikTok-only tools inside the order detail dialog: push SKU stock and check which after-sales requests are allowed.
-export function TiktokDetailTools({ orderId, items }) {
+// Keep the tools mounted outside the dropdown content so closing the menu does not discard the dialog.
+export function TiktokDetailTools({ orderId, items, renderMenu }) {
   const { t } = useI18n()
   const [selected, setSelected] = useState(null)
-  const [quantity, setQuantity] = useState('')
   const [checking, setChecking] = useState(false)
+  const stockItems = items.filter(item => item.productId && item.skuId)
+  return <>
+    {renderMenu({ stockItems, openStock: setSelected, openEligibility: () => setChecking(true) })}
+    {selected && <TiktokStockDialog item={selected} close={() => setSelected(null)} />}
+    {checking && <HubDialog title={t('orders.common.checkAfterSalesEligibility')}
+      description={t('orders.common.tiktokOrder', { id: orderId })} close={() => setChecking(false)}>
+      <TiktokEligibility orderId={orderId} />
+    </HubDialog>}
+  </>
+}
+
+function TiktokStockDialog({ item, close }) {
+  const { t } = useI18n()
+  const [quantity, setQuantity] = useState('')
   const action = useApiAction()
   const validQuantity = /^\d+$/.test(quantity) && Number(quantity) <= 2147483647
-  const stockItems = items.filter(item => item.productId && item.skuId)
-
   function submit(event) {
     event.preventDefault()
-    if (!selected || !validQuantity) return
+    if (!validQuantity) return
     action.run(
-      () => tiktokApi.updateStock(selected.productId, selected.skuId, Number(quantity)),
-      t('orders.common.tiktokStockUpdated', { skuId: selected.skuId }),
-      () => setSelected(null)
+      () => tiktokApi.updateStock(item.productId, item.skuId, Number(quantity)),
+      t('orders.common.tiktokStockUpdated', { skuId: item.skuId }),
     )
   }
-
-  return (
-    <>
-      <div className={styles.actions}>
-        {stockItems.map(item => (
-          <Button key={`${item.skuId}:${item.price}`} variant="outline" disabled={action.busy} onClick={() => { setSelected(item); setQuantity('') }}>
-            {t('orders.tiktok.dialogs.updateStockBtn', { sku: item.sku })}
-          </Button>
-        ))}
-        <Button variant="outline" aria-expanded={checking} onClick={() => setChecking(!checking)}>
-          {checking ? t('orders.common.hideAfterSalesEligibility') : t('orders.common.checkAfterSalesEligibility')}
-        </Button>
-      </div>
-      {selected && (
-        <form className={styles.form} onSubmit={submit}>
-          <p>{t('orders.tiktok.dialogs.setStockPrefix')}<strong>{selected.name}</strong>{t('orders.tiktok.dialogs.setStockSuffix', { variant: selected.variant })}</p>
-          <p className={styles.note}>{t('orders.common.productSkuId', { productId: selected.productId, skuId: selected.skuId })}</p>
-          <label className={styles.field}>
-            {t('orders.common.newTiktokStockQty')}
-            <input type="number" min="0" max="2147483647" step="1" required value={quantity} disabled={action.busy} onChange={e => setQuantity(e.target.value)} />
-          </label>
-          <FormActions busy={action.busy} close={() => setSelected(null)} disabled={!validQuantity} label={t('orders.common.confirmStockUpdate')} busyLabel={t('orders.common.updating')} />
-        </form>
-      )}
+  return <HubDialog title={t('orders.tiktok.dialogs.updateStockBtn', { sku: item.sku })}
+    description={t('orders.common.productSkuId', { productId: item.productId, skuId: item.skuId })} busy={action.busy} close={close}>
+    <form className={styles.form} onSubmit={submit}>
+      <p>{t('orders.tiktok.dialogs.setStockPrefix')}<strong>{item.name}</strong>{t('orders.tiktok.dialogs.setStockSuffix', { variant: item.variant })}</p>
+      <label className={styles.field}>
+        {t('orders.common.newTiktokStockQty')}
+        <input type="number" min="0" max="2147483647" step="1" required value={quantity} disabled={action.busy} onChange={event => setQuantity(event.target.value)} />
+      </label>
       <Feedback value={action.feedback} />
-      {checking && <TiktokEligibility orderId={orderId} />}
-    </>
-  )
+      <div className={styles.actions}><Button type="submit" disabled={action.busy || !validQuantity}>
+        {t(action.busy ? 'orders.common.updating' : 'orders.common.confirmStockUpdate')}
+      </Button></div>
+    </form>
+  </HubDialog>
 }
 
 function TiktokEligibility({ orderId }) {

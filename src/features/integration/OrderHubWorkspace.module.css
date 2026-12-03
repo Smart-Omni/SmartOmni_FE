@@ -40,6 +40,7 @@
 .option[data-highlighted], .option[data-state='checked'] { background: var(--color-secondary); }
 .option[data-destructive='true'][data-highlighted] { color: #b42332; background: #fff2f3; }
 .option[data-disabled] { color: var(--color-muted-foreground); cursor: default; opacity: .6; }
+.menuSeparator { height: 1px; margin: 4px -4px; background: var(--color-border); }
 .batchTools { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 24px; border-bottom: 1px solid var(--color-border); font-size: 12px; color: var(--color-muted-foreground); }
 .batchTools button { font-size: 12px; }
 .feedback:empty { display: none; }
@@ -88,7 +89,6 @@
 .items p { margin: 4px 0 0; color: var(--color-muted-foreground); }
 .note { padding: 0 20px 14px; margin: 0; font-size: 13px; line-height: 1.6; }
 .total { display: flex; justify-content: flex-end; align-items: center; gap: 24px; padding: 15px 20px; font-size: 13px; }
-.tiktokTools { padding: 0 20px 16px; }
 .detailActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--color-border); background: var(--color-background); }
 .detailActions > button:last-child:not(:first-child) { margin-left: auto; }
 .footer { display: flex; flex: none; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 24px; border-top: 1px solid var(--color-border); font-size: 12px; color: var(--color-muted-foreground); }
