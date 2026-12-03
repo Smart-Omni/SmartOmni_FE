@@ -8,9 +8,9 @@ import { SectionHeading } from '../components/SectionHeading'
 import styles from './OfferComparison.module.css'
 
 const colors = [
-  { key: 'silver', swatch: '#d7d7d5', sku: 'WT-SLV', filter: 'none' },
-  { key: 'gold', swatch: '#c7b083', sku: 'WT-GLD', filter: 'sepia(.65) saturate(1.2)' },
-  { key: 'black', swatch: '#343434', sku: 'WT-BLK', filter: 'brightness(.65) contrast(1.1)' },
+  { key: 'gold', swatch: '#c7b083', sku: 'WT-GLD', filter: 'none' },
+  { key: 'silver', swatch: '#d7d7d5', sku: 'WT-SLV', filter: 'grayscale(1)' },
+  { key: 'black', swatch: '#343434', sku: 'WT-BLK', filter: 'grayscale(1) contrast(1.25)' },
 ]
 
 export function OfferComparison() {
@@ -39,7 +39,7 @@ export function OfferComparison() {
             <p className={styles.productDescription}>{t('landing.offerComparison.productDescLine1')}<br />{t('landing.offerComparison.productDescLine2')}</p>
             <small>SKU {selectedColor.sku}</small>
           </div>
-          <img className={styles.productImage} src="/images/product/watch-face.png" alt={t('landing.offerComparison.productImageAlt', { color: selectedColorName })} style={{ filter: selectedColor.filter }} />
+          <img className={styles.productImage} src="/images/product/astronomy-watch.png" alt={t('landing.offerComparison.productImageAlt', { color: selectedColorName })} style={{ filter: selectedColor.filter }} />
           <div className={styles.options}>
             <fieldset className={styles.colors}>
               <legend>{t('landing.offerComparison.colourLabel')} <strong>{selectedColorName}</strong></legend>
