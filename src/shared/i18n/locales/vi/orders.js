@@ -1,4 +1,10 @@
 export default {
+  shipForm: {
+    "dropoff": "Gửi tại bưu cục",
+    "pickup": "Đến lấy hàng",
+    "noAddresses": "Sàn chưa trả địa chỉ lấy hàng. Bạn có thể chọn gửi tại bưu cục.",
+    "noSlots": "Địa chỉ này chưa có khung giờ lấy hàng khả dụng. Hãy chọn địa chỉ khác hoặc gửi tại bưu cục."
+},
   workspace: {
     preparationShort: 'Soạn hàng',
     syncShort: 'Đồng bộ',

@@ -1,4 +1,5 @@
 import OrderHubWorkspace from './OrderHubWorkspace'
+import ShipOrderDialog from './ShipOrderDialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
@@ -633,96 +634,6 @@ function ChannelOrderHub({ channel, setChannel }) {
         </DialogContent>
       </Dialog>
     </>
-}
-
-function ShipOrderDialog({ orderSn, close, reload }) {
-  const { t } = useI18n()
-  const action = useApiAction()
-  const [mode, setMode] = useState('dropoff')
-  const [address, setAddress] = useState('')
-  const [slot, setSlot] = useState('')
-  const [branch, setBranch] = useState('')
-  const loader = useCallback(() => shopeeApi.shippingParameters(orderSn), [orderSn])
-  const resource = useApiResource(loader)
-  const parameters = resource.data
-  const addresses = parameters?.pickupAddresses || []
-  const selectedAddress = addresses.find(item => String(item.addressId) === address)
-
-  function submit(event) {
-    event.preventDefault()
-    action.run(
-      () => shopeeApi.ship(
-        orderSn,
-        mode === 'pickup'
-          ? { shippingMode: 'pickup', addressId: Number(address), pickupTimeId: slot }
-          : { shippingMode: 'dropoff', ...(branch ? { branchId: Number(branch) } : {}) }
-      ),
-      result => result?.trackingNumber
-        ? t('orders.hub.shopeeDialogs.shipConfirmedTracking', { trackingNumber: result.trackingNumber })
-        : t('orders.hub.shopeeDialogs.shipArranged'),
-      () => { reload(); close() }
-    )
-  }
-
-  return (
-    <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-      <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog}`}>
-        <DialogTitle>{t('orders.common.arrangeShipment')}</DialogTitle>
-        <DialogDescription>{t('orders.common.shopeeOrder', { id: orderSn })}</DialogDescription>
-        <ResourceState resource={resource} />
-        {!resource.loading && !resource.error && (
-          <form className={styles.form} onSubmit={submit}>
-            <label className={styles.field}>
-              {t('orders.common.handoverMethod')}
-              <select value={mode} onChange={e => setMode(e.target.value)}>
-                <option value="dropoff">{t('orders.common.handoverDropoffFull')}</option>
-                <option value="pickup">{t('orders.common.handoverPickupFull')}</option>
-              </select>
-            </label>
-            {mode === 'pickup' ? (
-              <>
-                <label className={styles.field}>
-                  {t('orders.hub.shopeeDialogs.pickupAddress')}
-                  <select required value={address} onChange={e => { setAddress(e.target.value); setSlot('') }}>
-                    <option value="">{t('orders.hub.shopeeDialogs.selectPickupAddress')}</option>
-                    {addresses.map(item => <option key={item.addressId} value={item.addressId}>{item.address}</option>)}
-                  </select>
-                </label>
-                <label className={styles.field}>
-                  {t('orders.hub.shopeeDialogs.pickupTimeSlot')}
-                  <select required value={slot} onChange={e => setSlot(e.target.value)}>
-                    <option value="">{t('orders.hub.shopeeDialogs.selectTimeSlot')}</option>
-                    {selectedAddress?.timeSlots?.map(item => (
-                      <option key={item.pickupTimeId} value={item.pickupTimeId}>
-                        {dateTime(item.date)} · {item.timeText}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </>
-            ) : parameters?.dropoffBranches?.length ? (
-              <label className={styles.field}>
-                {t('orders.hub.shopeeDialogs.dropoffBranch')}
-                <select required value={branch} onChange={e => setBranch(e.target.value)}>
-                  <option value="">{t('orders.hub.shopeeDialogs.selectBranch')}</option>
-                  {parameters.dropoffBranches.map(item => (
-                    <option key={item.branchId} value={item.branchId}>{item.address || item.branchId}</option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <p className={styles.note}>{t('orders.hub.shopeeDialogs.noBranchRequired')}</p>
-            )}
-            <Feedback value={action.feedback} />
-            <div className={styles.actions}>
-              <Button type="button" variant="secondary" disabled={action.busy} onClick={close}>{t('orders.common.back')}</Button>
-              <Button type="submit" disabled={action.busy}>{action.busy ? t('orders.common.submitting') : t('orders.common.confirmShipment')}</Button>
-            </div>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
-  )
 }
 
 function BatchShipDialog({ orderSns, close, done }) {

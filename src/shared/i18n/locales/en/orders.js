@@ -1,4 +1,10 @@
 export default {
+  shipForm: {
+    "dropoff": "Post office drop-off",
+    "pickup": "Carrier pickup",
+    "noAddresses": "The channel has not returned a pickup address. You can use post office drop-off instead.",
+    "noSlots": "No pickup time slots are available at this address. Choose another address or use post office drop-off."
+},
   workspace: {
     preparationShort: 'Prepare',
     syncShort: 'Sync',

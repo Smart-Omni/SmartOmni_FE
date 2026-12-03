@@ -150,7 +150,7 @@ test('single shipment, batch preparation and sync keep the existing API contract
   })
   await expect(detail(page)).toContainText('Order OVERDUE')
   await page.getByRole('button', { name: 'Prepare order', exact: true }).click()
-  await page.getByLabel('Drop-off branch').selectOption('101')
+  await choose(page, 'Drop-off branch', 'Post office')
   await page.getByRole('button', { name: 'Confirm shipment', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(shipments[0]).toMatchObject({ path: base + '/orders/OVERDUE/ship', body: { shippingMode: 'dropoff', branchId: 101 } })
@@ -158,6 +158,73 @@ test('single shipment, batch preparation and sync keep the existing API contract
   await page.getByRole('menuitem', { name: 'Sync TikTok orders', exact: true }).click()
   await expect.poll(() => syncs).toContain('/api/v1/tiktok/orders/sync')
   await expect(page.getByRole('status').filter({ hasText: 'TikTok' })).toContainText('TikTok')
+})
+
+test('shipment form resets pickup slots for a new address and preserves edits on API failure', async ({ page }) => {
+  const shipments = []
+  await setup(page, async (route, path) => {
+    if (path.endsWith('/shipping-parameter')) {
+      await ok(route, { dropoffBranches: [{ branchId: 101, address: 'Post office' }], pickupAddresses: [
+        { addressId: 901, address: '123 Hanoi', timeSlots: [{ pickupTimeId: 'morning', date: now, timeText: '09:00–12:00' }] },
+        { addressId: 902, address: '456 Hanoi', timeSlots: [{ pickupTimeId: 'afternoon', date: now, timeText: '14:00–17:00' }] },
+      ] }); return true
+    }
+    if (path.endsWith('/ship')) {
+      shipments.push(route.request().postDataJSON())
+      if (shipments.length === 1) await route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Shipment rejected' }) })
+      else await ok(route, { trackingNumber: 'SPX123' })
+      return true
+    }
+    return false
+  })
+  await page.getByRole('button', { name: 'Prepare order', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const confirm = dialog.getByRole('button', { name: 'Confirm shipment', exact: true })
+  await expect(confirm).toBeDisabled()
+  await expect(dialog.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0)
+  await dialog.getByRole('radio', { name: 'Carrier picks up (Pickup)', exact: true }).click()
+  await expect(dialog.getByRole('combobox', { name: 'Pickup time slot' })).toBeDisabled()
+  await choose(page, 'Pickup address', '123 Hanoi')
+  await choose(page, 'Pickup time slot', /09:00–12:00/)
+  await expect(confirm).toBeEnabled()
+  await choose(page, 'Pickup address', '456 Hanoi')
+  await expect(confirm).toBeDisabled()
+  await expect(dialog.getByRole('combobox', { name: 'Pickup time slot' })).toContainText('Select a time slot')
+  await choose(page, 'Pickup time slot', /14:00–17:00/)
+  await expect(dialog.getByRole('combobox', { name: 'Pickup address' })).toHaveCSS('border-radius', '999px')
+  await dialog.screenshot({ path: 'artifacts/shipment-form-desktop.png' })
+  await confirm.click()
+  await expect(dialog.getByRole('alert')).toHaveText('Shipment rejected')
+  await expect(dialog.getByRole('combobox', { name: 'Pickup address' })).toContainText('456 Hanoi')
+  await expect(dialog.getByRole('combobox', { name: 'Pickup time slot' })).toContainText('14:00–17:00')
+  await confirm.click()
+  await expect(dialog).toHaveCount(0)
+  expect(shipments).toEqual(Array.from({ length: 2 }, () => ({ shippingMode: 'pickup', addressId: 902, pickupTimeId: 'afternoon' })))
+})
+
+test('shipment form fits mobile, explains unavailable pickup and allows drop-off without a branch', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  let body
+  await setup(page, async (route, path) => {
+    if (path.endsWith('/shipping-parameter')) { await ok(route, { pickupAddresses: [], dropoffBranches: [] }); return true }
+    if (path.endsWith('/ship')) { body = route.request().postDataJSON(); await ok(route, {}); return true }
+    return false
+  })
+  await page.getByRole('listitem').filter({ hasText: 'OVERDUE' }).getByRole('button').click()
+  await page.getByRole('button', { name: 'Prepare order', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const confirm = dialog.getByRole('button', { name: 'Confirm shipment', exact: true })
+  await expect(confirm).toBeEnabled()
+  await dialog.getByRole('radio', { name: 'Carrier picks up (Pickup)', exact: true }).click()
+  await expect(dialog.getByText('The channel has not returned a pickup address. You can use post office drop-off instead.')).toBeVisible()
+  await expect(confirm).toBeDisabled()
+  await expect(dialog).toBeInViewport()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await dialog.screenshot({ path: 'artifacts/shipment-form-mobile.png' })
+  await dialog.getByRole('radio', { name: 'Drop off at a post office (Drop-off)', exact: true }).click()
+  await confirm.click()
+  await expect(dialog).toHaveCount(0)
+  expect(body).toEqual({ shippingMode: 'dropoff' })
 })
 
 for (const width of [1440, 1280, 375]) {
