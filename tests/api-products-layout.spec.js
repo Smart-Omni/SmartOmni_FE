@@ -1,0 +1,85 @@
+import { test, expect } from '@playwright/test'
+
+const mapping = (id, platform, price) => ({ id, platform, platformItemId: String(id), platformPrice: price })
+const catalog = () => [
+  { id: 101, name: 'Basic T-shirt', imageUrl: '/images/product/black-tshirt.png', skus: [
+    { id: 1001, skuCode: 'TS-BLK-M', variantName: 'Black / M', availableQuantity: 48, costPrice: 120000, shopeeMapping: mapping(501, 'SHOPEE', 490000), tiktokMapping: mapping(601, 'TIKTOK_SHOP', 450000), suggestedMapping: null },
+    { id: 1002, skuCode: 'TS-BLK-L', variantName: 'Black / L', availableQuantity: 32, costPrice: 120000, shopeeMapping: null, tiktokMapping: null, suggestedMapping: null },
+  ] },
+  { id: 102, name: 'Everyday Sneakers', imageUrl: '/images/product/white-sneakers.png', skus: [
+    { id: 1003, skuCode: 'SN-WHT-38', variantName: 'White / 38', availableQuantity: 0, costPrice: null, shopeeMapping: null, tiktokMapping: mapping(602, 'TIKTOK_SHOP', 790000), suggestedMapping: null },
+  ] },
+]
+
+async function setup(page) {
+  const writes = []
+  await page.addInitScript(() => {
+    localStorage.setItem('smartomni_lang', 'en')
+    sessionStorage.setItem('smartomni.api-session.v1', JSON.stringify({ accessToken: 'layout-access', refreshToken: 'layout-refresh', account: { id: 7, name: 'Owner', role: 'TENANT_OWNER', backendRole: 'TENANT_ADMIN', tenantId: 42, tenantDomain: 'test-store', source: 'api' } }))
+  })
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname
+    if (!path.startsWith('/api/')) return route.continue()
+    const method = route.request().method()
+    if (method !== 'GET') {
+      writes.push({ path, method, query: Object.fromEntries(new URL(route.request().url()).searchParams), body: route.request().postData() ? route.request().postDataJSON() : null })
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data: {} }) })
+    }
+    const data = path.endsWith('/products/unified') ? { content: catalog() }
+      : path.endsWith('/subscription/status') ? { isPro: false, planName: 'FREE' }
+        : path.includes('/marketplace-connections/') ? { status: 'CONNECTED', shopId: 'shop-1' } : []
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data }) })
+  })
+  await page.goto('/merchant/manager/products')
+  await expect(page.getByRole('heading', { name: 'Basic T-shirt', exact: true })).toBeVisible()
+  return writes
+}
+
+test('product list selection, SKU search and stock filters keep the detail pane in sync', async ({ page }) => {
+  await setup(page)
+  await expect(page.locator('main h1')).toHaveCount(1)
+  const list = page.getByRole('navigation', { name: 'Product list' })
+  for (const item of await list.getByRole('button').all()) {
+    await expect(item).toHaveCSS('border-radius', '0px')
+  }
+  await list.getByRole('button', { name: /Everyday Sneakers/ }).click()
+  await expect(list.getByRole('button', { name: /Everyday Sneakers/ })).toHaveCSS('border-radius', '0px')
+  await expect(page.getByRole('table', { name: 'SKUs for Everyday Sneakers' })).toContainText('SN-WHT-38')
+  const search = page.getByRole('searchbox')
+  await search.fill('ts-blk-m')
+  await expect(page.getByRole('table', { name: 'SKUs for Basic T-shirt' })).toBeVisible()
+  await expect(list.getByRole('button')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Stock filter' }).click()
+  await page.getByRole('option', { name: 'Out of Stock (0)' }).click()
+  await expect(list.getByRole('button')).toHaveCount(1)
+  await expect(page.getByRole('table', { name: 'SKUs for Everyday Sneakers' })).toBeVisible()
+  await search.fill('no matching product')
+  await expect(page.getByText('No products matched your criteria.')).toBeVisible()
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click()
+  await expect(list.getByRole('button')).toHaveCount(2)
+  await expect(search).toHaveCSS('border-radius', '999px')
+  await expect(page.getByRole('combobox', { name: 'Stock filter' })).toHaveCSS('border-radius', '999px')
+  await expect(page.locator('section[aria-labelledby="catalog-title"]')).toHaveCSS('border-radius', '0px')
+  await expect(page.getByRole('table')).toHaveCSS('border-radius', '0px')
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(page.getByRole('table')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('inline stock and cost editors submit the selected SKU to the existing API', async ({ page }) => {
+  const writes = await setup(page)
+  const sku = page.getByRole('row').filter({ hasText: 'TS-BLK-M' })
+  await sku.getByRole('button', { name: /Click to adjust central stock/ }).click()
+  await sku.getByRole('spinbutton').fill('23')
+  await sku.getByRole('button', { name: 'Save & sync outbox', exact: true }).click()
+  await expect.poll(() => writes.length).toBe(1)
+  expect(writes[0]).toEqual({ path: '/api/v1/inventory/1001/adjust', method: 'POST', query: { quantity: '23' }, body: null })
+  await expect(sku.getByRole('button', { name: /Click to adjust central stock/ })).toHaveText('23')
+  await sku.getByRole('button', { name: /Click to edit SKU cost price/ }).click()
+  await sku.getByRole('spinbutton').fill('150000')
+  await sku.getByRole('button', { name: 'Save cost price', exact: true }).click()
+  await expect.poll(() => writes.length).toBe(2)
+  expect(writes[1]).toEqual({ path: '/api/v1/products/skus/1001/cost-price', method: 'PATCH', query: {}, body: { costPrice: 150000 } })
+  await expect(sku.getByRole('button', { name: /Click to edit SKU cost price/ })).toContainText('150.000')
+})

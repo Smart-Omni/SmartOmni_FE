@@ -1,6 +1,7 @@
 export default {
   products: {
-    title: 'Sản phẩm & Ánh xạ kênh bán',
+    title: 'Sản phẩm',
+    layout: { stockFilter: 'Lọc tồn kho', channelFilter: 'Lọc theo kênh bán', productList: 'Danh sách sản phẩm', skuTable: 'SKU của {name}', costPrice: 'Giá vốn', channelListings: 'Liên kết kênh bán' },
     subtitle: 'Danh mục sản phẩm gốc ánh xạ giữa Shopee & TikTok Shop, hỗ trợ điều chỉnh tồn kho tức thì và phân tích theo kênh.',
     aiBanner: {
       badge: '✨ Gợi ý khớp AI',
@@ -8,6 +9,8 @@ export default {
       filterSuggestions: 'Lọc gợi ý →',
     },
     actions: {
+      clearSearch: 'Xóa tìm kiếm',
+      clearFilters: 'Xóa bộ lọc',
       reconciliationWizard: 'Trình đối soát danh mục',
       syncShopee: 'Đồng bộ Shopee',
       syncTiktok: 'Đồng bộ TikTok Shop',
@@ -42,10 +45,10 @@ export default {
     filters: {
       searchPlaceholder: 'Tìm theo tên sản phẩm hoặc mã SKU...',
       all: 'Tất cả ({count})',
-      shopeeLinked: 'Đã liên kết Shopee',
-      tiktokLinked: 'Đã liên kết TikTok',
-      unmapped: 'Chưa ánh xạ ({count})',
-      suggestions: '✨ Gợi ý khớp',
+      shopeeLinked: 'Shopee',
+      tiktokLinked: 'TikTok Shop',
+      unmapped: 'Chưa liên kết ({count})',
+      suggestions: 'Gợi ý khớp',
       stockAll: 'Tất cả mức tồn kho',
       stockInStock: 'Còn hàng (> 0)',
       stockOutOfStock: 'Hết hàng (0)',

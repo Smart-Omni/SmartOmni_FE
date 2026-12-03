@@ -1,6 +1,7 @@
 export default {
   products: {
-    title: 'Products & Channel Mapping',
+    title: 'Products',
+    layout: { stockFilter: 'Stock filter', channelFilter: 'Sales channel filter', productList: 'Product list', skuTable: 'SKUs for {name}', costPrice: 'Cost price', channelListings: 'Channel listings' },
     subtitle: 'Master catalog mapped across Shopee & TikTok simulators with instant stock adjustment & channel analytics.',
     aiBanner: {
       badge: '✨ AI Match Engine',
@@ -8,6 +9,8 @@ export default {
       filterSuggestions: 'Filter Suggestions →',
     },
     actions: {
+      clearSearch: 'Clear search',
+      clearFilters: 'Clear filters',
       reconciliationWizard: 'Reconciliation Wizard',
       syncShopee: 'Sync Shopee',
       syncTiktok: 'Sync TikTok Shop',
@@ -42,10 +45,10 @@ export default {
     filters: {
       searchPlaceholder: 'Search product title or SKU code...',
       all: 'All ({count})',
-      shopeeLinked: 'Shopee Linked',
-      tiktokLinked: 'TikTok Linked',
+      shopeeLinked: 'Shopee',
+      tiktokLinked: 'TikTok Shop',
       unmapped: 'Unmapped ({count})',
-      suggestions: '✨ Suggestions',
+      suggestions: 'Suggestions',
       stockAll: 'All Stock Levels',
       stockInStock: 'In Stock (> 0)',
       stockOutOfStock: 'Out of Stock (0)',

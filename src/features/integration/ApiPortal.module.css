@@ -306,4 +306,7 @@
 .connectionsMain > header { flex-shrink: 0; }
 .connectionsContent.connectionsContent { display: flex; flex: 1; width: 100%; max-width: none; }
 .connectionsPage.connectionsPage { display: flex; flex: 1; min-width: 0; width: 100%; }
+.catalogMain { height: 100svh; overflow: hidden; }
+.catalogMain .connectionsContent, .catalogMain .connectionsPage { min-height: 0; }
+@media (max-width: 800px) { .catalogMain { height: auto; overflow: visible; } }
 @media (min-width: 801px) and (max-height: 800px) { .connectionsContent.connectionsContent { padding-block: 20px; } }

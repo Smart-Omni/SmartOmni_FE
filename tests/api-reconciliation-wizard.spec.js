@@ -80,6 +80,7 @@ async function json(route, data, status = 200) {
 }
 
 test('Reconciliation Wizard renders real 3-step side-by-side catalog and supports approve, unlink, and manual pair matching', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   const reconcileCalls = []
   const unbindCalls = []
 
@@ -128,7 +129,7 @@ test('Reconciliation Wizard renders real 3-step side-by-side catalog and support
   await expect(page).toHaveURL(/\/merchant\/shops$/)
 
   await page.goto('/merchant/manager/products')
-  await expect(page.getByText('Mechanical Keyboard')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mechanical Keyboard', exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Reconciliation Wizard' }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Cross-Channel Catalog Reconciliation Wizard' })

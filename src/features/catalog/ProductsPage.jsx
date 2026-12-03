@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
   ChevronDown,
-  ChevronRight,
   Search,
   RefreshCw,
   Check,
@@ -9,12 +8,15 @@ import {
   X,
   Package,
   Zap,
-  Edit2,
   Star,
   AlertCircle,
   ArrowUpRight
 } from 'lucide-react'
 import { productApi, inventoryApi } from '@/services/api/operations'
+import { Select } from 'radix-ui'
+import { Button } from '@/shared/ui/button'
+import ProductSkuTable from './components/ProductSkuTable'
+import styles from './ProductsPage.module.css'
 import { t as translateGlobal, useI18n } from '@/shared/i18n'
 import ReconciliationWizardModal from './components/ReconciliationWizardModal'
 import { shopeeApi } from '@/services/api/shopee'
@@ -51,7 +53,7 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  const [expandedIds, setExpandedIds] = useState(() => new Set())
+  const [selectedProductId, setSelectedProductId] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [channelFilter, setChannelFilter] = useState('ALL')
   const [stockFilter, setStockFilter] = useState('ALL')
@@ -127,9 +129,6 @@ export default function ProductsPage() {
       const res = await productApi.unified({ size: 100 })
       const data = res?.content || (Array.isArray(res) ? res : [])
       setProducts(data)
-      if (data.length > 0) {
-        setExpandedIds(new Set([data[0].id]))
-      }
     } catch (err) {
       console.error('Failed to load unified catalog:', err)
       setError(err.message || translateGlobal('catalog.products.messages.loadError'))
@@ -142,17 +141,11 @@ export default function ProductsPage() {
     loadCatalog()
   }, [loadCatalog])
 
-  const toggleExpand = (id) => {
-    setExpandedIds(prev => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+  function selectProduct(id) {
+    setSelectedProductId(id)
+    setEditingStockSkuId(null)
+    setEditingCostSkuId(null)
   }
-
-  const expandAll = () => setExpandedIds(new Set(products.map(p => p.id)))
-  const collapseAll = () => setExpandedIds(new Set())
 
   // Inline Stock Update
   const startEditStock = (skuId, currentVal) => {
@@ -308,9 +301,9 @@ export default function ProductsPage() {
       if (stockFilter === 'OUT_OF_STOCK' && totalAvail > 0) return false
 
       if (channelFilter === 'SHOPEE') {
-        if (!product.skus.some(s => s.shopeeMapping !== null)) return false
+        if (!product.skus.some(s => Boolean(s.shopeeMapping))) return false
       } else if (channelFilter === 'TIKTOK') {
-        if (!product.skus.some(s => s.tiktokMapping !== null)) return false
+        if (!product.skus.some(s => Boolean(s.tiktokMapping))) return false
       } else if (channelFilter === 'UNMAPPED') {
         const hasUnmapped = product.skus.some(s => {
           const missingShopee = isShopeeConnected && !s.shopeeMapping
@@ -322,7 +315,7 @@ export default function ProductsPage() {
         })
         if (!hasUnmapped) return false
       } else if (channelFilter === 'SUGGESTIONS') {
-        if (!product.skus.some(s => s.suggestedMapping !== null)) return false
+        if (!product.skus.some(s => Boolean(s.suggestedMapping))) return false
       }
 
       return true
@@ -344,414 +337,87 @@ export default function ProductsPage() {
   }, [products, isShopeeConnected, isTiktokConnected])
 
   const hasSuggestions = useMemo(() => {
-    return products.some(p => p.skus.some(s => s.suggestedMapping !== null))
+    return products.some(p => p.skus.some(s => Boolean(s.suggestedMapping)))
   }, [products])
 
   const canUseWizard = isShopeeConnected && isTiktokConnected
 
+  const selectedProduct = filteredProducts.find(product => product.id === selectedProductId) || filteredProducts[0] || null
+  const selectedStock = selectedProduct?.skus.reduce((total, sku) => total + (sku.availableQuantity || 0), 0) || 0
+  const stockOptions = [
+    ['ALL', t('catalog.products.filters.stockAll')],
+    ['IN_STOCK', t('catalog.products.filters.stockInStock')],
+    ['OUT_OF_STOCK', t('catalog.products.filters.stockOutOfStock')],
+  ]
+  const clearFilters = () => { setSearchTerm(''); setChannelFilter('ALL'); setStockFilter('ALL') }
+
   return (
-    <div style={{ display: 'grid', gap: '20px', maxWidth: '1320px', margin: '0 auto', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' }}>
-      
-      {/* Top AI Match Banner */}
-      {hasSuggestions && (
-        <div style={{
-          background: '#ffffff',
-          border: '1px solid #171717',
-          borderRadius: '12px',
-          padding: '14px 20px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '12px',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ background: '#171717', color: '#ffffff', fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '4px' }}>
-              {t('catalog.products.aiBanner.badge')}
-            </span>
-            <span style={{ fontSize: '13px', color: '#171717', fontWeight: 500 }}>
-              {t('catalog.products.aiBanner.message')}
-            </span>
+    <div className={styles.page}>
+      <section className={styles.surface} aria-labelledby="catalog-title">
+        <header className={styles.header}>
+          <h1 id="catalog-title">{t('catalog.products.title')}<span>{products.length}</span></h1>
+          <div className={styles.headerActions}>
+            <Button variant="outline" disabled={!canUseWizard} title={t(canUseWizard ? 'catalog.products.tooltips.wizardEnabled' : 'catalog.products.tooltips.wizardRequiresBoth')} onClick={() => setOnboardingWizardOpen(true)}><Zap size={16} aria-hidden="true" />{t('catalog.products.actions.reconciliationWizard')}</Button>
+            <Button variant="outline" disabled={!isShopeeConnected || isSyncingShopee} title={t(isShopeeConnected ? 'catalog.products.tooltips.syncShopeeEnabled' : 'catalog.products.tooltips.shopeeNotConnected')} onClick={handleSyncShopee}><RefreshCw size={16} className={isSyncingShopee ? 'animate-spin' : ''} aria-hidden="true" />{t(isSyncingShopee ? 'catalog.products.actions.syncing' : 'catalog.products.actions.syncShopee')}</Button>
+            <Button disabled={!isTiktokConnected || isSyncingTiktok} title={t(isTiktokConnected ? 'catalog.products.tooltips.syncTiktokEnabled' : 'catalog.products.tooltips.tiktokNotConnected')} onClick={handleSyncTiktok}><RefreshCw size={16} className={isSyncingTiktok ? 'animate-spin' : ''} aria-hidden="true" />{t(isSyncingTiktok ? 'catalog.products.actions.syncing' : 'catalog.products.actions.syncTiktok')}</Button>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <button
-              onClick={() => setChannelFilter('SUGGESTIONS')}
-              style={{
-                fontSize: '12px',
-                fontWeight: 600,
-                padding: '6px 12px',
-                background: '#171717',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: '6px',
-                cursor: 'pointer'
-              }}
-            >
-              {t('catalog.products.aiBanner.filterSuggestions')}
-            </button>
-            {canUseWizard && (
-              <button
-                onClick={() => setOnboardingWizardOpen(true)}
-                style={{
-                  fontSize: '12px',
-                  fontWeight: 500,
-                  padding: '6px 12px',
-                  background: '#ffffff',
-                  color: '#171717',
-                  border: '1px solid #e5e5e5',
-                  borderRadius: '6px',
-                  cursor: 'pointer'
-                }}
-              >
-                {t('catalog.products.actions.reconciliationWizard')}
-              </button>
-            )}
+        </header>
+        <div className={styles.toolbar}>
+          <div className={styles.search}>
+            <Search size={16} aria-hidden="true" />
+            <input type="search" aria-label={t('catalog.products.filters.searchPlaceholder')} placeholder={t('catalog.products.filters.searchPlaceholder')} value={searchTerm} onChange={event => setSearchTerm(event.target.value)} />
+            {searchTerm && <Button size="icon-sm" variant="ghost" aria-label={t('catalog.products.actions.clearSearch')} onClick={() => setSearchTerm('')}><X size={14} aria-hidden="true" /></Button>}
           </div>
-        </div>
-      )}
-
-      {/* Main Catalog View Container */}
-      <div style={{
-        background: '#ffffff',
-        border: '1px solid #e5e5e5',
-        borderRadius: '12px',
-        padding: '24px',
-        display: 'grid',
-        gap: '20px'
-      }}>
-        {/* Header with Title and Sync Actions */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: '16px',
-          paddingBottom: '16px',
-          borderBottom: '1px solid #f0f0f0'
-        }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 600, letterSpacing: '-0.02em', color: '#171717' }}>
-                {t('catalog.products.title')}
-              </h1>
-            </div>
-            <p style={{ margin: '4px 0 0', fontSize: '13px', color: '#737373' }}>
-              {t('catalog.products.subtitle')}
-            </p>
-          </div>
-
-          {/* Sync & Wizard Buttons with Connection Gating Tooltips */}
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-            {/* Reconciliation Wizard Button */}
-            <div style={{ position: 'relative' }} title={!canUseWizard ? t('catalog.products.tooltips.wizardRequiresBoth') : t('catalog.products.tooltips.wizardEnabled')}>
-              <button
-                onClick={() => canUseWizard && setOnboardingWizardOpen(true)}
-                disabled={!canUseWizard}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: canUseWizard ? '#ffffff' : '#f5f5f5',
-                  color: canUseWizard ? '#171717' : '#a3a3a3',
-                  border: `1px solid ${canUseWizard ? '#171717' : '#e5e5e5'}`,
-                  borderRadius: '8px',
-                  padding: '8px 14px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: canUseWizard ? 'pointer' : 'not-allowed',
-                  opacity: canUseWizard ? 1 : 0.6
-                }}
-              >
-                <Zap size={13} />
-                {t('catalog.products.actions.reconciliationWizard')}
-              </button>
-            </div>
-
-            {/* Sync Shopee Button */}
-            <div style={{ position: 'relative' }} title={!isShopeeConnected ? t('catalog.products.tooltips.shopeeNotConnected') : t('catalog.products.tooltips.syncShopeeEnabled')}>
-              <button
-                onClick={handleSyncShopee}
-                disabled={!isShopeeConnected || isSyncingShopee}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: isShopeeConnected ? '#ffffff' : '#f5f5f5',
-                  color: isShopeeConnected ? '#171717' : '#a3a3a3',
-                  border: `1px solid ${isShopeeConnected ? '#d4d4d4' : '#e5e5e5'}`,
-                  borderRadius: '8px',
-                  padding: '8px 14px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: isShopeeConnected && !isSyncingShopee ? 'pointer' : 'not-allowed',
-                  opacity: isShopeeConnected ? 1 : 0.6
-                }}
-              >
-                <RefreshCw size={13} className={isSyncingShopee ? 'animate-spin' : ''} />
-                {isSyncingShopee ? t('catalog.products.actions.syncing') : t('catalog.products.actions.syncShopee')}
-              </button>
-            </div>
-
-            {/* Sync TikTok Button */}
-            <div style={{ position: 'relative' }} title={!isTiktokConnected ? t('catalog.products.tooltips.tiktokNotConnected') : t('catalog.products.tooltips.syncTiktokEnabled')}>
-              <button
-                onClick={handleSyncTiktok}
-                disabled={!isTiktokConnected || isSyncingTiktok}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: isTiktokConnected ? '#171717' : '#f5f5f5',
-                  color: isTiktokConnected ? '#ffffff' : '#a3a3a3',
-                  border: `1px solid ${isTiktokConnected ? '#171717' : '#e5e5e5'}`,
-                  borderRadius: '8px',
-                  padding: '8px 14px',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: isTiktokConnected && !isSyncingTiktok ? 'pointer' : 'not-allowed',
-                  opacity: isTiktokConnected ? 1 : 0.6
-                }}
-              >
-                <RefreshCw size={13} className={isSyncingTiktok ? 'animate-spin' : ''} />
-                {isSyncingTiktok ? t('catalog.products.actions.syncing') : t('catalog.products.actions.syncTiktok')}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Filter and Search Bar */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '12px'
-        }}>
-          {/* Search Input */}
-          <div style={{ position: 'relative', flex: '1', minWidth: '240px', maxWidth: '380px' }}>
-            <Search size={14} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#a3a3a3' }} />
-            <input
-              type="text"
-              placeholder={t('catalog.products.filters.searchPlaceholder')}
-              value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              style={{
-                width: '100%',
-                height: '38px',
-                padding: '0 12px 0 34px',
-                border: '1px solid #e5e5e5',
-                borderRadius: '8px',
-                fontSize: '13px',
-                outline: 'none',
-                background: '#fafafa',
-                color: '#171717'
-              }}
-            />
-            {searchTerm && (
-              <X
-                size={14}
-                onClick={() => setSearchTerm('')}
-                style={{ position: 'absolute', right: '12px', top: '50%', transform: 'translateY(-50%)', cursor: 'pointer', color: '#737373' }}
-              />
-            )}
-          </div>
-
-          {/* Filter Pills */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <Select.Root value={stockFilter} onValueChange={setStockFilter}>
+            <Select.Trigger className={styles.stockTrigger} aria-label={t('catalog.products.layout.stockFilter')}><Select.Value /><ChevronDown size={14} aria-hidden="true" /></Select.Trigger>
+            <Select.Portal><Select.Content className={styles.filterPopup} position="popper" sideOffset={6} collisionPadding={16}><Select.Viewport>
+              {stockOptions.map(([key, label]) => <Select.Item key={key} value={key} className={styles.filterOption}><Select.ItemText>{label}</Select.ItemText><Select.ItemIndicator><Check size={14} aria-hidden="true" /></Select.ItemIndicator></Select.Item>)}
+            </Select.Viewport></Select.Content></Select.Portal>
+          </Select.Root>
+          <div className={styles.filters} role="group" aria-label={t('catalog.products.layout.channelFilter')}>
             {[
-              { id: 'ALL', label: t('catalog.products.filters.all', { count: products.length }) },
-              { id: 'SHOPEE', label: t('catalog.products.filters.shopeeLinked') },
-              { id: 'TIKTOK', label: t('catalog.products.filters.tiktokLinked') },
-              { id: 'UNMAPPED', label: t('catalog.products.filters.unmapped', { count: unmappedSkuCount }) },
-              ...(hasSuggestions ? [{ id: 'SUGGESTIONS', label: t('catalog.products.filters.suggestions') }] : [])
-            ].map(tab => (
-              <button
-                key={tab.id}
-                onClick={() => setChannelFilter(tab.id)}
-                style={{
-                  height: '34px',
-                  padding: '0 12px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: channelFilter === tab.id ? 600 : 500,
-                  cursor: 'pointer',
-                  border: '1px solid',
-                  borderColor: channelFilter === tab.id ? '#171717' : '#e5e5e5',
-                  background: channelFilter === tab.id ? '#171717' : '#ffffff',
-                  color: channelFilter === tab.id ? '#ffffff' : '#525252',
-                  transition: 'all 0.15s ease'
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
-
-            <select
-              value={stockFilter}
-              onChange={e => setStockFilter(e.target.value)}
-              style={{
-                height: '34px',
-                padding: '0 10px',
-                borderRadius: '6px',
-                fontSize: '12px',
-                border: '1px solid #e5e5e5',
-                background: '#ffffff',
-                color: '#525252',
-                outline: 'none',
-                cursor: 'pointer'
-              }}
-            >
-              <option value="ALL">{t('catalog.products.filters.stockAll')}</option>
-              <option value="IN_STOCK">{t('catalog.products.filters.stockInStock')}</option>
-              <option value="OUT_OF_STOCK">{t('catalog.products.filters.stockOutOfStock')}</option>
-            </select>
-
-            <div style={{ display: 'flex', gap: '4px', marginLeft: '6px' }}>
-              <button
-                onClick={expandAll}
-                style={{
-                  fontSize: '11px',
-                  padding: '4px 8px',
-                  borderRadius: '4px',
-                  border: '1px solid #e5e5e5',
-                  background: '#ffffff',
-                  color: '#737373',
-                  cursor: 'pointer'
-                }}
-              >
-                {t('catalog.products.actions.expandAll')}
-              </button>
-              <button
-                onClick={collapseAll}
-                style={{
-                  fontSize: '11px',
-                  padding: '4px 8px',
-                  borderRadius: '4px',
-                  border: '1px solid #e5e5e5',
-                  background: '#ffffff',
-                  color: '#737373',
-                  cursor: 'pointer'
-                }}
-              >
-                {t('catalog.products.actions.collapseAll')}
-              </button>
-            </div>
+              ['ALL', t('catalog.products.filters.all', { count: products.length })],
+              ['SHOPEE', t('catalog.products.filters.shopeeLinked')],
+              ['TIKTOK', t('catalog.products.filters.tiktokLinked')],
+              ['UNMAPPED', t('catalog.products.filters.unmapped', { count: unmappedSkuCount })],
+              ...(hasSuggestions ? [['SUGGESTIONS', t('catalog.products.filters.suggestions')]] : []),
+            ].map(([key, label]) => <Button key={key} variant={channelFilter === key ? 'default' : 'outline'} aria-pressed={channelFilter === key} onClick={() => setChannelFilter(key)}>{label}</Button>)}
           </div>
         </div>
-
-        {/* 2-Tier Product Tree Table */}
-        <div style={{
-          border: '1px solid #e5e5e5',
-          borderRadius: '8px',
-          overflow: 'hidden',
-          background: '#ffffff'
-        }}>
-          {loading ? (
-            <div style={{ padding: '60px 20px', textAlign: 'center', color: '#737373' }}>
-              <RefreshCw size={24} className="animate-spin" style={{ margin: '0 auto 12px' }} />
-              <p style={{ margin: 0, fontSize: '13px', fontWeight: 500 }}>{t('catalog.products.table.loading')}</p>
-            </div>
-          ) : error ? (
-            <div style={{ padding: '40px 20px', textAlign: 'center', color: '#dc2626' }}>
-              <AlertCircle size={28} style={{ margin: '0 auto 10px' }} />
-              <p style={{ margin: 0, fontWeight: 600 }}>{error}</p>
-              <button
-                onClick={loadCatalog}
-                style={{ marginTop: '12px', padding: '6px 14px', background: '#171717', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', cursor: 'pointer' }}
-              >
-                {t('catalog.products.actions.retry')}
-              </button>
-            </div>
-          ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13px' }}>
-              <thead>
-                <tr style={{ background: '#fafafa', borderBottom: '1px solid #e5e5e5', color: '#737373', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                  <th style={{ padding: '12px 14px', width: '38px' }}></th>
-                  <th style={{ padding: '12px 14px' }}>{t('catalog.products.table.colProductSku')}</th>
-                  <th style={{ padding: '12px 14px', width: '150px' }}>{t('catalog.products.table.colAvailableStock')}</th>
-                  <th style={{ padding: '12px 14px', width: '220px' }}>{t('catalog.products.table.colShopee')}</th>
-                  <th style={{ padding: '12px 14px', width: '220px' }}>{t('catalog.products.table.colTiktok')}</th>
-                  <th style={{ padding: '12px 14px', width: '110px', textAlign: 'right' }}>{t('catalog.products.table.colDetails')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredProducts.length === 0 ? (
-                  <tr>
-                    <td colSpan={6} style={{ padding: '40px 20px', textAlign: 'center', color: '#737373' }}>
-                      <Package size={32} style={{ margin: '0 auto 10px', color: '#d4d4d4' }} />
-                      <p style={{ margin: 0, fontWeight: 500 }}>{t('catalog.products.table.emptyTitle')}</p>
-                      <span style={{ fontSize: '12px' }}>{t('catalog.products.table.emptySubtitle')}</span>
-                    </td>
-                  </tr>
-                ) : (
-                  filteredProducts.map(product => {
-                    const isExpanded = expandedIds.has(product.id)
-                    const totalAvail = product.skus.reduce((sum, s) => sum + (s.availableQuantity || 0), 0)
-                    const shopeeMappedCount = product.skus.filter(s => s.shopeeMapping).length
-                    const tiktokMappedCount = product.skus.filter(s => s.tiktokMapping).length
-                    const isOutOfStock = totalAvail <= 0
-
-                    return (
-                      <ProductRowGroup
-                        key={product.id}
-                        product={product}
-                        isExpanded={isExpanded}
-                        totalAvail={totalAvail}
-                        shopeeMappedCount={shopeeMappedCount}
-                        tiktokMappedCount={tiktokMappedCount}
-                        isOutOfStock={isOutOfStock}
-                        isShopeeConnected={isShopeeConnected}
-                        isTiktokConnected={isTiktokConnected}
-                        editingStockSkuId={editingStockSkuId}
-                        stockInputVal={stockInputVal}
-                        isSavingStock={isSavingStock}
-                        onStartEditStock={startEditStock}
-                        onStockInputChange={setStockInputVal}
-                        onSaveEditStock={saveEditStock}
-                        onCancelEditStock={() => setEditingStockSkuId(null)}
-                        editingCostSkuId={editingCostSkuId}
-                        costInputVal={costInputVal}
-                        isSavingCost={isSavingCost}
-                        onStartEditCost={startEditCost}
-                        onCostInputChange={setCostInputVal}
-                        onSaveEditCost={saveEditCost}
-                        onCancelEditCost={() => setEditingCostSkuId(null)}
-                        onToggle={() => toggleExpand(product.id)}
-                        onOpenMapping={(sku, platform) => setMappingModal({ sku, platform, product })}
-                        onOpenComparison={() => setComparisonModalProduct(product)}
-                        onUnlink={handleUnlink}
-                      />
-                    )
-                  })
-                )}
-              </tbody>
-            </table>
-          )}
-        </div>
-
-        {/* Catalog Table Footer Summary */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          fontSize: '12px',
-          color: '#737373',
-          paddingTop: '8px'
-        }}>
-          <div>
-            {t('catalog.products.footer.showingPrefix')}
-            <strong style={{ color: '#171717' }}>{filteredProducts.length}</strong>
-            {t('catalog.products.footer.showingOf')}
-            <strong style={{ color: '#171717' }}>{products.length}</strong>
-            {t('catalog.products.footer.showingSuffix', { skuCount: totalSkuCount })}
-          </div>
-          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-            <span>{t('catalog.products.footer.stockHint')}</span>
-            <span style={{ color: '#16a34a', fontWeight: 600 }}>{t('catalog.products.footer.apiConnected')}</span>
-          </div>
-        </div>
-      </div>
+        {loading ? <div className={styles.state} role="status"><RefreshCw size={24} className="animate-spin" aria-hidden="true" /><p>{t('catalog.products.table.loading')}</p></div>
+          : error ? <div className={styles.state}><AlertCircle size={28} aria-hidden="true" /><p role="alert">{error}</p><Button onClick={loadCatalog}>{t('catalog.products.actions.retry')}</Button></div>
+          : !selectedProduct ? <div className={styles.state}><Package size={32} aria-hidden="true" /><h2>{t('catalog.products.table.emptyTitle')}</h2>{products.length > 0 && <Button variant="outline" onClick={clearFilters}>{t('catalog.products.actions.clearFilters')}</Button>}</div>
+          : <div className={styles.split}>
+            <nav className={styles.productList} aria-label={t('catalog.products.layout.productList')}>
+              {filteredProducts.map(product => <button key={product.id} type="button" className={styles.productItem} aria-current={product.id === selectedProduct.id ? 'true' : undefined} onClick={() => selectProduct(product.id)}>
+                <img src={resolveOptimizedImageUrl(product.imageUrl)} alt="" loading="lazy" decoding="async" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = FALLBACK_PRODUCT_IMAGE }} />
+                <span><strong>{product.name}</strong><small>{t('catalog.products.table.skuVariantPlural', { count: product.skus.length })} · {t('catalog.products.table.availableCount', { count: product.skus.reduce((total, sku) => total + (sku.availableQuantity || 0), 0) })}</small></span>
+              </button>)}
+            </nav>
+            <section className={styles.detail} aria-labelledby="selected-product-title">
+              <header className={styles.detailHeader}>
+                <div><h2 id="selected-product-title">{selectedProduct.name}</h2><p>{t('catalog.products.table.skuVariantPlural', { count: selectedProduct.skus.length })} · {t('catalog.products.table.availableCount', { count: selectedStock })}</p>
+                  <div className={styles.productLinks}>
+                    {resolveShopeeProductUrl(selectedProduct.shopeeProductUrl, selectedProduct.skus[0]?.shopeeMapping?.platformItemId) && <a href={resolveShopeeProductUrl(selectedProduct.shopeeProductUrl, selectedProduct.skus[0]?.shopeeMapping?.platformItemId)} target="_blank" rel="noopener noreferrer">{t('catalog.products.table.shopeeSimLink')}<ArrowUpRight size={13} aria-hidden="true" /></a>}
+                    {selectedProduct.tiktokProductUrl && <a href={selectedProduct.tiktokProductUrl} target="_blank" rel="noopener noreferrer">{t('catalog.products.table.tiktokSimLink')}<ArrowUpRight size={13} aria-hidden="true" /></a>}
+                  </div>
+                </div>
+                <Button variant="outline" title={t('catalog.products.tooltips.compareChannels')} onClick={() => setComparisonModalProduct(selectedProduct)}>{t('catalog.products.actions.compare')}<ArrowUpRight size={16} aria-hidden="true" /></Button>
+              </header>
+              <div className={styles.detailBody}>
+                <ProductSkuTable product={selectedProduct} isShopeeConnected={isShopeeConnected} isTiktokConnected={isTiktokConnected}
+                  editingStockSkuId={editingStockSkuId} stockInputVal={stockInputVal} isSavingStock={isSavingStock}
+                  onStartEditStock={startEditStock} onStockInputChange={setStockInputVal} onSaveEditStock={saveEditStock} onCancelEditStock={() => setEditingStockSkuId(null)}
+                  editingCostSkuId={editingCostSkuId} costInputVal={costInputVal} isSavingCost={isSavingCost}
+                  onStartEditCost={startEditCost} onCostInputChange={setCostInputVal} onSaveEditCost={saveEditCost} onCancelEditCost={() => setEditingCostSkuId(null)}
+                  onOpenMapping={(sku, platform) => setMappingModal({ sku, platform, product: selectedProduct })} onUnlink={handleUnlink} formatMoney={formatMoney} />
+              </div>
+            </section>
+          </div>}
+        <footer className={styles.footer}>
+          <span>{t('catalog.products.footer.showingPrefix')}<strong>{filteredProducts.length}</strong>{t('catalog.products.footer.showingOf')}<strong>{products.length}</strong>{t('catalog.products.footer.showingSuffix', { skuCount: totalSkuCount })}</span>
+        </footer>
+      </section>
 
       {/* Visual SKU Mapping Modal */}
       {mappingModal && (
@@ -794,7 +460,7 @@ export default function ProductsPage() {
           right: '24px',
           background: '#171717',
           color: '#ffffff',
-          borderRadius: '8px',
+          borderRadius: 0,
           padding: '12px 18px',
           fontSize: '13px',
           fontWeight: 500,
@@ -810,594 +476,6 @@ export default function ProductsPage() {
         </div>
       )}
     </div>
-  )
-}
-
-// -------------------------------------------------------------
-// Component: ProductRowGroup
-// -------------------------------------------------------------
-function ProductRowGroup({
-  product,
-  isExpanded,
-  totalAvail,
-  shopeeMappedCount,
-  tiktokMappedCount,
-  isOutOfStock,
-  isShopeeConnected,
-  isTiktokConnected,
-  editingStockSkuId,
-  stockInputVal,
-  isSavingStock,
-  onStartEditStock,
-  onStockInputChange,
-  onSaveEditStock,
-  onCancelEditStock,
-  editingCostSkuId,
-  costInputVal,
-  isSavingCost,
-  onStartEditCost,
-  onCostInputChange,
-  onSaveEditCost,
-  onCancelEditCost,
-  onToggle,
-  onOpenMapping,
-  onOpenComparison,
-  onUnlink
-}) {
-  const { t } = useI18n()
-  const shopeePrices = product.skus.map(s => s.shopeeMapping?.platformPrice).filter(p => p != null && p > 0)
-  const tiktokPrices = product.skus.map(s => s.tiktokMapping?.platformPrice).filter(p => p != null && p > 0)
-
-  return (
-    <>
-      {/* Parent Product Row */}
-      <tr
-        onClick={onToggle}
-        style={{
-          borderBottom: '1px solid #e5e5e5',
-          background: isExpanded ? '#fafafa' : '#ffffff',
-          cursor: 'pointer',
-          transition: 'background 0.1s ease'
-        }}
-      >
-        {/* Expand / Collapse Chevron */}
-        <td style={{ padding: '14px 10px 14px 14px', textAlign: 'center', color: '#737373' }}>
-          {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        </td>
-
-        {/* Thumbnail & Product Title with Direct Marketplace Links (PRODUCT LEVEL ONLY per instruction) */}
-        <td style={{ padding: '14px 14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <img
-              src={resolveOptimizedImageUrl(product.imageUrl, 160)}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={e => {
-                e.currentTarget.onerror = null
-                e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
-              }}
-              style={{
-                width: '38px',
-                height: '38px',
-                borderRadius: '6px',
-                objectFit: 'cover',
-                border: '1px solid #e5e5e5',
-                flexShrink: 0,
-                backgroundColor: '#f5f5f5'
-              }}
-            />
-            <div>
-              <div style={{ fontWeight: 600, color: '#171717', fontSize: '13px' }}>
-                {product.name}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '11px', color: '#737373' }}>
-                  {product.skus.length > 1
-                    ? t('catalog.products.table.skuVariantPlural', { count: product.skus.length })
-                    : t('catalog.products.table.skuVariantSingular', { count: product.skus.length })}
-                </span>
-
-                {/* Direct Simulator Links on PRODUCT LEVEL ONLY */}
-                {resolveShopeeProductUrl(product.shopeeProductUrl, product.skus?.[0]?.shopeeMapping?.platformItemId) && (
-                  <a
-                    href={resolveShopeeProductUrl(product.shopeeProductUrl, product.skus?.[0]?.shopeeMapping?.platformItemId)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={e => e.stopPropagation()}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '2px',
-                      fontSize: '11px',
-                      color: '#525252',
-                      textDecoration: 'none'
-                    }}
-                  >
-                    {t('catalog.products.table.shopeeSimLink')} <ArrowUpRight size={11} />
-                  </a>
-                )}
-                {product.tiktokProductUrl && (
-                  <a
-                    href={product.tiktokProductUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={e => e.stopPropagation()}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '2px',
-                      fontSize: '11px',
-                      color: '#525252',
-                      textDecoration: 'none'
-                    }}
-                  >
-                    {t('catalog.products.table.tiktokSimLink')} <ArrowUpRight size={11} />
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        </td>
-
-        {/* Available Stock ONLY */}
-        <td style={{ padding: '14px 14px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span style={{
-              fontWeight: 700,
-              fontVariantNumeric: 'tabular-nums',
-              fontSize: '13px',
-              color: isOutOfStock ? '#dc2626' : '#171717'
-            }}>
-              {t('catalog.products.table.availableCount', { count: totalAvail })}
-            </span>
-          </div>
-          {isOutOfStock && (
-            <span style={{
-              display: 'inline-block',
-              fontSize: '10px',
-              fontWeight: 600,
-              color: '#dc2626',
-              background: '#fef2f2',
-              padding: '1px 5px',
-              borderRadius: '3px',
-              marginTop: '2px'
-            }}>
-              {t('catalog.products.table.outOfStock')}
-            </span>
-          )}
-        </td>
-
-        {/* Shopee Summary Badge & Price Range */}
-        <td style={{ padding: '14px 14px' }}>
-          {isShopeeConnected ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <span style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                fontSize: '11px',
-                fontWeight: 500,
-                padding: '3px 8px',
-                borderRadius: '12px',
-                width: 'fit-content',
-                background: shopeeMappedCount === product.skus.length ? '#f4f4f5' : '#fffbeb',
-                color: shopeeMappedCount === product.skus.length ? '#171717' : '#b45309',
-                border: `1px solid ${shopeeMappedCount === product.skus.length ? '#e4e4e7' : '#fde68a'}`
-              }}>
-                <span style={{
-                  width: '6px',
-                  height: '6px',
-                  borderRadius: '50%',
-                  background: shopeeMappedCount === product.skus.length ? '#171717' : '#d97706'
-                }} />
-                Shopee ({shopeeMappedCount}/{product.skus.length})
-              </span>
-              {shopeePrices.length > 0 && (
-                <span style={{ fontSize: '12px', fontWeight: 500, color: '#171717', fontVariantNumeric: 'tabular-nums' }}>
-                  {shopeePrices.length === 1
-                    ? formatMoney(shopeePrices[0])
-                    : `${formatMoney(Math.min(...shopeePrices))} - ${formatMoney(Math.max(...shopeePrices))}`}
-                </span>
-              )}
-            </div>
-          ) : (
-            <span style={{ fontSize: '11px', color: '#a3a3a3', fontStyle: 'italic' }}>
-              {t('catalog.products.table.notConnected')}
-            </span>
-          )}
-        </td>
-
-        {/* TikTok Summary Badge & Price Range */}
-        <td style={{ padding: '14px 14px' }}>
-          {isTiktokConnected ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <span style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '5px',
-                fontSize: '11px',
-                fontWeight: 500,
-                padding: '3px 8px',
-                borderRadius: '12px',
-                width: 'fit-content',
-                background: tiktokMappedCount === product.skus.length ? '#f4f4f5' : '#fffbeb',
-                color: tiktokMappedCount === product.skus.length ? '#171717' : '#b45309',
-                border: `1px solid ${tiktokMappedCount === product.skus.length ? '#e4e4e7' : '#fde68a'}`
-              }}>
-                <span style={{
-                  width: '6px',
-                  height: '6px',
-                  borderRadius: '50%',
-                  background: tiktokMappedCount === product.skus.length ? '#171717' : '#d97706'
-                }} />
-                TikTok ({tiktokMappedCount}/{product.skus.length})
-              </span>
-              {tiktokPrices.length > 0 && (
-                <span style={{ fontSize: '12px', fontWeight: 500, color: '#171717', fontVariantNumeric: 'tabular-nums' }}>
-                  {tiktokPrices.length === 1
-                    ? formatMoney(tiktokPrices[0])
-                    : `${formatMoney(Math.min(...tiktokPrices))} - ${formatMoney(Math.max(...tiktokPrices))}`}
-                </span>
-              )}
-            </div>
-          ) : (
-            <span style={{ fontSize: '11px', color: '#a3a3a3', fontStyle: 'italic' }}>
-              {t('catalog.products.table.notConnected')}
-            </span>
-          )}
-        </td>
-
-        {/* Actions: View Details / Compare */}
-        <td style={{ padding: '14px 14px', textAlign: 'right' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <button
-              onClick={e => { e.stopPropagation(); onOpenComparison() }}
-              title={t('catalog.products.tooltips.compareChannels')}
-              style={{
-                background: '#ffffff',
-                border: '1px solid #d4d4d4',
-                color: '#171717',
-                fontSize: '11px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                padding: '4px 8px',
-                borderRadius: '4px'
-              }}
-            >
-              {t('catalog.products.actions.compare')}
-            </button>
-            <button
-              onClick={e => { e.stopPropagation(); onToggle() }}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: '#525252',
-                fontSize: '11px',
-                fontWeight: 500,
-                cursor: 'pointer',
-                padding: '4px 6px'
-              }}
-            >
-              {isExpanded ? t('catalog.products.actions.hide') : t('catalog.products.actions.skus')}
-            </button>
-          </div>
-        </td>
-      </tr>
-
-      {/* Child Variant Rows */}
-      {isExpanded && product.skus.map((sku, index) => {
-        const isEditingThisStock = editingStockSkuId === sku.id
-        const shopeePrice = sku.shopeeMapping?.platformPrice
-        const tiktokPrice = sku.tiktokMapping?.platformPrice
-
-        return (
-          <tr
-            key={sku.id}
-            style={{
-              background: index % 2 === 0 ? '#fafafa' : '#f5f5f5',
-              borderBottom: '1px solid #eeeeee'
-            }}
-          >
-            {/* Indent Guide */}
-            <td style={{ padding: '10px 10px 10px 18px', textAlign: 'center', color: '#a3a3a3', fontSize: '11px' }}>
-              └─
-            </td>
-
-            {/* Variant Name, Monospace SKU Code & Inline Cost Price (COGS) */}
-            <td style={{ padding: '10px 14px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <span style={{
-                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  background: '#ffffff',
-                  border: '1px solid #d4d4d4',
-                  padding: '2px 6px',
-                  borderRadius: '4px',
-                  color: '#171717'
-                }}>
-                  {sku.skuCode}
-                </span>
-                <span style={{ fontSize: '12px', color: '#525252' }}>
-                  {sku.variantName}
-                </span>
-                {editingCostSkuId === sku.id ? (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    <input
-                      type="number"
-                      min="0"
-                      step="1000"
-                      autoFocus
-                      disabled={isSavingCost}
-                      placeholder={t('catalog.products.table.costPricePlaceholder')}
-                      value={costInputVal}
-                      onChange={e => onCostInputChange(e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') onSaveEditCost(sku.id)
-                        if (e.key === 'Escape') onCancelEditCost()
-                      }}
-                      style={{
-                        width: '100px',
-                        height: '24px',
-                        padding: '0 6px',
-                        fontSize: '11px',
-                        border: '1px solid #171717',
-                        borderRadius: '4px',
-                        outline: 'none'
-                      }}
-                    />
-                    <button
-                      onClick={() => onSaveEditCost(sku.id)}
-                      disabled={isSavingCost}
-                      title={t('catalog.products.actions.saveCostPrice')}
-                      style={{ background: '#171717', color: '#fff', border: 'none', borderRadius: '4px', padding: '3px 5px', cursor: 'pointer' }}
-                    >
-                      <Check size={10} />
-                    </button>
-                    <button
-                      onClick={onCancelEditCost}
-                      disabled={isSavingCost}
-                      title={t('catalog.products.actions.cancel')}
-                      style={{ background: 'transparent', color: '#737373', border: 'none', padding: '3px', cursor: 'pointer' }}
-                    >
-                      <X size={10} />
-                    </button>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onStartEditCost(sku.id, sku.costPrice)}
-                    title={t('catalog.products.tooltips.editCostPrice')}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '11px',
-                      padding: '1px 6px',
-                      borderRadius: '4px',
-                      border: '1px dashed #d4d4d4',
-                      background: sku.costPrice != null ? '#f0fdf4' : '#fafafa',
-                      color: sku.costPrice != null ? '#166534' : '#737373',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <span>
-                      {t('catalog.products.table.costPriceLabel', {
-                        value: sku.costPrice != null ? formatMoney(sku.costPrice) : t('catalog.products.table.costPriceUnset')
-                      })}
-                    </span>
-                    <Edit2 size={10} />
-                  </button>
-                )}
-              </div>
-            </td>
-
-            {/* Direct In-Table Stock Edit */}
-            <td style={{ padding: '10px 14px', fontVariantNumeric: 'tabular-nums', fontSize: '12px' }}>
-              {isEditingThisStock ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <input
-                    type="number"
-                    min="0"
-                    autoFocus
-                    disabled={isSavingStock}
-                    value={stockInputVal}
-                    onChange={e => onStockInputChange(e.target.value)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') onSaveEditStock(sku.id)
-                      if (e.key === 'Escape') onCancelEditStock()
-                    }}
-                    style={{
-                      width: '60px',
-                      height: '26px',
-                      padding: '0 6px',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      border: '1px solid #171717',
-                      borderRadius: '4px',
-                      outline: 'none'
-                    }}
-                  />
-                  <button
-                    onClick={() => onSaveEditStock(sku.id)}
-                    disabled={isSavingStock}
-                    title={t('catalog.products.actions.saveAndSyncOutbox')}
-                    style={{
-                      background: '#171717',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '4px',
-                      padding: '4px 6px',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <Check size={11} />
-                  </button>
-                  <button
-                    onClick={onCancelEditStock}
-                    disabled={isSavingStock}
-                    title={t('catalog.products.actions.cancel')}
-                    style={{
-                      background: 'transparent',
-                      color: '#737373',
-                      border: 'none',
-                      padding: '4px',
-                      cursor: 'pointer'
-                    }}
-                  >
-                    <X size={11} />
-                  </button>
-                </div>
-              ) : (
-                <div
-                  onClick={() => onStartEditStock(sku.id, sku.availableQuantity)}
-                  title={t('catalog.products.tooltips.editStock')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    cursor: 'pointer',
-                    padding: '2px 6px',
-                    borderRadius: '4px',
-                    transition: 'background 0.1s ease'
-                  }}
-                  onMouseEnter={e => e.currentTarget.style.background = '#e5e5e5'}
-                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                >
-                  <strong style={{ color: (sku.availableQuantity || 0) > 0 ? '#171717' : '#dc2626' }}>
-                    {sku.availableQuantity ?? 0}
-                  </strong>
-                  <Edit2 size={11} style={{ color: '#a3a3a3' }} />
-                </div>
-              )}
-            </td>
-
-            {/* Shopee Channel Linkage & Price */}
-            <td style={{ padding: '10px 14px' }}>
-              {sku.shopeeMapping ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '11px',
-                      fontWeight: 500,
-                      padding: '2px 7px',
-                      borderRadius: '4px',
-                      background: '#ffffff',
-                      color: '#171717',
-                      border: '1px solid #d4d4d4'
-                    }}
-                  >
-                    <Check size={11} style={{ color: '#16a34a' }} />
-                    {t('catalog.products.table.linked')}
-                  </span>
-                  {sku.shopeeMapping.platformPrice && (
-                    <span style={{ fontSize: '11px', color: '#525252', fontVariantNumeric: 'tabular-nums' }}>
-                      {formatMoney(sku.shopeeMapping.platformPrice)}
-                    </span>
-                  )}
-                  <button
-                    onClick={() => onUnlink(sku.shopeeMapping.id, sku.skuCode, 'Shopee')}
-                    title={t('catalog.products.tooltips.unlinkShopee')}
-                    style={{ background: 'transparent', border: 'none', color: '#a3a3a3', cursor: 'pointer', padding: '2px' }}
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => isShopeeConnected && onOpenMapping(sku, 'SHOPEE')}
-                  disabled={!isShopeeConnected}
-                  title={!isShopeeConnected ? t('catalog.products.tooltips.shopeeNotConnected') : t('catalog.products.tooltips.linkShopeeSku')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    fontSize: '11px',
-                    fontWeight: 500,
-                    padding: '3px 8px',
-                    borderRadius: '4px',
-                    background: isShopeeConnected ? '#ffffff' : '#f5f5f5',
-                    border: `1px dashed ${isShopeeConnected ? '#a3a3a3' : '#e5e5e5'}`,
-                    color: isShopeeConnected ? '#171717' : '#a3a3a3',
-                    cursor: isShopeeConnected ? 'pointer' : 'not-allowed'
-                  }}
-                >
-                  {t('catalog.products.actions.linkShopee')}
-                </button>
-              )}
-            </td>
-
-            {/* TikTok Channel Linkage & Price */}
-            <td style={{ padding: '10px 14px' }}>
-              {sku.tiktokMapping ? (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                  <span
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '11px',
-                      fontWeight: 500,
-                      padding: '2px 7px',
-                      borderRadius: '4px',
-                      background: '#ffffff',
-                      color: '#171717',
-                      border: '1px solid #d4d4d4'
-                    }}
-                  >
-                    <Check size={11} style={{ color: '#16a34a' }} />
-                    {t('catalog.products.table.linked')}
-                  </span>
-                  {sku.tiktokMapping.platformPrice && (
-                    <span style={{ fontSize: '11px', color: '#525252', fontVariantNumeric: 'tabular-nums' }}>
-                      {formatMoney(sku.tiktokMapping.platformPrice)}
-                    </span>
-                  )}
-                  <button
-                    onClick={() => onUnlink(sku.tiktokMapping.id, sku.skuCode, 'TikTok Shop')}
-                    title={t('catalog.products.tooltips.unlinkTiktok')}
-                    style={{ background: 'transparent', border: 'none', color: '#a3a3a3', cursor: 'pointer', padding: '2px' }}
-                  >
-                    <X size={12} />
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => isTiktokConnected && onOpenMapping(sku, 'TIKTOK_SHOP')}
-                  disabled={!isTiktokConnected}
-                  title={!isTiktokConnected ? t('catalog.products.tooltips.tiktokNotConnected') : t('catalog.products.tooltips.linkTiktokSku')}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '4px',
-                    fontSize: '11px',
-                    fontWeight: 500,
-                    padding: '3px 8px',
-                    borderRadius: '4px',
-                    background: isTiktokConnected ? '#ffffff' : '#f5f5f5',
-                    border: `1px dashed ${isTiktokConnected ? '#a3a3a3' : '#e5e5e5'}`,
-                    color: isTiktokConnected ? '#171717' : '#a3a3a3',
-                    cursor: isTiktokConnected ? 'pointer' : 'not-allowed'
-                  }}
-                >
-                  {t('catalog.products.actions.linkTiktok')}
-                </button>
-              )}
-            </td>
-
-            {/* SKU ID */}
-            <td style={{ padding: '10px 14px', textAlign: 'right', color: '#a3a3a3', fontSize: '11px', fontFamily: 'monospace' }}>
-              #{sku.id}
-            </td>
-          </tr>
-        )
-      })}
-    </>
   )
 }
 
@@ -1478,7 +556,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
     }}>
       <div style={{
         background: '#ffffff',
-        borderRadius: '12px',
+        borderRadius: 0,
         border: '1px solid #e5e5e5',
         width: '100%',
         maxWidth: '560px',
@@ -1511,7 +589,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
           <div style={{
             background: '#fafafa',
             border: '1px solid #e5e5e5',
-            borderRadius: '8px',
+            borderRadius: 0,
             padding: '12px 16px',
             fontSize: '12px'
           }}>
@@ -1524,7 +602,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
                 background: '#ffffff',
                 border: '1px solid #d4d4d4',
                 padding: '2px 8px',
-                borderRadius: '4px',
+                borderRadius: 0,
                 color: '#171717'
               }}>
                 {sku.skuCode}
@@ -1550,7 +628,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
               height: '34px',
               padding: '0 10px',
               border: '1px solid #e5e5e5',
-              borderRadius: '6px',
+              borderRadius: 0,
               fontSize: '12px',
               outline: 'none'
             }}
@@ -1580,7 +658,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
                     border: '1px solid',
                     borderColor: isSelected ? '#171717' : '#e5e5e5',
                     background: isSelected ? '#fafafa' : '#ffffff',
-                    borderRadius: '8px',
+                    borderRadius: 0,
                     padding: '12px 14px',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease'
@@ -1596,7 +674,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
                           fontSize: '10px',
                           fontWeight: 700,
                           padding: '1px 6px',
-                          borderRadius: '3px',
+                          borderRadius: 0,
                           marginBottom: '4px'
                         }}>
                           {t('catalog.products.mappingModal.recommendedMatch', { confidence: sku.suggestedMapping.confidence })}
@@ -1638,7 +716,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
               padding: '8px 14px',
               background: '#ffffff',
               border: '1px solid #d4d4d4',
-              borderRadius: '6px',
+              borderRadius: 0,
               fontSize: '12px',
               cursor: 'pointer'
             }}
@@ -1653,7 +731,7 @@ function VisualSkuMappingModal({ sku, platform, product, onClose, onConfirm }) {
               background: '#171717',
               color: '#ffffff',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: 0,
               fontSize: '12px',
               fontWeight: 600,
               cursor: selectedListing && !submitting ? 'pointer' : 'not-allowed',
@@ -1735,7 +813,7 @@ function ProductComparisonModal({ product, onClose }) {
     }}>
       <div style={{
         background: '#ffffff',
-        borderRadius: '12px',
+        borderRadius: 0,
         border: '1px solid #e5e5e5',
         width: '100%',
         maxWidth: '820px',
@@ -1777,7 +855,7 @@ function ProductComparisonModal({ product, onClose }) {
                 e.currentTarget.onerror = null
                 e.currentTarget.src = FALLBACK_PRODUCT_IMAGE
               }}
-              style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover', border: '1px solid #e5e5e5', backgroundColor: '#f5f5f5' }}
+              style={{ width: '48px', height: '48px', borderRadius: 0, objectFit: 'cover', border: '1px solid #e5e5e5', backgroundColor: '#f5f5f5' }}
             />
             <div>
               <div style={{ fontWeight: 600, fontSize: '15px', color: '#171717' }}>{product.name}</div>
@@ -1792,10 +870,10 @@ function ProductComparisonModal({ product, onClose }) {
           {/* 3 Columns */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '16px' }}>
             {/* SmartOmni Master */}
-            <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: '8px', padding: '16px', display: 'grid', gap: '12px' }}>
+            <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 0, padding: '16px', display: 'grid', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong style={{ fontSize: '13px', color: '#171717' }}>{t('catalog.products.comparisonModal.masterTitle')}</strong>
-                <span style={{ fontSize: '10px', background: '#e4e4e7', color: '#525252', padding: '1px 5px', borderRadius: '3px', fontWeight: 600 }}>{t('catalog.products.comparisonModal.internalBadge')}</span>
+                <span style={{ fontSize: '10px', background: '#e4e4e7', color: '#525252', padding: '1px 5px', borderRadius: 0, fontWeight: 600 }}>{t('catalog.products.comparisonModal.internalBadge')}</span>
               </div>
               <div>
                 <div style={{ fontSize: '11px', color: '#737373' }}>{t('catalog.products.comparisonModal.centralAvailableStock')}</div>
@@ -1814,7 +892,7 @@ function ProductComparisonModal({ product, onClose }) {
             </div>
 
             {/* Shopee Simulator */}
-            <div style={{ background: '#ffffff', border: '1px solid #e5e5e5', borderRadius: '8px', padding: '16px', display: 'grid', gap: '12px' }}>
+            <div style={{ background: '#ffffff', border: '1px solid #e5e5e5', borderRadius: 0, padding: '16px', display: 'grid', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong style={{ fontSize: '13px', color: '#171717' }}>{t('catalog.products.comparisonModal.shopeeTitle')}</strong>
                 {resolveShopeeProductUrl(product.shopeeProductUrl, shopeeSku?.platformItemId) && (
@@ -1879,7 +957,7 @@ function ProductComparisonModal({ product, onClose }) {
             </div>
 
             {/* TikTok Shop Simulator */}
-            <div style={{ background: '#ffffff', border: '1px solid #e5e5e5', borderRadius: '8px', padding: '16px', display: 'grid', gap: '12px' }}>
+            <div style={{ background: '#ffffff', border: '1px solid #e5e5e5', borderRadius: 0, padding: '16px', display: 'grid', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong style={{ fontSize: '13px', color: '#171717' }}>{t('catalog.products.comparisonModal.tiktokTitle')}</strong>
                 {product.tiktokProductUrl && (
@@ -1928,7 +1006,7 @@ function ProductComparisonModal({ product, onClose }) {
             <div style={{
               background: '#fffbeb',
               border: '1px solid #fde68a',
-              borderRadius: '8px',
+              borderRadius: 0,
               padding: '12px 16px',
               display: 'flex',
               alignItems: 'center',
@@ -1951,7 +1029,7 @@ function ProductComparisonModal({ product, onClose }) {
 
         {/* Footer */}
         <div style={{ padding: '14px 24px', borderTop: '1px solid #f0f0f0', display: 'flex', justifyContent: 'flex-end', background: '#fafafa' }}>
-          <button onClick={onClose} style={{ padding: '8px 16px', background: '#171717', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
+          <button onClick={onClose} style={{ padding: '8px 16px', background: '#171717', color: '#fff', border: 'none', borderRadius: 0, fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
             {t('catalog.products.comparisonModal.close')}
           </button>
         </div>
