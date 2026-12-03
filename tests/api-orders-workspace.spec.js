@@ -227,6 +227,65 @@ test('shipment form fits mobile, explains unavailable pickup and allows drop-off
   expect(body).toEqual({ shippingMode: 'dropoff' })
 })
 
+test('Shopee cancellation uses the shared form, preserves reason on error and sends the selected code', async ({ page }) => {
+  const requests = []
+  await setup(page, async (route, path) => {
+    if (!path.endsWith('/OVERDUE/cancel')) return false
+    requests.push(route.request().postDataJSON())
+    if (requests.length === 1) await route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Cancellation rejected' }) })
+    else await ok(route, { canceled: true })
+    return true
+  })
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Cancel order', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0)
+  await choose(page, 'Cancellation reason', 'Requested by the buyer')
+  await expect(dialog.getByRole('combobox', { name: 'Cancellation reason' })).toHaveCSS('border-radius', '999px')
+  await dialog.screenshot({ path: 'artifacts/cancel-order-form-desktop.png' })
+  await dialog.getByRole('button', { name: 'Confirm cancellation', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('Cancellation rejected')
+  await expect(dialog.getByRole('combobox', { name: 'Cancellation reason' })).toContainText('Requested by the buyer')
+  await dialog.getByRole('button', { name: 'Confirm cancellation', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(requests).toEqual([{ cancelReason: 'CUSTOMER_REQUEST' }, { cancelReason: 'CUSTOMER_REQUEST' }])
+})
+
+test('TikTok cancellation blocks empty reasons and retries within the mobile form', async ({ page }) => {
+  let reasonLoads = 0
+  let cancelCalls = 0
+  let cancelBody
+  await page.setViewportSize({ width: 375, height: 812 })
+  await setup(page, async (route, path) => {
+    if (path === '/api/v1/tiktok/aftersale/reasons') {
+      reasonLoads++
+      await ok(route, { sellerCancelReasons: reasonLoads === 1 ? [] : [{ name: 'OUT_OF_STOCK', text: 'OUT_OF_STOCK' }, { name: 'UNDELIVERABLE_AREA', text: 'UNDELIVERABLE_AREA' }] })
+      return true
+    }
+    if (path === '/api/v1/tiktok/cancellations/cancel') { cancelCalls++; cancelBody = route.request().postDataJSON(); await ok(route, { canceled: true }); return true }
+    return false
+  })
+  await choose(page, 'Order source', 'TikTok Shop')
+  await list(page).getByRole('button').first().click()
+  await page.getByRole('button', { name: 'More actions', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Cancel order', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const confirm = dialog.getByRole('button', { name: 'Confirm cancellation', exact: true })
+  await expect(confirm).toBeDisabled()
+  await expect(dialog.getByText('The channel has not returned any cancellation reasons. Please try again.')).toBeVisible()
+  expect(cancelCalls).toBe(0)
+  await dialog.getByRole('button', { name: 'Try again', exact: true }).click()
+  await expect(confirm).toBeEnabled()
+  await choose(page, 'Cancellation reason', 'Cannot deliver to this area')
+  await expect(dialog.getByRole('combobox', { name: 'Cancellation reason', exact: true })).not.toContainText('UNDELIVERABLE_AREA')
+  await expect(dialog).toBeInViewport()
+  await dialog.screenshot({ path: 'artifacts/cancel-order-form-mobile.png' })
+  await confirm.click()
+  await expect(dialog).toHaveCount(0)
+  expect(cancelCalls).toBe(1)
+  expect(cancelBody).toEqual({ orderId: 'TIKTOK-MISSING', cancelReason: 'UNDELIVERABLE_AREA' })
+})
+
 for (const width of [1440, 1280, 375]) {
   test(`workspace fits ${width}px with square rows, pill controls and usable details`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 })

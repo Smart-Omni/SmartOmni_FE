@@ -1,6 +1,6 @@
-import { useCallback, useId, useRef, useState } from 'react'
-import { Check, ChevronDown, Store, Truck } from 'lucide-react'
-import { RadioGroup, Select } from 'radix-ui'
+import { useCallback, useRef, useState } from 'react'
+import { Check, Store, Truck } from 'lucide-react'
+import { RadioGroup } from 'radix-ui'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { useI18n } from '@/shared/i18n'
@@ -9,22 +9,8 @@ import { Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
 import { dateTime, useApiAction } from './apiHelpers'
-import css from './ShipOrderDialog.module.css'
-
-function ShipmentSelect({ label, value, onChange, placeholder, options, disabled }) {
-  const id = useId()
-  return <div className={css.field}>
-    <label htmlFor={id}>{label}<span className={css.required} aria-hidden="true"> *</span></label>
-    <Select.Root value={value} onValueChange={onChange} required disabled={disabled}>
-      <Select.Trigger id={id} className={css.select} aria-label={label}><Select.Value placeholder={placeholder} /><ChevronDown size={15} /></Select.Trigger>
-      <Select.Portal><Select.Content className={css.popup} position="popper" sideOffset={6} collisionPadding={16}>
-        <Select.Viewport>{options.map(option => <Select.Item className={css.option} key={option.value} value={option.value}>
-          <Select.ItemText>{option.label}</Select.ItemText><Select.ItemIndicator><Check size={14} /></Select.ItemIndicator>
-        </Select.Item>)}</Select.Viewport>
-      </Select.Content></Select.Portal>
-    </Select.Root>
-  </div>
-}
+import OrderFormSelect from './OrderFormSelect'
+import css from './OrderActionForm.module.css'
 
 export default function ShipOrderDialog({ orderSn, close, reload }) {
   const { t } = useI18n()
@@ -72,14 +58,14 @@ export default function ShipOrderDialog({ orderSn, close, reload }) {
               </RadioGroup.Root>
             </div>
             {mode === 'pickup' ? <>
-              <ShipmentSelect label={t('orders.hub.shopeeDialogs.pickupAddress')} value={address} disabled={action.busy || !addresses.length}
+              <OrderFormSelect label={t('orders.hub.shopeeDialogs.pickupAddress')} value={address} disabled={action.busy || !addresses.length}
                 onChange={value => { setAddress(value); setSlot('') }} placeholder={t('orders.hub.shopeeDialogs.selectPickupAddress')}
                 options={addresses.map(item => ({ value: String(item.addressId), label: item.address || String(item.addressId) }))} />
-              <ShipmentSelect label={t('orders.hub.shopeeDialogs.pickupTimeSlot')} value={slot} onChange={setSlot} disabled={action.busy || !slots.length}
+              <OrderFormSelect label={t('orders.hub.shopeeDialogs.pickupTimeSlot')} value={slot} onChange={setSlot} disabled={action.busy || !slots.length}
                 placeholder={t('orders.hub.shopeeDialogs.selectTimeSlot')} options={slots.map(item => ({ value: String(item.pickupTimeId), label: `${dateTime(item.date)} · ${item.timeText}` }))} />
               {!addresses.length && <p className={css.note}>{t('orders.shipForm.noAddresses')}</p>}
               {selectedAddress && !slots.length && <p className={css.note}>{t('orders.shipForm.noSlots')}</p>}
-            </> : branches.length ? <ShipmentSelect label={t('orders.hub.shopeeDialogs.dropoffBranch')} value={branch} onChange={setBranch} disabled={action.busy}
+            </> : branches.length ? <OrderFormSelect label={t('orders.hub.shopeeDialogs.dropoffBranch')} value={branch} onChange={setBranch} disabled={action.busy}
               placeholder={t('orders.hub.shopeeDialogs.selectBranch')} options={branches.map(item => ({ value: String(item.branchId), label: item.address || String(item.branchId) }))} />
               : <p className={css.note}>{t('orders.hub.shopeeDialogs.noBranchRequired')}</p>}
           </fieldset>}

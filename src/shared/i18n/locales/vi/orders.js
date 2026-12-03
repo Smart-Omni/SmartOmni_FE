@@ -1,4 +1,5 @@
 export default {
+  cancelForm: { noReasons: 'Sàn chưa trả lý do hủy đơn khả dụng. Vui lòng thử lại.', buyerRequested: 'Người mua yêu cầu hủy đơn' },
   shipForm: {
     "dropoff": "Gửi tại bưu cục",
     "pickup": "Đến lấy hàng",

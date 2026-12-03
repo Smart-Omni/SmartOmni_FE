@@ -1,5 +1,6 @@
 import OrderHubWorkspace from './OrderHubWorkspace'
 import ShipOrderDialog from './ShipOrderDialog'
+import CancelOrderDialog from './CancelOrderDialog'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
@@ -19,7 +20,6 @@ import { downloadTiktokLabel, loadTiktokHub, normalizeTiktokOrders } from './tik
 import {
   TiktokBatchShipDialog,
   TiktokBuyerCancelDialog,
-  TiktokCancelDialog,
   TiktokEscrowDialog,
   TiktokShipDialog,
 } from './TiktokOrderDialogs'
@@ -597,9 +597,9 @@ function ChannelOrderHub({ channel, setChannel }) {
         : <EscrowDialog orderSn={escrowOrderSn} close={() => setEscrowOrderSn(null)} />)}
 
       {/* Modal: cancel order / review cancellation */}
-      {cancelOrderSn && (tiktok
-        ? <TiktokCancelDialog orderId={cancelOrderSn} close={() => setCancelOrderSn(null)} done={message => finishTiktokAction(message, setCancelOrderSn)} />
-        : <CancelDialog orderSn={cancelOrderSn} close={() => setCancelOrderSn(null)} reload={resource.reload} />)}
+      {cancelOrderSn && <CancelOrderDialog marketplace={channel} orderId={cancelOrderSn}
+        close={() => setCancelOrderSn(null)} done={message => finishTiktokAction(message, setCancelOrderSn)} />}
+
       {cancelReviewOrderSn && <BuyerCancelDialog orderSn={cancelReviewOrderSn} close={() => setCancelReviewOrderSn(null)} reload={resource.reload} />}
       {cancelRequest && <TiktokBuyerCancelDialog request={cancelRequest} close={() => setCancelRequest(null)} done={message => finishTiktokAction(message, setCancelRequest)} />}
 
@@ -728,45 +728,6 @@ function EscrowDialog({ orderSn, close }) {
           </dl>
         )}
 
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function CancelDialog({ orderSn, close, reload }) {
-  const { t } = useI18n()
-  const action = useApiAction()
-  const [reason, setReason] = useState('OUT_OF_STOCK')
-  function submit(event) {
-    event.preventDefault()
-    action.run(async () => {
-      const res = await shopeeApi.cancelOrder(orderSn, reason)
-      if (res?.canceled === false) throw new Error(t('orders.hub.shopeeDialogs.cancelRejected'))
-      return res
-    }, t('orders.common.orderCancelled', { id: orderSn }), () => { reload(); close() })
-  }
-  return (
-    <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-      <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog}`}>
-        <DialogTitle>{t('orders.hub.shopeeDialogs.cancelTitle')}</DialogTitle>
-        <DialogDescription>{t('orders.common.orderTitle', { id: orderSn })}</DialogDescription>
-        <form className={styles.form} onSubmit={submit}>
-          <label className={styles.field}>
-            {t('orders.common.cancellationReason')}
-            <select value={reason} onChange={e => setReason(e.target.value)}>
-              <option value="OUT_OF_STOCK">{t('orders.hub.shopeeDialogs.reasonOutOfStock')}</option>
-              <option value="UNDELIVERABLE_AREA">{t('orders.hub.shopeeDialogs.reasonUndeliverableArea')}</option>
-              <option value="CUSTOMER_REQUEST">{t('orders.hub.shopeeDialogs.reasonBuyerRequest')}</option>
-            </select>
-          </label>
-          <Feedback value={action.feedback} />
-          <div className={styles.actions}>
-            <Button type="button" variant="secondary" disabled={action.busy} onClick={close}>{t('orders.common.back')}</Button>
-            <Button type="submit" variant="destructive" disabled={action.busy}>
-              {action.busy ? t('orders.common.submitting') : t('orders.common.confirmCancellation')}
-            </Button>
-          </div>
-        </form>
       </DialogContent>
     </Dialog>
   )

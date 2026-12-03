@@ -182,43 +182,6 @@ export function TiktokEscrowDialog({ orderId, close }) {
   )
 }
 
-export function TiktokCancelDialog({ orderId, close, done }) {
-  const { t, lang } = useI18n()
-  const action = useApiAction()
-  const [reason, setReason] = useState('')
-  const loader = useCallback(signal => tiktokApi.aftersaleReasons(signal).then(codes => codes?.sellerCancelReasons || []), [])
-  const resource = useApiResource(loader)
-  const selected = reason || resource.data?.[0]?.name || ''
-
-  function submit(event) {
-    event.preventDefault()
-    const message = t('orders.common.orderCancelled', { id: orderId })
-    action.run(async () => {
-      const res = await tiktokApi.cancelOrder(orderId, selected)
-      if (res?.canceled === false) throw new Error(t('orders.tiktok.errors.cancelRejected'))
-      return res
-    }, message, () => done(message))
-  }
-
-  return (
-    <HubDialog title={t('orders.tiktok.dialogs.cancelTitle')} description={t('orders.common.orderTitle', { id: orderId })} busy={action.busy} close={close}>
-      <ResourceState resource={resource} />
-      {!resource.loading && !resource.error && (
-        <form className={styles.form} onSubmit={submit}>
-          <label className={styles.field}>
-            {t('orders.common.cancellationReason')}
-            <select required value={selected} onChange={e => setReason(e.target.value)}>
-              {resource.data.map(item => <option key={item.name} value={item.name}>{lang === 'vi' ? (item.textVi || item.text || item.name) : (item.text || item.textVi || item.name)}</option>)}
-            </select>
-          </label>
-          <Feedback value={action.feedback} />
-          <FormActions busy={action.busy} close={close} disabled={!selected} variant="destructive" label={t('orders.common.confirmCancellation')} />
-        </form>
-      )}
-    </HubDialog>
-  )
-}
-
 export function TiktokBuyerCancelDialog({ request, close, done }) {
   const { t } = useI18n()
   const action = useApiAction()

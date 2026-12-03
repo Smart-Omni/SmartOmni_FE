@@ -1,4 +1,5 @@
 export default {
+  cancelForm: { noReasons: 'The channel has not returned any cancellation reasons. Please try again.', buyerRequested: 'Buyer requested cancellation' },
   shipForm: {
     "dropoff": "Post office drop-off",
     "pickup": "Carrier pickup",
