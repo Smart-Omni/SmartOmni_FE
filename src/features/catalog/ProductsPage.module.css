@@ -90,7 +90,8 @@
   .toolbar { padding: 16px 20px; }
   .search { flex-basis: 100%; max-width: none; }
   .stockTrigger { width: 100%; }
-  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .filters { display: block; width: 100%; }
+  .filters > button { width: 100%; }
   .filters > button { white-space: normal; }
   .detailHeader { padding: 16px; }
   .footer { padding: 16px 20px; }

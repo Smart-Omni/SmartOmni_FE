@@ -40,11 +40,12 @@ test('TikTok OAuth forwards code/state without Shopee shop_id and keeps the sele
     return false
   })
   await login(page)
-  await page.getByRole('button', { name: 'TikTok Shop', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Marketplace', exact: true }).click()
+  await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
   await page.getByRole('button', { name: 'Connect TikTok Shop', exact: true }).click()
   await expect.poll(() => callbacks).toBe(1)
   await expect(page).toHaveURL(/merchant\/shops\?marketplace=tiktok-shop$/)
-  await expect(page.getByRole('button', { name: 'TikTok Shop', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('combobox', { name: 'Marketplace', exact: true })).toHaveText('TikTok Shop')
 })
 
 test('TikTok configuration error and callback denial stay visible without fake connection', async ({ page }) => {
@@ -53,9 +54,12 @@ test('TikTok configuration error and callback denial stay visible without fake c
     return false
   })
   await login(page)
-  await page.getByRole('button', { name: 'TikTok Shop', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Marketplace', exact: true }).click()
+  await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
   await page.getByRole('button', { name: 'Connect TikTok Shop', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('TikTok authorization is not configured')
+  await expect(page.getByRole('combobox', { name: 'Marketplace', exact: true })).toHaveCSS('border-radius', '999px')
+  await page.screenshot({ path: 'artifacts/shop-channel-select.png' })
   await page.goto('/merchant/channels/tiktok-shop/callback?error=access_denied')
   await expect(page.getByRole('alert')).toHaveText('access_denied')
   await page.goto('/merchant/channels/tiktok/callback?state=missing-code')

@@ -2,6 +2,8 @@
 
 ## Shared UI style
 
+- Use the shared `ChannelSelect` for marketplace switching/filtering on shop connections, import history and products. Keep Shopee/TikTok inside one rounded selector. Product options retain the counts for All and Unmapped, with the existing SKU suggestion option when available.
+
 - Reserve solid black buttons for the primary action. Peer secondary actions, such as Shopee and TikTok synchronization, use the same neutral outline variant; neither marketplace is visually prioritized. While processing, both use the purple status style.
 
 - Status tags and status actions use a pill shape with a colored dashed border and a light tinted background. Use `StatusBadge` or `Button statusTone`: `success` (light green, OK/linked), `error` (red), `warning` (yellow, unlinked/pending attention), `processing` (purple, in progress). Ordinary action buttons keep their existing border styles. Outer panels and tables remain square.

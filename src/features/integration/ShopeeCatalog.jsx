@@ -5,6 +5,7 @@ import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { statusTone } from '@/shared/ui/status-tone'
+import { ChannelSelect } from '@/shared/ui/channel-select'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { marketplaces, syncPriceSummary } from './marketplaces'
 import { useApiResource } from './useApiResource'
@@ -56,10 +57,7 @@ export default function ShopeeCatalog({ screen, provider = 'shopee', onProviderC
         <div className={ui.search}><Search size={16} aria-hidden="true" /><input type="search" placeholder={t('channels.history.search')} aria-label={t('channels.history.search')} value={query} onChange={event => setQuery(event.target.value)} />{query && <Button size="icon-sm" variant="ghost" aria-label={t('catalog.products.actions.clearSearch')} onClick={() => setQuery('')}><X size={14} aria-hidden="true" /></Button>}</div>
         <Select.Root value={filter} onValueChange={setFilter}><Select.Trigger className={ui.stockTrigger} aria-label={t('channels.history.statusFilter')}><Select.Value /><ChevronDown size={14} aria-hidden="true" /></Select.Trigger><Select.Portal><Select.Content className={ui.filterPopup} position="popper" sideOffset={6} collisionPadding={16}><Select.Viewport>{options.map(value => <Select.Item className={ui.filterOption} key={value} value={value}><Select.ItemText>{t('channels.history.filters.' + value)}</Select.ItemText></Select.Item>)}</Select.Viewport></Select.Content></Select.Portal></Select.Root>
         <div className={styles.provider}>
-          <Select.Root value={provider} onValueChange={onProviderChange}>
-            <Select.Trigger className={ui.stockTrigger} aria-label={t('channels.workspace.marketplaceLabel')}><MarketplaceLogo marketplace={provider === 'shopee' ? 'shopee' : 'tiktok'} size={18} decorative /><span className={styles.providerValue}><Select.Value /></span><ChevronDown size={14} aria-hidden="true" /></Select.Trigger>
-            <Select.Portal><Select.Content className={ui.filterPopup} position="popper" sideOffset={6} collisionPadding={16}><Select.Viewport>{Object.entries(marketplaces).map(([key, channel]) => <Select.Item className={ui.filterOption} key={key} value={key}><MarketplaceLogo marketplace={key === 'shopee' ? 'shopee' : 'tiktok'} size={18} decorative /><Select.ItemText>{channel.name}</Select.ItemText></Select.Item>)}</Select.Viewport></Select.Content></Select.Portal>
-          </Select.Root>
+          <ChannelSelect value={provider} onValueChange={onProviderChange} label={t('channels.workspace.marketplaceLabel')} />
         </div>
       </div>
       {action.feedback && <p className={styles.feedback} role={action.feedback.error ? 'alert' : 'status'}><StatusBadge tone={action.feedback.error ? 'error' : 'success'}>{t(action.feedback.error ? 'channels.history.actionFailed' : 'channels.history.actionDone')}</StatusBadge><span>{action.feedback.message}</span></p>}

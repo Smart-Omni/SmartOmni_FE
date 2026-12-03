@@ -1,7 +1,6 @@
 import { useSearchParams } from 'react-router-dom'
 import { useI18n } from '@/shared/i18n'
-import { Button } from '@/shared/ui/button'
-import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
+import { ChannelSelect } from '@/shared/ui/channel-select'
 import { marketplaces } from './marketplaces'
 import ShopeeConnection from './ShopeeConnection'
 import ShopeeCatalog from './ShopeeCatalog'
@@ -23,12 +22,7 @@ export default function MarketplaceWorkspace({ session, screen }) {
   if (screen === 'shops') return <section className={`${styles.panel} ${pageStyles.panel}`} aria-labelledby="shop-connections-title">
     <header className={pageStyles.header}>
       <h1 id="shop-connections-title">{t('portal.nav.items.shopConnections')}</h1>
-      <div className={pageStyles.providers} role="group" aria-label={t('channels.workspace.marketplaceLabel')}>
-        {Object.entries(marketplaces).map(([key, item]) => <Button key={key} type="button" variant={key === provider ? 'secondary' : 'ghost'}
-          className={pageStyles.provider} aria-pressed={key === provider} onClick={() => changeProvider(key)}>
-          <MarketplaceLogo marketplace={key === 'shopee' ? 'shopee' : 'tiktok'} size={20} decorative />{item.name}
-        </Button>)}
-      </div>
+      <ChannelSelect value={provider} onValueChange={changeProvider} label={t('channels.workspace.marketplaceLabel')} />
     </header>
     <ShopeeConnection key={provider} session={session} provider={provider} />
   </section>

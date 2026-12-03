@@ -15,6 +15,7 @@ import {
 import { productApi, inventoryApi } from '@/services/api/operations'
 import { Select } from 'radix-ui'
 import { Button } from '@/shared/ui/button'
+import { ChannelSelect } from '@/shared/ui/channel-select'
 import ProductSkuTable from './components/ProductSkuTable'
 import ProductSyncMenu from './components/ProductSyncMenu'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -378,14 +379,14 @@ export default function ProductsPage() {
               {stockOptions.map(([key, label]) => <Select.Item key={key} value={key} className={styles.filterOption}><Select.ItemText>{label}</Select.ItemText><Select.ItemIndicator><Check size={14} aria-hidden="true" /></Select.ItemIndicator></Select.Item>)}
             </Select.Viewport></Select.Content></Select.Portal>
           </Select.Root>
-          <div className={styles.filters} role="group" aria-label={t('catalog.products.layout.channelFilter')}>
-            {[
-              ['ALL', t('catalog.products.filters.all', { count: products.length })],
-              ['SHOPEE', t('catalog.products.filters.shopeeLinked')],
-              ['TIKTOK', t('catalog.products.filters.tiktokLinked')],
-              ['UNMAPPED', t('catalog.products.filters.unmapped', { count: unmappedSkuCount })],
-              ...(hasSuggestions ? [['SUGGESTIONS', t('catalog.products.filters.suggestions')]] : []),
-            ].map(([key, label]) => <Button key={key} variant={channelFilter === key ? 'default' : 'outline'} aria-pressed={channelFilter === key} onClick={() => setChannelFilter(key)}>{label}</Button>)}
+          <div className={styles.filters}>
+            <ChannelSelect value={channelFilter} onValueChange={setChannelFilter} label={t('catalog.products.layout.channelFilter')} options={[
+              { value: 'ALL', label: t('catalog.products.filters.all', { count: products.length }) },
+              { value: 'SHOPEE', label: t('catalog.products.filters.shopeeLinked'), marketplace: 'shopee' },
+              { value: 'TIKTOK', label: t('catalog.products.filters.tiktokLinked'), marketplace: 'tiktok' },
+              { value: 'UNMAPPED', label: t('catalog.products.filters.unmapped', { count: unmappedSkuCount }) },
+              ...(hasSuggestions ? [{ value: 'SUGGESTIONS', label: t('catalog.products.filters.suggestions') }] : []),
+            ]} />
           </div>
         </div>
         {loading ? <div className={styles.state} role="status"><RefreshCw size={24} className="animate-spin" aria-hidden="true" /><StatusBadge tone="processing">{t('catalog.products.table.loading')}</StatusBadge></div>
