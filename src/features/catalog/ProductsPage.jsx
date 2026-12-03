@@ -876,7 +876,7 @@ function ProductComparisonModal({ product, onClose }) {
             <div style={{ background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: 0, padding: '16px', display: 'grid', gap: '12px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong style={{ fontSize: '13px', color: '#171717' }}>{t('catalog.products.comparisonModal.masterTitle')}</strong>
-                <span style={{ fontSize: '10px', background: '#e4e4e7', color: '#525252', padding: '1px 5px', borderRadius: 0, fontWeight: 600 }}>{t('catalog.products.comparisonModal.internalBadge')}</span>
+                <StatusBadge tone="processing">{t('catalog.products.comparisonModal.internalBadge')}</StatusBadge>
               </div>
               <div>
                 <div style={{ fontSize: '11px', color: '#737373' }}>{t('catalog.products.comparisonModal.centralAvailableStock')}</div>

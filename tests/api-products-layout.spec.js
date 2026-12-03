@@ -165,3 +165,16 @@ test('channel filters control both marketplace columns and SKU rows', async ({ p
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: 'artifacts/products-channels-mobile.png', fullPage: true })
 })
+
+test('comparison uses the shared purple dashed internal tag', async ({ page }) => {
+  await setup(page)
+  await page.route('https://shopee-simulator.onrender.com/**', route => route.fulfill({ json: { response: {} } }))
+  await page.getByRole('button', { name: 'Compare', exact: true }).click()
+  const tag = page.getByText('INTERNAL', { exact: true })
+  await expect(tag).toHaveAttribute('data-status-tone', 'processing')
+  await expect(tag).toHaveCSS('border-top-style', 'dashed')
+  await expect(tag).toHaveCSS('border-radius', '999px')
+  await page.screenshot({ path: 'artifacts/reconciliation/internal-purple-tag.png' })
+  await page.getByRole('button', { name: 'Close Comparison', exact: true }).click()
+  await expect(tag).toHaveCount(0)
+})
