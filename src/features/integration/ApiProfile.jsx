@@ -15,14 +15,14 @@ import { ResourceState } from './ShopeeShared'
 import form from '@/features/portal/OwnerWorkspace.module.css'
 import styles from './ApiProfile.module.css'
 
-export default function ApiProfile({ session }) {
+export default function ApiProfile({ session, compact = false }) {
   const { t } = useI18n()
   const resource = useApiResource(usersApi.me)
   if (!resource.data) return <OwnerPanel title={t('portal.profile.title')}><ResourceState resource={resource} /></OwnerPanel>
-  return <ProfileView initialProfile={resource.data} session={session} />
+  return <ProfileView initialProfile={resource.data} session={session} compact={compact} />
 }
 
-function ProfileView({ initialProfile, session }) {
+function ProfileView({ initialProfile, session, compact }) {
   const { t } = useI18n()
   const [profile, setProfile] = useState(initialProfile)
   const [saved, setSaved] = useState(false)
@@ -35,16 +35,17 @@ function ProfileView({ initialProfile, session }) {
     [Clock3, t('portal.profile.profileUpdated'), profile.updated_at && dateTime(profile.updated_at)],
   ].filter(([, , value]) => value)
 
-  return <div className={styles.profile}>
+  const NameHeading = compact ? 'h2' : 'h1'
+  return <div className={`${styles.profile} ${compact ? styles.compact : ''}`}>
     <section className={styles.hero} aria-labelledby="profile-name">
       <div className={styles.cover} aria-hidden="true" />
       <div className={styles.identity}>
         <ProfileAvatar key={image} name={name} image={image} />
         <div className={styles.identityText}>
-          <h1 id="profile-name">{name}</h1>
+          <NameHeading id="profile-name">{name}</NameHeading>
           <p>{session.roleLabel || profile.role}{tenant && <><span aria-hidden="true">·</span>{tenant}</>}</p>
         </div>
-        <ProfileEditor profile={profile} onSaved={result => {
+        <ProfileEditor compact={compact} profile={profile} onSaved={result => {
           updateApiProfile(result)
           setProfile(result)
           setSaved(true)
@@ -70,7 +71,7 @@ function ProfileView({ initialProfile, session }) {
         <div className={styles.security}>
           <KeyRound size={18} aria-hidden="true" />
           <h3>{t('portal.profile.passwordHeading')}</h3>
-          <ChangePassword />
+          <ChangePassword compact={compact} />
         </div>
       </OwnerPanel>
     </div>
@@ -85,7 +86,7 @@ function ProfileAvatar({ image, name }) {
   </span>
 }
 
-function ProfileEditor({ profile, onOpen, onSaved }) {
+function ProfileEditor({ profile, onOpen, onSaved, compact }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const action = useApiAction()
@@ -95,9 +96,9 @@ function ProfileEditor({ profile, onOpen, onSaved }) {
     setOpen(value)
   }}>
     <DialogTrigger asChild>
-      <Button className={styles.editButton} variant="outline"><Pencil size={15} />{t('portal.profile.editProfile')}</Button>
+      <Button className={`${styles.editButton} ${compact ? styles.iconEdit : ''}`} variant={compact ? 'ghost' : 'outline'} aria-label={t('portal.profile.editProfile')} title={t('portal.profile.editProfile')}><Pencil size={16} />{!compact && t('portal.profile.editProfile')}</Button>
     </DialogTrigger>
-    <DialogContent className={form.dialog} showCloseButton={!action.busy}>
+    <DialogContent className={`${form.dialog} ${compact ? styles.settingsDialog : ''}`} showCloseButton={!action.busy}>
       <DialogTitle>{t('portal.profile.editProfile')}</DialogTitle>
       <DialogDescription>{t('portal.profile.editProfileDescription')}</DialogDescription>
       {open && <ProfileForm profile={profile} action={action} onSaved={result => { onSaved(result); setOpen(false) }} close={() => setOpen(false)} />}
@@ -132,7 +133,7 @@ function ProfileForm({ profile, action, onSaved, close }) {
   </form>
 }
 
-function ChangePassword() {
+function ChangePassword({ compact }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [done, setDone] = useState(false)
@@ -146,7 +147,7 @@ function ChangePassword() {
 
   return <Dialog open={open} onOpenChange={value => { if (!action.busy) setOpen(value) }}>
     <DialogTrigger asChild><Button variant="outline">{done ? t('portal.profile.finishPasswordChange') : t('portal.profile.changePassword')}</Button></DialogTrigger>
-    <DialogContent className={form.dialog} showCloseButton={!action.busy}>
+    <DialogContent className={`${form.dialog} ${compact ? styles.settingsDialog : ''}`} showCloseButton={!action.busy}>
       <DialogTitle>{done ? t('portal.profile.passwordChangedTitle') : t('portal.profile.changePassword')}</DialogTitle>
       <DialogDescription>{done ? t('portal.profile.passwordChangedDescription') : t('portal.profile.changePasswordDescription')}</DialogDescription>
       {done

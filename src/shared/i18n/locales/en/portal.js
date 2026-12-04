@@ -10,6 +10,7 @@ export default {
       settings: 'Settings',
     },
     items: {
+      accountSettings: 'Profile & store',
       shopConnections: 'Shop connections',
       shopeeVouchers: 'Shopee vouchers',
       tiktokVouchers: 'TikTok vouchers',
@@ -87,6 +88,10 @@ export default {
     checkoutError: 'Unable to start SePay checkout. Please try again.',
   },
   storeSettings: {
+    note: 'Note',
+    contactHeading: 'Store information',
+    brandHeading: 'Brand identity',
+
     title: 'Store settings',
     subtitle: 'Manage the store information shown on your storefront.',
     previewStorefront: 'Preview storefront',

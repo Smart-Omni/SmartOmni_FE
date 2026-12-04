@@ -10,6 +10,7 @@ export default {
       settings: 'Cài đặt',
     },
     items: {
+      accountSettings: 'Hồ sơ & cửa hàng',
       shopConnections: 'Kết nối gian hàng',
       shopeeVouchers: 'Voucher Shopee',
       tiktokVouchers: 'Voucher TikTok',
@@ -87,6 +88,10 @@ export default {
     checkoutError: 'Không thể khởi tạo thanh toán SePay. Vui lòng thử lại.',
   },
   storeSettings: {
+    note: 'Lưu ý',
+    contactHeading: 'Thông tin cửa hàng',
+    brandHeading: 'Nhận diện thương hiệu',
+
     title: 'Cài đặt cửa hàng',
     subtitle: 'Quản lý thông tin cửa hàng hiển thị trên trang bán hàng của bạn.',
     previewStorefront: 'Xem trước cửa hàng',

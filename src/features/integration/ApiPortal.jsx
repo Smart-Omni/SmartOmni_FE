@@ -14,7 +14,7 @@ import ReturnHubDemo from './ReturnHubDemo'
 import TiktokSettlements from './TiktokSettlements'
 import TiktokVouchers from './TiktokVouchers'
 import ShopeeVouchers from './ShopeeVouchers'
-import ApiStoreSettings from '@/features/portal/ApiStoreSettings'
+import MerchantAccountSettings from './MerchantAccountSettings'
 import ApiProducts from './ApiProducts'
 import ApiInsights from './ApiInsights'
 import ApiSalesInsights from './ApiSalesInsights'
@@ -67,8 +67,7 @@ const merchantNavigation = [
     ['/merchant/insights/sales-calendar', 'portal.nav.items.salesCalendarEvents'],
   ]],
   ['portal.nav.groups.settings', CircleUserRound, [
-    ['/merchant/settings/profile', 'portal.nav.items.storeSettings'],
-    ['/merchant/profile', 'portal.nav.items.yourProfile'],
+    ['/merchant/profile', 'portal.nav.items.accountSettings'],
     ['/merchant/users', 'portal.nav.items.userAccounts'],
     ['/merchant/invitations', 'portal.nav.items.managerInvitations'],
   ]],
@@ -115,7 +114,7 @@ export default function ApiPortal() {
     )),
   ]).filter(([, , items]) => items.length)
   const links = customer ? [...(session.tenantId ? customerNavigation : []), ['/customer/profile', 'portal.nav.items.yourProfile']] : admin ? adminNavigation : groups.flatMap(([, , items]) => items)
-  const activePath = pathname === '/merchant/manager/forecasts' ? '/merchant/forecasts' : pathname
+  const activePath = pathname === '/merchant/settings/profile' ? '/merchant/profile' : pathname === '/merchant/manager/forecasts' ? '/merchant/forecasts' : pathname
   const current = links.find(([path]) => path === activePath)
   const currentLabel = current ? t(current[1]) : t('portal.shell.yourWorkspace')
   const settings = pathname === '/merchant/settings/profile'
@@ -125,11 +124,15 @@ export default function ApiPortal() {
   const aiInsights = ['/merchant/forecasts', '/merchant/manager/forecasts'].includes(pathname)
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
-  const fullHeightWorkspace = connections || catalog
+  const accountSettings = merchant && pathname === '/merchant/profile'
+  const fullHeightWorkspace = connections || catalog || accountSettings
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
   const marketplacePage = marketplacePages.has(pathname)
   let content
-  if (profile) {
+  if (merchant && settings) return <Navigate to="/merchant/profile?tab=store" replace />
+  if (merchant && pathname === '/merchant/profile') {
+    content = <MerchantAccountSettings key={session.id} session={session} />
+  } else if (profile) {
     content = <ApiProfile key={session.id} session={session} />
   } else if (customer) {
     if (pathname === '/customer/claim') return <Navigate to="/customer/loyalty" replace />
@@ -150,7 +153,7 @@ export default function ApiPortal() {
   } else if (admin && pathname === '/admin/ai-models') {
     content = <ApiAiModels session={session} />
   } else if (settings) {
-    content = session.role === 'TENANT_OWNER' && session.tenantId ? <ApiStoreSettings /> : <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerStorefrontMessage')}</p></OwnerPanel>
+    content = <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerStorefrontMessage')}</p></OwnerPanel>
   } else if (!admin && (!merchant || !session.tenantId)) {
     content = <OwnerPanel title={t('portal.access.workspaceUnavailableTitle')}><p>{t('portal.access.workspaceUnavailableMessage')}</p></OwnerPanel>
   } else {
@@ -176,7 +179,7 @@ export default function ApiPortal() {
     content = pages[pathname]
     if (!content) return <Navigate to={admin ? '/admin/tenants' : '/merchant/shops'} replace />
   }
-  return <div className={merchant ? `${styles.shell} ${styles.merchantShell} ${menu.shell}` : styles.shell}
+  return <div className={merchant ? `${styles.shell} ${styles.merchantShell} ${menu.shell} ${accountSettings ? menu.accountShell : ''}` : styles.shell}
     data-sidebar-collapsed={merchant && sidebarCollapsed}>
     {merchant ? <MerchantSidebar key={pathname} groups={groups} activePath={activePath} session={session}
       collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} /> : <aside className={styles.sidebar} aria-label={t('portal.shell.workspaceNavigationAria')}>
@@ -186,7 +189,7 @@ export default function ApiPortal() {
       <nav>{links.map(([path, labelKey]) => <Link key={path} to={path} aria-current={path === pathname ? 'page' : undefined}>{t(labelKey)}</Link>)}</nav>
       <div className={styles.sidebarBottom}><p>{t('portal.shell.connectedBackend')}<span>{admin ? t('portal.shell.platformAdministration') : t('portal.shell.tenantLabel', { id: session.tenantId || '—' })}</span></p><Button variant="ghost" onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}><LogOut size={16} />{t('portal.shell.signOut')}</Button></div>
     </aside>}
-    <div className={`${customer && pathname === '/customer' ? `${styles.main} ${menu.square}` : styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''}`}>
+    <div className={`${customer && pathname === '/customer' ? `${styles.main} ${menu.square}` : styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
       <header className={merchant ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
       <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
         {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
