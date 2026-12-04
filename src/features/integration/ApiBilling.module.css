@@ -46,7 +46,7 @@
 .bankFree { background: var(--color-background); color: var(--color-foreground); transform: rotateY(180deg); }
 .bankPro { --gradient-rim-colors: #f05a75, #f8a855, #f2d95b, #59c883, #55cce1, #668df3, #ab71e8, #f05a75; background: var(--billing-pro-background); color: var(--color-primary-foreground); border: 2px solid transparent; padding: 19px; overflow: visible; }
 .bankPro::before { content: ''; position: absolute; inset: -2px; padding: 2px; border-radius: inherit; background: var(--gradient-rim-shine), var(--gradient-rim-color); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; pointer-events: none; }
-.proMoon { position: absolute; width: 36%; height: 68%; top: 18%; right: 5%; opacity: .76; pointer-events: none; }
+.proMoon, .freeSun { position: absolute; width: 36%; height: 68%; top: 18%; right: 5%; opacity: .76; pointer-events: none; }
 .bankHeader, .bankChip, .bankPrice, .bankFooter { position: relative; z-index: 1; }
 .bankHeader { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .bankBrand { font-size: 12px; font-weight: 600; letter-spacing: 1.4px; }
@@ -126,3 +126,5 @@
 .countdownUnit strong { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .countdownUnit small { font-size: 11px; font-weight: 400; color: var(--color-muted-foreground); }
 .proCountdown[data-expired='true'] { color: #866007; }
+
+.freeSun { opacity: .82; }
