@@ -304,7 +304,7 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
   await page.setViewportSize({ width: 1440, height: 900 })
   await skuDetailsButton.click()
   await skuDialog.getByRole('button', { name: 'Chỉnh tham số & giá vốn', exact: true }).click()
-  await expect(page.getByLabel('Phạm vi tham số nhập hàng')).toHaveValue('101')
+  await expect(page.getByRole('combobox', { name: 'Phạm vi tham số nhập hàng' })).toHaveText('ET-NT-01 · Túi tote Everyday')
   await page.getByRole('button', { name: 'Đóng cửa sổ tham số' }).click()
   await skuDetailsButton.click()
   await skuDialog.getByRole('button', { name: 'Hỏi OmniKat', exact: true }).click()
@@ -314,6 +314,16 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
 
   // Edit planning config
   await page.getByRole('button', { name: /Tham số nhập hàng/i }).click()
+  const planningDialog = page.getByRole('dialog', { name: 'Tham số nhập hàng', exact: true })
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    const box = await planningDialog.boundingBox()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
+    await expect(planningDialog.getByRole('button', { name: 'Lưu tham số', exact: true })).toBeVisible()
+    await page.screenshot({ path: `artifacts/ai-planning-form-${width}.png` })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByLabel('Thời gian nhập hàng (ngày)').fill('5')
   await page.getByLabel('Lô nhập tối thiểu (MOQ)').fill('12')
   await page.getByRole('button', { name: /Lưu tham số/i }).click()

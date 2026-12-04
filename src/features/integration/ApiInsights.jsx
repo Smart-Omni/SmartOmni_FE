@@ -255,6 +255,8 @@ export default function ApiInsights() {
 
   // Planning config modal state
   const [planningModalOpen, setPlanningModalOpen] = useState(false)
+  const planningFocusRef = useRef(null)
+  const planningLauncherRef = useRef(null)
   const [planningConfigs, setPlanningConfigs] = useState(null)
   const [configTarget, setConfigTarget] = useState('default')
   const [configForm, setConfigForm] = useState({
@@ -685,6 +687,7 @@ export default function ApiInsights() {
   }
 
   function openPlanningModal(target = 'default') {
+    planningFocusRef.current = document.activeElement
     setConfigTarget(String(target))
     setConfigMessage('')
     setConfigError('')
@@ -906,7 +909,7 @@ export default function ApiInsights() {
           {generating ? t('insights.advisor.analyzing') : snapshot ? t('insights.advisor.generateNew') : t('insights.advisor.generate')}
         </button>
 
-        <button type="button" className={styles.advisorSecondaryBtn} onClick={() => openPlanningModal('default')}>
+        <button type="button" className={styles.advisorSecondaryBtn} ref={planningLauncherRef} onClick={() => openPlanningModal('default')}>
           <Settings2 size={15} /> {t('insights.advisor.planningParams')}
         </button>
 
@@ -1708,76 +1711,71 @@ export default function ApiInsights() {
       )}
 
       {/* ==================== PLANNING CONFIG MODAL ==================== */}
-      {planningModalOpen && (
-        <div className={styles.salesCalendarBackdrop} onMouseDown={e => { if (e.target === e.currentTarget) setPlanningModalOpen(false) }}>
-          <section className={styles.salesCalendarModal} role="dialog" aria-modal="true" aria-labelledby="planning-config-title">
-            <div className={styles.salesCalendarModalHeading}>
-              <div>
-                <span className={styles.eyebrow}><Settings2 size={14} /> THAM SỐ NHẬP HÀNG</span>
-                <h3 id="planning-config-title">Cấu hình thời gian nhập, tồn an toàn &amp; MOQ</h3>
-              </div>
-              <button type="button" aria-label="Đóng cửa sổ tham số" onClick={() => setPlanningModalOpen(false)}><X size={18} /></button>
+      <Dialog open={planningModalOpen} onOpenChange={setPlanningModalOpen}>
+        <DialogContent className={styles.planningDialog} showCloseButton={false}
+          onCloseAutoFocus={event => { event.preventDefault(); (planningFocusRef.current?.isConnected ? planningFocusRef.current : planningLauncherRef.current)?.focus() }}>
+          <header className={styles.planningHeader}>
+            <div>
+              <DialogTitle asChild><h2>Tham số nhập hàng</h2></DialogTitle>
+              <DialogDescription className="sr-only">Cấu hình thời gian nhập, tồn an toàn, lô nhập tối thiểu và giá vốn.</DialogDescription>
+              <details className={styles.advisorInventoryGuide}>
+                <summary>{pick('Hướng dẫn', 'Guide')}</summary>
+                <p>Tham số riêng của SKU được ưu tiên hơn mặc định gian hàng. Để trống tồn an toàn cố định để tính theo số ngày. Giá vốn dùng chung cho Shopee và TikTok Shop.</p>
+              </details>
             </div>
-            <form onSubmit={savePlanningConfig}>
-              <label>
-                Áp dụng cho
-                <select
-                  aria-label="Phạm vi tham số nhập hàng"
-                  value={configTarget}
-                  onChange={e => {
-                    setConfigTarget(e.target.value)
-                    setConfigMessage('')
-                    setConfigError('')
-                    hydrateConfigForm(e.target.value, planningConfigs)
-                  }}
-                >
-                  <option value="default">Mặc định toàn gian hàng</option>
-                  {products.map(p => (
-                    <option key={p.skuId} value={String(p.skuId)}>{p.skuCode} · {p.name}</option>
-                  ))}
-                </select>
-              </label>
-              <div className={styles.salesCalendarFormGrid}>
-                <label>
+            <button type="button" aria-label="Đóng cửa sổ tham số" onClick={() => setPlanningModalOpen(false)}><X size={18} /></button>
+          </header>
+          <form onSubmit={savePlanningConfig} className={styles.planningForm}>
+            <div className={styles.planningFields}>
+              <div className={styles.planningField}>
+                <span>Áp dụng cho</span>
+                <WorkspaceFilter label="Phạm vi tham số nhập hàng" value={configTarget}
+                  onChange={value => { setConfigTarget(value); setConfigMessage(''); setConfigError(''); hydrateConfigForm(value, planningConfigs) }}
+                  options={[
+                    { value: 'default', label: 'Mặc định toàn gian hàng' },
+                    ...products.map(product => ({ value: String(product.skuId), label: `${product.skuCode} · ${product.name}` })),
+                  ]} />
+              </div>
+              <div className={styles.planningGrid}>
+                <label className={styles.planningField}>
                   Thời gian nhập hàng (ngày)
                   <input type="number" min={0} max={365} required value={configForm.leadTimeDays} onChange={e => setConfigForm(f => ({ ...f, leadTimeDays: e.target.value }))} />
                 </label>
-                <label>
+                <label className={styles.planningField}>
                   Số ngày tồn an toàn
                   <input type="number" min={0} max={365} required value={configForm.safetyStockDays} onChange={e => setConfigForm(f => ({ ...f, safetyStockDays: e.target.value }))} />
                 </label>
-                <label>
-                  Tồn an toàn cố định (sp) <span>(tùy chọn)</span>
-                  <input type="number" min={0} placeholder="Để trống để tính theo ngày" value={configForm.safetyStockUnits} onChange={e => setConfigForm(f => ({ ...f, safetyStockUnits: e.target.value }))} />
+                <label className={styles.planningField}>
+                  <span>Tồn an toàn cố định (sp)</span>
+                  <input type="number" min={0} placeholder="Tự động theo ngày" value={configForm.safetyStockUnits} onChange={e => setConfigForm(f => ({ ...f, safetyStockUnits: e.target.value }))} />
                 </label>
-                <label>
+                <label className={styles.planningField}>
                   Lô nhập tối thiểu (MOQ)
                   <input type="number" min={1} max={100000} required value={configForm.moq} onChange={e => setConfigForm(f => ({ ...f, moq: e.target.value }))} />
                 </label>
               </div>
               {configTarget !== 'default' && (
-                <label>
-                  Giá vốn SKU (VND / sp) <span>(tùy chọn · dùng chung cho Shopee &amp; TikTok)</span>
-                  <input type="number" min={0} step={1000} placeholder="Ví dụ: 85000" value={configForm.costPrice} onChange={e => setConfigForm(f => ({ ...f, costPrice: e.target.value }))} />
+                <label className={styles.planningField}>
+                  Giá vốn SKU (đ/sp)
+                  <input type="number" min={0} step={1000} placeholder="Chưa nhập giá vốn" value={configForm.costPrice} onChange={e => setConfigForm(f => ({ ...f, costPrice: e.target.value }))} />
                 </label>
               )}
               {configError && <p className={styles.advisorLookupError} role="alert">{configError}</p>}
-              {configMessage && <p className={styles.salesCalendarModalNote} role="status">{configMessage}</p>}
-              <div className={styles.salesCalendarModalActions}>
-
-                <button type="submit" disabled={savingConfig}>{savingConfig ? 'Đang lưu...' : 'Lưu tham số'}</button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
+              {configMessage && <p className={styles.planningSaved} role="status">{configMessage}</p>}
+            </div>
+            <footer className={styles.planningActions}>
+              <button type="submit" className={styles.advisorGenerateButton} disabled={savingConfig}>{savingConfig ? 'Đang lưu...' : 'Lưu tham số'}</button>
+            </footer>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {/* ==================== TRỢ LÝ OMNI CHAT MODAL ==================== */}
       <button
         type="button"
         className={styles.advisorChatLauncher}
         ref={chatLauncherRef}
-        data-chat-open={chatOpen || Boolean(drawerSku)}
+        data-chat-open={chatOpen || Boolean(drawerSku) || planningModalOpen}
         aria-label={t('insights.advisor.chatLauncherAria')}
         title={t('insights.advisor.chatLauncherTitle')}
         style={launcherPos ? { left: launcherPos.x, top: launcherPos.y, right: 'auto', bottom: 'auto' } : undefined}
