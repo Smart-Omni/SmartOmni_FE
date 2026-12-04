@@ -111,9 +111,9 @@
 
 .dialogTitle { padding-right: 28px; font-size: 18px; font-weight: 500; }
 .dialogDescription { margin: -6px 0 0; font-size: 12px; line-height: 1.6; color: var(--color-muted-foreground); }
-.invoiceHero { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 0; border-block: 1px solid var(--color-border); }
-.invoiceHero > div { display: grid; gap: 5px; }
-.invoiceHero span, .invoiceHero small { font-size: 12px; color: var(--color-muted-foreground); }
+.invoiceHero { display: grid; justify-items: start; gap: 8px; padding: 16px 0; border-block: 1px solid var(--color-border); }
+.invoiceMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.amountLabel, .invoiceHero small { font-size: 12px; color: var(--color-muted-foreground); }
 .invoiceHero strong { white-space: nowrap; font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .dialog .details { gap: 18px 24px; margin: 0; }
 .dialog .copyReference { gap: 6px; }

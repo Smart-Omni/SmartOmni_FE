@@ -262,6 +262,8 @@ test('invoice detail popup is compact, square and keeps payment references reada
   await expect(dialog).toHaveCSS('border-radius', '0px')
   await expect(dialog).toContainText('PRO000300003')
   await expect(dialog).toContainText('56577')
+  await expect(dialog.getByText('Paid', { exact: true })).toHaveCSS('color', 'rgb(39, 103, 73)')
+  await expect(dialog.getByText('Paid', { exact: true })).toHaveCSS('border-top-style', 'dashed')
   await expect(dialog.getByRole('button', { name: 'Copy', exact: true })).toBeVisible()
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 900 })

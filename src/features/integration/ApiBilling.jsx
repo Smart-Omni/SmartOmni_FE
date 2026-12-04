@@ -158,8 +158,9 @@ export default function ApiBilling() {
           <DialogDescription className={styles.dialogDescription}>{t('billing.invoices.dialogDescription')}</DialogDescription>
           {selectedInvoice && <>
           <div className={styles.invoiceHero}>
-            <div><span>{t('billing.invoices.fields.amount')}</span><strong>{money(selectedInvoice.amount, locale)}</strong><small>{t('billing.plans.pro.name')}</small></div>
-            <StatusBadge status={String(selectedInvoice.status).toUpperCase()}>{invoiceStatusLabel(selectedInvoice.status)}</StatusBadge>
+            <span className={styles.amountLabel}>{t('billing.invoices.fields.amount')}</span><strong>{money(selectedInvoice.amount, locale)}</strong>
+            <div className={styles.invoiceMeta}><small>{t('billing.plans.pro.name')}</small>
+            <StatusBadge status={String(selectedInvoice.status).toUpperCase()}>{invoiceStatusLabel(selectedInvoice.status)}</StatusBadge></div>
           </div>
           <dl className={styles.details}>
             <div><dt>{t('billing.invoices.fields.paymentMethod')}</dt><dd>{selectedInvoice.paymentMethod || t('billing.invoices.fields.defaultPaymentMethod')}</dd></div>
