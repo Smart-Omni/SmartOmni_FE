@@ -91,6 +91,7 @@ export default function ApiOrderOutcomes({ embedded = false }) {
             </div>
           )}
 
+          <div className={styles.outcomeNavigation}>
           <div className={styles.outcomeTabs} role="tablist" aria-label={pick('Chi tiết hủy và hoàn', 'Cancellation and return details')}>
             {[
               ['cancelled', pick('Đơn hủy', 'Cancelled orders'), data.cancelled.total],
@@ -104,17 +105,18 @@ export default function ApiOrderOutcomes({ embedded = false }) {
               }
             }}>{label}<span>{number(total)}</span></button>)}
           </div>
-          <div className={styles.outcomeDetail} role="tabpanel" id={`${tabsId}-${activeSection}-panel`} aria-labelledby={`${tabsId}-${activeSection}-tab`}>
-            <ReasonPanel key={activeSection}
-              title={t(activeSection === 'cancelled' ? 'insights.outcomes.whyCancelledTitle' : 'insights.outcomes.whyReturnedTitle')}
-              subtitle={t(activeSection === 'cancelled' ? 'insights.outcomes.whyCancelledSubtitle' : 'insights.outcomes.whyReturnedSubtitle', { count: number(data[activeSection].total), pct: formatPct(data[activeSection].ratePct) })}
-              rows={(activeSection === 'cancelled' ? data.cancelReasons : data.returnReasons) || []}
-              hint={{
+          <div className={styles.reasonSummary}><p>{t(activeSection === 'cancelled' ? 'insights.outcomes.whyCancelledSubtitle' : 'insights.outcomes.whyReturnedSubtitle', { count: number(data[activeSection].total), pct: formatPct(data[activeSection].ratePct) })}</p><MetricInfoHint align="right" {...{
                 title: t(activeSection === 'cancelled' ? 'insights.outcomes.cancelHintTitle' : 'insights.outcomes.returnHintTitle'),
                 definition: t(activeSection === 'cancelled' ? 'insights.outcomes.cancelHintDef' : 'insights.outcomes.returnHintDef'),
                 formula: t(activeSection === 'cancelled' ? 'insights.outcomes.cancelHintFormula' : 'insights.outcomes.returnHintFormula'),
                 period: `${data.periodLabel} (${periodLabel})`,
-              }}
+              }} /></div>
+          </div>
+          <div className={styles.outcomeDetail} role="tabpanel" id={`${tabsId}-${activeSection}-panel`} aria-labelledby={`${tabsId}-${activeSection}-tab`}>
+            <ReasonPanel key={activeSection}
+              title={t(activeSection === 'cancelled' ? 'insights.outcomes.whyCancelledTitle' : 'insights.outcomes.whyReturnedTitle')}
+              rows={(activeSection === 'cancelled' ? data.cancelReasons : data.returnReasons) || []}
+
             />
           </div>
 
@@ -135,14 +137,13 @@ function OutcomeMetric({ icon: Icon, label, value, detail, compact = false }) {
   )
 }
 
-function ReasonPanel({ title, subtitle, rows, hint }) {
+function ReasonPanel({ title, rows }) {
   const { pick, locale } = useI18n()
   const [showAll, setShowAll] = useState(false)
   const activeRows = rows.filter(row => row.shopee == null || row.tiktok == null || Number(row.shopee) > 0 || Number(row.tiktok) > 0)
   const visible = showAll ? rows : activeRows
   const count = value => value == null ? '—' : Number(value).toLocaleString(locale)
   return <section className={styles.card}>
-    <div className={styles.reasonSummary}><p>{subtitle}</p>{hint && <MetricInfoHint {...hint} />}</div>
     <table className={styles.reasonTable} aria-label={title}>
       <thead><tr><th scope="col">{pick('Lý do', 'Reason')}</th><th scope="col"><span className={styles.reasonMarketplace}><MarketplaceLogo marketplace="shopee" size={16} decorative />Shopee</span></th><th scope="col"><span className={styles.reasonMarketplace}><MarketplaceLogo marketplace="tiktok" size={16} decorative />TikTok Shop</span></th></tr></thead>
       <tbody>{!visible.length && <tr><td colSpan={3} className={styles.reasonEmpty}>{pick('Không phát sinh trong kỳ.', 'No cases in this period.')}</td></tr>}{visible.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td data-zero={row.shopee === 0}>{count(row.shopee)}</td><td data-zero={row.tiktok === 0}>{count(row.tiktok)}</td></tr>)}</tbody>
