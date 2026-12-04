@@ -312,8 +312,8 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
   await expect(page.getByRole('cell', { name: '+24 sp', exact: true })).toBeVisible()
 
   // Open Gemini Chat modal and send first turn
-  await page.getByRole('button', { name: /Chat với Trợ lý Omni/i }).click()
-  const dialog = page.getByRole('dialog', { name: 'Trợ lý Omni', exact: true })
+  await page.getByRole('button', { name: /Chat với OmniKat/i }).click()
+  const dialog = page.getByRole('dialog', { name: 'OmniKat', exact: true })
   await expect(dialog).toBeVisible()
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 900 })
@@ -323,16 +323,16 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
     expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
     await page.screenshot({ path: `artifacts/ai-chat-welcome-${width}.png` })
   }
-  await page.getByLabel('Tin nhắn cho Trợ lý Omni').fill('SKU nào cần nhập trước?')
+  await page.getByLabel('Tin nhắn cho OmniKat').fill('SKU nào cần nhập trước?')
   await page.getByRole('button', { name: 'Gửi tin nhắn' }).click()
   await expect(page.getByText('Bạn nên ưu tiên nhập 60 sp cho ET-NT-01 trước Ngày đôi 12.12.')).toBeVisible()
   await expect(page.getByText(/Phân tích 7 ngày · 1 sự kiện sắp tới/i)).toBeVisible()
 
   // Second turn triggers 503 AI_LLM_NOT_CONFIGURED -> graceful inline alert
-  await page.getByLabel('Tin nhắn cho Trợ lý Omni').fill('Kiểm tra sức khỏe shop')
+  await page.getByLabel('Tin nhắn cho OmniKat').fill('Kiểm tra sức khỏe shop')
   await page.getByRole('button', { name: 'Gửi tin nhắn' }).click()
-  await expect(page.getByText(/Trợ lý Omni hiện chưa sẵn sàng trên máy chủ/i)).toBeVisible()
+  await expect(page.getByText(/OmniKat hiện chưa sẵn sàng trên máy chủ/i)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Chat với Trợ lý Omni/i })).toBeFocused()
+  await expect(page.getByRole('button', { name: /Chat với OmniKat/i })).toBeFocused()
 })

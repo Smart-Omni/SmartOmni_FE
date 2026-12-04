@@ -1195,7 +1195,7 @@
 .advisorChatEyebrow { display: block; margin-bottom: 12px; color: var(--color-muted-foreground); font-size: 12px; letter-spacing: .14em; }
 .advisorChatHero h2 { margin: 0; color: var(--color-foreground); font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.04em; }
 .advisorChatHero p { margin: 14px 0 0; color: var(--color-muted-foreground); font-size: 13px; line-height: 1.7; }
-.advisorChatArtwork { display: block; width: 100%; max-height: 230px; color: var(--color-foreground); }
+.advisorChatArtwork { display: block; width: 100%; max-height: 250px; object-fit: contain; }
 .advisorChatModal .advPromptGroups { gap: 16px; width: 100%; }
 .advisorChatModal .advPromptGroup { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .advisorChatModal .advPromptGroup > button { padding: 9px 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: transparent; color: var(--color-foreground); font-size: 12px; text-align: left; }

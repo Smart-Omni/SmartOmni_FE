@@ -545,7 +545,7 @@ export default function ApiInsights() {
       if (isProGateError(error)) {
         setProRequired(true)
       } else {
-        setLoadError(error?.message || 'Không thể tải dữ liệu Trợ lý Omni.')
+        setLoadError(error?.message || 'Không thể tải dữ liệu OmniKat.')
       }
     } finally {
       setLoading(false)
@@ -892,11 +892,11 @@ export default function ApiInsights() {
       setChatDraft('')
     } catch (error) {
       if (error?.status === 503 || error?.code === 'AI_LLM_NOT_CONFIGURED') {
-        setChatError('Trợ lý Omni hiện chưa sẵn sàng trên máy chủ. Vui lòng thử lại sau.')
+        setChatError('OmniKat hiện chưa sẵn sàng trên máy chủ. Vui lòng thử lại sau.')
       } else if (error?.status === 429 || error?.code === 'AI_LLM_RATE_LIMITED') {
-        setChatError('Trợ lý Omni đang tạm thời quá tải. Vui lòng chờ ít phút rồi gửi lại.')
+        setChatError('OmniKat đang tạm thời quá tải. Vui lòng chờ ít phút rồi gửi lại.')
       } else {
-        setChatError(error?.message || 'Không thể gửi tin nhắn tới Trợ lý Omni.')
+        setChatError(error?.message || 'Không thể gửi tin nhắn tới OmniKat.')
       }
     } finally {
       setSendingChat(false)
@@ -966,7 +966,7 @@ export default function ApiInsights() {
         )}
       </div>
 
-      {loadError && <div className={styles.advisorHistoryError} role="alert"><AlertTriangle size={19} /><div><strong>{pick('Không thể tải dữ liệu Trợ lý Omni', 'Could not load Omni Advisor data')}</strong><p>{loadError}</p></div></div>}
+      {loadError && <div className={styles.advisorHistoryError} role="alert"><AlertTriangle size={19} /><div><strong>{pick('Không thể tải dữ liệu OmniKat', 'Could not load OmniKat data')}</strong><p>{loadError}</p></div></div>}
 
       {historyError && (
         <div className={styles.advisorHistoryError} role="alert">
@@ -1303,7 +1303,7 @@ export default function ApiInsights() {
                 className={styles.advisorSecondaryBtn}
                 onClick={() => openChat(`Mình định chạy giảm giá ${marginDiscount}% (${platformLabel(marginPlatform)}). Dựa trên giá bán từng sàn, phí sàn thực tế và giá vốn hiện tại, những SKU nào nên chạy và mức giảm an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)}
               >
-                <MessageCircle size={14} /> Hỏi Trợ lý Omni tư vấn mức giảm
+                <MessageCircle size={14} /> Hỏi OmniKat tư vấn mức giảm
               </button>
             </div>
           </div>
@@ -1619,7 +1619,7 @@ export default function ApiInsights() {
                   `Mình đang giả lập chiến dịch ${selectedCalEvent ? `"${selectedCalEvent.name}"` : 'tùy chỉnh'} trên ${platformLabel(whatIfPlatform)} trong ${whatIfDays} ngày với mức tăng nhu cầu +${whatIfUplift}% và giảm giá ${whatIfDiscount}%. Shop có nên chạy kịch bản này không, cần nhập thêm SKU nào trước và nên giữ mức giảm bao nhiêu trên mỗi sàn?`
                 )}
               >
-                <MessageCircle size={14} /> Hỏi Trợ lý Omni đánh giá kịch bản
+                <MessageCircle size={14} /> Hỏi OmniKat đánh giá kịch bản
               </button>
             </div>
 
@@ -1775,7 +1775,7 @@ export default function ApiInsights() {
                     openChat(`Phân tích chi tiết SKU ${code} (${name}): tồn kho hiện tại có đủ cho đợt sale sắp tới không, nên nhập thêm bao nhiêu và mức giảm giá an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)
                   }}
                 >
-                  <MessageCircle size={14} /> Hỏi Trợ lý Omni về SKU này
+                  <MessageCircle size={14} /> Hỏi OmniKat về SKU này
                 </button>
               </div>
             </div>
@@ -1919,7 +1919,7 @@ export default function ApiInsights() {
                   {!loadingMessages && !chatMessages.length && (
                     <div className={styles.advisorChatWelcome}>
                       <div className={styles.advisorChatHero}>
-                        <div><span className={styles.advisorChatEyebrow}>SMARTOMNI AI</span>
+                        <div><span className={styles.advisorChatEyebrow}>OMNIKAT AI</span>
                           <h2>{t('insights.advisor.chatWelcomeTitle')}</h2>
                           <p>{t('insights.advisor.chatWelcomeDesc')}</p></div>
                         <OmniChatArtwork className={styles.advisorChatArtwork} />
