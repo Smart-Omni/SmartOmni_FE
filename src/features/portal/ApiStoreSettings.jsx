@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
-import { storefrontApi } from '@/services/api/storefront'
+import { storefrontApi, storefrontUrl, tenantDisplayHost } from '@/services/api/storefront'
 import { useApiResource } from '@/features/integration/useApiResource'
 import { ResourceState } from '@/features/integration/ShopeeShared'
 import { useApiAction } from '@/features/integration/apiHelpers'
@@ -21,7 +20,7 @@ const fields = [
 export default function ApiStoreSettings() {
   const { t } = useI18n()
   const resource = useApiResource(storefrontApi.currentTenant)
-  return <div className={styles.page}><div className={styles.heading}><div><h1>{t('portal.storeSettings.title')}</h1><p>{t('portal.storeSettings.subtitle')}</p></div>{resource.data?.subdomain && <Button asChild variant="outline"><Link to={`/store/${resource.data.subdomain}`} target="_blank" rel="noreferrer">{t('portal.storeSettings.previewStorefront')}</Link></Button>}</div><ResourceState resource={resource} />{resource.data && <ApiSettingsForm key={JSON.stringify(resource.data.storefront)} tenant={resource.data} />}<p className={styles.notice}>{t('portal.storeSettings.memoryNotice')}</p></div>
+  return <div className={styles.page}><div className={styles.heading}><div><h1>{t('portal.storeSettings.title')}</h1><p>{t('portal.storeSettings.subtitle')}</p></div>{resource.data?.subdomain && <Button asChild variant="outline"><a href={storefrontUrl(resource.data.subdomain)} target="_blank" rel="noreferrer">{t('portal.storeSettings.previewStorefront')}</a></Button>}</div><ResourceState resource={resource} />{resource.data && <ApiSettingsForm key={JSON.stringify(resource.data.storefront)} tenant={resource.data} />}<p className={styles.notice}>{t('portal.storeSettings.memoryNotice')}</p></div>
 }
 
 function ApiSettingsForm({ tenant }) {
@@ -35,5 +34,5 @@ function ApiSettingsForm({ tenant }) {
     const submitted = { ...draft, storeName: draft.storeName.trim() }
     action.run(() => storefrontApi.update(submitted), t('portal.storeSettings.savedMessage'), () => setSaved(submitted))
   }
-  return <section className={styles.panel}><h2>{t('portal.storeSettings.panelTitle')}</h2><p>{t('portal.storeSettings.storeAddressLine', { subdomain: tenant.subdomain })}</p><form className={styles.form} onSubmit={submit}><div className={workspace.fieldColumns}>{fields.map(([name, labelKey, type, maxLength]) => <label className={styles.field} key={name}>{t(labelKey)}{type === 'textarea' ? <textarea name={name} value={draft[name]} maxLength={maxLength} disabled={action.busy} onChange={event => setDraft({ ...draft, [name]: event.target.value })} /> : <input name={name} type={type} value={draft[name]} required={name === 'storeName'} maxLength={maxLength} pattern={name === 'primaryColor' ? '#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})' : undefined} placeholder={name === 'primaryColor' ? '#234738' : undefined} disabled={action.busy} onChange={event => setDraft({ ...draft, [name]: event.target.value })} />}</label>)}</div><div className={styles.actions}><Button type="submit" disabled={action.busy}>{action.busy ? t('portal.storeSettings.saving') : t('portal.storeSettings.saveChanges')}</Button><Button type="button" variant="secondary" disabled={action.busy} onClick={() => setDraft(saved)}>{t('portal.storeSettings.discardChanges')}</Button></div>{action.feedback && <p role={action.feedback.error ? 'alert' : 'status'} className={`${styles.notice} ${action.feedback.error ? styles.error : ''}`}>{action.feedback.message}</p>}</form></section>
+  return <section className={styles.panel}><h2>{t('portal.storeSettings.panelTitle')}</h2><p>{t('portal.storeSettings.storeAddressLine', { subdomain: tenantDisplayHost(tenant.subdomain) })}</p><form className={styles.form} onSubmit={submit}><div className={workspace.fieldColumns}>{fields.map(([name, labelKey, type, maxLength]) => <label className={styles.field} key={name}>{t(labelKey)}{type === 'textarea' ? <textarea name={name} value={draft[name]} maxLength={maxLength} disabled={action.busy} onChange={event => setDraft({ ...draft, [name]: event.target.value })} /> : <input name={name} type={type} value={draft[name]} required={name === 'storeName'} maxLength={maxLength} pattern={name === 'primaryColor' ? '#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})' : undefined} placeholder={name === 'primaryColor' ? '#234738' : undefined} disabled={action.busy} onChange={event => setDraft({ ...draft, [name]: event.target.value })} />}</label>)}</div><div className={styles.actions}><Button type="submit" disabled={action.busy}>{action.busy ? t('portal.storeSettings.saving') : t('portal.storeSettings.saveChanges')}</Button><Button type="button" variant="secondary" disabled={action.busy} onClick={() => setDraft(saved)}>{t('portal.storeSettings.discardChanges')}</Button></div>{action.feedback && <p role={action.feedback.error ? 'alert' : 'status'} className={`${styles.notice} ${action.feedback.error ? styles.error : ''}`}>{action.feedback.message}</p>}</form></section>
 }
