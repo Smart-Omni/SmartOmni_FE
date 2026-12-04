@@ -86,6 +86,7 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
             isPast: false,
             isOngoing: true,
           },
+          ...[1, 2].map(index => ({ eventKey: `extra:${index}`, id: 700 + index, source: 'shop', name: `Ưu đãi bổ sung ${index}`, platform: 'SHOPEE', eventType: 'Livestream', startDate: `${year}-${pad}-12`, endDate: `${year}-${pad}-12`, appliesTo: 'ALL', isPast: false, isOngoing: false })),
           ...shopEvents,
         ],
       })
@@ -190,6 +191,62 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
   await page.getByRole('button', { name: 'Tháng sau', exact: true }).click()
   await page.getByRole('button', { name: 'Tháng trước', exact: true }).click()
   await expect(monthPicker).toHaveText(monthName)
+  const summary = page.getByRole('complementary', { name: 'Thống kê sự kiện', exact: true })
+  const total = summary.getByLabel('Tổng sự kiện trong kỳ')
+  await expect(total).toHaveText('4')
+  await summary.getByRole('combobox', { name: 'Sàn thống kê' }).click()
+  await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
+  await expect(total).toHaveText('1')
+  await summary.getByRole('combobox', { name: 'Kỳ thống kê' }).click()
+  await page.getByRole('option', { name: 'Theo tuần', exact: true }).click()
+  const current = new Date()
+  const offset = (new Date(current.getFullYear(), current.getMonth(), 1).getDay() + 6) % 7
+  const platformWeek = Math.floor((4 + offset) / 7) + 1
+  const liveWeek = Math.floor((11 + offset) / 7) + 1
+  await summary.getByRole('combobox', { name: 'Tuần thống kê' }).click()
+  await page.getByRole('option', { name: new RegExp(`^Tuần ${platformWeek} ·`) }).click()
+  await expect(total).toHaveText('1')
+  await summary.getByRole('combobox', { name: 'Tuần thống kê' }).click()
+  await page.getByRole('option', { name: new RegExp(`^Tuần ${liveWeek} ·`) }).click()
+  await expect(total).toHaveText('0')
+  await expect(summary.getByText('Không có sự kiện trong kỳ.')).toBeVisible()
+  await summary.getByRole('combobox', { name: 'Sàn thống kê' }).click()
+  await page.getByRole('option', { name: 'Shopee', exact: true }).click()
+  await expect(total).toHaveText('3')
+  await summary.getByRole('button', { name: /Flash Sale Sàn Shopee/ }).click()
+  await expect(page.getByText(/Khuyến mãi đang chạy trên sàn \(chỉ đọc/i)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await summary.getByRole('combobox', { name: 'Kỳ thống kê' }).click()
+  await page.getByRole('option', { name: 'Theo tháng', exact: true }).click()
+  await summary.getByRole('combobox', { name: 'Sàn thống kê' }).click()
+  await page.getByRole('option', { name: 'Tất cả sàn', exact: true }).click()
+  await expect(total).toHaveText('4')
+  const sixWeekMonth = Array.from({ length: 12 }, (_, month) => month).find(month => {
+    const firstOffset = (new Date(current.getFullYear(), month, 1).getDay() + 6) % 7
+    return firstOffset + new Date(current.getFullYear(), month + 1, 0).getDate() > 35
+  })
+  await monthPicker.click()
+  await page.getByRole('option', { name: `Tháng ${sixWeekMonth + 1}`, exact: true }).click()
+  await expect(page.locator('button', { hasText: `Ngày đôi ${sixWeekMonth + 1}.${sixWeekMonth + 1}` }).first()).toBeVisible()
+  for (const [width, height] of [[1440, 900], [1280, 800]]) {
+    await page.setViewportSize({ width, height })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.getByRole('button', { name: '+1 đợt sale', exact: true }).click()
+    const dayDialog = page.getByRole('dialog')
+    await expect(dayDialog.getByRole('button', { name: /Ưu đãi bổ sung/ })).toHaveCount(2)
+    await dayDialog.getByRole('button', { name: /Flash Sale Sàn Shopee/ }).click()
+    await expect(page.getByText(/Khuyến mãi đang chạy trên sàn \(chỉ đọc/i)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await page.screenshot({ path: `artifacts/sales-calendar-six-weeks-${width}.png` })
+  }
+  await monthPicker.click()
+  await page.getByRole('option', { name: monthName, exact: true }).click()
+  await expect(total).toHaveText('4')
+  for (const [width, height] of [[1440, 900], [1280, 800]]) {
+    await page.setViewportSize({ width, height })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/sales-calendar-dashboard-${width}.png` })
+  }
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -220,7 +277,7 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
     await page.screenshot({ path: `artifacts/sales-calendar-form-${width}.png` })
   }
   await page.getByRole('button', { name: 'Thêm vào lịch' }).click()
-  await expect(page.locator('button', { hasText: 'Livestream Flash Deal' })).toBeVisible()
+  await expect(page.locator('button', { hasText: 'Livestream Flash Deal' }).first()).toBeVisible()
 
   // Click read-only live marketplace overlay event and confirm read-only notice
   await page.locator('button', { hasText: 'Flash Sale Sàn Shopee' }).first().click()

@@ -114,6 +114,9 @@ export default function ApiSalesCalendar() {
   const [impactState, setImpactState] = useState({ loading: false, error: '', data: null })
   const [selectedDate, setSelectedDate] = useState(null)
   const [form, setForm] = useState(emptyForm)
+  const [summaryPeriod, setSummaryPeriod] = useState('MONTH')
+  const [summaryPlatform, setSummaryPlatform] = useState('ALL')
+  const [summaryWeek, setSummaryWeek] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -330,6 +333,30 @@ export default function ApiSalesCalendar() {
     }))
   }
 
+  const monthStart = dateKey(new Date(shownYear, shownMonth, 1))
+  const monthEnd = dateKey(new Date(shownYear, shownMonth + 1, 0))
+  const shortDate = date => new Date(`${date}T00:00:00`).toLocaleDateString(locale, { day: '2-digit', month: '2-digit' })
+  const weeks = []
+  const weekCursor = new Date(shownYear, shownMonth, 1)
+  weekCursor.setDate(weekCursor.getDate() - (weekCursor.getDay() + 6) % 7)
+  while (dateKey(weekCursor) <= monthEnd) {
+    const start = dateKey(weekCursor)
+    const endDate = new Date(weekCursor)
+    endDate.setDate(endDate.getDate() + 6)
+    weeks.push({ start: start < monthStart ? monthStart : start, end: dateKey(endDate) > monthEnd ? monthEnd : dateKey(endDate) })
+    weekCursor.setDate(weekCursor.getDate() + 7)
+  }
+  const activeWeek = weeks.find(week => week.start === summaryWeek)
+    || weeks.find(week => week.start <= dateKey(now) && week.end >= dateKey(now))
+    || weeks[0]
+  const summaryStart = summaryPeriod === 'WEEK' ? activeWeek.start : monthStart
+  const summaryEnd = summaryPeriod === 'WEEK' ? activeWeek.end : monthEnd
+  const periodEvents = [...new Map(events.filter(event => event.startDate <= summaryEnd && event.endDate >= summaryStart).map(event => [event.eventKey, event])).values()]
+  const includesPlatform = (event, platform) => event.platform === 'BOTH' || event.platform === platform
+  const summaryEvents = periodEvents.filter(event => summaryPlatform === 'ALL' || includesPlatform(event, summaryPlatform))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.name.localeCompare(b.name, lang))
+  const summaryUnavailable = calendarState.loading || Boolean(calendarState.error)
+
   const selectedDayEvents = selectedDate ? eventsByDate.get(selectedDate) || [] : []
 
   return <div className={`${styles.salesCalendar} ${styles.salesCalendarWorkspace}`}>
@@ -352,6 +379,7 @@ export default function ApiSalesCalendar() {
 
     {calendarState.error && <div className={styles.advisorHistoryError} role="alert"><div><strong>{t('insights.calendar.errorTitle')}</strong><p>{calendarState.error}</p></div></div>}
 
+    <div className={styles.calendarSplit}>
     <section className={styles.salesCalendarPlanner} aria-labelledby="sales-calendar-title">
       <div className={styles.salesCalendarPlannerHead}>
         <h2 id="sales-calendar-title" className="sr-only">{months[shownMonth]} {shownYear}</h2>
@@ -395,6 +423,58 @@ export default function ApiSalesCalendar() {
     </section>
 
 
+
+    <aside className={styles.calendarSummary} aria-label={pick('Thống kê sự kiện', 'Event summary')}>
+      <header className={styles.calendarSummaryHeader}>
+        <h2>{pick('Thống kê sự kiện', 'Event summary')}</h2>
+        <span>{shortDate(summaryStart)} – {shortDate(summaryEnd)} · {shownYear}</span>
+      </header>
+      <div className={styles.calendarSummaryFilters}>
+        <WorkspaceFilter label={pick('Kỳ thống kê', 'Summary period')} value={summaryPeriod} onChange={setSummaryPeriod} options={[
+          { value: 'MONTH', label: pick('Theo tháng', 'Monthly') },
+          { value: 'WEEK', label: pick('Theo tuần', 'Weekly') },
+        ]} />
+        <WorkspaceFilter label={pick('Sàn thống kê', 'Summary marketplace')} value={summaryPlatform} onChange={setSummaryPlatform} options={[
+          { value: 'ALL', label: pick('Tất cả sàn', 'All marketplaces') },
+          { value: 'SHOPEE', label: 'Shopee', icon: <MarketplaceLogo marketplace="shopee" size={16} decorative /> },
+          { value: 'TIKTOK_SHOP', label: 'TikTok Shop', icon: <MarketplaceLogo marketplace="tiktok" size={16} decorative /> },
+        ]} />
+        {summaryPeriod === 'WEEK' && <WorkspaceFilter label={pick('Tuần thống kê', 'Summary week')} value={activeWeek.start} onChange={setSummaryWeek}
+          options={weeks.map((week, index) => ({ value: week.start, label: `${pick('Tuần', 'Week')} ${index + 1} · ${shortDate(week.start)}–${shortDate(week.end)}` }))} />}
+      </div>
+      <div className={styles.calendarSummaryTotal}>
+        <span>{pick('Tổng sự kiện', 'Total events')}</span>
+        <output aria-label={pick('Tổng sự kiện trong kỳ', 'Total events in period')}>{summaryUnavailable ? '—' : number(summaryEvents.length)}</output>
+      </div>
+      <table className={styles.calendarSummaryTable} aria-label={pick('Số sự kiện theo sàn', 'Event count by marketplace')}>
+        <thead><tr><th>{pick('Sàn', 'Marketplace')}</th><th>{pick('Sự kiện', 'Events')}</th></tr></thead>
+        <tbody>
+          {[
+            ['SHOPEE', 'shopee', 'Shopee'],
+            ['TIKTOK_SHOP', 'tiktok', 'TikTok Shop'],
+          ].filter(([key]) => summaryPlatform === 'ALL' || summaryPlatform === key).map(([key, logo, label]) => <tr key={key}>
+            <td><span><MarketplaceLogo marketplace={logo} size={16} decorative />{label}</span></td>
+            <td>{summaryUnavailable ? '—' : number(summaryEvents.filter(event => includesPlatform(event, key)).length)}</td>
+          </tr>)}
+        </tbody>
+      </table>
+      <section className={styles.calendarSummaryEvents} aria-label={pick('Sự kiện trong kỳ', 'Events in period')}>
+        <h3>{pick('Sự kiện trong kỳ', 'Events in period')}</h3>
+        <div className={styles.calendarSummaryList}>
+          {summaryUnavailable ? <p>{calendarState.loading ? t('insights.common.loadingDots') : pick('Chưa có dữ liệu thống kê.', 'Summary data is unavailable.')}</p>
+            : summaryEvents.length ? summaryEvents.map(event => <button type="button" className={styles.calendarSummaryEvent} key={event.eventKey} onClick={() => { setActionError(''); setSelectedEvent(event) }}>
+              <span>{event.name}</span>
+              <small>
+                {event.platform !== 'TIKTOK_SHOP' && <MarketplaceLogo marketplace="shopee" size={12} decorative />}
+                {event.platform !== 'SHOPEE' && <MarketplaceLogo marketplace="tiktok" size={12} decorative />}
+                {shortDate(event.startDate)}{event.startDate !== event.endDate ? ` – ${shortDate(event.endDate)}` : ''}
+              </small>
+            </button>)
+              : <p>{pick('Không có sự kiện trong kỳ.', 'No events in this period.')}</p>}
+        </div>
+      </section>
+    </aside>
+    </div>
 
     {showForm && <CalendarModal onClose={() => setShowForm(false)} fallbackFocus={addEventRef}><div className={styles.salesCalendarModalHeading}><div><span className={styles.eyebrow}><CalendarDays size={14} /> {t('insights.calendar.modalEyebrow')}</span><DialogTitle asChild><h3>{form.id ? t('insights.calendar.editEventTitle') : t('insights.calendar.createEventTitle')}</h3></DialogTitle></div><button type="button" className={styles.advisorCloseButton} aria-label={t('insights.common.close')} onClick={() => setShowForm(false)}><X size={18} /></button></div>
       {actionError && <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 10px' }}>{actionError}</p>}

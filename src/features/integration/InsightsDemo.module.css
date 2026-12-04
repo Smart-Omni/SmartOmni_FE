@@ -1271,6 +1271,43 @@
 :root .calendarHelpContent .calendarSeasonList .calendarSeasonItem.calendarSeasonItem { border-radius: 0 !important; }
 .calendarSeasonList small { color: var(--color-muted-foreground); font-size: 11px; }
 .calendarGridScroll { min-width: 0; overflow-x: auto; }
+.calendarSplit { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); align-items: stretch; min-width: 0; }
+.calendarSplit .salesCalendarPlanner { min-width: 0; }
+.salesCalendarWorkspace .calendarSplit .salesCalendarGrid { min-width: 630px; }
+.calendarSplit .calendarToolbarMeta { justify-content: flex-start; margin-left: 0; }
+.calendarSummary { min-width: 0; padding: 24px 20px; border-left: 1px solid var(--color-border); }
+.calendarSummaryHeader { display: grid; gap: 8px; margin-bottom: 20px; }
+.calendarSummaryHeader h2 { margin: 0; color: var(--color-foreground); font-size: 16px; font-weight: 600; }
+.calendarSummaryHeader > span { color: var(--color-muted-foreground); font-size: 12px; }
+.calendarSummaryFilters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.calendarSummaryFilters > button { width: 100%; max-width: none !important; min-width: 0; text-align: left; }
+.calendarSummaryFilters > button:nth-child(3) { grid-column: 1 / -1; }
+.calendarSummaryFilters > button > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendarSummaryTotal { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 0; color: var(--color-muted-foreground); font-size: 12px; }
+.calendarSummaryTotal output { color: #2454ac; font-size: 26px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.calendarSummaryTable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.calendarSummaryTable th { padding: 10px 0; border-block: 1px solid var(--color-border); color: var(--color-muted-foreground); font-weight: 500; text-align: left; }
+.calendarSummaryTable td { padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+.calendarSummaryTable td > span { display: inline-flex; align-items: center; gap: 6px; }
+.calendarSummaryTable :is(th, td):last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.calendarSummaryTable td:last-child { color: #7043a5; font-weight: 600; }
+.calendarSummaryEvents { margin-top: 24px; }
+.calendarSummaryEvents h3 { margin: 0 0 12px; font-size: 13px; font-weight: 600; }
+.calendarSummaryList { max-height: 360px; overflow-y: auto; }
+.calendarSummaryList > p { margin: 0; padding: 8px 0; color: var(--color-muted-foreground); font-size: 12px; line-height: 1.6; }
+:root .calendarSummary button.calendarSummaryEvent { display: grid; gap: 7px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0 !important; background: transparent; color: var(--color-foreground); font: inherit; font-size: 12px; line-height: 1.5; text-align: left; cursor: pointer; }
+.calendarSummaryEvent > span { overflow-wrap: anywhere; }
+.calendarSummaryEvent > small { display: inline-flex; align-items: center; gap: 5px; color: var(--color-muted-foreground); font-size: 11px; }
+:root .calendarSummary button.calendarSummaryEvent:hover { background: var(--color-muted); }
+.calendarSummaryEvent:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: -2px; }
+@media (max-width: 1199px) {
+  .calendarSplit { grid-template-columns: minmax(0, 1fr); }
+  .calendarSummary { border-left: 0; border-top: 1px solid var(--color-border); padding: 20px 24px; }
+  .calendarSummaryFilters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .calendarSummary { padding: 20px 16px; }
+}
 .calendarScrollHint { display: none; margin: 10px 0 0; color: var(--color-muted-foreground); font-size: 11px; }
 .calendarGridScroll:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: -2px; }
 .salesCalendarWorkspace .salesCalendarGrid { min-width: 700px; border: 0; border-radius: 0; }
