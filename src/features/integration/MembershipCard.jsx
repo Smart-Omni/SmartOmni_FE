@@ -1,5 +1,5 @@
 import { Award, Crown, Gem, Shield, Sparkles } from 'lucide-react'
-import { CARD_COLORS } from './membershipDesigns'
+import { CARD_COLORS, CARD_ICON_COMPONENTS } from './membershipDesigns'
 import css from './MembershipCard.module.css'
 
 const membershipDesigns = [
@@ -13,7 +13,7 @@ const membershipDesigns = [
 export function MembershipCard({ name, appearance, miniature = false, decorative = false }) {
   const normalized = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
   const design = membershipDesigns.find(item => item.aliases.includes(normalized))
-  const Icon = design?.icon || Shield
+  const Icon = CARD_ICON_COMPONENTS[appearance?.icon] || design?.icon || Shield
   const label = appearance?.label || design?.name || name || 'Member'
   const color = CARD_COLORS.find(item => item.id === appearance?.color)
   const style = color ? { '--card-start': color.start, '--card-end': color.end, '--card-ink': color.ink, '--card-line': 'rgb(255 255 255 / .4)' } : undefined

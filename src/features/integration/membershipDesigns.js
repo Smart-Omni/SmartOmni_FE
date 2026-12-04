@@ -1,5 +1,8 @@
+import { Award, BadgeCheck, Crown, Flower2, Gem, Gift, Heart, Leaf, Moon, Rocket, Shield, Sparkles, Star, Sun, Trophy, Zap } from 'lucide-react'
 import { readApiSession } from '@/services/api/session'
 
+export const CARD_ICON_COMPONENTS = { Shield, Award, Sparkles, Gem, Crown, Star, Heart, Trophy, Gift, Sun, Moon, Leaf, Flower2, Zap, Rocket, BadgeCheck }
+export const CARD_ICONS = Object.keys(CARD_ICON_COMPONENTS)
 export const CARD_NAMES = ['Silver', 'Gold', 'Platinum', 'Diamond', 'Elite']
 export const CARD_COLORS = [
   { id: 'black', label: ['Đen', 'Black'], start: '#303033', end: '#101012', ink: '#ffffff' },
@@ -28,10 +31,15 @@ export function readCardDesigns() {
   try {
     const key = storageKey()
     const stored = key ? JSON.parse(localStorage.getItem(key)) : null
-    return Object.fromEntries(CARD_NAMES.filter(name => stored?.[name] && typeof stored[name].label === 'string').map(name => [name, {
+    const entries = [...CARD_NAMES, ...Object.keys(stored || {}).filter(name => /^custom-[a-zA-Z0-9-]+$/.test(name))]
+    const designs = Object.fromEntries(entries.filter(name => stored?.[name] && typeof stored[name].label === 'string').map(name => [name, {
       label: stored[name].label.trim().slice(0, 32) || name,
       color: CARD_COLORS.some(color => color.id === stored[name].color) ? stored[name].color : '',
+      icon: CARD_ICONS.includes(stored[name].icon) ? stored[name].icon : '',
     }]))
+    const ids = new Set([...CARD_NAMES, ...Object.keys(designs)])
+    designs._links = Object.fromEntries(Object.entries(stored?._links || {}).filter(([key, id]) => key.length < 200 && ids.has(id)))
+    return designs
   } catch { return {} }
 }
 
@@ -39,4 +47,12 @@ export function saveCardDesigns(designs) {
   const key = storageKey()
   if (!key) throw new Error('No account')
   localStorage.setItem(key, JSON.stringify(designs))
+}
+
+export function cardIds(designs) {
+  return [...CARD_NAMES, ...Object.keys(designs).filter(id => id.startsWith('custom-'))]
+}
+
+export function tierDesignLink(connectionId, name) {
+  return JSON.stringify([connectionId, name.trim().toLowerCase()])
 }

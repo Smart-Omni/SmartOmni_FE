@@ -439,3 +439,59 @@ test('membership card customizer previews, cancels, saves locally and restores d
   await dialog.getByRole('button', { name: 'Save design', exact: true }).click()
   await expect(collection.getByRole('img', { name: 'Gold membership card', exact: true })).toBeVisible()
 })
+
+
+test('merchant creates, assigns, edits and deletes a custom card without changing the tier API contract', async ({ page }) => {
+  let payload
+  const shop = { connectionId: 10, platform: 'shopee', shopName: 'Shopee Store', tiers: [{ campaignId: 80, name: 'Gold', requiredPoints: 500, discountPercent: 10 }], suggested: [] }
+  await prepare(page, 'TENANT_MANAGER', {
+    ['GET ' + base + '/campaigns']: route => ok(route, []),
+    ['GET ' + base + '/tiers']: route => ok(route, [shop]),
+    ['PUT ' + base + '/tiers']: route => { payload = route.request().postDataJSON(); return ok(route, {}) },
+  })
+  await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  const collection = page.getByRole('region', { name: 'Membership card collection' })
+  const dialog = page.getByRole('dialog')
+  await collection.getByRole('button', { name: 'Create card', exact: true }).click()
+  await expect(dialog).toHaveCSS('border-radius', '0px')
+  await dialog.getByLabel('Card display name').fill('Gold')
+  await dialog.getByRole('button', { name: 'Create card', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('A card with this name already exists.')
+  await dialog.getByLabel('Card display name').fill('Ruby Club')
+  await dialog.getByRole('radio', { name: 'Red', exact: true }).check()
+  await dialog.getByRole('button', { name: 'Heart', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: 'Heart', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await dialog.getByRole('button', { name: 'Create card', exact: true }).click()
+  await expect(collection.getByRole('img')).toHaveCount(6)
+  await expect(collection.getByRole('img', { name: 'Ruby Club membership card' })).toBeVisible()
+  const shopee = page.getByRole('region', { name: 'Shopee loyalty tiers', exact: true })
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
+  const selector = shopee.getByLabel('Tier 1 card design', { exact: true })
+  await selector.selectOption({ label: 'Ruby Club' })
+  await shopee.getByRole('button', { name: 'Save tiers', exact: true }).click()
+  await expect.poll(() => payload).toEqual({ connectionId: 10, tiers: [{ campaignId: 80, name: 'Gold', requiredPoints: 500, discountPercent: 10 }] })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
+  await expect(selector.locator('option:checked')).toHaveText('Ruby Club')
+  await collection.getByRole('button', { name: 'Edit Ruby Club card', exact: true }).click()
+  await expect(dialog).toHaveCSS('border-radius', '0px')
+  await expect(dialog.getByRole('button', { name: 'Heart', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await dialog.getByLabel('Card display name').fill('Ruby Premium')
+  await dialog.getByRole('button', { name: 'Rocket', exact: true }).click()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(async () => { const box = await dialog.boundingBox(); return box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 900 }).toBe(true)
+    await page.screenshot({ path: `artifacts/custom-card-form-${width}.png` })
+  }
+  await dialog.getByRole('button', { name: 'Save design', exact: true }).click()
+  await expect(selector.locator('option:checked')).toHaveText('Ruby Premium')
+  await collection.getByRole('button', { name: 'Edit Ruby Premium card', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Delete card', exact: true }).click()
+  await expect(collection.getByRole('img')).toHaveCount(5)
+  await expect(selector).toHaveValue('')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  await expect(collection.getByRole('img')).toHaveCount(5)
+})

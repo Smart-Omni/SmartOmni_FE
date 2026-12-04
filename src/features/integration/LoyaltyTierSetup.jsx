@@ -16,7 +16,7 @@ import styles from './LoyaltyTierSetup.module.css'
 import { MembershipCard } from './MembershipCard'
 
 import { MembershipCardCollection } from './MembershipCardCollection'
-import { cardDesignKey, readCardDesigns, saveCardDesigns } from './membershipDesigns'
+import { cardDesignKey, cardIds, readCardDesigns, saveCardDesigns, tierDesignLink } from './membershipDesigns'
 const MAX_TIERS = 10
 const noBatches = () => Promise.resolve([])
 
@@ -39,11 +39,11 @@ export function LoyaltyTierSetup({ saved, compact = false }) {
       ].map(([platform, label, logo]) => <section className={styles.marketplace} key={platform} aria-label={`${label} ${pick('hạng thành viên', 'loyalty tiers')}`}>
         <header className={styles.marketplaceHeading}><MarketplaceLogo marketplace={logo} size={20} decorative /><h3>{label}</h3></header>
         {shops.filter(shop => shop.platform === platform).length
-          ? shops.filter(shop => shop.platform === platform).map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop} designs={designs} compact saved={() => { setup.reload(); saved?.() }} />)
+          ? shops.filter(shop => shop.platform === platform).map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop} designs={designs} saveDesigns={saveDesigns} compact saved={() => { setup.reload(); saved?.() }} />)
           : <div className={styles.noShop}><p>{pick('Chưa có gian hàng kết nối.', 'No connected shop.')}</p><Button asChild variant="outline"><Link to="/merchant/shops">{t('loyalty.merchant.editor.shopConnectionsLink')}</Link></Button></div>}
       </section>)}
     </div> : shops.length
-      ? shops.map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop} designs={designs} saved={() => { setup.reload(); saved?.() }} />)
+      ? shops.map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop} designs={designs} saveDesigns={saveDesigns} saved={() => { setup.reload(); saved?.() }} />)
       : <p>{t('loyalty.tiers.noShops')}</p>}</LoyaltyResource>
   </OwnerPanel>
 }
@@ -72,12 +72,12 @@ function suggestBatch(batches, row) {
   return (name && batches.find(b => b.title.toLowerCase().includes(name) && givesPercent(b, row.discountPercent)))?.title ?? ''
 }
 
-function ShopTiers({ shop, saved, compact, designs }) {
+function ShopTiers({ shop, saved, compact, designs, saveDesigns }) {
   const { t, locale, pick } = useI18n()
   const tiktok = shop.platform === 'tiktok_shop'
   const batchResource = useApiResource(tiktok ? tiktokApi.voucherBatches : noBatches)
   const batches = batchResource.data || []
-  const [rows, setRows] = useState(() => shop.tiers.length ? shop.tiers.map(toRow) : [])
+  const [rows, setRows] = useState(() => shop.tiers.length ? shop.tiers.map(tier => ({ ...toRow(tier), cardDesignId: designs._links?.[tierDesignLink(shop.connectionId, tier.name)] ?? '' })) : [])
   const [validation, setValidation] = useState('')
   const action = useApiAction()
   const headingId = `tiers-${shop.connectionId}`
@@ -138,6 +138,16 @@ function ShopTiers({ shop, saved, compact, designs }) {
                   : tiktok ? tiktokProblem(tiers) : ''
     setValidation(problem)
     if (problem) return
+    try {
+      const links = { ...designs._links }
+      rows.forEach(row => {
+        const id = row.cardDesignId ?? designs._links?.[tierDesignLink(shop.connectionId, row.name)]
+        const key = tierDesignLink(shop.connectionId, row.name)
+        if (id && cardIds(designs).includes(id)) links[key] = id
+        else delete links[key]
+      })
+      saveDesigns({ ...designs, _links: links })
+    } catch { setValidation(pick('Không thể lưu mẫu thẻ trên trình duyệt này.', 'Unable to save card designs in this browser.')); return }
     void action.run(() => loyaltyApi.saveTiers({ connectionId: shop.connectionId, tiers }), t('loyalty.tiers.saved'), saved)
   }
 
@@ -158,12 +168,14 @@ function ShopTiers({ shop, saved, compact, designs }) {
     }}>
       {rows.length > 0 && <div className={styles.tierRows} role="group" aria-label={t('loyalty.tiers.tableAriaLabel', { platform: channelLabel(shop.platform) })}>
         {rows.map((row, i) => {
+          const selectedDesign = row.cardDesignId ?? designs._links?.[tierDesignLink(shop.connectionId, row.name)] ?? ''
+          const designId = cardIds(designs).includes(selectedDesign) ? selectedDesign : cardDesignKey(row.name)
           const savedTier = shop.tiers.find(tier => tier.campaignId != null && tier.campaignId === row.campaignId)
           const linked = tiktok && row.batchTitle ? batchFor(batches, row) : null
           const missing = tiktok && row.batchTitle && !batches.some(b => sameText(b.title, row.batchTitle))
           return <details key={i} className={styles.tierRow} open={!compact || !row.campaignId}>
             <summary className={styles.tierSummary}>
-              <MembershipCard name={row.name} appearance={designs?.[cardDesignKey(row.name)]} miniature decorative />
+              <MembershipCard name={designId || row.name} appearance={designs?.[designId]} miniature decorative />
               <strong>{row.name || pick('Hạng mới', 'New tier')}</strong>
               <ChevronDown size={16} aria-hidden="true" />
             </summary>
@@ -173,6 +185,10 @@ function ShopTiers({ shop, saved, compact, designs }) {
               <Button className={styles.removeButton} type="button" variant="ghost" size="icon-sm" aria-label={t('loyalty.tiers.aria.removeTier', { index: i + 1 })} onClick={() => setRows(current => current.filter((_, j) => j !== i))}><Trash2 size={15} aria-hidden="true" /></Button>
             </div>
             <div className={styles.tierFields}>
+              <label className={styles.batchField}>{pick('Mẫu thẻ', 'Card design')}<select aria-label={pick(`Mẫu thẻ hạng ${i + 1}`, `Tier ${i + 1} card design`)} value={cardIds(designs).includes(selectedDesign) ? selectedDesign : ''} onChange={event => update(i, 'cardDesignId', event.target.value)}>
+                <option value="">{pick('Tự động theo tên hạng', 'Match tier name')}</option>
+                {cardIds(designs).map(id => <option key={id} value={id}>{designs[id]?.label || id}</option>)}
+              </select></label>
               <label>{t('loyalty.tiers.columns.pointsNeeded')}<input aria-label={t('loyalty.tiers.aria.tierPoints', { index: i + 1 })} type="number" min="1" step="1" value={row.requiredPoints} required onChange={e => update(i, 'requiredPoints', e.target.value)} /></label>
               <label>{t('loyalty.tiers.columns.voucherPercent')}<input aria-label={t('loyalty.tiers.aria.tierPercent', { index: i + 1 })} type="number" min="1" max="100" step="1" value={row.discountPercent} required onChange={e => update(i, 'discountPercent', e.target.value)} /></label>
               {!tiktok && <>
