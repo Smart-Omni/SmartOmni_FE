@@ -1,0 +1,123 @@
+import { test, expect } from '@playwright/test'
+
+const initialProfile = { id: 7, full_name: 'Alex Nguyen', email: 'alex@example.test', phone: '0901234567', status: 'ACTIVE', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }
+const storefront = { storeName: 'Everyday Studio', supportPhone: '0907654321', address: '123 Nguyen Hue', primaryColor: '#234738', logoUrl: '', bannerUrl: '' }
+async function setup(page, role = 'TENANT_OWNER') {
+  const account = { id: 7, role, backendRole: role === 'TENANT_OWNER' ? 'TENANT_ADMIN' : role === 'TENANT_MANAGER' ? 'MANAGER' : role, name: 'Alex Nguyen', email: 'alex@example.test', tenantId: 42, tenantName: 'Everyday Studio', tenantDomain: 'everyday-studio', source: 'api' }
+  await page.addInitScript(account => {
+    localStorage.setItem('smartomni_lang', 'en')
+    sessionStorage.setItem('smartomni.api-session.v1', JSON.stringify({ accessToken: 'access', refreshToken: 'refresh', account }))
+  }, account)
+  const calls = []
+  let profile = { ...initialProfile }
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (!path.startsWith('/api/')) return route.continue()
+    const method = route.request().method()
+    calls.push({ path, method, body: route.request().postDataJSON() })
+    let data = []
+    if (path === '/api/v1/users/me') {
+      if (method !== 'GET') profile = { ...profile, ...route.request().postDataJSON() }
+      data = profile
+    }
+    if (path === '/api/v1/tenants/me') data = { companyName: 'Everyday Studio', subdomain: 'everyday-studio', storefront }
+    if (path === '/api/v1/tenants/storefront') data = { storefront: route.request().postDataJSON() }
+    if (path.endsWith('/subscription/status')) data = { isPro: false, planName: 'FREE' }
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data }) })
+  })
+  return calls
+}
+
+test('tenant admin uses one fixed settings workspace, updates profile and store through existing APIs', async ({ page }) => {
+  const calls = await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/merchant/profile')
+  await expect(page.getByRole('heading', { level: 1, name: 'Profile & store' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Profile & store', exact: true })).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'Your profile', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Store settings', exact: true })).toHaveCount(0)
+  await page.getByLabel('Full name', { exact: true }).fill('Alex Updated')
+  await page.getByRole('button', { name: 'Save profile', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Alex Updated', exact: true })).toBeVisible()
+  expect(calls.find(call => call.path === '/api/v1/users/me' && call.method === 'PUT').body.full_name).toBe('Alex Updated')
+  const passwordSection = page.locator('details').filter({ hasText: 'Change password' })
+  await passwordSection.locator('summary').click()
+  await expect(page.getByLabel('Current password', { exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await passwordSection.locator('summary').click()
+  await expect(page.getByLabel('Current password', { exact: true })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Store', exact: true }).click()
+  await expect(page).toHaveURL(/tab=store/)
+  await page.getByLabel('Store name', { exact: true }).fill('New Studio')
+  await page.getByRole('button', { name: 'Discard changes', exact: true }).click()
+  await expect(page.getByLabel('Store name', { exact: true })).toHaveValue('Everyday Studio')
+  await page.getByLabel('Store name', { exact: true }).fill('New Studio')
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('Store information saved')
+  expect(calls.find(call => call.path === '/api/v1/tenants/storefront').body.storeName).toBe('New Studio')
+  for (const size of [{ width: 1440, height: 900 }, { width: 375, height: 812 }]) {
+    await page.setViewportSize(size)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true)
+    await page.screenshot({ path: `artifacts/account-settings-store-${size.width}.png`, fullPage: true })
+    const tabs = page.getByRole('tab')
+    expect(await tabs.first().evaluate(node => getComputedStyle(node).borderRadius)).toBe('0px')
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.getByRole('tab', { name: 'Personal profile' }).click()
+  await expect(page.getByRole('heading', { name: 'Alex Updated', exact: true })).toBeVisible()
+  await page.screenshot({ path: 'artifacts/account-settings-profile-1440.png', fullPage: true })
+  await page.setViewportSize({ width: 1366, height: 768 })
+  expect(await page.getByRole('tabpanel').evaluate(node => node.scrollHeight <= node.clientHeight)).toBe(true)
+  await expect(page.getByText('Member since', { exact: true })).toBeVisible()
+  await expect(page.getByText('Profile updated', { exact: true })).toBeVisible()
+  await expect(page.locator('details').filter({ hasText: 'Account overview' })).toHaveCount(0)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.getByRole('button', { name: 'Save profile', exact: true }).scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true)
+  await page.screenshot({ path: 'artifacts/account-settings-profile-375.png', fullPage: true })
+})
+
+test('inline password change validates confirmation and only submits the password API', async ({ page }) => {
+  const calls = await setup(page)
+  await page.goto('/merchant/profile')
+  const section = page.locator('details').filter({ hasText: 'Change password' })
+  await section.locator('summary').click()
+  await page.getByLabel('Current password', { exact: true }).fill('Current@123')
+  await page.getByLabel('New password', { exact: true }).fill('Updated@123')
+  await page.getByLabel('Confirm new password', { exact: true }).fill('Mismatch@123')
+  await section.locator('form').getByRole('button', { name: 'Change password', exact: true }).click()
+  await expect(page.getByRole('alert')).toContainText('Passwords do not match.')
+  expect(calls.some(call => call.path === '/api/v1/auth/change-password')).toBe(false)
+  await page.getByLabel('Confirm new password', { exact: true }).fill('Updated@123')
+  await page.screenshot({ path: 'artifacts/account-settings-password-expanded.png', fullPage: true })
+  await section.locator('form').getByRole('button', { name: 'Change password', exact: true }).click()
+  await expect(section.getByRole('button', { name: 'Sign in again' })).toBeVisible()
+  expect(calls.filter(call => call.path === '/api/v1/auth/change-password' && call.method === 'POST')).toHaveLength(1)
+  expect(calls.filter(call => call.path === '/api/v1/users/me' && call.method !== 'GET')).toHaveLength(0)
+  await section.getByRole('button', { name: 'Sign in again' }).click()
+  await expect(page).toHaveURL(/\/auth\/login/)
+  expect(await page.evaluate(() => sessionStorage.getItem('smartomni.api-session.v1'))).toBeNull()
+})
+
+test('legacy store settings URL opens merged store tab and manager cannot request or mutate store settings', async ({ page }) => {
+  const calls = await setup(page, 'TENANT_MANAGER')
+  await page.goto('/merchant/settings/profile')
+  await expect(page).toHaveURL(/\/merchant\/profile\?tab=store$/)
+  await expect(page.getByText('Only the tenant Owner can edit storefront settings.')).toBeVisible()
+  expect(calls.some(call => ['/api/v1/tenants/me', '/api/v1/tenants/storefront'].includes(call.path))).toBe(false)
+  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Personal profile' }).click()
+  await expect(page.getByRole('textbox', { name: 'Full name', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save profile', exact: true })).toBeVisible()
+  await expect(page.locator('summary').filter({ hasText: 'Change password' })).toBeVisible()
+})
+
+for (const [role, route] of [['SUPER_ADMIN', '/admin/profile'], ['CUSTOMER', '/customer/profile']]) {
+  test(`${role} retains the existing independent profile`, async ({ page }) => {
+    await setup(page, role)
+    await page.goto(route)
+    await expect(page.getByRole('heading', { level: 1, name: 'Alex Nguyen' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Store', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Profile & store' })).toHaveCount(0)
+  })
+}

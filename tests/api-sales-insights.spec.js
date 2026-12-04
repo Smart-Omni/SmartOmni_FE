@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { openWorkspacePage } from './helpers/workspace-navigation'
 
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en')) })
+
 const owner = {
   access_token: 'access-test',
   refresh_token: 'refresh-test',
@@ -114,13 +116,68 @@ test('Doanh thu renders live TikTok Shop deductions alongside Shopee with reconc
 
   await expect(page.getByRole('heading', { name: 'TikTok Shop' })).toBeVisible()
   await expect(page.getByText('Mộc Lan Fashion')).toBeVisible()
-  await expect(page.getByText('Đã đối soát 1/1 đơn từ sàn.')).toBeVisible()
-  await expect(page.getByText('Đã đối soát 2/2 đơn từ sàn.')).toBeVisible()
-  await expect(page.getByText('Từ đối soát')).toHaveCount(2)
-  await expect(page.getByText('Chưa có snapshot tài chính cho các đơn trong kỳ.')).toHaveCount(0)
-  await expect(page.getByText('123.600')).toBeVisible()
-  await expect(page.getByText('32.200')).toBeVisible()
-  await expect(page.getByText('20.000')).toBeVisible()
-  await expect(page.getByText('Thuế')).toHaveCount(2)
-  await expect(page.getByText('4.200')).toBeVisible()
+  for (const platform of ['Shopee', 'TikTok Shop']) await page.getByRole('region', { name: `${platform} sales`, exact: true }).getByRole('tab', { name: 'Estimated net payout', exact: true }).click()
+  await expect(page.getByText('Reconciled 1/1 marketplace orders.')).toBeVisible()
+  await expect(page.getByText('Reconciled 2/2 marketplace orders.')).toBeVisible()
+  await expect(page.getByText('Reconciled', { exact: true })).toHaveCount(2)
+  await expect(page.getByText('No financial reconciliation data for orders in this period yet.')).toHaveCount(0)
+  await expect(page.getByText(/123[.,]600/)).toBeVisible()
+  await expect(page.getByText(/32[.,]200/)).toBeVisible()
+  await expect(page.getByText(/20[.,]000/)).toBeVisible()
+  await expect(page.getByText('Taxes')).toHaveCount(2)
+  await expect(page.getByText(/4[.,]200/)).toBeVisible()
+})
+
+
+test('sales workspace keeps period and custom GMT+7 queries with responsive channel charts', async ({ page }) => {
+  const queries = []
+  const manyProducts = { ...salesPayload, shopee: { ...salesPayload.shopee, products: Array.from({ length: 30 }, (_, index) => ({ skuId: index + 1, sku: `SP-${index + 1}`, name: index === 0 ? 'Áo thun' : `Product ${index + 1}`, units: 2, sales: 500000 })) } }
+  await page.addInitScript(() => sessionStorage.setItem('smartomni.api-session.v1', JSON.stringify({ accessToken: 'test', refreshToken: 'test', account: { id: 7, role: 'TENANT_OWNER', backendRole: 'TENANT_ADMIN', tenantId: 42, name: 'Owner' } })))
+  await page.route('**/api/**', async route => {
+    const url = new URL(route.request().url())
+    if (!url.pathname.startsWith('/api/')) return route.continue()
+    if (url.pathname.endsWith('/insights/sales')) { queries.push(Object.fromEntries(url.searchParams)); return json(route, manyProducts) }
+    return json(route, url.pathname.endsWith('/subscription/status') ? { isPro: true } : {})
+  })
+  await page.goto('/merchant/insights/sales')
+  await expect(page.locator('main h1')).toHaveCount(1)
+  await expect(page.getByRole('heading', { name: 'Sales revenue', exact: true })).toBeVisible()
+  for (const tab of await page.getByRole('tab').all()) await expect(tab).toHaveCSS('border-radius', '0px')
+  const shopee = page.getByRole('region', { name: 'Shopee sales', exact: true })
+  await shopee.getByRole('tab', { name: 'Orders placed', exact: true }).click()
+  await expect(page.getByRole('img', { name: 'Order count for Shopee', exact: true })).toBeVisible()
+  await shopee.getByRole('button', { name: 'Shopee next section', exact: true }).click()
+  await expect(shopee.getByRole('tab', { name: 'Estimated net payout', exact: true })).toHaveAttribute('aria-selected', 'true')
+  const payout = shopee.getByRole('tabpanel', { name: 'Estimated net payout', exact: true })
+  await expect(payout).toHaveCSS('overflow-y', 'visible')
+  expect(await payout.evaluate(node => node.clientHeight >= node.scrollHeight - 1)).toBe(true)
+  await shopee.getByRole('tab', { name: 'Top-selling products', exact: true }).click()
+  await expect(shopee.getByText('Áo thun', { exact: true })).toBeVisible()
+  const productPanel = shopee.getByRole('tabpanel', { name: 'Top-selling products', exact: true })
+  const panelHeight = (await productPanel.boundingBox()).height
+  expect(panelHeight).toBeLessThanOrEqual(360)
+  expect(await productPanel.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true)
+  await productPanel.evaluate(node => { node.scrollTop = node.scrollHeight })
+  await expect(shopee.getByText('Product 30', { exact: true })).toBeVisible()
+  expect((await productPanel.boundingBox()).height).toBe(panelHeight)
+  await page.getByRole('combobox', { name: 'Select reporting period' }).click()
+  await page.getByRole('option', { name: '30 days', exact: true }).click()
+  await expect.poll(() => queries.at(-1)).toEqual({ periodDays: '30' })
+  await page.getByRole('button', { name: 'Custom', exact: true }).click()
+  await page.getByLabel('From', { exact: true }).fill('2026-11-26T08:00')
+  await page.getByLabel('To', { exact: true }).fill('2026-11-27T09:00')
+  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  await expect.poll(() => queries.at(-1)).toEqual({ from: '2026-11-26T01:00:00.000Z', to: '2026-11-27T02:00:00.000Z' })
+  const calls = queries.length
+  await page.getByRole('button', { name: 'Guide', exact: true }).click()
+  await expect(page.locator('#sales-guide')).toBeVisible()
+  expect(queries.length).toBe(calls)
+  await page.getByRole('button', { name: 'Guide', exact: true }).click()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await expect(shopee.getByRole('tab', { name: 'Top-selling products', exact: true })).toHaveAttribute('aria-selected', 'true')
+    await expect.poll(async () => { const [panel, region] = await Promise.all([shopee.getByRole('tabpanel', { name: 'Top-selling products', exact: true }).boundingBox(), shopee.boundingBox()]); return panel.x >= region.x && panel.x + panel.width <= region.x + region.width + 1 }).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/sales-workspace-${width}.png`, fullPage: true })
+  }
 })

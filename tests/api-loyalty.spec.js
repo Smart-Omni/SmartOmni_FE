@@ -318,7 +318,7 @@ test('tenant manager lists, creates, and ends Shopee vouchers on Channels -> Sho
   await expect(page.getByText('K7M9P')).toBeVisible()
   await expect(page.getByText('Loyalty (Private)')).toBeVisible()
   await page.getByRole('button', { name: 'New Shopee voucher' }).click()
-  await page.getByLabel('Voucher name').fill('Weekend 15%')
+  await page.getByLabel('Voucher name', { exact: true }).fill('Weekend 15%')
   await page.getByLabel('Voucher code (1–5 alphanumeric)').fill('wkd15')
   await page.getByLabel('Discount (%)').fill('15')
   await page.getByLabel('Max discount (VND, optional)').fill('40000')
@@ -329,7 +329,7 @@ test('tenant manager lists, creates, and ends Shopee vouchers on Channels -> Sho
   })
   await expect(page.getByText('WKD15', { exact: true })).toBeVisible()
   await page.getByRole('row', { name: /K7M9P/ }).getByRole('button', { name: 'End' }).click()
-  await expect(page.getByRole('row', { name: /K7M9P/ }).getByRole('cell', { name: 'EXPIRED' })).toBeVisible()
+  await expect(page.getByRole('row', { name: /K7M9P/ }).getByRole('cell', { name: 'Expired', exact: true })).toBeVisible()
 })
 
 
@@ -532,5 +532,92 @@ test('tier dropdown uses the shared popup and card arrows flank the collection',
     await page.keyboard.press('Escape')
     await expect(trigger).toBeFocused()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
+
+test('Shopee voucher workspace filters, paginates and opens a square creation form', async ({ page }) => {
+  const vouchers = Array.from({ length: 23 }, (_, index) => ({ voucherId: index + 1, voucherName: `Shopee offer ${String(index + 1).padStart(2, '0')}`, voucherCode: `S${index + 1}`, rewardType: 2, percentage: 10, currentUsage: 2, usageQuantity: 50, status: 'ONGOING', endTime: '2027-01-01T00:00:00Z' }))
+  await prepare(page, 'TENANT_MANAGER', { 'GET /api/v1/marketplace-connections/shopee/vouchers': route => ok(route, new URL(route.request().url()).searchParams.get('status') === 'expired' ? [] : vouchers) })
+  await page.goto('/merchant/manager/shopee-vouchers')
+  await expect(page.locator('main h1')).toHaveCount(1)
+  const table = page.getByRole('table', { name: 'Shopee vouchers', exact: true })
+  await expect(table.getByRole('row')).toHaveCount(11)
+  await page.getByRole('navigation', { name: 'Shopee voucher pagination' }).getByRole('button', { name: 'Page 2', exact: true }).click()
+  await expect(table).toContainText('Shopee offer 11')
+  await page.getByRole('searchbox', { name: 'Search voucher name or code...' }).fill('offer 23')
+  await expect(table).toContainText('Shopee offer 23')
+  await page.getByRole('searchbox', { name: 'Search voucher name or code...' }).fill('')
+  await page.getByRole('combobox', { name: 'Filter voucher status' }).click()
+  await page.getByRole('option', { name: 'Expired', exact: true }).click()
+  await expect(table).toContainText('No Shopee vouchers found.')
+  await page.getByRole('combobox', { name: 'Filter voucher status' }).click()
+  await page.getByRole('option', { name: 'All statuses', exact: true }).click()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/shopee-vouchers-redesign-${width}.png`, fullPage: true })
+  }
+  await page.getByRole('button', { name: 'New Shopee voucher' }).click()
+  await expect(page.getByRole('dialog')).toHaveCSS('border-radius', '0px')
+  await page.getByLabel('Voucher name', { exact: true }).fill('Unsubmitted')
+  await page.getByRole('button', { name: 'Close voucher form' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+
+test('TikTok voucher workspace filters and syncs through the existing endpoint', async ({ page }) => {
+  let syncs = 0
+  const vouchers = Array.from({ length: 22 }, (_, index) => ({ id: index + 1, title: `TikTok offer ${String(index + 1).padStart(2, '0')}`, voucherCode: `T${index + 1}`, discountType: 'PERCENT_OFF', discountValue: 15, redeemedCount: 2, usageLimit: 30, status: index < 15 ? 'ACTIVE' : 'EXPIRED', endTime: '2027-01-01T00:00:00Z' }))
+  await prepare(page, 'TENANT_MANAGER', {
+    'GET /api/v1/tiktok/vouchers': route => ok(route, vouchers),
+    'POST /api/v1/tiktok/vouchers/sync': route => { syncs++; return ok(route, vouchers) },
+  })
+  await page.goto('/merchant/manager/tiktok-vouchers')
+  await expect(page.locator('main h1')).toHaveCount(1)
+  const table = page.getByRole('table', { name: 'TikTok vouchers', exact: true })
+  await expect(table.getByRole('row')).toHaveCount(11)
+  await page.getByRole('combobox', { name: 'TikTok voucher status' }).click()
+  await page.getByRole('option', { name: 'Expired', exact: true }).click()
+  await expect(table.getByRole('row')).toHaveCount(8)
+  await page.getByRole('searchbox', { name: 'Search voucher name or code...' }).fill('offer 22')
+  await expect(table).toContainText('TikTok offer 22')
+  await page.getByRole('button', { name: 'Sync vouchers', exact: true }).click()
+  await expect.poll(() => syncs).toBe(1)
+  await expect(page.getByText('22 vouchers synchronized.', { exact: true })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search voucher name or code...' }).fill('')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/tiktok-vouchers-redesign-${width}.png`, fullPage: true })
+  }
+})
+
+
+test('merchant voucher requests filter by marketplace and status with shared pagination', async ({ page }) => {
+  let reads = 0
+  const rows = Array.from({ length: 23 }, (_, index) => ({ id: index + 1, campaignName: `Reward ${String(index + 1).padStart(2, '0')}`, customerId: index + 100, platform: index % 2 ? 'tiktok_shop' : 'shopee', shopName: 'Sample shop', status: index < 10 ? 'pending' : index < 20 ? 'issued' : 'failed', failureReason: index >= 20 ? 'Coupon unavailable' : null, requestedAt: date }))
+  await prepare(page, 'TENANT_MANAGER', { ['GET ' + base + '/reward-requests']: route => { reads++; return ok(route, rows) } })
+  await page.goto('/merchant/voucher-results')
+  await expect(page.locator('main h1')).toHaveCount(1)
+  const table = page.getByRole('table', { name: 'Voucher requests', exact: true })
+  await expect(table.getByRole('row')).toHaveCount(11)
+  await page.getByRole('navigation', { name: 'Voucher request pagination' }).getByRole('button', { name: 'Page 3', exact: true }).click()
+  await expect(table.getByText('Coupon unavailable', { exact: true })).toHaveCount(3)
+  await page.getByRole('combobox', { name: 'Request status' }).click()
+  await page.getByRole('option', { name: 'Failed', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Request marketplace' }).click()
+  await page.getByRole('option', { name: 'Shopee', exact: true }).click()
+  await expect(table.getByRole('row')).toHaveCount(3)
+  await page.getByRole('searchbox', { name: 'Search campaign, customer or shop...' }).fill('Reward 23')
+  await expect(table).toContainText('Reward 23')
+  const before = reads
+  await page.getByRole('button', { name: 'Refresh requests', exact: true }).click()
+  await expect.poll(() => reads).toBe(before + 1)
+  await page.getByRole('searchbox', { name: 'Search campaign, customer or shop...' }).fill('')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/voucher-requests-redesign-${width}.png`, fullPage: true })
   }
 })

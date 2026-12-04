@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
-import { AlertTriangle, CalendarDays, PackageX, RotateCcw, ShoppingBag, TrendingDown } from 'lucide-react'
+import { useEffect, useId, useState } from 'react'
+import { AlertTriangle, PackageX, RotateCcw, ShoppingBag, TrendingDown } from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
 import { useI18n } from '@/shared/i18n'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import MetricInfoHint from './MetricInfoHint'
-import styles from './InsightsDemo.module.css'
+import { LoadingState } from '@/shared/ui/loading-state'
+import styles from './InsightsWorkspace.module.css'
 
 const PERIOD_OPTIONS = [
   { days: 7, key: 'insights.common.days7' },
@@ -11,7 +13,9 @@ const PERIOD_OPTIONS = [
 ]
 
 export default function ApiOrderOutcomes({ embedded = false }) {
-  const { t, locale, lang } = useI18n()
+  const { t, locale, lang, pick } = useI18n()
+  const [activeSection, setActiveSection] = useState('cancelled')
+  const tabsId = useId()
   const [periodDays, setPeriodDays] = useState(7)
   const [state, setState] = useState({ loading: true, error: '', data: null })
 
@@ -55,7 +59,9 @@ export default function ApiOrderOutcomes({ embedded = false }) {
         </div>
       )}
 
-      <div className={`${styles.toolbar} ${embedded ? styles.embeddedToolbar : ''}`}>
+      <header className={styles.outcomeToolbar}>
+        {embedded && <h2>{t('insights.health.outcomesTitle')}</h2>}
+        <div className={styles.outcomeFilters}>
         <div className={styles.periodSwitch} role="group" aria-label={t('insights.outcomes.periodGroupAria')}>
           {PERIOD_OPTIONS.map(({ days, key }) => (
             <button key={days} type="button" aria-pressed={periodDays === days} onClick={() => setPeriodDays(days)}>
@@ -64,16 +70,16 @@ export default function ApiOrderOutcomes({ embedded = false }) {
           ))}
         </div>
         <span className={styles.dateLabel}>
-          <CalendarDays size={15} />
           {data?.periodLabel || t('insights.common.loadingDots')}
           <span>· GMT+7</span>
         </span>
-      </div>
+        </div>
+      </header>
 
       {state.error && <div className={styles.historyRangeNotice}>{state.error}</div>}
 
       {state.loading && !data ? (
-        <div className={styles.card}><p>{t('insights.outcomes.loadingSummary')}</p></div>
+        <LoadingState title={t('insights.outcomes.loadingSummary')} />
       ) : data && (
         <>
           {!embedded && (
@@ -85,32 +91,35 @@ export default function ApiOrderOutcomes({ embedded = false }) {
             </div>
           )}
 
-          <div className={styles.outcomeReasonGrid}>
-            <ReasonPanel
-              title={t('insights.outcomes.whyCancelledTitle')}
-              subtitle={t('insights.outcomes.whyCancelledSubtitle', { count: number(data.cancelled.total), pct: formatPct(data.cancelled.ratePct) })}
-              icon={PackageX}
-              rows={data.cancelReasons || []}
-              hint={{
-                title: t('insights.outcomes.cancelHintTitle'),
-                definition: t('insights.outcomes.cancelHintDef'),
-                formula: t('insights.outcomes.cancelHintFormula'),
+          <div className={styles.outcomeNavigation}>
+          <div className={styles.outcomeTabs} role="tablist" aria-label={pick('Chi tiết hủy và hoàn', 'Cancellation and return details')}>
+            {[
+              ['cancelled', pick('Đơn hủy', 'Cancelled orders'), data.cancelled.total],
+              ['aftersales', pick('Trả & hoàn', 'Returns & refunds'), data.aftersales.total],
+            ].map(([key, label, total]) => <button key={key} type="button" role="tab" id={`${tabsId}-${key}-tab`} aria-controls={`${tabsId}-${key}-panel`} aria-selected={activeSection === key} tabIndex={activeSection === key ? 0 : -1} onClick={() => setActiveSection(key)} onKeyDown={event => {
+              if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
+                event.preventDefault()
+                const next = event.key === 'Home' ? 'cancelled' : event.key === 'End' ? 'aftersales' : activeSection === 'cancelled' ? 'aftersales' : 'cancelled'
+                setActiveSection(next)
+                document.getElementById(`${tabsId}-${next}-tab`)?.focus()
+              }
+            }}>{label}<span>{number(total)}</span></button>)}
+          </div>
+          <div className={styles.reasonSummary}><p>{t(activeSection === 'cancelled' ? 'insights.outcomes.whyCancelledSubtitle' : 'insights.outcomes.whyReturnedSubtitle', { count: number(data[activeSection].total), pct: formatPct(data[activeSection].ratePct) })}</p><MetricInfoHint align="right" {...{
+                title: t(activeSection === 'cancelled' ? 'insights.outcomes.cancelHintTitle' : 'insights.outcomes.returnHintTitle'),
+                definition: t(activeSection === 'cancelled' ? 'insights.outcomes.cancelHintDef' : 'insights.outcomes.returnHintDef'),
+                formula: t(activeSection === 'cancelled' ? 'insights.outcomes.cancelHintFormula' : 'insights.outcomes.returnHintFormula'),
                 period: `${data.periodLabel} (${periodLabel})`,
-              }}
-            />
-            <ReasonPanel
-              title={t('insights.outcomes.whyReturnedTitle')}
-              subtitle={t('insights.outcomes.whyReturnedSubtitle', { count: number(data.aftersales.total), pct: formatPct(data.aftersales.ratePct) })}
-              icon={RotateCcw}
-              rows={data.returnReasons || []}
-              hint={{
-                title: t('insights.outcomes.returnHintTitle'),
-                definition: t('insights.outcomes.returnHintDef'),
-                formula: t('insights.outcomes.returnHintFormula'),
-                period: `${data.periodLabel} (${periodLabel})`,
-              }}
+              }} /></div>
+          </div>
+          <div className={styles.outcomeDetail} role="tabpanel" id={`${tabsId}-${activeSection}-panel`} aria-labelledby={`${tabsId}-${activeSection}-tab`}>
+            <ReasonPanel key={activeSection}
+              title={t(activeSection === 'cancelled' ? 'insights.outcomes.whyCancelledTitle' : 'insights.outcomes.whyReturnedTitle')}
+              rows={(activeSection === 'cancelled' ? data.cancelReasons : data.returnReasons) || []}
+
             />
           </div>
+
         </>
       )}
     </div>
@@ -128,39 +137,17 @@ function OutcomeMetric({ icon: Icon, label, value, detail, compact = false }) {
   )
 }
 
-function ReasonPanel({ title, subtitle, icon: Icon, rows, hint }) {
-  const max = Math.max(1, ...rows.flatMap(row => [row.shopee, row.tiktok]))
-  return (
-    <section className={styles.card}>
-      <div className={styles.outcomeSectionHeading}>
-        <div>
-          <h3 className={styles.metricLabel}>{title}{hint && <MetricInfoHint {...hint} />}</h3>
-          <p>{subtitle}</p>
-        </div>
-        <span className={styles.outcomePanelIcon}><Icon size={17} /></span>
-      </div>
-      <div className={styles.reasonLegend}><span /><span><i className={styles.shopeeDot} />Shopee</span><span><i className={styles.tiktokDot} />TikTok</span></div>
-      <div className={styles.reasonList}>
-        {rows.map(row => (
-          <div className={styles.reasonRow} key={row.label}>
-            <strong>{row.label}</strong>
-            <ReasonBar label="Shopee" count={row.shopee} max={max} platform="shopee" />
-            <ReasonBar label="TikTok Shop" count={row.tiktok} max={max} platform="tiktok" />
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function ReasonBar({ label, count, max, platform }) {
-  return (
-    <div className={styles.reasonBarLine}>
-      <span>{label}</span>
-      <div className={styles.reasonBarTrack}>
-        <i className={platform === 'shopee' ? styles.reasonShopeeBar : styles.reasonTiktokBar} style={{ width: `${count ? Math.max(7, count / max * 100) : 0}%` }} />
-      </div>
-      <strong>{count}</strong>
-    </div>
-  )
+function ReasonPanel({ title, rows }) {
+  const { pick, locale } = useI18n()
+  const [showAll, setShowAll] = useState(false)
+  const activeRows = rows.filter(row => row.shopee == null || row.tiktok == null || Number(row.shopee) > 0 || Number(row.tiktok) > 0)
+  const visible = showAll ? rows : activeRows
+  const count = value => value == null ? '—' : Number(value).toLocaleString(locale)
+  return <section className={styles.card}>
+    <table className={styles.reasonTable} aria-label={title}>
+      <thead><tr><th scope="col">{pick('Lý do', 'Reason')}</th><th scope="col"><span className={styles.reasonMarketplace}><MarketplaceLogo marketplace="shopee" size={16} decorative />Shopee</span></th><th scope="col"><span className={styles.reasonMarketplace}><MarketplaceLogo marketplace="tiktok" size={16} decorative />TikTok Shop</span></th></tr></thead>
+      <tbody>{!visible.length && <tr><td colSpan={3} className={styles.reasonEmpty}>{pick('Không phát sinh trong kỳ.', 'No cases in this period.')}</td></tr>}{visible.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td data-zero={row.shopee === 0}>{count(row.shopee)}</td><td data-zero={row.tiktok === 0}>{count(row.tiktok)}</td></tr>)}</tbody>
+    </table>
+    {activeRows.length < rows.length && <button className={styles.reasonToggle} type="button" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? pick('Thu gọn', 'Show fewer reasons') : pick(`Xem tất cả lý do (${rows.length})`, `Show all reasons (${rows.length})`)}</button>}
+  </section>
 }
