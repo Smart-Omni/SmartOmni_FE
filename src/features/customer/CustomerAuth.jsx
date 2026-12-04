@@ -48,7 +48,7 @@ function CustomerRecovery() {
       }
     } catch (failure) { setError(failure.message) }
   }
-  return <AuthLayout compact showInfoCard={false} showBackLink={false} footer={<Link to="/auth/login?account=customer">Back to sign in</Link>}>
+  return <AuthLayout compact showInfoCard={false} footer={<Link to="/auth/login?account=customer">Back to sign in</Link>}>
     <div className={`${styles.container} ${pageStyles.container}`}>
       <div className={`${styles.intro} ${pageStyles.intro}`}><p className={styles.eyebrow}>CUSTOMER ACCOUNT</p><h1>{done ? 'Password updated.' : mode === 'verify' ? 'Verify your email.' : token ? 'Set a new password.' : 'Forgot your password?'}</h1><p className={styles.subtitle}>{mode === 'verify' ? 'Verify your email address to continue to the store.' : 'Reset your customer account password.'}</p></div>
       {done ? <><p role="status">Your new password works in this app session.</p><Button asChild variant="outline"><Link to="/auth/login?account=customer">Continue to sign in</Link></Button></> : <form onSubmit={submit}>

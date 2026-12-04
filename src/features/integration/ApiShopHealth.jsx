@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, AlertTriangle, CalendarDays, Clock3, PackageCheck, RefreshCw, ShieldAlert, TrendingDown } from 'lucide-react'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
@@ -249,12 +250,11 @@ function ShopeeHealthCard({ data, hints, number, percent }) {
               </span>
               <strong>{number(data.penaltyPoints)}<small>{t('insights.health.pointsSuffix')}</small></strong>
             </div>
-            <span className={styles.penaltyStatus}>
-              <i />
+            <StatusBadge tone={data.ongoingPunishments?.length > 0 ? 'error' : 'success'}>
               {data.ongoingPunishments?.length > 0
                 ? t('insights.health.ongoingPunishments', { count: data.ongoingPunishments.length })
                 : t('insights.health.noPunishments')}
-            </span>
+            </StatusBadge>
           </div>
           <div className={styles.penaltyBreakdown}>
             {data.penaltyEvents?.length > 0 ? (

@@ -125,8 +125,8 @@ export default function ApiRegisterOwner() {
 
   function field(name, label, type, autoComplete, maxLength) {
     return <div className={styles.field}>
-      <label htmlFor={`${id}-${name}`}>{label}</label>
-      <input id={`${id}-${name}`} className={styles.input} name={name} type={type} required maxLength={maxLength}
+      <label htmlFor={`${id}-${name}`}>{label}<span className={styles.required} aria-hidden="true">*</span></label>
+      <input id={`${id}-${name}`} className={styles.input} aria-label={label} name={name} type={type} required maxLength={maxLength}
         autoComplete={autoComplete} autoCapitalize={type === 'email' ? 'none' : undefined} value={draft[name]} onChange={change} />
     </div>
   }
@@ -154,7 +154,7 @@ export default function ApiRegisterOwner() {
     </section>
   </main>
 
-  return <AuthLayout wide formCardClassName={pageStyles.card} showInfoCard={false} showBackLink={false}
+  return <AuthLayout wide formCardClassName={pageStyles.card} showInfoCard={false}
     footer={<>{t('auth.common.alreadyHaveAccount')} <Link to="/auth/login?setup=1">{t('auth.common.signIn')}</Link></>}>
     <div className={pageStyles.wizard}>
       <aside className={pageStyles.sidebar}>
@@ -177,15 +177,15 @@ export default function ApiRegisterOwner() {
           {step === 0 && <>
             {field('adminFullName', t('auth.common.fullName'), 'text', 'name', 100)}
             {field('adminEmail', t('auth.common.emailAddress'), 'email', 'email', 254)}
-            <PasswordField id={`${id}-password`} name="adminPassword" value={draft.adminPassword} onChange={change} />
-            <PasswordField id={`${id}-confirmPassword`} name="confirmPassword" label={t('auth.common.confirmPassword')} value={draft.confirmPassword} onChange={change} />
+            <PasswordField id={`${id}-password`} name="adminPassword" value={draft.adminPassword} onChange={change} showRequired />
+            <PasswordField id={`${id}-confirmPassword`} name="confirmPassword" label={t('auth.common.confirmPassword')} value={draft.confirmPassword} onChange={change} showRequired />
           </>}
           {step === 1 && <>
             {field('companyName', t('auth.common.storeName'), 'text', 'organization', 100)}
             <div className={styles.field}>
-              <label htmlFor={`${id}-subdomain`}>{t('auth.common.storeSubdomain')}</label>
+              <label htmlFor={`${id}-subdomain`}>{t('auth.common.storeSubdomain')}<span className={styles.required} aria-hidden="true">*</span></label>
               <div className={pageStyles.subdomainInput}>
-                <input id={`${id}-subdomain`} className={styles.input} name="subdomain" required maxLength={30}
+                <input id={`${id}-subdomain`} className={styles.input} aria-label={t('auth.common.storeSubdomain')} name="subdomain" required maxLength={30}
                   autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={invalidSlug || unavailable}
                   aria-describedby={`${id}-subdomain-status`} value={draft.subdomain} onChange={change} />
                 {currentCheck?.available && <span className={pageStyles.availableIcon} aria-hidden="true"><Check size={12} strokeWidth={3} /></span>}

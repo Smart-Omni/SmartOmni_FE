@@ -1,10 +1,11 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { Link } from 'react-router-dom'
 import portal from '@/features/portal/PortalPage.module.css'
 import styles from '../Platform.module.css'
 
 const statusLabels = { ACTIVE: 'Active', SUSPENDED: 'Suspended', ONBOARDING: 'Onboarding' }
 export function TenantStatus({ status }) {
-  return <span className={status === 'ACTIVE' ? portal.success : status === 'SUSPENDED' ? portal.warning : portal.neutral}>{statusLabels[status] || status}</span>
+  return <StatusBadge status={status}>{statusLabels[status] || status}</StatusBadge>
 }
 export function PageHeading({ eyebrow = 'PLATFORM ADMINISTRATION', title, description, action }) {
   return <div className={portal.headingRow}><div className={portal.pageHeading}><p>{eyebrow}</p><h1>{title}</h1><span>{description}</span></div>{action}</div>

@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useI18n } from '@/shared/i18n'
@@ -55,7 +56,7 @@ export default function ApiInvitations({ manage }) {
         const pending = invitation.status === 'PENDING' && (!invitation.expiresAt || Date.parse(invitation.expiresAt) > now)
         return <tr key={invitation.id}>
           <td>{manage ? invitation.invitedEmail : invitation.companyName || invitation.subdomain}</td>
-          <td>{invitation.status}</td><td>{dateTime(invitation.expiresAt)}</td>
+          <td><StatusBadge status={invitation.status}>{invitation.status}</StatusBadge></td><td>{dateTime(invitation.expiresAt)}</td>
           <td>{pending && <div className={styles.actions}>{(manage ? ['revoke'] : ['accept', 'decline']).map(type =>
             <Button key={type} variant="outline" onClick={() => setDecision({ type, invitation })}>{t('portal.invitations.actionInvitation', { verb: verbs[type] })}</Button>
           )}</div>}</td>

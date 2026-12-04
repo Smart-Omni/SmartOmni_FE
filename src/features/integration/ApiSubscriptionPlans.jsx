@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
@@ -129,28 +130,13 @@ function SubscriptionPlansDirectory() {
                 {flagEntries.length > 0 ? (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {flagEntries.map(([key, enabled]) => (
-                      <span
-                        key={key}
-                        className={styles.status}
-                        style={enabled
-                          ? { background: '#dcfce7', color: '#15803d', fontWeight: 600 }
-                          : { background: '#f1f5f9', color: '#64748b' }}
-                      >
-                        {key}: {enabled ? 'ON' : 'OFF'}
-                      </span>
+                      <StatusBadge key={key} tone={enabled ? 'success' : 'warning'}>{key}: {enabled ? 'ON' : 'OFF'}</StatusBadge>
                     ))}
                   </div>
                 ) : <span className={styles.note}>No feature flags</span>}
               </td>
               <td>
-                <span
-                  className={styles.status}
-                  style={plan.isActive
-                    ? { background: '#dcfce7', color: '#15803d', fontWeight: 600 }
-                    : { background: '#fee2e2', color: '#dc2626', fontWeight: 600 }}
-                >
-                  {plan.isActive ? 'ACTIVE' : 'INACTIVE'}
-                </span>
+                <StatusBadge tone={plan.isActive ? 'success' : 'warning'}>{plan.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusBadge>
                 <p className={styles.note}>Affected tenants: {formatNumber(plan.affectedTenantsCount)}</p>
               </td>
               <td style={{ whiteSpace: 'nowrap' }}>{dateTime(plan.updatedAt)}</td>
@@ -222,7 +208,7 @@ function PlanImpactBanner({ planId }) {
     style={{
       background: '#fffbeb',
       border: '1px solid #fde68a',
-      borderRadius: 8,
+      borderRadius: 0,
       padding: '12px 14px',
       color: '#92400e',
       fontSize: 13,

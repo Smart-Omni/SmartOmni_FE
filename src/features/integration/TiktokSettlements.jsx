@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/shared/ui/button'
@@ -46,7 +47,7 @@ export default function TiktokSettlements() {
     t('billing.tiktokSettlements.headings.amount'),
     t('billing.tiktokSettlements.headings.status'),
     t('billing.tiktokSettlements.headings.paidTime'),
-  ]}>{rows.map(item => <tr key={item.statementId}><td>{item.statementId}</td><td>{dateTime(item.statementTime)}</td><td>{money(item.settlementAmount)}<p>{item.currency}</p></td><td>{item.status}</td><td>{dateTime(item.paidTime)}</td></tr>)}</DataTable>{!rows.length && <p>{t('billing.tiktokSettlements.empty')}</p>}
+  ]}>{rows.map(item => <tr key={item.statementId}><td>{item.statementId}</td><td>{dateTime(item.statementTime)}</td><td>{money(item.settlementAmount)}<p>{item.currency}</p></td><td><StatusBadge status={item.status}>{item.status}</StatusBadge></td><td>{dateTime(item.paidTime)}</td></tr>)}</DataTable>{!rows.length && <p>{t('billing.tiktokSettlements.empty')}</p>}
     <div className={styles.actions}><Button variant="secondary" disabled={tokens.length === 1} onClick={() => setTokens(tokens.slice(0, -1))}>{t('billing.tiktokSettlements.previousPage')}</Button><span>{resource.data?.total != null ? t('billing.tiktokSettlements.pageWithTotal', { page: tokens.length, total: resource.data.total }) : t('billing.tiktokSettlements.page', { page: tokens.length })}</span><Button variant="secondary" disabled={!resource.data?.nextPageToken} onClick={() => setTokens([...tokens, resource.data.nextPageToken])}>{t('billing.tiktokSettlements.nextPage')}</Button></div></>}
   </OwnerPanel>
 }

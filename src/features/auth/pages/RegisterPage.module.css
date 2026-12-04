@@ -1,6 +1,4 @@
 .roles { margin-bottom: 24px; min-width: 0; }
-.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: #606060; font-size: 12px; text-decoration: none; }
-.back:hover { color: var(--color-foreground); text-decoration: underline; text-underline-offset: 4px; }
 .viewport { overflow: hidden; touch-action: pan-y; cursor: grab; border-radius: 12px; user-select: none; }
 .viewport:active { cursor: grabbing; }
 .viewport:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: 4px; }
@@ -20,5 +18,5 @@
 .indicator[aria-pressed='true'] span { width: 20px; background: var(--color-action); }
 .indicator:hover span { background: var(--color-muted-foreground); }
 .position { min-height: 20px; margin: 8px 0 0; text-align: center; font-size: 12px; line-height: 1.6; color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; }
-@media (max-width: 760px) { .card { padding: 20px; } .back { gap: 4px; font-size: 11px; } .controls > button, .indicator { min-height: 44px; } }
+@media (max-width: 760px) { .card { padding: 20px; } .controls > button, .indicator { min-height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .track, .indicator span { transition: none; } }

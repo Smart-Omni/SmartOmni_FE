@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, Store, Users, UserRound } from 'lucide-react'
+import { ArrowUpRight, ChevronLeft, ChevronRight, Store, Users, UserRound } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '@/shared/i18n'
 import { AuthLayout } from '../components/AuthLayout'
@@ -49,8 +49,7 @@ export function RegisterPage() {
     event.preventDefault()
     choose(target)
   }
-  return <AuthLayout showBackLink={false}
-    footerStart={<Link to="/" className={styles.back}><ArrowLeft size={15} aria-hidden="true" />{t('auth.common.backToSmartOmni')}</Link>}
+  return <AuthLayout
     footer={<>{t('auth.common.alreadyHaveAccount')} <Link to="/auth/login">{t('auth.common.signIn')}</Link></>}><div className={formStyles.container}>
     <div className={formStyles.intro}>
       <p className={formStyles.eyebrow}>{t('auth.register.eyebrow')}</p>

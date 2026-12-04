@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
 import { openWorkspacePage } from './helpers/workspace-navigation'
 
 const base = '/api/v1/tiktok/returns'
@@ -71,7 +75,7 @@ test('approve return confirms first, then reloads the list', async ({ page }) =>
   await openTiktokReturns(page)
   await page.getByRole('button', { name: 'Review return' }).click()
   await expect(page.getByRole('dialog').getByText('AT-RED-M')).toBeVisible()
-  await expect(page.getByRole('dialog').getByRole('row', { name: /AT-RED-M/ })).toContainText('150.000')
+  await expect(page.getByRole('dialog').getByRole('row', { name: /AT-RED-M/ })).toContainText('150,000')
   await expect(page.getByRole('dialog').getByText('Processing history')).toBeVisible()
   await expect(page.getByRole('dialog').getByRole('cell', { name: 'BUYER', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Approve return' }).click()

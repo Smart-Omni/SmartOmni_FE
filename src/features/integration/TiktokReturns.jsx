@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, PackageCheck, PackageOpen, RefreshCw, Scale, ShieldAlert, Truck } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
@@ -9,7 +10,9 @@ import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
 import { isTiktokShopDisconnected } from './marketplaces'
 import { dateTime, money } from './apiHelpers'
-import { KpiGrid, StageTabs } from './ReturnHubParts'
+import { KpiGrid, ReturnToolbar } from './ReturnHubParts'
+import { Pagination } from '@/shared/ui/pagination'
+import ReturnSplitView from './ReturnSplitView'
 import TiktokReturnDetail from './TiktokReturnDetail'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { InspectionDialog } from './ShopeeWarehouseReturns'
@@ -17,8 +20,8 @@ import { inspectionLabel, loadTiktokWarehouseReturns, pendingInspection } from '
 import { FALLBACK_RETURN_STATUSES, normalizeTiktokReturn } from './tiktokReturnHub'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 import demo from './ReturnHubDemo.module.css'
+import workspace from './OrderHubWorkspace.module.css'
 
-const MAX_VISIBLE_ITEMS = 2
 const PAGE_SIZE = 50
 const STAGE_TAB_DEFS = [
   { id: 'need_action', labelKey: 'returns.stages.needAction' },
@@ -36,6 +39,7 @@ export default function TiktokReturns({ sourceSelect }) {
   const [status, setStatus] = useState('')
   const [orderId, setOrderId] = useState('')
   const [tokens, setTokens] = useState([null])
+  const [activeReturnId, setActiveReturnId] = useState(null)
   const [stage, setStage] = useState('need_action')
   const [focus, setFocus] = useState('')
   const [sortBy, setSortBy] = useState('NEWEST')
@@ -140,7 +144,15 @@ export default function TiktokReturns({ sourceSelect }) {
 
   return (
     <div className={demo.hub}>
-      <OwnerPanel title={t('returns.common.overviewTitle')}>
+      <section className={`${workspace.workspace} ${demo.workspace}`} aria-label={t('returns.common.requestsTitle')}>
+        <header className={workspace.header}>
+          <h1>{t('returns.common.title')}</h1>
+          <div className={workspace.actions}><Button variant="outline" aria-label={t('returns.common.refreshReturns')} disabled={resource.loading} onClick={reloadAll}>
+            <RefreshCw size={15} /><span className={workspace.desktopCopy}>{t('returns.common.refreshReturns')}</span>
+          </Button></div>
+        </header>
+        <section className={workspace.slaOverview} aria-label={t('returns.common.overviewTitle')}>
+          <div className={workspace.slaHeading}><h2>{t('returns.common.overviewTitle')}</h2></div>
         <KpiGrid cards={[
           { label: t('returns.kpi.needAction'), value: counts.need_action, hint: t('returns.kpi.needActionHintTiktok'), icon: AlertTriangle, color: '#dc2626', tone: 'kpiAction', active: stage === 'need_action', onClick: () => showStage('need_action') },
           { label: t('returns.kpi.awaitingBuyerShipment'), value: awaitingShipment, hint: t('returns.kpi.awaitingBuyerShipmentHint'), icon: PackageOpen, color: '#d97706', tone: 'kpiUrgent', active: focus === 'awaitingShipment', onClick: toggle('in_return_transit', 'awaitingShipment') },
@@ -149,41 +161,11 @@ export default function TiktokReturns({ sourceSelect }) {
           { label: t('returns.kpi.inArbitration'), value: counts.dispute, hint: t('returns.kpi.inArbitrationHint'), icon: Scale, color: '#7c3aed', tone: 'kpiDispute', active: stage === 'dispute', onClick: () => showStage('dispute') },
           { label: t('returns.kpi.openRefundValue'), value: money(openRefundTotal), hint: t('returns.kpi.openRefundValueHint'), icon: ShieldAlert, tone: 'kpiTotal', active: stage === 'all' && !focus, onClick: () => showStage('all') },
         ]} />
-      </OwnerPanel>
 
-      <OwnerPanel title={t('returns.common.requestsTitle')}>
-        <StageTabs tabs={stageTabs} stage={stage} counts={counts} onSelect={id => showStage(id)} />
-
-        <form className={styles.filters} onSubmit={event => event.preventDefault()}>
-          {sourceSelect}
-
-          <label className={styles.field}>
-            {t('returns.common.returnStatus')}
-            <select value={status} onChange={e => changeStatus(e.target.value)}>
-              <option value="">{t('returns.common.allStatuses')}</option>
-              {statusOptions.map(value => <option key={value}>{value}</option>)}
-            </select>
-          </label>
-
-          <label className={styles.field}>
-            {t('returns.common.sortBy')}
-            <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
-              <option value="NEWEST">{t('returns.common.sortNewest')}</option>
-              <option value="AMOUNT_DESC">{t('returns.common.sortAmountDesc')}</option>
-            </select>
-          </label>
-
-          <label className={styles.field}>
-            {t('returns.common.quickSearch')}
-            <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('returns.tiktok.searchPlaceholder')} />
-          </label>
-
-          <div className={styles.actions}>
-            <Button type="button" size="sm" variant="outline" disabled={resource.loading} onClick={reloadAll}>
-              <RefreshCw size={14} /> {resource.loading ? t('returns.common.loading') : t('returns.common.refreshReturns')}
-            </Button>
-          </div>
-        </form>
+        </section>
+        <ReturnToolbar sourceSelect={sourceSelect} tabs={stageTabs} stage={stage} counts={counts} onStageChange={id => showStage(id)}
+          status={status} onStatusChange={changeStatus} statuses={statusOptions} sortBy={sortBy} onSortChange={setSortBy}
+          sortOptions={[{ value: 'NEWEST', label: t('returns.common.sortNewest') }, { value: 'AMOUNT_DESC', label: t('returns.common.sortAmountDesc') }]} query={query} onQueryChange={setQuery} placeholder={t('returns.tiktok.searchPlaceholder')} />
 
         {orderId && (
           <div className={styles.actions}>
@@ -206,86 +188,42 @@ export default function TiktokReturns({ sourceSelect }) {
         ) : <ResourceState resource={resource} />}
 
         {!resource.loading && !resource.error && (visible.length ? (
-          <DataTable
-            label={t('returns.tiktok.tableLabel')}
-            headings={[
-              t('returns.tiktok.headings.returnChannel'),
-              t('returns.tiktok.headings.returnedItems'),
-              t('returns.tiktok.headings.refund'),
-              t('returns.tiktok.headings.status'),
-              t('returns.tiktok.headings.reason'),
-              t('returns.tiktok.headings.warehouseInspection'),
-              t('returns.tiktok.headings.actions'),
-            ]}
-          >
-            {visible.map(ret => {
-              const shownItems = ret.items.slice(0, MAX_VISIBLE_ITEMS)
-              const extraCount = ret.items.length - shownItems.length
+          <ReturnSplitView rows={visible} activeId={activeReturnId} onSelect={setActiveReturnId}
+            labels={{
+              empty: t('returns.common.noMatchingReturns'),
+              list: t('returns.tiktok.tableLabel'),
+              order: orderId => t('returns.common.orderLabel', { orderId }),
+              refund: t('returns.tiktok.headings.refund'),
+              inspection: t('returns.tiktok.headings.warehouseInspection'),
+              tracking: t('returns.common.returnTrackingPrefix'),
+              reason: t('returns.tiktok.headings.reason'),
+              item: t('returns.tiktok.headings.returnedItems'),
+              quantity: t('returns.shopee.detail.itemsHeadings.qty'),
+            }}
+            typeLabel={ret => ret.refundOnly ? t('returns.common.refundOnly') : t('returns.common.returnAndRefund')}
+            inspection={ret => {
               const record = warehouseByReturn.get(ret.id)
-              return (
-                <tr key={ret.id} className={ret.meta.stage === 'dispute' ? demo.rowDispute : ''}>
-                  <td>
-                    <strong>{ret.id}</strong>
-                    <p className={styles.note}>{t('returns.common.orderLabel', { orderId: ret.orderId })}</p>
-                    <p>
-                      <span className={`${demo.channelBadge} ${demo.channelTiktok}`}>TikTok Shop</span>
-                      <span className={demo.typeBadge}>{ret.refundOnly ? t('returns.common.refundOnly') : t('returns.common.returnAndRefund')}</span>
-                    </p>
-                  </td>
-                  <td>
-                    <div className={demo.itemPreview}>
-                      {shownItems.length ? shownItems.map(item => (
-                        <div key={item.sku + item.name}>
-                          <strong>{item.qty}×</strong>{' '}
-                          <span className={demo.itemName} title={item.name}>{item.name}</span>
-                          <div className={demo.skuCode}>{[item.sku, item.variant].filter(Boolean).join(' · ')}</div>
-                        </div>
-                      )) : <span className={styles.note}>—</span>}
-                      {extraCount > 0 && (
-                        <button type="button" className={demo.moreItemsBtn} onClick={() => openDetail(ret.id)}>
-                          {t('returns.common.moreItems', { count: extraCount })}
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                  <td>
-                    <strong style={{ whiteSpace: 'nowrap' }}>{money(ret.refundAmount)}</strong>
-                    {ret.shippingRefund > 0 && <p className={styles.note}>{t('returns.tiktok.includesShipping', { amount: money(ret.shippingRefund) })}</p>}
-                  </td>
-                  <td>
-                    <span className={`${demo.statusBadge} ${demo[ret.meta.cls]}`}>{ret.meta.label}</span>
-                    {ret.createdAt && <p className={styles.note}>{t('returns.tiktok.createdAt', { date: dateTime(ret.createdAt) })}</p>}
-                    {ret.trackingNumber && <p className={styles.note}>{t('returns.common.returnTrackingPrefix')} <strong>{ret.trackingNumber}</strong></p>}
-                  </td>
-                  <td>{ret.reasonText}</td>
-                  <td>
-                    {warehouse.loading ? t('returns.common.loading') : warehouse.error ? t('returns.common.unavailable') : record ? inspectionLabel(record) : '—'}
-                  </td>
-                  <td>
-                    <div className={demo.compactActions}>
-                      {ret.meta.canDecide && (
-                        <>
-                          <Button onClick={() => { setNotice(null); setApproveTarget(ret) }}>
-                            {ret.meta.shipped ? t('returns.tiktok.confirmReceiptRefund') : ret.refundOnly ? t('returns.common.acceptRefund') : t('returns.tiktok.approveReturn')}
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={() => openDetail(ret.id, 'reject')}>{t('returns.tiktok.rejectReturn')}</Button>
-                        </>
-                      )}
-                      {record && (
-                        <Button size="sm" variant="outline" onClick={() => setInspectId(record.id)}>
-                          {pendingInspection(record) ? t('returns.common.inspect') : t('returns.common.viewInspection')}
-                        </Button>
-                      )}
-                      <Button variant="outline" onClick={() => openDetail(ret.id)}>{t('returns.common.reviewReturn')}</Button>
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
-          </DataTable>
+              return warehouse.loading ? t('returns.common.loading') : warehouse.error ? t('returns.common.unavailable') : record ? inspectionLabel(record) : '—'
+            }}
+            renderStatusDetails={ret => <div className={demo.returnDetailNotes}>
+              {ret.createdAt && <span>{t('returns.tiktok.createdAt', { date: dateTime(ret.createdAt) })}</span>}
+              {ret.shippingRefund > 0 && <span>{t('returns.tiktok.includesShipping', { amount: money(ret.shippingRefund) })}</span>}
+            </div>}
+            renderActions={ret => {
+              const record = warehouseByReturn.get(ret.id)
+              return <>
+                {ret.meta.canDecide && <>
+                  <Button onClick={() => { setNotice(null); setApproveTarget(ret) }}>{ret.meta.shipped ? t('returns.tiktok.confirmReceiptRefund') : ret.refundOnly ? t('returns.common.acceptRefund') : t('returns.tiktok.approveReturn')}</Button>
+                  <Button size="sm" variant="outline" onClick={() => openDetail(ret.id, 'reject')}>{t('returns.tiktok.rejectReturn')}</Button>
+                </>}
+                {record && <Button size="sm" variant="outline" onClick={() => setInspectId(record.id)}>{pendingInspection(record) ? t('returns.common.inspect') : t('returns.common.viewInspection')}</Button>}
+                <Button variant="outline" onClick={() => openDetail(ret.id)}>{t('returns.common.reviewReturn')}</Button>
+              </>
+            }}
+          />
         ) : (
           <>
-            <p className={styles.empty}>{t('returns.common.noMatchingReturns')}</p>
+            <p className={workspace.empty}>{t('returns.common.noMatchingReturns')}</p>
             {query.trim() && (
               <Button size="sm" variant="outline" onClick={() => searchOrder(query.trim())}>
                 {t('returns.tiktok.searchAllPagesForOrder', { orderId: query.trim() })}
@@ -293,14 +231,15 @@ export default function TiktokReturns({ sourceSelect }) {
             )}
           </>
         ))}
-        {!resource.loading && !resource.error && (tokens.length > 1 || resource.data?.nextPageToken) && (
-          <div className={`${styles.actions} ${styles.pagination}`}>
-            <Button variant="secondary" disabled={tokens.length === 1} onClick={() => setTokens(tokens.slice(0, -1))}>{t('returns.common.previousPage')}</Button>
-            <span>{t('returns.common.pageNumber', { page: tokens.length })}{resource.data?.totalCount != null && t('returns.tiktok.returnsCountSuffix', { count: resource.data.totalCount })} · {t('returns.common.countsApplyToPage')}</span>
-            <Button variant="secondary" disabled={!resource.data?.nextPageToken} onClick={() => setTokens([...tokens, resource.data.nextPageToken])}>{t('returns.common.nextPage')}</Button>
+        {!resource.loading && !resource.error && (
+          <div className={workspace.footer}>
+            <span>{t('returns.common.countsApplyToPage')}</span>
+            <Pagination page={tokens.length} hasNext={Boolean(resource.data?.nextPageToken)} onPageChange={number => setTokens(number < tokens.length ? tokens.slice(0, number) : [...tokens, resource.data.nextPageToken])}
+              label={t('returns.common.requestsTitle')} previousLabel={t('returns.common.previousPage')} nextLabel={t('returns.common.nextPage')}
+              pageLabel={page => t('returns.common.pageNumber', { page })} />
           </div>
         )}
-      </OwnerPanel>
+      </section>
 
       {!resource.loading && unmatched.length > 0 && (
         <OwnerPanel title={t('returns.common.unmatchedTitle')}>
@@ -318,7 +257,7 @@ export default function TiktokReturns({ sourceSelect }) {
               <tr key={item.id}>
                 <td>{item.external_return_id || item.id}</td>
                 <td>{item.platform_order_id || item.order_id}</td>
-                <td>{item.marketplace_status || item.status}</td>
+                <td><StatusBadge status={item.marketplace_status || item.status}>{item.marketplace_status || item.status}</StatusBadge></td>
                 <td><Button variant="outline" onClick={() => setInspectId(item.id)}>{t('returns.common.inspect')}</Button></td>
               </tr>
             ))}

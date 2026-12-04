@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
@@ -18,23 +19,6 @@ const initialFilters = {
   severity: '',
   reviewStatus: '',
   sort: 'detectedAt,desc',
-}
-
-function severityBadgeStyle(severity) {
-  const normalized = String(severity || '').toUpperCase()
-  if (normalized === 'CRITICAL') return { background: '#fee2e2', color: '#991b1b', fontWeight: 700 }
-  if (normalized === 'HIGH') return { background: '#ffedd5', color: '#c2410c', fontWeight: 600 }
-  if (normalized === 'MEDIUM' || normalized === 'WARNING') return { background: '#fef3c7', color: '#b45309', fontWeight: 600 }
-  if (normalized === 'LOW' || normalized === 'INFO') return { background: '#e0f2fe', color: '#0369a1', fontWeight: 600 }
-  return { fontWeight: 600 }
-}
-
-function reviewStatusBadgeStyle(status) {
-  const normalized = String(status || '').toUpperCase()
-  if (normalized === 'OPEN') return { background: '#fef3c7', color: '#b45309', fontWeight: 600 }
-  if (normalized === 'REVIEWED') return { background: '#dcfce7', color: '#15803d', fontWeight: 600 }
-  if (normalized === 'DISMISSED') return { background: '#f1f5f9', color: '#475569', fontWeight: 600 }
-  return { fontWeight: 600 }
 }
 
 function normalizeLog(item) {
@@ -180,7 +164,7 @@ function SecurityLogsDirectory() {
             <td>
               <div><code>{log.eventType || '—'}</code></div>
               <p className={styles.note}>
-                <span className={styles.status} style={severityBadgeStyle(log.severity)}>{log.severity || '—'}</span>
+                <StatusBadge tone={['CRITICAL', 'HIGH'].includes(log.severity) ? 'error' : log.severity === 'INFO' ? 'processing' : 'warning'}>{log.severity || '—'}</StatusBadge>
               </p>
             </td>
             <td>
@@ -190,9 +174,9 @@ function SecurityLogsDirectory() {
               </p>
             </td>
             <td>
-              <span className={styles.status} style={reviewStatusBadgeStyle(log.reviewStatus)}>
+              <StatusBadge tone={log.reviewStatus === 'REVIEWED' ? 'success' : log.reviewStatus === 'OPEN' ? 'warning' : 'processing'}>
                 {log.reviewStatus || 'OPEN'}
-              </span>
+              </StatusBadge>
               {(log.reviewedBy || log.reviewedAt) && (
                 <p className={styles.note}>
                   {log.reviewedBy || '—'}{log.reviewedAt ? ` · ${dateTime(log.reviewedAt)}` : ''}

@@ -1,9 +1,13 @@
 import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
 import { openWorkspacePage } from './helpers/workspace-navigation'
 
 const shopee = '/api/v1/marketplace-connections/shopee'
 const auth = { access_token: 'access-test', refresh_token: 'refresh-test', user_info: { id: 7, email: 'owner@example.test', fullName: 'API Owner', role: 'TENANT_ADMIN', tenant_id: 42, subdomain: 'test-store' } }
-const shopeeReturn = (returnSn, status = 'REQUESTED') => ({ returnSn, orderSn: `O-${returnSn}`, status, refundAmount: 100000, needsLogistics: true })
+const shopeeReturn = (returnSn, status = 'REQUESTED') => ({ returnSn, orderSn: `O-${returnSn}`, status, createTime: 1761800000, refundAmount: 100000, needsLogistics: true, items: [{ itemId: 1, name: 'Returned product', variationSku: 'SKU-001', quantity: 1, itemPrice: 100000 }] })
 const record = (id, externalId, inspected = false) => ({
   id, external_return_id: externalId, platform_order_id: `O-${externalId || id}`, platform: 'SHOPEE', return_type: 'PHYSICAL_RETURN',
   status: inspected ? 'COMPLETED' : 'REQUESTED', inspection_result: inspected ? 'MATCHED' : 'PENDING', restocked: inspected,
@@ -44,13 +48,13 @@ test('joins warehouse records by return number and keeps unmatched pending inspe
     }
     return false
   })
-  await expect(requests(page).getByRole('row', { name: /RET1/ })).toContainText('Matched')
-  await expect(requests(page).getByRole('row', { name: /RET1/ }).getByRole('button', { name: 'View inspection' })).toBeVisible()
-  await expect(requests(page).getByRole('row', { name: /RET3/ }).getByRole('button', { name: /inspect/i })).toHaveCount(0)
-  await expect(requests(page).getByRole('row', { name: /RET2/ })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'RET1', exact: true })).toContainText('Matched')
+  await expect(page.getByRole('region', { name: 'RET1', exact: true }).getByRole('button', { name: 'View inspection' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'RET3', exact: true }).getByRole('button', { name: /inspect/i })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'RET2', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: /^Awaiting inspection/ }).click()
-  await expect(requests(page).locator('tbody tr')).toHaveCount(1)
-  await expect(requests(page).getByRole('row', { name: /RET2/ }).getByRole('button', { name: 'Inspect' })).toBeVisible()
+  await expect(requests(page).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('region', { name: 'RET2', exact: true }).getByRole('button', { name: 'Inspect' })).toBeVisible()
   await expect(unmatched(page).locator('tbody tr')).toHaveCount(2)
   await expect(unmatched(page)).toContainText('OTHER')
   expect(warehousePages).toContain('1')
@@ -62,9 +66,9 @@ test('shows requests when warehouse records fail to load', async ({ page }) => {
     if (path === '/api/v1/returns') { await json(route, { message: 'Warehouse offline' }, 500); return true }
     return false
   })
-  await expect(requests(page).getByRole('row', { name: /RET1/ })).toContainText('Unavailable')
+  await expect(page.getByRole('region', { name: 'RET1', exact: true })).toContainText('Unavailable')
   await expect(page.getByText('Warehouse inspections could not be loaded', { exact: false })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Awaiting inspection/ })).toContainText('—')
+  await expect(page.getByRole('button', { name: /^Awaiting inspection/ }).locator('..').locator('strong')).toHaveText('—')
 })
 
 test('accepts a refund only after confirmation', async ({ page }) => {
@@ -97,8 +101,59 @@ test('filters by status and pages through Shopee returns', async ({ page }) => {
   })
   await page.getByRole('button', { name: 'Next page' }).click()
   await expect(requests(page)).toContainText('RET51')
-  await page.getByLabel('Return status').selectOption('CLOSED')
-  await expect(requests(page).getByRole('row', { name: /RET1/ })).toBeVisible()
-  await expect(page.getByRole('tab', { name: /All requests/ })).toHaveAttribute('aria-selected', 'true')
+  await page.getByRole('combobox', { name: 'Return status', exact: true }).click()
+  await page.getByRole('option', { name: 'CLOSED', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'RET1', exact: true })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Return stages' })).toContainText('All requests')
   expect(queries.at(-1)).toEqual({ pageNo: '1', status: 'CLOSED' })
+})
+
+
+test('matches the order workspace layout and opens return details on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await open(page, async (route, path) => {
+    if (path === shopee + '/returns/enriched') { await json(route, { returnList: [shopeeReturn('RET1'), shopeeReturn('RET2')], more: false, total: 2 }); return true }
+    if (path === '/api/v1/returns') { await json(route, { content: [], totalPages: 0 }); return true }
+    return false
+  })
+  await expect(page.getByRole('heading', { name: 'Returns & refunds', exact: true })).toBeVisible()
+  const list = requests(page)
+  const detail = page.getByRole('region', { name: 'RET1', exact: true })
+  await expect(list.getByRole('listitem')).toHaveCount(2)
+  const listBox = await list.boundingBox()
+  await expect(detail).toBeVisible()
+  const detailBox = await detail.boundingBox()
+  expect(detailBox.x).toBeGreaterThan(listBox.x + listBox.width - 1)
+  await page.screenshot({ path: 'artifacts/returns-desktop.png' })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(detail).toBeHidden()
+  await list.getByRole('button', { name: /RET1/ }).click()
+  await expect(detail).toBeVisible()
+  await expect(list).toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: 'artifacts/returns-mobile.png', fullPage: true })
+  await page.getByRole('button', { name: 'Back to list' }).click()
+  await expect(list).toBeVisible()
+  await expect(detail).toBeHidden()
+})
+
+
+test('TikTok uses the same controls and keeps channel-specific return actions', async ({ page }) => {
+  await open(page, async (route, path) => {
+    if (path === shopee + '/returns/enriched') { await json(route, { returnList: [], more: false }); return true }
+    if (path === '/api/v1/returns') { await json(route, { content: [], totalPages: 0 }); return true }
+    if (path === '/api/v1/tiktok/aftersale/reasons') { await json(route, { returnStatuses: [] }); return true }
+    if (path === '/api/v1/tiktok/returns') { await json(route, { returns: [{ return_id: 'TKRET1', order_id: 'TKORDER1', return_status: 'RETURN_OR_REFUND_REQUEST_PENDING', return_type: 'RETURN_AND_REFUND', refund_amount: { currency: 'VND', refund_total: '150000' } }] }); return true }
+    return false
+  })
+  await page.getByRole('combobox', { name: 'Return source', exact: true }).click()
+  await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'TKRET1', exact: true })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Return stages', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Approve return', exact: true })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Quick search', exact: true }).fill('missing')
+  await expect(page.getByText('No returns match your filters.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'TKRET1', exact: true })).toBeVisible()
+  await page.screenshot({ path: 'artifacts/returns-tiktok.png' })
 })

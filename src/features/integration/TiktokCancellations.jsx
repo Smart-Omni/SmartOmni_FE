@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { tiktokApi } from '@/services/api/tiktok'
 import { Button } from '@/shared/ui/button'
@@ -54,7 +55,7 @@ export default function TiktokCancellations() {
       ]}
     >
       {rows.map(row => <tr key={row.cancel_id}><td>{row.cancel_id}</td><td>{row.order_id}</td>
-        <td>{row.cancel_reason_text || row.cancel_reason}</td><td>{row.cancel_status}</td>
+        <td>{row.cancel_reason_text || row.cancel_reason}</td><td><StatusBadge status={row.cancel_status}>{row.cancel_status}</StatusBadge></td>
         <td>{row.cancel_status === 'CANCELLATION_REQUEST_PENDING' && <div className={styles.actions}>
           <Button variant="outline" onClick={() => setDecision({ row, type: 'approve' })}>{t('returns.tiktok.cancellations.approveAction')}</Button>
           <Button variant="outline" onClick={() => { setRejectReason(''); setDecision({ row, type: 'reject' }) }}>{t('returns.tiktok.cancellations.rejectAction')}</Button>

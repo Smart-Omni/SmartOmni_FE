@@ -1,0 +1,54 @@
+.dialog.dialog { display: flex; flex-direction: column; width: min(1120px, calc(100vw - 32px)); max-width: min(1120px, calc(100vw - 32px)); height: min(660px, calc(100svh - 40px)); max-height: calc(100svh - 40px); padding: 0; gap: 0; border-radius: 0; overflow: hidden; }
+.header { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; border-bottom: 1px solid var(--color-border); }
+.header h2 { margin: 0; font-size: 20px; line-height: 1.4; }
+.workspace { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.toolbar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--color-border); }
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-right: auto; }
+.tabs button { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+.mobileSections { display: none; }
+.content { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; outline: none; }
+.content[data-state='inactive'] { display: none; }
+.tableScroll { min-height: 0; min-width: 0; overflow: auto; }
+.table { width: 100%; min-width: 760px; border-collapse: collapse; text-align: left; font-size: 13px; }
+.table th { position: sticky; top: 0; z-index: 1; padding: 12px 16px; border-bottom: 1px solid var(--color-border); background: var(--color-muted); color: var(--color-muted-foreground); font-size: 12px; font-weight: 500; }
+.table td { padding: 16px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+.table td:nth-child(2) { max-width: 280px; }
+.table .unlinkButton { font-size: 12px; }
+.table small { display: block; margin-top: 6px; color: var(--color-muted-foreground); font-size: 12px; line-height: 1.5; }
+.catalogSide { min-width: 0; text-align: left; }
+.catalogSide strong { display: block; font-size: 13px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+.catalogSide small { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; color: var(--color-muted-foreground); font-size: 12px; line-height: 1.5; }
+.catalogSide small > span { overflow-wrap: anywhere; }
+.channelHeading { display: inline-flex; align-items: center; gap: 8px; }
+.contextToolbar { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 24px; border-bottom: 1px solid var(--color-border); font-size: 12px; color: var(--color-muted-foreground); }
+.contextToolbar > button { min-height: 36px; font-size: 12px; }
+.decisions { display: flex; gap: 4px; }
+.pools { display: grid; flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 0; }
+.pool { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.pool + .pool { border-left: 1px solid var(--color-border); }
+.pool h3 { margin: 0; padding: 12px 24px; border-bottom: 1px solid var(--color-border); background: var(--color-muted); font-size: 12px; font-weight: 600; }
+.poolList { min-height: 0; overflow-y: auto; }
+.dialog .pool button.item { display: block; position: relative; width: 100%; padding: 16px 24px; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0 !important; background: var(--color-background); text-align: left; }
+.dialog .pool button.item:hover, .dialog .pool button.item[aria-pressed='true'] { background: var(--color-secondary); }
+.item[aria-pressed='true']::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--color-foreground); }
+.selection { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.selection > span { max-width: 240px; overflow-wrap: anywhere; }
+.empty { display: flex; flex: 1; flex-direction: column; gap: 16px; align-items: center; justify-content: center; padding: 32px 24px; color: var(--color-muted-foreground); font-size: 13px; line-height: 1.6; text-align: center; }
+.empty > span { white-space: normal; text-align: center; }
+.footer { display: flex; flex: none; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 24px; border-top: 1px solid var(--color-border); }
+.footer > button { min-height: 36px; font-size: 13px; }
+@media (max-width: 700px) {
+  .header { padding: 16px; }
+  .header h2 { font-size: 17px; }
+  .toolbar { padding: 12px 16px; }
+  .tabs { display: none; }
+  .mobileSections { display: block; width: 100%; }
+  .mobileSections > button { width: 100%; }
+  .contextToolbar { padding: 12px 16px; }
+  .pools { display: block; overflow-y: auto; }
+  .pool + .pool { border-left: 0; border-top: 1px solid var(--color-border); }
+  .pool h3, .dialog .pool button.item { padding-inline: 16px; }
+  .poolList { max-height: 240px; }
+  .footer { padding: 12px 16px; }
+  .footer > button { white-space: normal; }
+}

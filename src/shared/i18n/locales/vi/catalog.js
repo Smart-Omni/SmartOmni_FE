@@ -1,6 +1,7 @@
 export default {
   products: {
-    title: 'Sản phẩm & Ánh xạ kênh bán',
+    title: 'Sản phẩm',
+    layout: { stockFilter: 'Lọc tồn kho', channelFilter: 'Lọc theo kênh bán', productList: 'Danh sách sản phẩm', skuTable: 'SKU của {name}', costPrice: 'Giá vốn', channelListings: 'Liên kết kênh bán' },
     subtitle: 'Danh mục sản phẩm gốc ánh xạ giữa Shopee & TikTok Shop, hỗ trợ điều chỉnh tồn kho tức thì và phân tích theo kênh.',
     aiBanner: {
       badge: '✨ Gợi ý khớp AI',
@@ -8,8 +9,13 @@ export default {
       filterSuggestions: 'Lọc gợi ý →',
     },
     actions: {
+      clearSearch: 'Xóa tìm kiếm',
+      viewMarketplace: 'Xem trên sàn',
+      clearFilters: 'Xóa bộ lọc',
       reconciliationWizard: 'Trình đối soát danh mục',
       syncShopee: 'Đồng bộ Shopee',
+      syncProducts: 'Đồng bộ sản phẩm',
+      syncingChannel: 'Đang đồng bộ {channel}…',
       syncTiktok: 'Đồng bộ TikTok Shop',
       syncing: 'Đang đồng bộ...',
       expandAll: 'Mở rộng tất cả',
@@ -25,6 +31,7 @@ export default {
       linkTiktok: '+ Liên kết TikTok',
     },
     tooltips: {
+      productLinkUnavailable: 'Sản phẩm chưa có liên kết trên kênh này',
       wizardRequiresBoth: 'Trình đối soát yêu cầu kết nối cả Shopee và TikTok Shop. Vào mục Kết nối gian hàng để liên kết cả hai cửa hàng.',
       wizardEnabled: 'Đối soát và xác minh danh mục đa kênh',
       shopeeNotConnected: 'Chưa kết nối Shopee. Vào mục Kết nối gian hàng để liên kết cửa hàng Shopee của bạn.',
@@ -42,10 +49,10 @@ export default {
     filters: {
       searchPlaceholder: 'Tìm theo tên sản phẩm hoặc mã SKU...',
       all: 'Tất cả ({count})',
-      shopeeLinked: 'Đã liên kết Shopee',
-      tiktokLinked: 'Đã liên kết TikTok',
-      unmapped: 'Chưa ánh xạ ({count})',
-      suggestions: '✨ Gợi ý khớp',
+      shopeeLinked: 'Shopee',
+      tiktokLinked: 'TikTok Shop',
+      unmapped: 'Chưa liên kết ({count})',
+      suggestions: 'Gợi ý khớp',
       stockAll: 'Tất cả mức tồn kho',
       stockInStock: 'Còn hàng (> 0)',
       stockOutOfStock: 'Hết hàng (0)',
@@ -70,6 +77,7 @@ export default {
       costPriceLabel: 'Giá vốn: {value}',
       costPriceUnset: 'Chưa nhập',
       linked: 'Đã liên kết',
+      skuLinked: 'Đã liên kết SKU',
     },
     footer: {
       showingPrefix: 'Đang hiển thị ',
@@ -141,13 +149,17 @@ export default {
     },
   },
   reconciliation: {
+    poolLoadFailed: 'Không tải được danh sách sản phẩm chưa liên kết. Vui lòng thử lại.',
+    sections: 'Các mục đối soát', search: 'Tìm sản phẩm hoặc SKU…', noSearchResults: 'Không có sản phẩm phù hợp với tìm kiếm.',
+    matchedTable: 'Danh sách SKU đã khớp', suggestionsTable: 'Danh sách gợi ý ghép SKU',
+    reviewSuggestions: 'Kiểm tra thông tin hai kênh trước khi duyệt.', selectShopee: 'Chọn sản phẩm Shopee', selectTiktok: 'Chọn sản phẩm TikTok Shop', saving: 'Đang cập nhật liên kết…',
     title: 'Trình đối soát danh mục đa kênh',
     subtitle: 'Kiểm tra sản phẩm tự động khớp, duyệt gợi ý thông minh hoặc ghép nối thủ công sản phẩm Shopee & TikTok Shop',
     closeAria: 'Đóng trình đối soát danh mục',
     tabs: {
-      auto: '1. Tự động khớp ({count})',
-      suggest: '2. Gợi ý thông minh ({count})',
-      unmatched: '3. Chưa khớp ({shopeeCount} SP · {tiktokCount} TT)',
+      auto: 'Đã khớp ({count})',
+      suggest: 'Gợi ý ({count})',
+      unmatched: 'Chưa khớp ({shopeeCount} SP · {tiktokCount} TT)',
     },
     reasons: {
       exactSellerSku: 'Khớp chính xác SKU người bán ({sku})',

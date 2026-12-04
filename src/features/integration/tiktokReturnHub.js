@@ -51,6 +51,7 @@ function groupItems(lines = [], t = defaultT) {
 export function normalizeTiktokReturn(raw, t = defaultT) {
   return {
     id: raw.return_id,
+    rawStatus: raw.return_status,
     orderId: raw.order_id,
     refundOnly: raw.return_type === 'REFUND' || raw.return_type === 'REFUND_ONLY',
     reasonText: raw.return_reason_text || raw.return_reason || '—',

@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Check, Link2, PackageSearch, ArrowUpRight } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Check, Link2, PackageSearch } from 'lucide-react'
 import { AuthActions } from '../components/TrialButton'
 import { DashboardPreview } from '../components/DashboardPreview'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
@@ -59,7 +58,6 @@ export function Hero() {
         <p className={styles.subtitle}>{t('landing.hero.subtitle')}</p>
         <AuthActions />
         <p className={styles.context}>{t('landing.hero.contextBefore')} <strong>Shopee</strong> {t('landing.hero.contextAnd')} <strong>TikTok Shop</strong>{t('landing.hero.contextAfter')}</p>
-        <p className={styles.shopEntry}>{t('landing.hero.shopEntryPrompt')} <Link to="/stores">{t('landing.hero.exploreStores')} <ArrowUpRight size={15} aria-hidden="true" /></Link></p>
       </div>
     </div>
     <div className={styles.stage} ref={stageRef} aria-label={t('landing.hero.stageAria')}>

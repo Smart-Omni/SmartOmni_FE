@@ -3,6 +3,8 @@ export default {
     returnStagesAria: 'Các giai đoạn trả hàng',
   },
   common: {
+    backToList: 'Quay lại danh sách',
+    title: 'Trả hàng & hoàn tiền',
     overviewTitle: 'Tổng quan trả hàng & hoàn tiền',
     requestsTitle: 'Yêu cầu trả hàng & hoàn tiền',
     returnSource: 'Nguồn trả hàng',

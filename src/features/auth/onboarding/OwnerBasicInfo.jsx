@@ -23,7 +23,7 @@ export function OwnerBasicInfo() {
     form.clearCredentials()
     setComplete(true)
   }
-  return <AuthLayout compact showInfoCard={false} showBackLink={false} footer={<>{t('auth.common.alreadyHaveAccount')} <Link to="/auth/login?setup=1">{t('auth.common.signIn')}</Link></>}>
+  return <AuthLayout compact showInfoCard={false} footer={<>{t('auth.common.alreadyHaveAccount')} <Link to="/auth/login?setup=1">{t('auth.common.signIn')}</Link></>}>
     <div className={styles.container + ' ' + pageStyles.container}>
       {complete ? <>
         <div className={pageStyles.previewIcon}><CheckCircle2 size={28} aria-hidden="true" /></div>

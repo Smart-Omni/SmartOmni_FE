@@ -1,4 +1,52 @@
 export default {
+  cancelForm: { noReasons: 'Sàn chưa trả lý do hủy đơn khả dụng. Vui lòng thử lại.', buyerRequested: 'Người mua yêu cầu hủy đơn' },
+  shipForm: {
+    "dropoff": "Gửi tại bưu cục",
+    "pickup": "Đến lấy hàng",
+    "noAddresses": "Sàn chưa trả địa chỉ lấy hàng. Bạn có thể chọn gửi tại bưu cục.",
+    "noSlots": "Địa chỉ này chưa có khung giờ lấy hàng khả dụng. Hãy chọn địa chỉ khác hoặc gửi tại bưu cục."
+},
+  workspace: {
+    preparationShort: 'Soạn hàng',
+    syncShort: 'Đồng bộ',
+    missingDeadlines: 'Chưa tính SLA cho {count} đơn chờ chuẩn bị vì sàn chưa trả hạn giao.',
+    preparation: 'Chuẩn bị hàng',
+    sortSla: 'Hạn giao gần nhất',
+    "title": "Đơn hàng & vận chuyển",
+    "sync": "Đồng bộ đơn hàng",
+    "slaTitle": "Tổng quan hạn giao hàng (SLA)",
+    "stageFilter": "Trạng thái đơn hàng",
+    "slaFilter": "Lọc hạn SLA",
+    "allSla": "Tất cả hạn SLA",
+    "clearSearch": "Xóa tìm kiếm",
+    "selection": "Đã chọn {count} đơn",
+    "loadError": "Không tải được đơn hàng",
+    "resetFilters": "Xóa bộ lọc",
+    "orderList": "Danh sách đơn hàng",
+    "orderDetail": "Chi tiết đơn hàng",
+    "itemCount": "{count} sản phẩm",
+    "backToList": "Quay lại danh sách đơn",
+    "noSla": "Chưa có hạn SLA từ sàn",
+    "total": "Tổng thanh toán",
+    "moreActions": "Thao tác khác",
+    "pageScope": "Hiển thị {count} / {loaded} đơn trên trang này",
+    "sla": {
+        "ALL": "Đơn chờ chuẩn bị",
+        "OVERDUE": "Quá hạn",
+        "CRITICAL": "Gấp (< 6 giờ)",
+        "TODAY": "Hạn trong 24 giờ",
+        "STUCK": "Tồn đọng / Nghi thất lạc",
+        "UNKNOWN": "Chưa có hạn SLA"
+    },
+    "slaHints": {
+        "ALL": "Đơn sẵn sàng đóng gói",
+        "OVERDUE": "Đã qua hạn giao hàng",
+        "CRITICAL": "Ưu tiên đóng gói trước",
+        "TODAY": "Gồm đơn quá hạn và hạn ≤ 24 giờ",
+        "STUCK": "Chờ lấy > 24 giờ hoặc đứng > 72 giờ",
+        "UNKNOWN": "Sàn chưa trả hạn giao"
+    }
+},
   common: {
     shopee: 'Shopee',
     tiktokShop: 'TikTok Shop',
@@ -16,6 +64,8 @@ export default {
     notAvailable: 'Không khả dụng',
     previousPage: 'Trang trước',
     nextPage: 'Trang sau',
+    pagination: 'Phân trang',
+    pageNumber: 'Trang {page}',
     orderTitle: 'Đơn hàng {id}',
     shopeeOrder: 'Đơn Shopee {id}',
     tiktokOrder: 'Đơn TikTok {id}',
@@ -288,6 +338,9 @@ export default {
     picking: {
       title: 'Danh sách nhặt hàng',
       description: 'Tổng số lượng theo từng SKU của {count} đơn hàng để kho nhặt hàng trong một lượt.',
+      orderCount: 'đơn hàng',
+      skuCount: 'SKU',
+      unitCount: 'sản phẩm cần nhặt',
       tableLabel: 'Sản phẩm cần nhặt',
       colSkuItem: 'SKU / Sản phẩm',
       colTotalToPick: 'Tổng cần nhặt',

@@ -9,6 +9,11 @@ export default {
     connectTiktokAction: 'Kết nối TikTok Shop',
   },
   connection: {
+    manageTitle: 'Quản lý kết nối',
+    shopIdLabel: 'Mã gian hàng',
+    regionLabel: 'Khu vực',
+    authorizationGranted: 'Đã cấp quyền kết nối',
+    statuses: { CONNECTED: 'Đã kết nối', DISCONNECTED: 'Đã ngắt kết nối', EXPIRED: 'Hết hạn', ERROR: 'Lỗi kết nối' },
     title: 'Kết nối {name}',
     subtitle: 'Ủy quyền gian hàng của bạn để nhập sản phẩm vào không gian làm việc.',
     invalidAuthUrl: 'Đường dẫn ủy quyền không hợp lệ.',
@@ -64,6 +69,16 @@ export default {
     missingParams: 'Thiếu tham số phản hồi từ {name}. Vui lòng bắt đầu kết nối lại.',
     returnToConnections: 'Quay lại kết nối gian hàng',
     completingAuth: 'Đang hoàn tất ủy quyền {name}…',
+  },
+  history: {
+    warehouseFailedTitle: 'Chưa đồng bộ được kho hàng {name}', warehouseFailedBody: 'Lượt nhập dừng ở bước đồng bộ kho hàng. Kiểm tra kết nối gian hàng rồi thử đồng bộ lại.', systemFailureBody: 'Một bước xử lý của lần nhập chưa hoàn tất. Kiểm tra chi tiết lỗi trước khi thử đồng bộ lại.', errorDetails: 'Chi tiết lỗi',
+    reconnectTitle: 'Cần cấp quyền lại cho {name}', reconnectBody: 'Kết nối gian hàng cần được ủy quyền lại trước khi tiếp tục nhập sản phẩm.', checkConnection: 'Kiểm tra kết nối gian hàng', importFailedTitle: 'Không thể hoàn tất lần nhập',
+    startedAt: 'Bắt đầu', finishedAt: 'Hoàn tất', noItemDetails: 'Báo cáo chưa có chi tiết kết quả từng mục.', detailsPending: 'Lần nhập đang được xử lý.',
+    refresh: 'Làm mới', sync: 'Đồng bộ', search: 'Tìm mã lần nhập, trạng thái hoặc lỗi…', statusFilter: 'Lọc trạng thái nhập',
+    filters: { ALL: 'Tất cả trạng thái', success: 'Thành công', processing: 'Đang xử lý', warning: 'Cần kiểm tra', error: 'Lỗi' },
+    statuses: { COMPLETED: 'Hoàn tất', COMPLETED_WITH_ERRORS: 'Hoàn tất, cần kiểm tra', SUCCESS: 'Thành công', SUCCEEDED: 'Thành công', FAILED: 'Thất bại', RUNNING: 'Đang chạy', QUEUED: 'Đang chờ', PROCESSING: 'Đang xử lý', IN_PROGRESS: 'Đang xử lý', PARTIAL: 'Hoàn tất một phần', STOPPED_SKU_LIMIT: 'Đạt giới hạn SKU' },
+    actionFailed: 'Lỗi', actionDone: 'Hoàn tất', loadFailed: 'Không tải được lịch sử', noMatches: 'Không có lần nhập phù hợp với bộ lọc.',
+    details: 'Chi tiết', viewRun: 'Xem lần nhập #{id}', showing: 'Hiển thị {visible} / {total} lần nhập gần nhất', close: 'Đóng', limitReached: 'Giới hạn SKU',
   },
   catalog: {
     pricesTitle: 'Đồng bộ giá {name}',

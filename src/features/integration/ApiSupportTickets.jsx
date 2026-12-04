@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
@@ -16,22 +17,6 @@ const initialFilters = {
   assignedTo: '',
   isSecurityRelated: '',
   sort: 'createdAt,desc',
-}
-
-function statusBadgeStyle(status) {
-  const normalized = String(status || '').toUpperCase()
-  if (normalized === 'OPEN') return { background: '#fef3c7', color: '#b45309', fontWeight: 600 }
-  if (normalized === 'IN_PROGRESS') return { background: '#dbeafe', color: '#1d4ed8', fontWeight: 600 }
-  if (normalized === 'RESOLVED') return { background: '#dcfce7', color: '#15803d', fontWeight: 600 }
-  return { fontWeight: 600 }
-}
-
-function priorityBadgeStyle(priority) {
-  const normalized = String(priority || '').toUpperCase()
-  if (normalized === 'URGENT' || normalized === 'CRITICAL') return { background: '#fee2e2', color: '#991b1b', fontWeight: 700 }
-  if (normalized === 'HIGH') return { background: '#ffedd5', color: '#c2410c', fontWeight: 600 }
-  if (normalized === 'MEDIUM') return { background: '#fef3c7', color: '#b45309', fontWeight: 600 }
-  return { background: '#f1f5f9', color: '#475569', fontWeight: 600 }
 }
 
 function normalizeTicket(item) {
@@ -186,20 +171,15 @@ function SupportTicketDirectory() {
             </td>
             <td>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
-                <span className={styles.status} style={priorityBadgeStyle(ticket.priority)}>
+                <StatusBadge tone={['URGENT', 'CRITICAL', 'HIGH'].includes(ticket.priority) ? 'error' : 'warning'}>
                   {ticket.priority || '—'}
-                </span>
-                <span className={styles.status} style={statusBadgeStyle(ticket.status)}>
+                </StatusBadge>
+                <StatusBadge status={ticket.status}>
                   {ticket.status || 'OPEN'}
-                </span>
+                </StatusBadge>
               </div>
               {ticket.overdue && (
-                <span
-                  className={styles.status}
-                  style={{ background: '#dc2626', color: '#ffffff', fontWeight: 700 }}
-                >
-                  OVERDUE SLA
-                </span>
+                <StatusBadge tone="error">OVERDUE SLA</StatusBadge>
               )}
             </td>
             <td>

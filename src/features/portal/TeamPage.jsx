@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/shared/ui/dialog'
@@ -77,7 +78,7 @@ export default function TeamPage() {
       <div className={styles.teamFilters}><label className={styles.field}>Search manager<input type="search" value={query} placeholder="Name, email, phone or job title" onChange={event => setQuery(event.target.value)} /></label><label className={styles.field}>Manager status<select value={status} onChange={event => setStatus(event.target.value)}><option value="ALL">All statuses</option>{Object.entries(statuses).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label></div>
       <p className={styles.notice} aria-live="polite">Showing {filtered.length} of {team.length} manager records</p>
       {!team.length ? <p>No manager invitations yet. Create an invitation above to add your first team member.</p> : !filtered.length ? <div className={styles.emptyResults}><h3>No managers match these filters.</h3><Button variant="outline" onClick={() => { setQuery(''); setStatus('ALL') }}>Clear filters</Button></div> : <ul className={styles.members}>{filtered.map(member => <li className={styles.member} key={member.id}>
-        <div className={styles.memberSummary}><div><strong>{displayName(member)}</strong><small>{member.email}</small>{member.jobTitle && <small>{member.jobTitle}</small>}</div><span className={styles.memberStatus}>{statuses[member.status]}</span></div>
+        <div className={styles.memberSummary}><div><strong>{displayName(member)}</strong><small>{member.email}</small>{member.jobTitle && <small>{member.jobTitle}</small>}</div><StatusBadge status={member.status}>{statuses[member.status]}</StatusBadge></div>
         <span className={styles.hint}>{member.permissions.map(id => managerPermissions.find(permission => permission.id === id)?.label).filter(Boolean).join(' · ') || 'No permissions'}</span>
         <div className={styles.actions}>
           <Button variant="outline" onClick={() => setPanel({ mode: 'view', member })}>View details</Button>
@@ -91,7 +92,7 @@ export default function TeamPage() {
     </section>
     <p className={styles.notice}>Browser-only demo. Email delivery, server authorization, invitation expiry and subscription manager limits require backend integration.</p>
     <Dialog open={Boolean(panel)} onOpenChange={open => { if (!open) setPanel(null) }}><DialogContent className={`${styles.dialog} ${styles.managerDialog}`}><DialogTitle>{panel?.mode === 'edit' ? 'Edit manager profile' : 'Manager details'}</DialogTitle><DialogDescription>Manage this manager’s information and access within Everyday Studio.</DialogDescription>
-      {!selected ? <><p>This manager record is no longer available.</p><Button variant="secondary" onClick={() => setPanel(null)}>Close</Button></> : panel.mode === 'edit' ? <ManagerEditor key={panel.member.id} member={panel.member} onCancel={() => setPanel(null)} onSaved={() => { setPanel(null); setFeedback({ message: 'Manager profile and permissions saved.' }) }} /> : <>
+      {!selected ? <><p>This manager record is no longer available.</p></> : panel.mode === 'edit' ? <ManagerEditor key={panel.member.id} member={panel.member} onCancel={() => setPanel(null)} onSaved={() => { setPanel(null); setFeedback({ message: 'Manager profile and permissions saved.' }) }} /> : <>
         <dl className={styles.managerDetails}>{[['Full name', displayName(selected)], ['Email', selected.email], ['Phone', selected.phone || 'Not provided'], ['Job title', selected.jobTitle || 'Not provided'], ['Status', statuses[selected.status]], ['Invited', date(selected.invitedAt)], ['Accepted', date(selected.acceptedAt)], ['Last updated', date(selected.updatedAt || selected.invitedAt)], ['Permissions', selected.permissions.map(id => managerPermissions.find(permission => permission.id === id)?.label).filter(Boolean).join(', ') || 'None'], ['Internal notes', selected.notes || 'Not provided']].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         <div className={styles.actions}><Button variant="secondary" onClick={() => setPanel(null)}>Done</Button>{selected.status !== 'REVOKED' && <Button onClick={() => setPanel({ mode: 'edit', member: selected })}>Edit manager</Button>}</div>
       </>}

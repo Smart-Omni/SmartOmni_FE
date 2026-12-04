@@ -41,8 +41,6 @@ import menu from './ApiPortal.module.css'
 const merchantNavigation = [
   ['portal.nav.groups.channels', Store, [
     ['/merchant/shops', 'portal.nav.items.shopConnections'],
-    ['/merchant/manager/shopee-vouchers', 'portal.nav.items.shopeeVouchers'],
-    ['/merchant/manager/tiktok-vouchers', 'portal.nav.items.tiktokVouchers'],
   ]],
   ['portal.nav.groups.catalogStock', Boxes, [
     ['/merchant/manager/products', 'portal.nav.items.products'],
@@ -57,6 +55,8 @@ const merchantNavigation = [
     ['/merchant/manager/settlements', 'portal.nav.items.tiktokSettlements'],
   ]],
   ['portal.nav.groups.loyalty', Sparkles, [
+    ['/merchant/manager/shopee-vouchers', 'portal.nav.items.shopeeVouchers'],
+    ['/merchant/manager/tiktok-vouchers', 'portal.nav.items.tiktokVouchers'],
     ['/merchant/vouchers', 'portal.nav.items.voucherCampaigns'],
     ['/merchant/voucher-results', 'portal.nav.items.voucherRequests'],
   ]],
@@ -119,6 +119,9 @@ export default function ApiPortal() {
   const current = links.find(([path]) => path === activePath)
   const currentLabel = current ? t(current[1]) : t('portal.shell.yourWorkspace')
   const settings = pathname === '/merchant/settings/profile'
+  const connections = pathname === '/merchant/shops'
+  const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
+  const fullHeightWorkspace = connections || catalog
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
   const marketplacePage = marketplacePages.has(pathname)
   let content
@@ -179,10 +182,10 @@ export default function ApiPortal() {
       <nav>{links.map(([path, labelKey]) => <Link key={path} to={path} aria-current={path === pathname ? 'page' : undefined}>{t(labelKey)}</Link>)}</nav>
       <div className={styles.sidebarBottom}><p>{t('portal.shell.connectedBackend')}<span>{admin ? t('portal.shell.platformAdministration') : t('portal.shell.tenantLabel', { id: session.tenantId || '—' })}</span></p><Button variant="ghost" onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}><LogOut size={16} />{t('portal.shell.signOut')}</Button></div>
     </aside>}
-    <div className={customer && pathname === '/customer' ? `${styles.main} ${menu.square}` : styles.main}>
+    <div className={`${customer && pathname === '/customer' ? `${styles.main} ${menu.square}` : styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''}`}>
       <header className={merchant ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
-      <main id="main-content" tabIndex={-1} className={marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content}><div className={marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page}>
-        {!settings && !profile && <div className={workspace.heading}><h1>{currentLabel}</h1><p>{session.name} · {session.tenantDomain || session.roleLabel}</p></div>}
+      <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
+        {!settings && !profile && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
         {content}
       </div></main>
     </div>

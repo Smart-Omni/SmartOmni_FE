@@ -1,4 +1,52 @@
 export default {
+  cancelForm: { noReasons: 'The channel has not returned any cancellation reasons. Please try again.', buyerRequested: 'Buyer requested cancellation' },
+  shipForm: {
+    "dropoff": "Post office drop-off",
+    "pickup": "Carrier pickup",
+    "noAddresses": "The channel has not returned a pickup address. You can use post office drop-off instead.",
+    "noSlots": "No pickup time slots are available at this address. Choose another address or use post office drop-off."
+},
+  workspace: {
+    preparationShort: 'Prepare',
+    syncShort: 'Sync',
+    missingDeadlines: 'SLA excludes {count} pending orders without a deadline from the channel.',
+    preparation: 'Preparation',
+    sortSla: 'Nearest deadline',
+    "title": "Orders & shipping",
+    "sync": "Sync orders",
+    "slaTitle": "Shipping deadlines (SLA)",
+    "stageFilter": "Order stage",
+    "slaFilter": "SLA filter",
+    "allSla": "All SLA deadlines",
+    "clearSearch": "Clear search",
+    "selection": "{count} orders selected",
+    "loadError": "Unable to load orders",
+    "resetFilters": "Clear filters",
+    "orderList": "Order list",
+    "orderDetail": "Order details",
+    "itemCount": "{count} items",
+    "backToList": "Back to orders",
+    "noSla": "No SLA deadline provided",
+    "total": "Order total",
+    "moreActions": "More actions",
+    "pageScope": "Showing {count} / {loaded} orders on this page",
+    "sla": {
+        "ALL": "Orders to prepare",
+        "OVERDUE": "Overdue",
+        "CRITICAL": "Urgent (< 6h)",
+        "TODAY": "Due within 24h",
+        "STUCK": "Stuck / Possibly lost",
+        "UNKNOWN": "No SLA deadline"
+    },
+    "slaHints": {
+        "ALL": "Awaiting preparation",
+        "OVERDUE": "Past the ship deadline",
+        "CRITICAL": "Pack these first",
+        "TODAY": "Includes overdue and due in ≤ 24h",
+        "STUCK": "Pickup waiting > 24h or idle > 72h",
+        "UNKNOWN": "Not returned by the channel"
+    }
+},
   common: {
     shopee: 'Shopee',
     tiktokShop: 'TikTok Shop',
@@ -16,6 +64,8 @@ export default {
     notAvailable: 'Not available',
     previousPage: 'Previous page',
     nextPage: 'Next page',
+    pagination: 'Pagination',
+    pageNumber: 'Page {page}',
     orderTitle: 'Order {id}',
     shopeeOrder: 'Shopee order {id}',
     tiktokOrder: 'TikTok order {id}',
@@ -288,6 +338,9 @@ export default {
     picking: {
       title: 'Picking list',
       description: 'Quantities per SKU for {count} orders, so the warehouse can pick them in one pass.',
+      orderCount: 'orders',
+      skuCount: 'SKUs',
+      unitCount: 'units to pick',
       tableLabel: 'Items to pick',
       colSkuItem: 'SKU / Item',
       colTotalToPick: 'Total to pick',

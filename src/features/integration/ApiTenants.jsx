@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
@@ -27,13 +28,6 @@ function formatStorageMb(value) {
   const amount = Number(value)
   if (Number.isNaN(amount)) return '—'
   return `${amount.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`
-}
-
-function statusBadgeStyle(status) {
-  const normalized = String(status || '').toUpperCase()
-  if (normalized === 'LOCKED') return { background: '#fee2e2', color: '#dc2626', fontWeight: 600 }
-  if (normalized === 'ACTIVE') return { background: '#dcfce7', color: '#15803d', fontWeight: 600 }
-  return { fontWeight: 600 }
 }
 
 export default function ApiTenants({ session }) {
@@ -165,7 +159,7 @@ function TenantDirectory() {
                 </p>
               </td>
               <td>
-                <span className={styles.status} style={statusBadgeStyle(tenant.status)}>{tenant.status || '—'}</span>
+                <StatusBadge status={tenant.status}>{tenant.status || '—'}</StatusBadge>
                 {lockedReason && <p className={styles.note}>Reason: {lockedReason}</p>}
                 {lockedAt && <p className={styles.note}>Locked at: {dateTime(lockedAt)}</p>}
               </td>
@@ -252,7 +246,7 @@ function TenantAccessDialog({ tenant, unlock, close, reload }) {
           style={{
             background: '#fef2f2',
             border: '1px solid #fecaca',
-            borderRadius: 8,
+            borderRadius: 0,
             padding: '12px 14px',
             color: '#991b1b',
             fontSize: 13,

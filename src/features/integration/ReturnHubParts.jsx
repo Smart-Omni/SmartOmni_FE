@@ -1,43 +1,34 @@
-// Layout pieces shared by the marketplace return hubs, so Shopee and TikTok stay visually identical.
+// Shared presentation for Shopee and TikTok; matches the order workspace.
+import { Search, X } from 'lucide-react'
+import { Button } from '@/shared/ui/button'
 import { useI18n } from '@/shared/i18n'
+import WorkspaceFilter from './WorkspaceFilter'
+import css from './OrderHubWorkspace.module.css'
 import demo from './ReturnHubDemo.module.css'
 
 export function KpiGrid({ cards }) {
-  return (
-    <div className={demo.kpiGrid}>
-      {cards.map(({ label, value, hint, icon: Icon, color, tone, active, onClick }) => (
-        <button
-          key={label}
-          type="button"
-          className={`${demo.kpiCard} ${demo[tone]} ${active ? demo.kpiCardActive : ''}`}
-          onClick={onClick}
-        >
-          <span className={demo.kpiLabel}>{label} <Icon size={14} color={color} /></span>
-          <span className={demo.kpiValue}>{value}</span>
-          <span className={demo.kpiHint}>{hint}</span>
-        </button>
-      ))}
-    </div>
-  )
+  return <div className={`${css.metrics} ${demo.metrics}`}>
+    {cards.map(({ label, value, hint, tone, active, onClick }) => <div className={css.metric} key={label}>
+      <button type="button" className={css.metricLabel} aria-pressed={Boolean(active)} onClick={onClick}>{label}</button>
+      <strong className={css.metricValue} data-tone={{ kpiAction: 'error', kpiUrgent: 'warning', kpiWarehouse: 'today', kpiDispute: 'processing' }[tone]}>{value}</strong>
+      <span>{hint}</span>
+    </div>)}
+  </div>
 }
 
-export function StageTabs({ tabs, stage, counts, onSelect }) {
+export function ReturnToolbar({ sourceSelect, tabs, stage, counts, onStageChange, status, onStatusChange, statuses,
+  sortBy, onSortChange, sortOptions, query, onQueryChange, placeholder }) {
   const { t } = useI18n()
-  return (
-    <div className={demo.stageTabs} role="tablist" aria-label={t('returns.parts.returnStagesAria')}>
-      {tabs.map(tab => (
-        <button
-          key={tab.id}
-          type="button"
-          role="tab"
-          aria-selected={stage === tab.id}
-          className={`${demo.stageTab} ${stage === tab.id ? demo.stageTabActive : ''}`}
-          onClick={() => onSelect(tab.id)}
-        >
-          <span>{tab.label}</span>
-          <span className={demo.stageCount}>{counts[tab.id] ?? 0}</span>
-        </button>
-      ))}
+  return <div className={css.toolbar}>
+    <div className={css.search}><Search size={16} /><input type="search" aria-label={t('returns.common.quickSearch')}
+      value={query} onChange={event => onQueryChange(event.target.value)} placeholder={placeholder} />
+      {query && <Button variant="ghost" size="icon-sm" aria-label={t('orders.workspace.clearSearch')} onClick={() => onQueryChange('')}><X size={14} /></Button>}
     </div>
-  )
+    <WorkspaceFilter label={t('returns.parts.returnStagesAria')} value={stage} onChange={onStageChange}
+      options={tabs.map(tab => ({ value: tab.id, label: `${tab.label} (${counts[tab.id] ?? 0})` }))} />
+    <WorkspaceFilter label={t('returns.common.returnStatus')} value={status || 'all'} onChange={value => onStatusChange(value === 'all' ? '' : value)}
+      options={[{ value: 'all', label: t('returns.common.allStatuses') }, ...statuses.map(value => ({ value, label: value }))]} />
+    <WorkspaceFilter label={t('returns.common.sortBy')} value={sortBy} onChange={onSortChange} options={sortOptions} />
+    <div className={css.channel}>{sourceSelect}</div>
+  </div>
 }

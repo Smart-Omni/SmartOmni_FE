@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { Boxes, Package, ShoppingBag, Layers3 } from 'lucide-react'
 import { BrandWordmark } from '@/shared/components/Brand'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
@@ -34,7 +35,7 @@ export function AuthShowcase() {
       <div className={styles.orderCard}>
         <span className={styles.cardIcon}><ShoppingBag size={18} aria-hidden="true" /></span>
         <div><small>{t('auth.showcase.orderPreview')}</small><strong>{order.id}</strong><p>{t(order.nameKey)}</p></div>
-        <span className={styles.status}>{t(order.statusKey)}</span>
+        <StatusBadge status={order.status}>{t(order.statusKey)}</StatusBadge>
       </div>
       <div className={styles.inventoryCard}>
         <span className={styles.cardIcon}><Boxes size={18} aria-hidden="true" /></span>

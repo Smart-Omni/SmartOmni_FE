@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -242,7 +243,7 @@ function TablePagination({ totalItems, page, pageSize, onPageChange, onPageSizeC
 function ChannelMarginCell({ detail }) {
   const { pick } = useI18n()
   if (!detail || detail.status === 'NOT_LISTED') {
-    return <span className={`${styles.advBadge} ${styles.advBadgeMuted}`}>{pick('Chưa liên kết', 'Not listed')}</span>
+    return <StatusBadge tone="warning">{pick('Chưa liên kết', 'Not listed')}</StatusBadge>
   }
   const meta = marginStatusMeta(detail.status)
   return (
@@ -1244,11 +1245,11 @@ export default function ApiInsights() {
                           </td>
                           <td>
                             {isUrgent ? (
-                              <span className={`${styles.advBadge} ${styles.advBadgeDanger}`}>Gấp · thiếu {decimal(Math.abs(product.daysPastLeadTime))} ngày</span>
+                              <StatusBadge tone="error">Gấp · thiếu {decimal(Math.abs(product.daysPastLeadTime))} ngày</StatusBadge>
                             ) : needsReorder ? (
-                              <span className={`${styles.advBadge} ${styles.advBadgeWarn}`}>Cần nhập</span>
+                              <StatusBadge tone="warning">Cần nhập</StatusBadge>
                             ) : (
-                              <span className={`${styles.advBadge} ${styles.advBadgeSafe}`}>Ổn định</span>
+                              <StatusBadge tone="success">Ổn định</StatusBadge>
                             )}
                           </td>
                         </tr>
@@ -1470,7 +1471,7 @@ export default function ApiInsights() {
                       {(marginPlatform === 'ALL' || marginPlatform === 'TIKTOK_SHOP') && (
                         <td>
                           {isUnmappedBoth && marginPlatform === 'ALL' ? (
-                            <span className={`${styles.advBadge} ${styles.advBadgeMuted}`}>Chưa liên kết</span>
+                            <StatusBadge tone="warning">Chưa liên kết</StatusBadge>
                           ) : (
                             <ChannelMarginCell detail={item.tiktok} />
                           )}
@@ -1484,7 +1485,7 @@ export default function ApiInsights() {
                         ) : '—'}
                       </td>
                       <td>
-                        <span className={`${styles.advBadge} ${meta.cls}`}>{meta.label}</span>
+                        <StatusBadge status={item.status}>{meta.label}</StatusBadge>
                       </td>
                     </tr>
                   )
@@ -1698,9 +1699,9 @@ export default function ApiInsights() {
                           </div>
                         </td>
                         <td>
-                          <span className={`${styles.advBadge} ${item.willStockoutDuringCampaign ? styles.advBadgeDanger : styles.advBadgeSafe}`}>
+                          <StatusBadge tone={item.willStockoutDuringCampaign ? 'error' : 'success'}>
                             {item.willStockoutDuringCampaign ? 'Hết hàng trong sale' : 'Đủ hàng đợt sale'}
-                          </span>
+                          </StatusBadge>
                         </td>
                       </tr>
                     ))}
@@ -1844,7 +1845,7 @@ export default function ApiInsights() {
               {configError && <p className={styles.advisorLookupError} role="alert">{configError}</p>}
               {configMessage && <p className={styles.salesCalendarModalNote} role="status">{configMessage}</p>}
               <div className={styles.salesCalendarModalActions}>
-                <button type="button" onClick={() => setPlanningModalOpen(false)}>Đóng</button>
+
                 <button type="submit" disabled={savingConfig}>{savingConfig ? 'Đang lưu...' : 'Lưu tham số'}</button>
               </div>
             </form>

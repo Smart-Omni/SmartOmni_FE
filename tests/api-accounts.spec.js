@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
 import { openWorkspacePage } from './helpers/workspace-navigation'
 
 const me = { id: 7, email: 'owner@example.test', full_name: 'Server Name', phone: '0901234567', avatar: '', role: 'ADMIN', status: 'ACTIVE', tenant_id: 42, subdomain: 'test-store', created_at: '2026-10-12T04:30:00Z', updated_at: '2026-11-13T08:32:00Z' }
@@ -25,7 +29,7 @@ async function login(page) {
   await page.getByLabel('Email address', { exact: true }).fill(me.email)
   await page.getByLabel('Password', { exact: true }).fill('Initial@123')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page).toHaveURL(/\/(merchant\/shops|customer\/profile|admin\/profile)$/)
+  await expect(page).toHaveURL(/\/(merchant\/shops|customer\/profile|admin\/tenants)$/)
 }
 
 test('loads server profile and saves PUT/PATCH without replacing JWTs', async ({ page }) => {
@@ -103,6 +107,7 @@ test('change password uses snake_case fields and offers a new login', async ({ p
 })
 
 test('Customer registration handles conflict and creates a real API session', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   let body, calls = 0
   await setup(page, async (route, path) => {
     if (path.endsWith('/register')) {
@@ -116,16 +121,61 @@ test('Customer registration handles conflict and creates a real API session', as
   await page.goto('/auth/register/customer?subdomain=test-store')
   await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
   await page.getByLabel('Email address', { exact: true }).fill('customer@example.test')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Account security', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
   await page.getByLabel('Password', { exact: true }).fill('Secret123')
   await page.getByLabel('Confirm password', { exact: true }).fill('Secret123')
-  await page.getByRole('button', { name: 'Create Customer account', exact: true }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  expect(calls).toBe(0)
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('Email already exists')
-  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Customer Name')
-  await page.getByRole('button', { name: 'Create Customer account', exact: true }).click()
+  await expect(page.getByText('Customer Name', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(page).toHaveURL(/\/customer\/profile$/)
   expect(body).toEqual({ full_name: 'Customer Name', email: 'customer@example.test', phone: '', subdomain: 'test-store', password: 'Secret123' })
   expect(await page.evaluate(() => JSON.stringify(sessionStorage) + JSON.stringify(localStorage))).not.toContain('Secret123')
   await expect(page.getByRole('link', { name: 'User accounts' })).toHaveCount(0)
+})
+
+test('Customer wizard validates steps, keeps drafts and applies the selected dial code', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+  await page.setViewportSize({ width: 375, height: 900 })
+  const requests = []
+  await setup(page, async (route, path) => {
+    if (path === '/api/v1/auth/register') {
+      requests.push(route.request().postDataJSON())
+      await fail(route, 'Registration unavailable', 503)
+      return true
+    }
+    return false
+  })
+  await page.goto('/auth/register/customer?subdomain=test-store')
+  await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
+  await page.getByLabel('Email address', { exact: true }).fill('Customer@Example.test')
+  await expect(page.getByRole('combobox', { name: 'Country code' })).toHaveText('+84')
+  await page.getByRole('combobox', { name: 'Country code' }).click()
+  await page.getByRole('option', { name: /Singapore/ }).click()
+  await page.getByLabel('Phone (optional)', { exact: true }).fill('9123 4567')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByLabel('Password', { exact: true }).fill('Secret123')
+  await page.getByLabel('Confirm password', { exact: true }).fill('Different123')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Passwords do not match.')
+  await page.getByLabel('Confirm password', { exact: true }).fill('Secret123')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByText('+6591234567', { exact: true })).toBeVisible()
+  expect(requests).toHaveLength(0)
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('Secret123')
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByRole('combobox', { name: 'Country code' })).toHaveText('+65')
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Customer Name')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Registration unavailable')
+  expect(requests).toEqual([{ full_name: 'Customer Name', email: 'customer@example.test', phone: '+6591234567', subdomain: 'test-store', password: 'Secret123' }])
 })
 
 test('user list sends filters and reads snake_case pagination', async ({ page }) => {
@@ -174,10 +224,11 @@ test('Tenant Admin can create, edit, change status and assign roles in Accounts'
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(calls[2]).toEqual({ path: '/api/v1/users/9/status', method: 'PATCH', body: { status: 'DISABLED' } })
   await page.getByRole('button', { name: `Assign role to ${user.email}`, exact: true }).click()
-  await page.getByRole('dialog').getByLabel('Account role').selectOption('CUSTOMER')
+  await expect(page.getByRole('dialog').getByLabel('Account role').getByRole('option', { name: 'CUSTOMER', exact: true })).toHaveCount(0)
+  await page.getByRole('dialog').getByLabel('Account role').selectOption('TENANT_ADMIN')
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm assign role' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  expect(calls[3]).toEqual({ path: '/api/v1/users/9/roles', method: 'PUT', body: { roles: ['CUSTOMER'] } })
+  expect(calls[3]).toEqual({ path: '/api/v1/users/9/roles', method: 'PUT', body: { roles: ['TENANT_ADMIN'] } })
 })
 
 for (const role of ['MANAGER', 'CUSTOMER', 'SUPER_ADMIN']) {

@@ -33,5 +33,5 @@ export default function ShopeeCallback({ provider = 'shopee' }) {
   }, [session, code, shopId, state, providerError, navigate, provider, api, missing])
   if (!session) return <Navigate to="/auth/login" replace state={{ returnTo: location.pathname + location.search }} />
   const message = providerError || error || (missing ? t('channels.callback.missingParams', { name }) : '')
-  return <AuthLayout showBackLink={false}><div className={styles.page}><h1>{t('channels.callback.title', { name })}</h1>{message ? <><p role="alert" className={styles.error}>{message}</p><Link to={provider === 'shopee' ? '/merchant/shops' : '/merchant/shops?marketplace=tiktok-shop'}>{t('channels.callback.returnToConnections')}</Link></> : <p role="status">{t('channels.callback.completingAuth', { name })}</p>}</div></AuthLayout>
+  return <AuthLayout><div className={styles.page}><h1>{t('channels.callback.title', { name })}</h1>{message ? <><p role="alert" className={styles.error}>{message}</p><Link to={provider === 'shopee' ? '/merchant/shops' : '/merchant/shops?marketplace=tiktok-shop'}>{t('channels.callback.returnToConnections')}</Link></> : <p role="status">{t('channels.callback.completingAuth', { name })}</p>}</div></AuthLayout>
 }

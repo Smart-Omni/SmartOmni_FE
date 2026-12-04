@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { LayoutDashboard, Package, Boxes } from 'lucide-react'
 import { BrandWordmark } from '@/shared/components/Brand'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
@@ -36,7 +37,7 @@ function ProductRows({ t }) {
     {products.map(product => <div className={styles.row} key={product.sku}>
       <div className={styles.productCell}><ProductThumb type={product.type} /><div><strong>{t(product.nameKey)}</strong><small>{t(product.variantKey)} · {product.sku}</small></div></div>
       <div className={styles.channelCell}>{product.channels.map(channel => <Channel key={channel} channel={channel} short />)}</div>
-      <span className={cn(styles.status, product.mapping === 'Mapped' ? styles.ready : styles.review)}><i />{t(product.mappingKey)}</span>
+      <StatusBadge className={styles.status} status={product.mapping}>{t(product.mappingKey)}</StatusBadge>
     </div>)}
   </div>
 }
@@ -51,7 +52,7 @@ function OrderRows({ t }) {
     {orders.map(order => <div className={styles.row} key={order.id}>
       <div className={styles.productCell}><ProductThumb type={order.type} /><div><strong>{order.id}</strong><small>{t(order.nameKey)}</small></div></div>
       <div className={styles.channelCell}><Channel channel={order.channel} /></div>
-      <span className={cn(styles.status, order.status === 'Completed' ? styles.ready : styles.neutral)}><i />{t(order.statusKey)}</span>
+      <StatusBadge className={styles.status} status={order.status}>{t(order.statusKey)}</StatusBadge>
     </div>)}
   </div>
 }
@@ -66,7 +67,7 @@ function InventoryRows({ t }) {
     {inventory.map(item => <div className={styles.row} key={item.sku}>
       <div className={styles.productCell}><ProductThumb type={item.type} /><div><strong>{t(item.nameKey)}</strong><small>{item.sku}</small></div></div>
       <strong className={styles.quantity}>{item.quantity}</strong>
-      <span className={cn(styles.status, item.sync === 'Synced' ? styles.ready : styles.review)}><i />{t(item.syncKey)}</span>
+      <StatusBadge className={styles.status} status={item.sync}>{t(item.syncKey)}</StatusBadge>
     </div>)}
   </div>
 }

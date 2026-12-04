@@ -9,6 +9,11 @@ export default {
     connectTiktokAction: 'Connect TikTok Shop',
   },
   connection: {
+    manageTitle: 'Manage connection',
+    shopIdLabel: 'Shop ID',
+    regionLabel: 'Region',
+    authorizationGranted: 'Connection authorized',
+    statuses: { CONNECTED: 'Connected', DISCONNECTED: 'Disconnected', EXPIRED: 'Expired', ERROR: 'Connection error' },
     title: '{name} connection',
     subtitle: 'Authorize your shop to import its products into your workspace.',
     invalidAuthUrl: 'Invalid authorization URL.',
@@ -64,6 +69,16 @@ export default {
     missingParams: 'Missing {name} callback parameters. Start a new connection.',
     returnToConnections: 'Return to shop connections',
     completingAuth: 'Completing {name} authorization…',
+  },
+  history: {
+    warehouseFailedTitle: 'Could not sync {name} warehouses', warehouseFailedBody: 'The import stopped while syncing warehouses. Check the shop connection before trying again.', systemFailureBody: 'An import step could not be completed. Review the error details before trying again.', errorDetails: 'Error details',
+    reconnectTitle: 'Reauthorize {name}', reconnectBody: 'Authorize the shop connection again before importing products.', checkConnection: 'Check shop connection', importFailedTitle: 'Import could not be completed',
+    startedAt: 'Started', finishedAt: 'Finished', noItemDetails: 'No item-level details are available in this report.', detailsPending: 'This import is still processing.',
+    refresh: 'Refresh', sync: 'Synchronize', search: 'Search run ID, status or error…', statusFilter: 'Import status filter',
+    filters: { ALL: 'All statuses', success: 'Successful', processing: 'Processing', warning: 'Needs review', error: 'Errors' },
+    statuses: { COMPLETED: 'Completed', COMPLETED_WITH_ERRORS: 'Completed with issues', SUCCESS: 'Successful', SUCCEEDED: 'Successful', FAILED: 'Failed', RUNNING: 'Running', QUEUED: 'Queued', PROCESSING: 'Processing', IN_PROGRESS: 'In progress', PARTIAL: 'Partially completed', STOPPED_SKU_LIMIT: 'SKU limit reached' },
+    actionFailed: 'Error', actionDone: 'Completed', loadFailed: 'Could not load history', noMatches: 'No import runs match your filters.',
+    details: 'Details', viewRun: 'View import run #{id}', showing: 'Showing {visible} / {total} recent import runs', close: 'Close', limitReached: 'SKU limit',
   },
   catalog: {
     pricesTitle: '{name} price synchronization',

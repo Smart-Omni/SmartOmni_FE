@@ -1,12 +1,15 @@
+import OrderHubWorkspace from './OrderHubWorkspace'
+import ShipOrderDialog from './ShipOrderDialog'
+import CancelOrderDialog from './CancelOrderDialog'
+import { cancellationReasonLabel } from './cancellationReasons'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, CheckCircle2, Clock, PackageCheck, Printer, RefreshCw, Truck } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { useI18n } from '@/shared/i18n'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { shopeeApi } from '@/services/api/shopee'
 import { tiktokApi } from '@/services/api/tiktok'
-import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
+import { Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
 import { dateTime, money, useApiAction } from './apiHelpers'
@@ -18,8 +21,6 @@ import { downloadTiktokLabel, loadTiktokHub, normalizeTiktokOrders } from './tik
 import {
   TiktokBatchShipDialog,
   TiktokBuyerCancelDialog,
-  TiktokCancelDialog,
-  TiktokDetailTools,
   TiktokEscrowDialog,
   TiktokShipDialog,
 } from './TiktokOrderDialogs'
@@ -28,7 +29,6 @@ const HOUR_MS = 3_600_000
 const MINUTE_MS = 60_000
 const PICKUP_STUCK_HOURS = 24
 const TRANSIT_STUCK_HOURS = 72
-const MAX_VISIBLE_ITEMS = 2
 const CHANNELS = { SHOPEE: 'Shopee', TIKTOK: 'TikTok Shop' }
 const HANDOVER_STORAGE_KEY = 'smartomni_shopee_handovers_v1'
 
@@ -77,7 +77,7 @@ function normalizeShopeeOrder(raw, packedSet, handoverMap = {}, t) {
   }))
   const createdAt = raw.createTime ? raw.createTime * 1000 : Date.now()
   const updatedAt = raw.updateTime ? raw.updateTime * 1000 : createdAt
-  const deadlineAt = raw.shipByDate ? raw.shipByDate * 1000 : null
+  const deadlineAt = Number.isFinite(Number(raw.shipByDate)) && Number(raw.shipByDate) > 0 ? Number(raw.shipByDate) * 1000 : null
 
   const logisticsStatus = raw.logisticsStatus || ''
   const handedOver = Boolean(handoverMap[sn]) || logisticsStatus === 'LOGISTICS_HANDED_OVER'
@@ -98,7 +98,7 @@ function normalizeShopeeOrder(raw, packedSet, handoverMap = {}, t) {
     buyerName: raw.recipientAddress?.name || raw.buyerUsername || t('orders.hub.shopeeDefaults.buyerName'),
     buyerPhone: maskPhone(raw.recipientAddress?.phone),
     shippingAddress: maskAddress(raw.recipientAddress?.fullAddress),
-    buyerNote: cancelReasonText ? t('orders.common.cancellationReasonNote', { reason: cancelReasonText }) : '',
+    buyerNote: cancelReasonText ? t('orders.common.cancellationReasonNote', { reason: cancellationReasonLabel(cancelReasonText, t) }) : '',
     carrier: raw.shippingCarrier || t('orders.hub.shopeeDefaults.carrier'),
     trackingNumber: raw.trackingNo || raw.trackingNumber || '',
     createdAt,
@@ -148,7 +148,7 @@ function getSlaStatus(order, now, t) {
   const targetDeadline = order.rawStatus === 'IN_CANCEL' && order.cancelRespondBy
     ? order.cancelRespondBy
     : order.deadlineAt
-  if ((!meta.canPrepare && !meta.isCancelReq) || !targetDeadline) return null
+  if ((!meta.canPrepare && !meta.isCancelReq) || !Number.isFinite(targetDeadline) || targetDeadline <= 0) return null
   const diff = targetDeadline - now
   if (diff < 0) {
     const absMins = Math.abs(Math.round(diff / MINUTE_MS))
@@ -165,7 +165,7 @@ function getSlaStatus(order, now, t) {
   const totalMins = Math.max(1, Math.round(diff / MINUTE_MS))
   const hrs = Math.floor(totalMins / 60)
   const mins = totalMins % 60
-  if (diff <= 6 * HOUR_MS) {
+  if (diff < 6 * HOUR_MS) {
     return {
       bucket: 'critical',
       diff,
@@ -206,7 +206,7 @@ function ChannelOrderHub({ channel, setChannel }) {
   const navigate = useNavigate()
   const [pageTokens, setPageTokens] = useState([null])
   const pageToken = pageTokens[pageTokens.length - 1]
-  const [stage, setStage] = useState('to_prepare')
+  const [stage, setStage] = useState('all')
   const [slaFilter, setSlaFilter] = useState('ALL')
   const [sortBy, setSortBy] = useState('SLA_ASC')
   const [query, setQuery] = useState('')
@@ -229,12 +229,17 @@ function ChannelOrderHub({ channel, setChannel }) {
   const [supportOrder, setSupportOrder] = useState(null)
 
   const action = useApiAction()
-  const loader = useCallback(
-    signal => (tiktok
+  const loader = useCallback(async signal => {
+    const data = await (tiktok
       ? loadTiktokHub(pageToken, signal)
-      : shopeeApi.ordersPage({ pageSize: 50, cursor: pageToken || undefined }, signal)),
-    [tiktok, pageToken]
-  )
+      : shopeeApi.ordersPage({ pageSize: 50, cursor: pageToken || undefined }, signal))
+    // Retain server totals across cursor pages that omit metadata; never accept aborted responses.
+    if (!signal.aborted) {
+      if (data?.totalCount != null) setKnownTotalCount(data.totalCount)
+      if (data?.statusCounts) setKnownStatusCounts(data.statusCounts)
+    }
+    return data
+  }, [tiktok, pageToken])
   const resource = useApiResource(loader)
 
   useEffect(() => {
@@ -247,14 +252,6 @@ function ChannelOrderHub({ channel, setChannel }) {
     return () => window.removeEventListener('focus', resource.reload)
   }, [resource.reload])
 
-  useEffect(() => {
-    if (resource.data?.totalCount != null) {
-      setKnownTotalCount(resource.data.totalCount)
-    }
-    if (resource.data?.statusCounts) {
-      setKnownStatusCounts(resource.data.statusCounts)
-    }
-  }, [resource.data?.totalCount, resource.data?.statusCounts])
 
   const markHandover = useCallback((orderSn) => {
     action.run(
@@ -290,7 +287,7 @@ function ChannelOrderHub({ channel, setChannel }) {
       const baseMeta = rawMeta ? { ...rawMeta, label: t(rawMeta.labelKey) } : { label: order.rawStatus, cls: 'statusDone', stage: 'all' }
       const meta = order.rawStatus === 'PROCESSED'
         ? (order.handedOver
-          ? { ...baseMeta, label: t('orders.hub.status.PROCESSED_HANDED_OVER'), canHandover: false, canCancel: false }
+          ? { ...baseMeta, label: t('orders.hub.status.PROCESSED_HANDED_OVER'), tone: 'handover', canHandover: false, canCancel: false }
           : { ...baseMeta, canCancel: true })
         : baseMeta
       return {
@@ -302,14 +299,15 @@ function ChannelOrderHub({ channel, setChannel }) {
     })
   }, [tiktok, resource.data, packedIds, handoverMap, now, t])
 
-  const kpis = useMemo(() => {
-    const toPrepare = enriched.filter(o => o.meta.canPrepare)
+  const slaMetrics = useMemo(() => {
+    const pending = enriched.filter(order => order.meta.canPrepare)
     return {
-      overdue: toPrepare.filter(o => o.sla?.bucket === 'overdue').length,
-      critical: toPrepare.filter(o => o.sla?.bucket === 'critical').length,
-      today: toPrepare.filter(o => ['overdue', 'critical', 'today'].includes(o.sla?.bucket)).length,
-      stuck: enriched.filter(o => Boolean(o.stuck)).length,
-      totalPrepare: toPrepare.length,
+      ALL: pending.length,
+      OVERDUE: pending.filter(order => order.sla?.bucket === 'overdue').length,
+      CRITICAL: pending.filter(order => order.sla?.bucket === 'critical').length,
+      TODAY: pending.filter(order => ['overdue', 'critical', 'today'].includes(order.sla?.bucket)).length,
+      STUCK: enriched.filter(order => Boolean(order.stuck)).length,
+      UNKNOWN: pending.filter(order => !order.sla).length,
     }
   }, [enriched])
 
@@ -343,6 +341,7 @@ function ChannelOrderHub({ channel, setChannel }) {
       } else if (stage !== 'all' && order.meta.stage !== stage) {
         return false
       }
+      if (slaFilter === 'UNKNOWN' && order.sla) return false
       if (slaFilter === 'OVERDUE' && order.sla?.bucket !== 'overdue') return false
       if (slaFilter === 'CRITICAL' && order.sla?.bucket !== 'critical') return false
       if (slaFilter === 'TODAY' && !['overdue', 'critical', 'today'].includes(order.sla?.bucket)) return false
@@ -374,14 +373,8 @@ function ChannelOrderHub({ channel, setChannel }) {
     })
   }, [enriched, stage, slaFilter, sortBy, query])
 
-  // Orders waiting to ship without any deadline mean the backend does not return it, so a count of 0 would mislead.
-  const noTiktokDeadlines = tiktok && enriched.some(o => o.meta.canPrepare) && !enriched.some(o => o.deadlineAt)
-  const noDeadlineHint = t('orders.hub.kpi.noDeadlineHint')
-
-  const detailOrder = useMemo(
-    () => enriched.find(o => o.id === detailOrderId) || null,
-    [enriched, detailOrderId]
-  )
+  // Derive selection from the visible page so filters, paging and reloads cannot leave stale details.
+  const activeOrder = visibleOrders.find(order => order.id === detailOrderId) || visibleOrders[0] || null
 
   const selectedOrders = useMemo(
     () => enriched.filter(o => selectedIds.has(o.id)),
@@ -445,8 +438,8 @@ function ChannelOrderHub({ channel, setChannel }) {
     }, t('orders.hub.notices.awbDownloaded', { orderSn, channel: channelName }))
   }
 
-  function syncOrders() {
-    if (!tiktok) {
+  function syncOrders(source = channel) {
+    if (source !== 'TIKTOK') {
       return action.run(
         () => shopeeApi.batchSync({ pageSize: 50 }),
         result => t('orders.hub.notices.shopeeSyncRequested', { count: result.length }),
@@ -504,347 +497,36 @@ function ChannelOrderHub({ channel, setChannel }) {
     ? resource.data?.nextPageToken
     : (resource.data?.more && resource.data?.nextCursor ? resource.data.nextCursor : null)
   const displayTotalCount = resource.data?.totalCount ?? knownTotalCount
-  const slaCards = [
-    { id: 'OVERDUE', label: t('orders.hub.kpi.overdueLabel'), Icon: AlertTriangle, color: '#dc2626', cls: demo.kpiOverdue, value: kpis.overdue, hint: t('orders.hub.kpi.overdueHint') },
-    { id: 'CRITICAL', label: t('orders.hub.kpi.criticalLabel'), Icon: Clock, color: '#d97706', cls: demo.kpiUrgent, value: kpis.critical, hint: t('orders.hub.kpi.criticalHint') },
-    { id: 'TODAY', label: t('orders.hub.kpi.todayLabel'), Icon: Clock, color: '#2563eb', cls: demo.kpiToday, value: kpis.today, hint: t('orders.hub.kpi.todayHint') },
-  ]
+  function orderAction(type, order) {
+    if (action.busy) return
+    if (type === 'prepare') setShipOrderSn(order.id)
+    if (type === 'handover') markHandover(order.id)
+    if (type === 'print') downloadAwb(order)
+    if (type === 'support') setSupportOrder(order)
+    if (type === 'escrow') setEscrowOrderSn(order.id)
+    if (type === 'cancel') setCancelOrderSn(order.id)
+    if (type === 'review') {
+      if (tiktok) setCancelRequest(order.cancelRequest)
+      else setCancelReviewOrderSn(order.id)
+    }
+  }
 
-  const channelSelect = <label className={styles.field}>
-    {t('orders.hub.filters.orderSource')}
-    <select value={channel} onChange={e => setChannel(e.target.value)}>
-      <option value="SHOPEE">{t('orders.hub.filters.shopeeLive')}</option>
-      <option value="TIKTOK">{t('orders.common.tiktokShop')}</option>
-    </select>
-  </label>
-
-  return (
-    <div className={demo.hub}>
-      <OwnerPanel title={t('orders.hub.kpi.panelTitle')}>
-          <div className={demo.kpiGrid}>
-            {slaCards.map(({ id, label, Icon, color, cls, value, hint }) => (
-              <button
-                key={id}
-                type="button"
-                disabled={noTiktokDeadlines}
-                className={`${demo.kpiCard} ${cls} ${slaFilter === id ? demo.kpiCardActive : ''}`}
-                onClick={() => { setStage('to_prepare'); setSlaFilter(slaFilter === id ? 'ALL' : id) }}
-              >
-                <span className={demo.kpiLabel}>{label} <Icon size={14} color={color} /></span>
-                <span className={demo.kpiValue}>{noTiktokDeadlines ? '—' : value}</span>
-                <span className={demo.kpiHint}>{noTiktokDeadlines ? noDeadlineHint : hint}</span>
-              </button>
-            ))}
-
-            <button
-              type="button"
-              className={`${demo.kpiCard} ${demo.kpiStuck} ${stage === 'stuck' ? demo.kpiCardActive : ''}`}
-              onClick={() => { setStage('stuck'); setSlaFilter('ALL') }}
-            >
-              <span className={demo.kpiLabel}>{t('orders.hub.kpi.stuckLabel')} <AlertTriangle size={14} color="#7c3aed" /></span>
-              <span className={demo.kpiValue}>{kpis.stuck}</span>
-              <span className={demo.kpiHint}>{t(tiktok ? 'orders.hub.kpi.stuckHintTiktok' : 'orders.hub.kpi.stuckHintShopee')}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`${demo.kpiCard} ${demo.kpiTotal} ${slaFilter === 'ALL' && stage === 'to_prepare' ? demo.kpiCardActive : ''}`}
-              onClick={() => { setStage('to_prepare'); setSlaFilter('ALL') }}
-            >
-              <span className={demo.kpiLabel}>{t('orders.hub.kpi.toPrepareLabel')} <PackageCheck size={14} /></span>
-              <span className={demo.kpiValue}>{kpis.totalPrepare}</span>
-              <span className={demo.kpiHint}>{t('orders.hub.kpi.toPrepareHint', { channel: channelName })}</span>
-            </button>
-          </div>
-      </OwnerPanel>
-
-      <OwnerPanel title={t('orders.hub.panelTitle')}>
-        <div className={styles.filters}>
-          {channelSelect}
-
-              <label className={styles.field}>
-                {t('orders.hub.filters.sortBy')}
-                <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
-                  <option value="SLA_ASC">{t('orders.hub.filters.sortSlaAsc')}</option>
-                  <option value="NEWEST">{t('orders.hub.filters.sortNewest')}</option>
-                  <option value="AMOUNT_DESC">{t('orders.hub.filters.sortAmountDesc')}</option>
-                </select>
-              </label>
-
-              <label className={styles.field}>
-                {t('orders.hub.filters.quickSearch')}
-                <input
-                  type="search"
-                  value={query}
-                  onChange={e => setQuery(e.target.value)}
-                  placeholder={t('orders.hub.filters.quickSearchPlaceholder')}
-                />
-              </label>
-        </div>
-
-          <>
-            <div className={demo.stageTabs} role="tablist" aria-label={t('orders.hub.filters.stageTabsAria')}>
-              {STAGE_TABS.map(tab => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={stage === tab.id}
-                  className={`${demo.stageTab} ${stage === tab.id ? demo.stageTabActive : ''}`}
-                  onClick={() => { setStage(tab.id); setSelectedIds(new Set()); if (tab.id !== 'to_prepare') setSlaFilter('ALL') }}
-                >
-                  <span>{t(tab.labelKey)}</span>
-                  <span className={demo.stageCount}>
-                    {tab.id === 'all' && !tiktok && displayTotalCount != null ? displayTotalCount : (stageCounts[tab.id] ?? 0)}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className={styles.actions}>
-              <Button disabled={action.busy} onClick={syncOrders}>
-                <RefreshCw size={15} /> {tiktok ? t('orders.hub.actions.syncTiktok') : t('orders.hub.actions.syncShopee')}
-              </Button>
-              <Button variant="outline" disabled={action.busy} onClick={resource.reload}>
-                {t('orders.hub.actions.refreshList')}
-              </Button>
-              {stage === 'to_prepare' && (
-                <>
-                  <Button variant="outline" disabled={noTiktokDeadlines} title={noTiktokDeadlines ? noDeadlineHint : undefined} onClick={selectUrgentOrders}>
-                    {t('orders.hub.actions.selectUrgent')}
-                  </Button>
-                  <Button variant="outline" disabled={!pickingItems.orders.length} onClick={() => setPickingOpen(true)}>
-                    {t('orders.hub.actions.pickingListCount', { count: selectedOrders.length || visibleOrders.filter(o => o.meta.canPrepare).length })}
-                  </Button>
-                </>
-              )}
-            </div>
-
-            {selectedOrders.length > 0 && stage === 'to_prepare' && (
-              <div className={demo.batchBar}>
-                <span className={demo.batchInfo}>{t('orders.hub.batch.selectedPrefix')}<strong>{selectedOrders.length}</strong>{t('orders.hub.batch.selectedSuffix')}</span>
-                <div className={styles.actions}>
-                  <Button variant="outline" onClick={() => setPickingOpen(true)}>{t('orders.hub.actions.pickingList')}</Button>
-                  <Button disabled={action.busy} onClick={() => setBatchShipSns(selectedOrders.map(o => o.id))}>
-                    <Truck size={15} /> {t('orders.hub.actions.arrangeBatchCount', { count: selectedOrders.length })}
-                  </Button>
-                  <Button variant="secondary" onClick={() => setSelectedIds(new Set())}>{t('orders.hub.actions.clearSelection')}</Button>
-                </div>
-              </div>
-            )}
-
-            <Feedback value={localNotice} />
-            <Feedback value={action.feedback} />
-            {resource.data?.warnings?.length > 0 && (
-              <Feedback value={{ error: true, message: t('orders.hub.notices.tiktokWarnings', { warnings: resource.data.warnings.map(w => t(`orders.tiktok.warnings.${w}`)).join(t('orders.tiktok.warnings.and')) }) }} />
-            )}
-            {disconnected ? (
-              <>
-                <Feedback value={{ error: true, message: t('orders.hub.notices.tiktokDisconnected') }} />
-                <Button variant="outline" onClick={() => navigate('/merchant/shops?marketplace=tiktok-shop')}>{t('orders.hub.actions.connectTiktok')}</Button>
-              </>
-            ) : <ResourceState resource={resource} />}
-
-            {!resource.loading && !resource.error && (
-              visibleOrders.length ? (
-                <DataTable
-                  label={t('orders.hub.table.label', { channel: channelName })}
-                  headings={stage === 'to_prepare'
-                    ? ['', t('orders.hub.table.orderChannel'), t('orders.hub.table.itemsToPick'), t('orders.hub.table.total'), t('orders.hub.table.statusDeadline'), t('orders.hub.table.quickActions')]
-                    : [t('orders.hub.table.orderChannel'), t('orders.hub.table.itemsToPick'), t('orders.hub.table.total'), t('orders.hub.table.statusDeadline'), t('orders.hub.table.trackingNumber'), t('orders.hub.table.actions')]}
-                >
-                  {visibleOrders.map(order => {
-                    const rowCls = order.stuck ? demo.rowStuck : (order.sla?.rowCls ? demo[order.sla.rowCls] : '')
-                    const shownItems = order.items.slice(0, MAX_VISIBLE_ITEMS)
-                    const extraCount = order.items.length - shownItems.length
-                    return (
-                      <tr key={order.id} className={rowCls}>
-                        {stage === 'to_prepare' && (
-                          <td className={demo.checkboxCell}>
-                            <input
-                              type="checkbox"
-                              aria-label={t('orders.hub.table.selectOrderAria', { id: order.id })}
-                              checked={selectedIds.has(order.id)}
-                              onChange={() => toggleSelect(order.id)}
-                            />
-                          </td>
-                        )}
-                        <td>
-                          <strong>{order.id}</strong>
-                          <p>
-                            <span className={`${demo.channelBadge} ${tiktok ? demo.channelTiktok : demo.channelShopee}`}>{channelName}</span>
-                            {order.packed && (
-                              <span className={demo.packedBadge}>
-                                <CheckCircle2 size={11} /> {t('orders.hub.table.packed')}
-                              </span>
-                            )}
-                          </p>
-                          <p className={styles.note}>{order.buyerName} · {order.buyerPhone}</p>
-                        </td>
-                        <td>
-                          <div className={demo.itemPreview}>
-                            {shownItems.map((item, idx) => (
-                              <div key={idx}>
-                                <strong>{item.qty}×</strong>{' '}
-                                <span className={demo.itemName} title={item.name}>{item.name}</span>
-                                <div className={demo.skuCode}>{item.sku} · {item.variant}</div>
-                              </div>
-                            ))}
-                            {extraCount > 0 && (
-                              <button
-                                type="button"
-                                className={demo.moreItemsBtn}
-                                onClick={() => setDetailOrderId(order.id)}
-                              >
-                                {t('orders.hub.table.moreItems', { count: extraCount })}
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                        <td>
-                          <strong>{money(order.totalAmount)}</strong>
-                          {order.paymentLabel && <p className={styles.note}>{order.paymentLabel}</p>}
-                        </td>
-                        <td>
-                          <span className={`${demo.statusBadge} ${demo[order.meta.cls]}`}>{order.meta.label}</span>
-                          {order.stuck && (
-                            <>
-                              <p>
-                                <span className={demo.stuckBadge}>
-                                  <AlertTriangle size={11} /> {order.stuck.badge}
-                                </span>
-                              </p>
-                              <p className={styles.note}>
-                                {t('orders.hub.table.lastUpdate', { date: dateTime(order.stuck.lastUpdate), reason: order.stuck.reason })}
-                              </p>
-                            </>
-                          )}
-                          {order.sla && (
-                            <p>
-                              <span className={`${demo.slaBadge} ${demo[order.sla.cls]}`}>
-                                <Clock size={11} /> {order.sla.label}
-                              </span>
-                            </p>
-                          )}
-                          {order.sla && (
-                            <p className={styles.note}>
-                              {t('orders.hub.table.due', { date: dateTime(order.deadlineAt) })}
-                            </p>
-                          )}
-                        </td>
-                        {stage !== 'to_prepare' && (
-                          <td>
-                            {order.trackingNumber ? <strong>{order.trackingNumber}</strong> : '—'}
-                            <p className={styles.note}>{order.carrier}</p>
-                          </td>
-                        )}
-                        <td>
-                          <div className={styles.actions}>
-                            {order.meta.canPrepare && (
-                              <Button disabled={action.busy} onClick={() => setShipOrderSn(order.id)}>
-                                {t('orders.hub.actions.prepareOrder')}
-                              </Button>
-                            )}
-                            {order.meta.canHandover && (
-                              <Button disabled={action.busy} onClick={() => markHandover(order.id)}>
-                                <Truck size={14} /> {t('orders.hub.actions.handOver')}
-                              </Button>
-                            )}
-                            {(order.meta.hasLabel || order.trackingNumber) && (
-                              <Button variant="outline" disabled={action.busy} onClick={() => downloadAwb(order)}>
-                                <Printer size={14} /> {t('orders.hub.actions.printLabel')}
-                              </Button>
-                            )}
-                            {order.stuck && (
-                              <Button variant="outline" onClick={() => setSupportOrder(order)}>
-                                {t('orders.hub.actions.reportSupport')}
-                              </Button>
-                            )}
-                            {order.meta.isCancelReq && (
-                              <Button variant="destructive" onClick={() => (tiktok ? setCancelRequest(order.cancelRequest) : setCancelReviewOrderSn(order.id))}>
-                                {t('orders.hub.actions.reviewCancellation')}
-                              </Button>
-                            )}
-                            {order.meta.canCancel && (
-                              <Button variant="destructive" onClick={() => setCancelOrderSn(order.id)}>
-                                {t('orders.hub.actions.cancelOrder')}
-                              </Button>
-                            )}
-                            <Button variant="outline" onClick={() => setDetailOrderId(order.id)}>{t('orders.hub.actions.viewDetails')}</Button>
-                            {!(tiktok && order.rawStatus === 'UNPAID') && <Button variant="outline" onClick={() => setEscrowOrderSn(order.id)}>{t('orders.hub.actions.viewEscrow')}</Button>}
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </DataTable>
-              ) : (
-                <p className={styles.empty}>{t('orders.common.noOrdersMatch')}</p>
-              )
-            )}
-            {!resource.loading && !resource.error && (pageTokens.length > 1 || nextPageToken) && (
-              <div className={`${styles.actions} ${styles.pagination}`}>
-                <Button variant="secondary" disabled={pageTokens.length === 1} onClick={() => changePage(pageTokens.slice(0, -1))}>{t('orders.common.previousPage')}</Button>
-                <span>{t('orders.hub.table.paginationInfo', { page: pageTokens.length, totalPart: displayTotalCount != null ? t('orders.common.ordersCountSuffix', { count: displayTotalCount }) : '' })}</span>
-                <Button variant="secondary" disabled={!nextPageToken} onClick={() => changePage([...pageTokens, nextPageToken])}>{t('orders.common.nextPage')}</Button>
-              </div>
-            )}
-          </>
-      </OwnerPanel>
-
-      {/* Modal: order detail (wide enough for the full item table) */}
-      <Dialog open={Boolean(detailOrder)} onOpenChange={open => { if (!open) setDetailOrderId(null) }}>
-        <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog} ${demo.detailDialog}`}>
-          <DialogTitle>{t('orders.common.orderTitle', { id: detailOrder?.id })}</DialogTitle>
-          <DialogDescription>
-            {channelName} · {detailOrder?.meta.label}
-          </DialogDescription>
-          {detailOrder && (
-            <>
-              <div className={demo.detailMeta}>
-                <div>{t('orders.hub.detail.recipient')}<strong>{detailOrder.buyerName}</strong><span>{detailOrder.buyerPhone}</span></div>
-                <div>{t('orders.hub.detail.shipping')}<strong>{detailOrder.carrier}</strong><span>{detailOrder.trackingNumber || t('orders.hub.detail.noTrackingYet')}</span></div>
-                <div>{t('orders.hub.detail.shipBy')}<strong>{dateTime(detailOrder.deadlineAt)}</strong><span>{detailOrder.sla ? detailOrder.sla.label : '—'}</span></div>
-              </div>
-              <p><strong>{t('orders.hub.detail.deliveryAddressMasked')}</strong> {detailOrder.shippingAddress}</p>
-              {detailOrder.buyerNote && <p className={demo.noteBox}><strong>{t('orders.hub.detail.note')}</strong> {detailOrder.buyerNote}</p>}
-              {detailOrder.items.length ? (
-                <DataTable label={t('orders.hub.detail.itemsTableLabel')} headings={[t('orders.hub.detail.colSkuItem'), t('orders.hub.detail.colQty'), t('orders.hub.detail.colUnitPrice'), t('orders.hub.detail.colAmount')]}>
-                  {detailOrder.items.map((item, idx) => (
-                    <tr key={idx}>
-                      <td><strong>{item.name}</strong><p className={demo.skuCode}>{item.sku} · {item.variant}</p></td>
-                      <td>{item.qty}</td>
-                      <td>{money(item.price)}</td>
-                      <td>{money(item.price * item.qty)}</td>
-                    </tr>
-                  ))}
-                </DataTable>
-              ) : (
-                <p className={styles.empty}>{t('orders.hub.detail.noItems')}</p>
-              )}
-              {tiktok && <TiktokDetailTools orderId={detailOrder.id} items={detailOrder.items} />}
-              <div className={styles.actions}>
-                {detailOrder.meta.canPrepare && (
-                  <Button onClick={() => { setDetailOrderId(null); setShipOrderSn(detailOrder.id) }}>
-                    {t('orders.hub.detail.prepareOrderNow')}
-                  </Button>
-                )}
-                {detailOrder.meta.canHandover && (
-                  <Button onClick={() => { markHandover(detailOrder.id); setDetailOrderId(null) }}>
-                    <Truck size={14} /> {t('orders.hub.detail.handOverToCarrier')}
-                  </Button>
-                )}
-                {(detailOrder.meta.hasLabel || detailOrder.trackingNumber) && (
-                  <Button variant="outline" disabled={action.busy} onClick={() => downloadAwb(detailOrder)}>
-                    <Printer size={14} /> {t('orders.hub.detail.printLabelAwb')}
-                  </Button>
-                )}
-                <Button variant="secondary" onClick={() => setDetailOrderId(null)}>{t('orders.common.close')}</Button>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+  return <>
+    <OrderHubWorkspace resource={resource} channel={channel} setChannel={setChannel}
+      orders={visibleOrders} loadedCount={enriched.length} activeOrder={activeOrder} selectOrder={setDetailOrderId}
+      stage={stage} setStage={setStage} stageCounts={stageCounts} slaFilter={slaFilter} setSlaFilter={setSlaFilter}
+      metrics={slaMetrics} sortBy={sortBy} setSortBy={setSortBy} query={query} setQuery={setQuery}
+      selectedIds={selectedIds} toggleSelect={toggleSelect} selectedCount={selectedOrders.length}
+      clearSelection={() => setSelectedIds(new Set())} selectUrgent={selectUrgentOrders}
+      pickingCount={pickingItems.orders.length} onPicking={() => setPickingOpen(true)}
+      onBatch={() => setBatchShipSns(selectedOrders.map(order => order.id))}
+      onSync={syncOrders} onAction={orderAction} busy={action.busy} disconnected={disconnected}
+      onConnect={() => navigate('/merchant/shops?marketplace=tiktok-shop')}
+      notices={<><Feedback value={localNotice} /><Feedback value={action.feedback} />
+        {resource.data?.warnings?.length > 0 && <Feedback value={{ error: true, message: t('orders.hub.notices.tiktokWarnings', { warnings: resource.data.warnings.map(w => t(`orders.tiktok.warnings.${w}`)).join(t('orders.tiktok.warnings.and')) }) }} />}
+      </>}
+      page={pageTokens.length} hasNext={Boolean(nextPageToken)} totalCount={displayTotalCount}
+      previousPage={() => changePage(pageTokens.slice(0, -1))} nextPage={() => changePage([...pageTokens, nextPageToken])} />
 
       {/* Modal: arrange a single shipment (shipping-parameter and ship APIs) */}
       {shipOrderSn && tiktok && (
@@ -872,30 +554,33 @@ function ChannelOrderHub({ channel, setChannel }) {
 
       {/* Modal: picking list */}
       <Dialog open={pickingOpen} onOpenChange={setPickingOpen}>
-        <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog} ${demo.detailDialog}`}>
-          <DialogTitle>{t('orders.hub.picking.title')}</DialogTitle>
-          <DialogDescription>
-            {t('orders.hub.picking.description', { count: pickingItems.orders.length })}
-          </DialogDescription>
-          {pickingItems.rows.length ? (
-            <DataTable label={t('orders.hub.picking.tableLabel')} headings={[t('orders.hub.picking.colSkuItem'), t('orders.hub.picking.colTotalToPick'), t('orders.hub.picking.colOrders')]}>
-              {pickingItems.rows.map(row => (
-                <tr key={`${row.sku}:${row.variant}`}>
-                  <td>
-                    <strong>{row.name}</strong>
-                    <p className={demo.skuCode}>{row.sku} · {row.variant}</p>
-                  </td>
-                  <td><span className={demo.pickingTotal}>{row.totalQty}</span></td>
-                  <td>{row.orderIds.join(', ')}</td>
-                </tr>
-              ))}
-            </DataTable>
-          ) : (
-            <p className={styles.empty}>{t('orders.hub.picking.empty')}</p>
-          )}
-          <div className={styles.actions}>
-            <Button variant="secondary" onClick={() => setPickingOpen(false)}>{t('orders.common.close')}</Button>
-            <Button variant="outline" onClick={markPickedOrders}>{t('orders.hub.picking.markPickedPacked')}</Button>
+        <DialogContent className={demo.pickingDialog}>
+          <header className={demo.pickingHeader}>
+            <DialogTitle>{t('orders.hub.picking.title')}</DialogTitle>
+            <DialogDescription>{t('orders.hub.picking.description', { count: pickingItems.orders.length })}</DialogDescription>
+          </header>
+          <div className={demo.pickingSummary}>
+            <span><strong>{pickingItems.orders.length}</strong>{t('orders.hub.picking.orderCount')}</span>
+            <span><strong>{pickingItems.rows.length}</strong>{t('orders.hub.picking.skuCount')}</span>
+            <span><strong>{pickingItems.rows.reduce((total, row) => total + row.totalQty, 0)}</strong>{t('orders.hub.picking.unitCount')}</span>
+          </div>
+          <div className={demo.pickingScroll}>
+            {pickingItems.rows.length ? <table className={demo.pickingTable}>
+              <caption className="sr-only">{t('orders.hub.picking.tableLabel')}</caption>
+              <thead><tr>
+                <th scope="col">{t('orders.hub.picking.colSkuItem')}</th>
+                <th scope="col">{t('orders.hub.picking.colTotalToPick')}</th>
+                <th scope="col">{t('orders.hub.picking.colOrders')}</th>
+              </tr></thead>
+              <tbody>{pickingItems.rows.map(row => <tr key={`${row.sku}:${row.variant}`}>
+                <td><strong>{row.name}</strong><span className={demo.skuCode}>{row.sku} · {row.variant}</span></td>
+                <td><strong className={demo.pickingTotal}>{row.totalQty}</strong></td>
+                <td className={demo.pickingOrders}>{row.orderIds.join(' · ')}</td>
+              </tr>)}</tbody>
+            </table> : <p className={demo.pickingEmpty}>{t('orders.hub.picking.empty')}</p>}
+          </div>
+          <div className={demo.pickingFooter}>
+            <Button variant="outline" disabled={!pickingItems.orders.length} onClick={markPickedOrders}>{t('orders.hub.picking.markPickedPacked')}</Button>
             <Button
               disabled={!pickingItems.orders.length}
               onClick={() => {
@@ -916,9 +601,9 @@ function ChannelOrderHub({ channel, setChannel }) {
         : <EscrowDialog orderSn={escrowOrderSn} close={() => setEscrowOrderSn(null)} />)}
 
       {/* Modal: cancel order / review cancellation */}
-      {cancelOrderSn && (tiktok
-        ? <TiktokCancelDialog orderId={cancelOrderSn} close={() => setCancelOrderSn(null)} done={message => finishTiktokAction(message, setCancelOrderSn)} />
-        : <CancelDialog orderSn={cancelOrderSn} close={() => setCancelOrderSn(null)} reload={resource.reload} />)}
+      {cancelOrderSn && <CancelOrderDialog marketplace={channel} orderId={cancelOrderSn}
+        close={() => setCancelOrderSn(null)} done={message => finishTiktokAction(message, setCancelOrderSn)} />}
+
       {cancelReviewOrderSn && <BuyerCancelDialog orderSn={cancelReviewOrderSn} close={() => setCancelReviewOrderSn(null)} reload={resource.reload} />}
       {cancelRequest && <TiktokBuyerCancelDialog request={cancelRequest} close={() => setCancelRequest(null)} done={message => finishTiktokAction(message, setCancelRequest)} />}
 
@@ -939,7 +624,7 @@ function ChannelOrderHub({ channel, setChannel }) {
                 <p>{supportText}</p>
               </div>
               <div className={styles.actions}>
-                <Button variant="secondary" onClick={() => setSupportOrder(null)}>{t('orders.common.close')}</Button>
+
                 <Button onClick={() => {
                   navigator.clipboard?.writeText(supportText).catch(() => {})
                   setLocalNotice({ message: t('orders.hub.notices.supportCopied', { id: supportOrder.id }) })
@@ -952,98 +637,7 @@ function ChannelOrderHub({ channel, setChannel }) {
           )}
         </DialogContent>
       </Dialog>
-    </div>
-  )
-}
-
-function ShipOrderDialog({ orderSn, close, reload }) {
-  const { t } = useI18n()
-  const action = useApiAction()
-  const [mode, setMode] = useState('dropoff')
-  const [address, setAddress] = useState('')
-  const [slot, setSlot] = useState('')
-  const [branch, setBranch] = useState('')
-  const loader = useCallback(() => shopeeApi.shippingParameters(orderSn), [orderSn])
-  const resource = useApiResource(loader)
-  const parameters = resource.data
-  const addresses = parameters?.pickupAddresses || []
-  const selectedAddress = addresses.find(item => String(item.addressId) === address)
-
-  function submit(event) {
-    event.preventDefault()
-    action.run(
-      () => shopeeApi.ship(
-        orderSn,
-        mode === 'pickup'
-          ? { shippingMode: 'pickup', addressId: Number(address), pickupTimeId: slot }
-          : { shippingMode: 'dropoff', ...(branch ? { branchId: Number(branch) } : {}) }
-      ),
-      result => result?.trackingNumber
-        ? t('orders.hub.shopeeDialogs.shipConfirmedTracking', { trackingNumber: result.trackingNumber })
-        : t('orders.hub.shopeeDialogs.shipArranged'),
-      () => { reload(); close() }
-    )
-  }
-
-  return (
-    <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-      <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog}`}>
-        <DialogTitle>{t('orders.common.arrangeShipment')}</DialogTitle>
-        <DialogDescription>{t('orders.common.shopeeOrder', { id: orderSn })}</DialogDescription>
-        <ResourceState resource={resource} />
-        {!resource.loading && !resource.error && (
-          <form className={styles.form} onSubmit={submit}>
-            <label className={styles.field}>
-              {t('orders.common.handoverMethod')}
-              <select value={mode} onChange={e => setMode(e.target.value)}>
-                <option value="dropoff">{t('orders.common.handoverDropoffFull')}</option>
-                <option value="pickup">{t('orders.common.handoverPickupFull')}</option>
-              </select>
-            </label>
-            {mode === 'pickup' ? (
-              <>
-                <label className={styles.field}>
-                  {t('orders.hub.shopeeDialogs.pickupAddress')}
-                  <select required value={address} onChange={e => { setAddress(e.target.value); setSlot('') }}>
-                    <option value="">{t('orders.hub.shopeeDialogs.selectPickupAddress')}</option>
-                    {addresses.map(item => <option key={item.addressId} value={item.addressId}>{item.address}</option>)}
-                  </select>
-                </label>
-                <label className={styles.field}>
-                  {t('orders.hub.shopeeDialogs.pickupTimeSlot')}
-                  <select required value={slot} onChange={e => setSlot(e.target.value)}>
-                    <option value="">{t('orders.hub.shopeeDialogs.selectTimeSlot')}</option>
-                    {selectedAddress?.timeSlots?.map(item => (
-                      <option key={item.pickupTimeId} value={item.pickupTimeId}>
-                        {dateTime(item.date)} · {item.timeText}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </>
-            ) : parameters?.dropoffBranches?.length ? (
-              <label className={styles.field}>
-                {t('orders.hub.shopeeDialogs.dropoffBranch')}
-                <select required value={branch} onChange={e => setBranch(e.target.value)}>
-                  <option value="">{t('orders.hub.shopeeDialogs.selectBranch')}</option>
-                  {parameters.dropoffBranches.map(item => (
-                    <option key={item.branchId} value={item.branchId}>{item.address || item.branchId}</option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <p className={styles.note}>{t('orders.hub.shopeeDialogs.noBranchRequired')}</p>
-            )}
-            <Feedback value={action.feedback} />
-            <div className={styles.actions}>
-              <Button type="button" variant="secondary" disabled={action.busy} onClick={close}>{t('orders.common.back')}</Button>
-              <Button type="submit" disabled={action.busy}>{action.busy ? t('orders.common.submitting') : t('orders.common.confirmShipment')}</Button>
-            </div>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
-  )
+    </>
 }
 
 function BatchShipDialog({ orderSns, close, done }) {
@@ -1137,48 +731,7 @@ function EscrowDialog({ orderSn, close }) {
             ))}
           </dl>
         )}
-        <div className={styles.actions}>
-          <Button variant="secondary" onClick={close}>{t('orders.common.close')}</Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  )
-}
 
-function CancelDialog({ orderSn, close, reload }) {
-  const { t } = useI18n()
-  const action = useApiAction()
-  const [reason, setReason] = useState('OUT_OF_STOCK')
-  function submit(event) {
-    event.preventDefault()
-    action.run(async () => {
-      const res = await shopeeApi.cancelOrder(orderSn, reason)
-      if (res?.canceled === false) throw new Error(t('orders.hub.shopeeDialogs.cancelRejected'))
-      return res
-    }, t('orders.common.orderCancelled', { id: orderSn }), () => { reload(); close() })
-  }
-  return (
-    <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-      <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog}`}>
-        <DialogTitle>{t('orders.hub.shopeeDialogs.cancelTitle')}</DialogTitle>
-        <DialogDescription>{t('orders.common.orderTitle', { id: orderSn })}</DialogDescription>
-        <form className={styles.form} onSubmit={submit}>
-          <label className={styles.field}>
-            {t('orders.common.cancellationReason')}
-            <select value={reason} onChange={e => setReason(e.target.value)}>
-              <option value="OUT_OF_STOCK">{t('orders.hub.shopeeDialogs.reasonOutOfStock')}</option>
-              <option value="UNDELIVERABLE_AREA">{t('orders.hub.shopeeDialogs.reasonUndeliverableArea')}</option>
-              <option value="CUSTOMER_REQUEST">{t('orders.hub.shopeeDialogs.reasonBuyerRequest')}</option>
-            </select>
-          </label>
-          <Feedback value={action.feedback} />
-          <div className={styles.actions}>
-            <Button type="button" variant="secondary" disabled={action.busy} onClick={close}>{t('orders.common.back')}</Button>
-            <Button type="submit" variant="destructive" disabled={action.busy}>
-              {action.busy ? t('orders.common.submitting') : t('orders.common.confirmCancellation')}
-            </Button>
-          </div>
-        </form>
       </DialogContent>
     </Dialog>
   )

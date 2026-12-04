@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+})
+
 async function admin(page, path = '/admin') {
   await page.goto('/auth/login')
   await page.getByLabel('Email address').fill('admin@smartomni.demo')
@@ -12,6 +16,13 @@ async function admin(page, path = '/admin') {
 test('tenant directory searches and filters, retains URL state and recovers from empty results', async ({ page }) => {
   await admin(page, '/admin/tenants')
   await expect(page.getByRole('table').getByRole('row')).toHaveCount(9)
+  for (const tone of ['success', 'error', 'processing']) {
+    const badge = page.getByRole('table').locator(`[data-status-tone="${tone}"]`).first()
+    await expect(badge).toBeVisible()
+    await expect(badge).toHaveCSS('border-top-style', 'dashed')
+    await expect(badge).toHaveCSS('border-radius', '999px')
+  }
+  await page.screenshot({ path: 'artifacts/status-rollout-tenants.png', fullPage: true })
   await page.getByLabel('Search tenants').fill('not-a-workspace')
   await expect(page.getByText('No tenants match these filters.', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()

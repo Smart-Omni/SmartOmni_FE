@@ -1,0 +1,29 @@
+.status {
+  --status-text: #276749;
+  --status-border: #86c9a1;
+  --status-bg: #effaf2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 10px;
+  border: 1px dashed var(--status-border);
+  border-radius: 999px !important;
+  background: var(--status-bg);
+  color: var(--status-text);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.status[data-status-tone='error'] { --status-text: #b42332; --status-border: #e998a2; --status-bg: #fff2f3; }
+.status[data-status-tone='warning'] { --status-text: #866007; --status-border: #d9b84e; --status-bg: #fffbea; }
+.status[data-status-tone='processing'] { --status-text: #7043a5; --status-border: #b69bd8; --status-bg: #f7f1ff; }
+.status[data-status-tone='shipping'] { --status-text: #2454ac; --status-border: #9bb8e5; --status-bg: #eff5ff; }
+.status[data-status-tone='confirmation'] { --status-text: #0e7490; --status-border: #7bc9d9; --status-bg: #ecfeff; }
+.status[data-status-tone='handover'] { --status-text: #a14716; --status-border: #e5ae87; --status-bg: #fff4eb; }
+button.status { border: 1px dashed var(--status-border); background: var(--status-bg); color: var(--status-text); }
+button.status:hover:not(:disabled) { filter: brightness(.97); }
+button.status:disabled { border-color: var(--status-border); background: var(--status-bg); color: var(--status-text); opacity: .7; }
+.dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }

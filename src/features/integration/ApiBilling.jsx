@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useState, useEffect } from 'react'
 import { Copy, Check, AlertTriangle } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
@@ -155,7 +156,7 @@ export default function ApiBilling() {
           <article className={styles.plan}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3>{t('billing.plans.free.name')}{!isPro ? t('billing.plans.currentPlanSuffix') : ''}</h3>
-              {!isPro && <span style={{ background: '#f1f5f9', color: '#475569', fontSize: '11px', fontWeight: 600, padding: '2px 8px', borderRadius: '4px' }}>{t('billing.plans.activeBadge')}</span>}
+              {!isPro && <StatusBadge>{t('billing.plans.activeBadge')}</StatusBadge>}
             </div>
             <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>0 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>{t('billing.plans.perMonth')}</span></p>
             <ul>
@@ -174,16 +175,7 @@ export default function ApiBilling() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3>{t('billing.plans.pro.name')}{isPro ? t('billing.plans.currentPlanSuffix') : ''}</h3>
               {isPro && (
-                <span style={{
-                  background: canRenewEarly ? '#fef3c7' : '#dcfce7',
-                  color: canRenewEarly ? '#b45309' : '#15803d',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  padding: '2px 8px',
-                  borderRadius: '4px',
-                }}>
-                  {canRenewEarly ? t('billing.plans.expiringSoonBadge', { days: daysRemaining }) : t('billing.plans.activeBadge')}
-                </span>
+                <StatusBadge tone={canRenewEarly ? 'warning' : 'success'}>{canRenewEarly ? t('billing.plans.expiringSoonBadge', { days: daysRemaining }) : t('billing.plans.activeBadge')}</StatusBadge>
               )}
             </div>
             <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>{t('billing.plans.perMonth')}</span></p>
@@ -262,15 +254,7 @@ export default function ApiBilling() {
                 <td>{inv.period || t('billing.invoices.defaultPeriod')}</td>
                 <td style={{ fontWeight: 600 }}>{money(inv.amount, locale)}</td>
                 <td>
-                  <span
-                    className={styles.status}
-                    style={{
-                      color: String(inv.status).toUpperCase() === 'PAID' ? '#15803d' : String(inv.status).toUpperCase() === 'PENDING' ? '#b45309' : '#dc2626',
-                      background: String(inv.status).toUpperCase() === 'PAID' ? '#dcfce7' : String(inv.status).toUpperCase() === 'PENDING' ? '#fef3c7' : '#fee2e2',
-                    }}
-                  >
-                    {String(inv.status).toUpperCase()}
-                  </span>
+                  <StatusBadge status={String(inv.status).toUpperCase()}>{String(inv.status).toUpperCase()}</StatusBadge>
                 </td>
                 <td>{inv.dueDate || '—'}</td>
                 <td>
@@ -346,16 +330,7 @@ export default function ApiBilling() {
               <div>
                 <dt>{t('billing.invoices.fields.status')}</dt>
                 <dd>
-                  <span style={{
-                    background: selectedInvoice.status === 'PAID' ? '#dcfce7' : '#fee2e2',
-                    color: selectedInvoice.status === 'PAID' ? '#15803d' : '#dc2626',
-                    padding: '2px 8px',
-                    borderRadius: 4,
-                    fontSize: 12,
-                    fontWeight: 600,
-                  }}>
-                    {selectedInvoice.status}
-                  </span>
+                  <StatusBadge status={selectedInvoice.status}>{selectedInvoice.status}</StatusBadge>
                 </dd>
               </div>
               <div>

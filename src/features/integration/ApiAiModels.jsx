@@ -1,3 +1,4 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { aiModelsApi } from '@/services/api/aiModels'
@@ -15,14 +16,6 @@ const initialFilters = {
   modelType: '',
   status: '',
   sort: 'trainedAt,desc',
-}
-
-function statusBadgeStyle(status) {
-  const normalized = String(status || '').toUpperCase()
-  if (normalized === 'ACTIVE') return { background: '#dcfce7', color: '#15803d', fontWeight: 600 }
-  if (normalized === 'TRAINING') return { background: '#dbeafe', color: '#1d4ed8', fontWeight: 600 }
-  if (normalized === 'ROLLED_BACK') return { background: '#fee2e2', color: '#dc2626', fontWeight: 600 }
-  return { fontWeight: 600 }
 }
 
 function formatRmse(value) {
@@ -154,9 +147,9 @@ function AiModelDirectory() {
           <td>{model.versionNumber !== null ? `v${model.versionNumber}` : '—'}</td>
           <td style={{ fontFamily: 'monospace' }}>{formatRmse(model.rmse)}</td>
           <td>
-            <span className={styles.status} style={statusBadgeStyle(model.status)}>
+            <StatusBadge status={model.status} tone={model.status === 'TRAINING' ? 'processing' : model.status === 'ROLLED_BACK' ? 'error' : undefined}>
               {model.status || '—'}
-            </span>
+            </StatusBadge>
           </td>
           <td style={{ whiteSpace: 'nowrap' }}>{dateTime(model.trainedAt)}</td>
           <td style={{ whiteSpace: 'nowrap' }}>{dateTime(model.createdAt)}</td>

@@ -1,48 +1,159 @@
-import { useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { ArrowLeft, Check, ChevronDown } from 'lucide-react'
+import { Select } from 'radix-ui'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { authApi } from '@/services/api/auth'
-import { ApiError } from '@/services/api/client'
 import { linkedShopSubdomain } from '@/services/api/storefront'
+import { ApiError } from '@/services/api/client'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { AuthLayout } from '../components/AuthLayout'
+import { PasswordField } from '../components/PasswordField'
 import { Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiAction } from '@/features/integration/apiHelpers'
-import styles from '@/features/portal/OwnerWorkspace.module.css'
+import styles from '../components/AuthForm.module.css'
+import wizard from './ApiRegisterOwner.module.css'
+import pageStyles from './ApiRegisterCustomer.module.css'
+
+const stepKeys = ['personal', 'security', 'review']
+const countries = [
+  { code: 'VN', dial: '+84' }, { code: 'SG', dial: '+65' }, { code: 'TH', dial: '+66' },
+  { code: 'US', dial: '+1' }, { code: 'GB', dial: '+44' }, { code: 'JP', dial: '+81' }, { code: 'KR', dial: '+82' },
+]
 
 export default function ApiRegisterCustomer() {
   const { t } = useI18n()
+  const id = useId()
+  const heading = useRef(null)
   const [params] = useSearchParams()
-  const [draft, setDraft] = useState({ full_name: '', email: '', phone: '', password: '', confirmation: '' })
+  const [draft, setDraft] = useState({ full_name: '', email: '', phone: '', password: '', confirmPassword: '' })
+  const [step, setStep] = useState(0)
+  const [error, setError] = useState('')
+  const [countryCode, setCountryCode] = useState('VN')
   const [emailTaken, setEmailTaken] = useState(false)
-  const navigate = useNavigate()
   const linkedShop = linkedShopSubdomain(params)
   const loginLink = `/auth/login?account=customer${linkedShop ? `&subdomain=${linkedShop}` : ''}`
+  const navigate = useNavigate()
   const action = useApiAction()
+  const country = countries.find(item => item.code === countryCode)
+  const phoneDigits = draft.phone.replace(/\D/g, '').replace(/^0+/, '')
+  const phone = draft.phone.trim() ? country.dial + phoneDigits : ''
+
+  useEffect(() => { heading.current?.focus() }, [step])
+
+  function change(event) {
+    const { name, value } = event.target
+    setDraft(current => ({ ...current, [name]: value }))
+    setEmailTaken(false)
+    setError('')
+  }
+
+  function goTo(next) {
+    setError('')
+    setStep(next)
+  }
+
   function submit(event) {
     event.preventDefault()
+    if (action.busy) return
+    if (step === 0) {
+      if (!draft.full_name.trim()) return setError(t('auth.apiRegisterCustomer.enterFullName'))
+      if (draft.phone.trim() && (!/^[\d\s().-]+$/.test(draft.phone) || !phoneDigits)) return setError(t('auth.apiRegisterCustomer.invalidPhone'))
+      goTo(1)
+      return
+    }
+    if (draft.password.length < 6 || draft.password.length > 100) return setError(t('auth.apiRegisterCustomer.passwordLength'))
+    if (draft.password !== draft.confirmPassword) return setError(t('auth.apiRegisterCustomer.passwordsMismatch'))
+    if (step === 1) {
+      goTo(2)
+      return
+    }
     setEmailTaken(false)
     action.run(async () => {
-      if (draft.password !== draft.confirmation) throw new Error(t('auth.apiRegisterCustomer.passwordsMismatch'))
-      // One account for every shop: the shop being visited (host, or a ?subdomain= link) is joined automatically.
       try {
-        return await authApi.register({ full_name: draft.full_name.trim(), email: draft.email.trim().toLowerCase(), phone: draft.phone.trim(), subdomain: linkedShop || undefined, password: draft.password })
+        return await authApi.register({ full_name: draft.full_name.trim(), email: draft.email.trim().toLowerCase(), phone, subdomain: linkedShop || undefined, password: draft.password })
       } catch (error) {
-        // One SmartOmni account works in every shop: an existing email signs in instead.
-        if (error instanceof ApiError && error.code === 'EMAIL_ALREADY_EXISTS') {
-          setEmailTaken(true)
-          throw new Error(t('auth.apiRegisterCustomer.emailExists'), { cause: error })
-        }
+        if (error instanceof ApiError && error.code === 'EMAIL_ALREADY_EXISTS') setEmailTaken(true)
         throw error
       }
-    }, t('auth.apiRegisterCustomer.createdSuccess'), () => navigate('/customer/profile', { replace: true }))
+    },
+      t('auth.apiRegisterCustomer.createdSuccess'), () => navigate('/customer/profile', { replace: true }))
   }
-  return <AuthLayout showBackLink={false} footer={<Link to={loginLink}>{t('auth.apiRegisterCustomer.alreadyHaveAccount')}</Link>}><div className={styles.page}><h1>{t('auth.apiRegisterCustomer.title')}</h1><form className={styles.form} onSubmit={submit}>
-    {[
-      ['full_name', t('auth.common.fullName'), 'text', 100, 'name'], ['email', t('auth.common.emailAddress'), 'email', 254, 'email'],
-      ['phone', t('auth.apiRegisterCustomer.phoneOptional'), 'tel', 50, 'tel'],
-      ['password', t('auth.common.password'), 'password', 100, 'new-password'], ['confirmation', t('auth.common.confirmPassword'), 'password', 100, 'new-password'],
-    ].map(([name, label, type, maxLength, autoComplete]) => <label className={styles.field} key={name}>{label}<input name={name} type={type} required={name !== 'phone'} minLength={type === 'password' ? 6 : undefined} maxLength={maxLength} autoComplete={autoComplete} disabled={action.busy} value={draft[name]} onChange={event => setDraft({ ...draft, [name]: event.target.value })} /></label>)}
-    <Button type="submit" disabled={action.busy}>{action.busy ? t('auth.common.creating') : t('auth.apiRegisterCustomer.submit')}</Button><Feedback value={action.feedback} />{emailTaken && <Link to={loginLink} state={{ email: draft.email.trim().toLowerCase() }}>{t('auth.apiRegisterCustomer.signInInstead')}</Link>}
-  </form></div></AuthLayout>
+
+  function field(name, label, type, maxLength, autoComplete, placeholder) {
+    return <div className={styles.field}>
+      <label htmlFor={id + '-' + name}>{label}{name !== 'phone' && <span className={styles.required} aria-hidden="true">*</span>}</label>
+      <input id={id + '-' + name} className={styles.input} aria-label={label} name={name} type={type} required={name !== 'phone'} maxLength={maxLength}
+        autoComplete={autoComplete} autoCapitalize={type === 'email' ? 'none' : undefined} spellCheck={type === 'email' ? false : undefined}
+        placeholder={placeholder} value={draft[name]} onChange={change} />
+    </div>
+  }
+
+  return <AuthLayout wide showInfoCard={false} formCardClassName={wizard.card + ' ' + pageStyles.card}
+    footer={<>{t('auth.common.alreadyHaveAccount')} <Link to={loginLink}>{t('auth.common.signIn')}</Link></>}>
+    <div className={wizard.wizard}>
+      <aside className={wizard.sidebar}>
+        <p className={wizard.title}>{t('auth.apiRegisterCustomer.title')}</p>
+        <nav aria-label={t('auth.apiRegisterCustomer.progressAria')}>
+          <p className={wizard.mobileProgress}>{t('auth.apiRegisterCustomer.mobileProgress', { current: step + 1, total: stepKeys.length })}</p>
+          <ol className={wizard.steps}>
+            {stepKeys.map((key, index) => <li key={key} aria-current={index === step ? 'step' : undefined} data-complete={index < step}>
+              <span className={wizard.number} aria-hidden="true">{index < step ? <Check size={16} /> : index + 1}</span>
+              <span>{t('auth.apiRegisterCustomer.steps.' + key)}</span>
+            </li>)}
+          </ol>
+        </nav>
+      </aside>
+      <form className={wizard.form} onSubmit={submit} aria-label={t('auth.apiRegisterCustomer.title')}>
+        <h1 ref={heading} tabIndex={-1}>{t('auth.apiRegisterCustomer.steps.' + stepKeys[step])}</h1>
+        <fieldset className={wizard.fields} disabled={action.busy}>
+          {step === 0 && <>
+            {field('full_name', t('auth.common.fullName'), 'text', 100, 'name', t('auth.common.fullNamePlaceholder'))}
+            {field('email', t('auth.common.emailAddress'), 'email', 254, 'email', t('auth.common.emailPlaceholder'))}
+            <div className={styles.field}>
+              <label htmlFor={id + '-phone'}>{t('auth.apiRegisterCustomer.phoneOptional')}</label>
+              <div className={pageStyles.phoneControl}>
+                <Select.Root value={countryCode} onValueChange={setCountryCode} disabled={action.busy}>
+                  <Select.Trigger className={pageStyles.countryTrigger} aria-label={t('auth.apiRegisterCustomer.countryCode')}>
+                    <span>{country.dial}</span><ChevronDown size={14} aria-hidden="true" />
+                  </Select.Trigger>
+                  <Select.Portal>
+                    <Select.Content className={pageStyles.countryPopup} position="popper" sideOffset={6} align="start" collisionPadding={16}>
+                      <Select.Viewport>
+                        {countries.map(item => <Select.Item className={pageStyles.countryOption} value={item.code} key={item.code}>
+                          <Select.ItemText>{t('auth.apiRegisterCustomer.countries.' + item.code)}</Select.ItemText>
+                          <span className={pageStyles.dialCode}>{item.dial}</span>
+                          <Select.ItemIndicator className={pageStyles.selectedCountry}><Check size={14} /></Select.ItemIndicator>
+                        </Select.Item>)}
+                      </Select.Viewport>
+                    </Select.Content>
+                  </Select.Portal>
+                </Select.Root>
+                <input id={id + '-phone'} className={styles.input} name="phone" type="tel" inputMode="tel" maxLength={25} autoComplete="tel-national"
+                  placeholder="090 123 4567" value={draft.phone} onChange={change} />
+              </div>
+            </div>
+          </>}
+          {step === 1 && <>
+            <p className={styles.hint}>{t('auth.apiRegisterCustomer.globalAccountHint')}</p>
+            <PasswordField id={id + '-password'} name="password" value={draft.password} onChange={change} showRequired />
+            <PasswordField id={id + '-confirmation'} name="confirmPassword" label={t('auth.common.confirmPassword')} value={draft.confirmPassword} onChange={change} showRequired />
+          </>}
+          {step === 2 && <dl className={wizard.review}>
+            <div><dt>{t('auth.common.fullName')}</dt><dd>{draft.full_name.trim()}</dd></div>
+            <div><dt>{t('auth.common.emailAddress')}</dt><dd>{draft.email.trim().toLowerCase()}</dd></div>
+            {phone && <div><dt>{t('auth.apiRegisterCustomer.phone')}</dt><dd>{phone}</dd></div>}
+            {linkedShop && <div><dt>{t('auth.common.storeSubdomain')}</dt><dd>{linkedShop}</dd></div>}
+          </dl>}
+        </fieldset>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+        {step === 2 && <><Feedback value={action.feedback} />{emailTaken && <p className={styles.hint}><Link to={loginLink} state={{ email: draft.email.trim().toLowerCase() }}>{t('auth.apiRegisterCustomer.signInInstead')}</Link></p>}</>}
+        <div className={wizard.actions}>
+          {step === 0 ? <Link className={wizard.back} to="/auth/register"><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.backToAccountType')}</Link>
+            : <button className={wizard.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.back')}</button>}
+          <Button type="submit" disabled={action.busy}>{action.busy ? t('auth.common.creating') : t(step === 2 ? 'auth.common.createAccount' : 'auth.common.continue')}</Button>
+        </div>
+      </form>
+    </div>
+  </AuthLayout>
 }

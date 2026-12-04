@@ -1,5 +1,20 @@
 # Authentication and tenant registration flow
 
+## Shared UI style
+
+- Single-line text, numeric, search and date/time entry fields use `--radius-input` (pill shape). Focus uses a subtle gray border with no outer black outline or shadow; invalid fields retain their error border. Checkboxes, radios, file inputs and multiline text areas keep their purpose-specific shapes.
+- Dialogs close using an accessible X icon in their header. Do not add a duplicate text-only Close action in the footer. Keep explicit cancel/confirm/save actions when they represent a workflow decision.
+
+- Use the shared `ChannelSelect` for marketplace switching/filtering on shop connections, import history and products. Keep Shopee/TikTok inside one rounded selector. Product options retain the counts for All and Unmapped, with the existing SKU suggestion option when available.
+
+- Reserve solid black buttons for the primary action. Peer secondary actions, such as Shopee and TikTok synchronization, use the same neutral outline variant; neither marketplace is visually prioritized. While processing, both use the purple status style.
+
+- Status tags and status actions use a pill shape with a colored dashed border and a light tinted background. Use `StatusBadge` or `Button statusTone`: `success` (light green, OK/linked), `error` (red), `warning` (yellow, unlinked/pending attention), `processing` (purple, in progress). Ordinary action buttons keep their existing border styles. Outer panels and tables remain square.
+- For API/demo states, pass the untranslated state code to `StatusBadge status`. The shared `status-tone.js` maps these codes consistently across pages and languages. Use an explicit `tone` when a computed state adds context (for example, a return awaiting seller action). Unknown states use the attention color rather than implying success.
+
+- All action buttons use the same pill shape as login. Use the shared `Button` component; the global `--radius-button` token in `src/styles/index.css` also applies to legacy buttons and links rendered as buttons. Keep the pill shape for every action button size and variant, including icon buttons. Combobox triggers inside form fields, such as the phone country-code selector, retain the field's shape.
+- Required fields in Customer and store registration show a red `*` next to their label. Optional fields have no marker.
+
 ## Current flow
 
 Tenant Owner account registration ends before workspace setup:

@@ -27,6 +27,9 @@
 }
 
 :root {
+  --radius-button: 999px;
+  --radius-input: 999px;
+  --input-focus-border: #b5b5b5;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, system-ui, sans-serif;
   color: #171717;
   background: #fff;
@@ -39,8 +42,14 @@ html { scroll-behavior: auto; }
 body { margin: 0; min-width: 320px; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; }
+/* Product-wide button shape; overrides legacy component radius declarations. */
+:root :is(button, [data-slot='button'], [role='button'], input[type='submit'], input[type='button'], input[type='reset']):not([role='combobox']) { border-radius: var(--radius-button) !important; }
 ::selection { background: #dedede; }
 :focus-visible { outline: 2px solid #171717; outline-offset: 3px; }
+/* Single-line entry fields share a soft focus border instead of an outer black ring. */
+:root :is(input:not([type]), input[type='text'], input[type='number'], input[type='search'], input[type='email'], input[type='password'], input[type='tel'], input[type='url'], input[type='date'], input[type='datetime-local'], input[type='time']) { border-radius: var(--radius-input) !important; }
+:root :is(input:not([type]), input[type='text'], input[type='number'], input[type='search'], input[type='email'], input[type='password'], input[type='tel'], input[type='url'], input[type='date'], input[type='datetime-local'], input[type='time']):focus { outline: none; box-shadow: none; border-color: var(--input-focus-border); }
+:root input[aria-invalid='true']:focus { border-color: var(--color-destructive); }
 
 /* Shared motion for gradient rims; animate the paint, keeping content still. */
 @property --gradient-rim-angle {

@@ -1,0 +1,6 @@
+:root .trigger.trigger { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; min-width: 160px; max-width: 100%; padding: 8px 14px; border: 1px solid var(--color-input); border-radius: 999px; background: var(--color-background); color: var(--color-foreground); font-size: 13px; cursor: pointer; }
+.value { flex: 1; text-align: left; white-space: nowrap; }
+.menu { z-index: 100; min-width: max(190px, var(--radix-select-trigger-width)); max-width: calc(100vw - 32px); padding: 4px; border: 1px solid var(--color-border); border-radius: 0; background: var(--color-background); box-shadow: 0 8px 24px rgb(0 0 0 / .1); }
+.option { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 8px 12px; color: var(--color-foreground); font-size: 13px; outline: none; cursor: pointer; }
+.option[data-highlighted], .option[data-state='checked'] { background: var(--color-secondary); }
+.indicator { margin-left: auto; }

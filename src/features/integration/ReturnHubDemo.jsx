@@ -1,6 +1,8 @@
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Clock, PackageCheck, RefreshCw, Scale, ShieldAlert, Truck } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
+import { ChannelSelect } from '@/shared/ui/channel-select'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { shopeeApi } from '@/services/api/shopee'
@@ -10,15 +12,17 @@ import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
 import { dateTime, money, useApiAction } from './apiHelpers'
 import TiktokReturns from './TiktokReturns'
-import { KpiGrid, StageTabs } from './ReturnHubParts'
+import { KpiGrid, ReturnToolbar } from './ReturnHubParts'
+import { Pagination } from '@/shared/ui/pagination'
+import ReturnSplitView from './ReturnSplitView'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { InspectionDialog } from './ShopeeWarehouseReturns'
 import { inspectionLabel, loadWarehouseReturns, pendingInspection } from './warehouseReturns'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 import demo from './ReturnHubDemo.module.css'
+import workspace from './OrderHubWorkspace.module.css'
 
 const HOUR_MS = 3_600_000
-const MAX_VISIBLE_ITEMS = 2
 const PAGE_SIZE = 50
 const RETURN_STATUSES = ['REQUESTED', 'JUDGING', 'PROCESSING', 'ACCEPTED', 'SELLER_DISPUTE', 'CLOSED', 'CANCELLED']
 const SOURCES = { shopee: 'Shopee', tiktok: 'TikTok Shop' }
@@ -234,14 +238,9 @@ export default function ReturnHubDemo() {
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('source')
   const source = Object.hasOwn(SOURCES, requested ?? '') ? requested : 'shopee'
-  const sourceSelect = (
-    <label className={styles.field}>
-      {t('returns.common.returnSource')}
-      <select value={source} onChange={e => setSearchParams(e.target.value === 'shopee' ? {} : { source: e.target.value })}>
-        {Object.entries(SOURCES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select>
-    </label>
-  )
+  const sourceSelect = <ChannelSelect value={source} label={t('returns.common.returnSource')}
+    options={Object.entries(SOURCES).map(([value, label]) => ({ value, label, marketplace: value }))}
+    onValueChange={value => setSearchParams(value === 'shopee' ? {} : { source: value })} />
 
   const Hub = source === 'tiktok' ? TiktokReturns : ShopeeReturnHub
   return <Hub sourceSelect={sourceSelect} />
@@ -258,6 +257,7 @@ function ShopeeReturnHub({ sourceSelect }) {
   )
   const stageTabs = useMemo(() => STAGE_TAB_DEFS.map(tab => ({ id: tab.id, label: t(tab.labelKey) })), [t])
   const [page, setPage] = useState(1)
+  const [activeReturnId, setActiveReturnId] = useState(null)
   const [status, setStatus] = useState('')
   const [awaitingOnly, setAwaitingOnly] = useState(false)
   const [inspectId, setInspectId] = useState(null)
@@ -487,7 +487,15 @@ function ShopeeReturnHub({ sourceSelect }) {
 
   return (
     <div className={demo.hub}>
-      <OwnerPanel title={t('returns.common.overviewTitle')}>
+      <section className={`${workspace.workspace} ${demo.workspace}`} aria-label={t('returns.common.requestsTitle')}>
+        <header className={workspace.header}>
+          <h1>{t('returns.common.title')}</h1>
+          <div className={workspace.actions}><Button variant="outline" aria-label={t('returns.common.refreshReturns')} disabled={resource.loading} onClick={reloadAll}>
+            <RefreshCw size={15} /><span className={workspace.desktopCopy}>{t('returns.common.refreshReturns')}</span>
+          </Button></div>
+        </header>
+        <section className={workspace.slaOverview} aria-label={t('returns.common.overviewTitle')}>
+          <div className={workspace.slaHeading}><h2>{t('returns.common.overviewTitle')}</h2></div>
         <KpiGrid cards={[
           { label: t('returns.kpi.needAction'), value: kpis.needAction, hint: t('returns.kpi.needActionHintShopee'), icon: AlertTriangle, color: '#dc2626', tone: 'kpiAction', active: stage === 'need_action' && !urgentOnly, onClick: () => showStage('need_action') },
           { label: t('returns.kpi.disputeDue'), value: kpis.urgentDue, hint: t('returns.kpi.disputeDueHint'), icon: Clock, color: '#d97706', tone: 'kpiUrgent', active: urgentOnly, onClick: () => showStage('all', { urgent: !urgentOnly }) },
@@ -496,47 +504,11 @@ function ShopeeReturnHub({ sourceSelect }) {
           { label: t('returns.kpi.inDisputeShopee'), value: kpis.dispute, hint: t('returns.kpi.inDisputeShopeeHint'), icon: Scale, color: '#7c3aed', tone: 'kpiDispute', active: stage === 'dispute', onClick: () => showStage('dispute') },
           { label: t('returns.kpi.openRefundValue'), value: money(kpis.openRefundTotal), hint: t('returns.kpi.openRefundValueHint'), icon: ShieldAlert, tone: 'kpiTotal', active: stage === 'all' && !urgentOnly && !awaitingOnly, onClick: () => showStage('all') },
         ]} />
-      </OwnerPanel>
 
-      <OwnerPanel title={t('returns.common.requestsTitle')}>
-        <StageTabs tabs={stageTabs} stage={stage} counts={stageCounts} onSelect={id => showStage(id)} />
-
-        <div className={styles.filters}>
-          {sourceSelect}
-
-          <label className={styles.field}>
-            {t('returns.common.returnStatus')}
-            <select value={status} onChange={e => changeStatus(e.target.value)}>
-              <option value="">{t('returns.common.allStatuses')}</option>
-              {RETURN_STATUSES.map(value => <option key={value}>{value}</option>)}
-            </select>
-          </label>
-
-          <label className={styles.field}>
-            {t('returns.common.sortBy')}
-            <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
-              <option value="DUE_ASC">{t('returns.common.sortDueAsc')}</option>
-              <option value="NEWEST">{t('returns.common.sortNewest')}</option>
-              <option value="AMOUNT_DESC">{t('returns.common.sortAmountDesc')}</option>
-            </select>
-          </label>
-
-          <label className={styles.field}>
-            {t('returns.common.quickSearch')}
-            <input
-              type="search"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder={t('returns.shopee.searchPlaceholder')}
-            />
-          </label>
-
-          <div className={styles.actions}>
-            <Button size="sm" variant="outline" disabled={resource.loading || action.busy} onClick={reloadAll}>
-              <RefreshCw size={14} /> {resource.loading ? t('returns.common.loading') : t('returns.common.refreshReturns')}
-            </Button>
-          </div>
-        </div>
+        </section>
+        <ReturnToolbar sourceSelect={sourceSelect} tabs={stageTabs} stage={stage} counts={stageCounts} onStageChange={id => showStage(id)}
+          status={status} onStatusChange={changeStatus} statuses={RETURN_STATUSES} sortBy={sortBy} onSortChange={setSortBy}
+          sortOptions={[{ value: 'DUE_ASC', label: t('returns.common.sortDueAsc') }, { value: 'NEWEST', label: t('returns.common.sortNewest') }, { value: 'AMOUNT_DESC', label: t('returns.common.sortAmountDesc') }]} query={query} onQueryChange={setQuery} placeholder={t('returns.shopee.searchPlaceholder')} />
 
         <Feedback value={localNotice || action.feedback} />
         {warehouse.error && (
@@ -548,139 +520,57 @@ function ShopeeReturnHub({ sourceSelect }) {
         <ResourceState resource={resource} />
 
         {!resource.loading && !resource.error && (visible.length ? (
-          <DataTable
-            label={t('returns.shopee.tableLabel')}
-            headings={[
-              t('returns.shopee.headings.returnChannel'),
-              t('returns.shopee.headings.returnedItems'),
-              t('returns.shopee.headings.refund'),
-              t('returns.shopee.headings.statusDeadline'),
-              t('returns.shopee.headings.reasonNotes'),
-              t('returns.shopee.headings.warehouseInspection'),
-              t('returns.shopee.headings.actions'),
-            ]}
-          >
-            {visible.map(ret => {
-              const shownItems = ret.items.slice(0, MAX_VISIBLE_ITEMS)
-              const extraCount = ret.items.length - shownItems.length
+          <ReturnSplitView rows={visible} activeId={activeReturnId} onSelect={setActiveReturnId}
+            labels={{
+              empty: t('returns.common.noMatchingReturns'),
+              list: t('returns.shopee.tableLabel'),
+              order: orderId => t('returns.common.orderLabel', { orderId }),
+              refund: t('returns.shopee.headings.refund'),
+              inspection: t('returns.shopee.headings.warehouseInspection'),
+              tracking: t('returns.shopee.detail.returnTracking'),
+              reason: t('returns.shopee.headings.reasonNotes'),
+              item: t('returns.shopee.headings.returnedItems'),
+              quantity: t('returns.shopee.detail.itemsHeadings.qty'),
+            }}
+            typeLabel={ret => ret.solution === 'REFUND' ? t('returns.common.refundOnly') : t('returns.common.returnAndRefund')}
+            inspection={ret => {
               const record = warehouseByReturn.get(ret.id)
-              const rowCls = ret.isDispute ? demo.rowDispute : ret.due?.urgent ? demo.rowUrgent : ''
-              return (
-                <tr key={ret.id} className={rowCls}>
-                  <td>
-                    <strong>{ret.id}</strong>
-                    <p className={styles.note}>{t('returns.common.orderLabel', { orderId: ret.orderId })}</p>
-                    <p>
-                      <span className={`${demo.channelBadge} ${demo.channelShopee}`}>Shopee</span>
-                      <span className={demo.typeBadge}>
-                        {ret.solution === 'REFUND' ? t('returns.common.refundOnly') : t('returns.common.returnAndRefund')}
-                      </span>
-                    </p>
-                    <p className={styles.note}>{t('returns.shopee.buyerLabel', { buyer: ret.buyerUsername })}</p>
-                  </td>
-                  <td>
-                    <div className={demo.itemPreview}>
-                      {shownItems.length ? shownItems.map((item, idx) => (
-                        <div key={idx}>
-                          <strong>{item.qty}×</strong>{' '}
-                          <span className={demo.itemName} title={item.name}>{item.name}</span>
-                          <div className={demo.skuCode}>{item.sku} · {item.variant}</div>
-                        </div>
-                      )) : <span className={styles.note}>—</span>}
-                      {extraCount > 0 && (
-                        <button type="button" className={demo.moreItemsBtn} onClick={() => setDetailId(ret.id)}>
-                          {t('returns.common.moreItems', { count: extraCount })}
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                  <td>
-                    <strong style={{ whiteSpace: 'nowrap' }}>{money(ret.refundAmount)}</strong>
-                    {ret.reverseShippingFee > 0 && <p className={styles.note}>{t('returns.shopee.returnShipping', { amount: money(ret.reverseShippingFee) })}</p>}
-                  </td>
-                  <td>
-                    <span className={`${demo.statusBadge} ${demo[ret.meta.cls]}`}>{ret.meta.label}</span>
-                    {ret.rawStatus === 'PROCESSING' && ret.needsLogistics && !ret.reverseDeliveredAt && (
-                      <p className={styles.note}>
-                        {t('returns.shopee.buyerReturningItem')}
-                        {ret.expectedReturnDate
-                          ? ` ${t('returns.shopee.expectedDate', { date: dateTime(ret.expectedReturnDate) })}`
-                          : ret.buyerReturnDueDate
-                            ? ` ${t('returns.shopee.shipByDate', { date: dateTime(ret.buyerReturnDueDate) })}`
-                            : ''}
-                      </p>
-                    )}
-                    {ret.negotiationStatus === 'PENDING_BUYER_RESPOND' && (
-                      <p className={styles.note}>
-                        {t('returns.shopee.offerPendingBuyer')}{ret.offerAmount ? ` ${money(ret.offerAmount)}` : ''}
-                      </p>
-                    )}
-                    {ret.due && (
-                      <p>
-                        <span className={`${demo.slaBadge} ${demo[ret.due.cls]}`}>
-                          <Clock size={11} /> {ret.due.label}
-                        </span>
-                      </p>
-                    )}
-                    {(ret.disputeDueDate || ret.dueDate) && ret.due && <p className={styles.note}>{t('returns.shopee.dueDate', { date: dateTime(ret.disputeDueDate ?? ret.dueDate) })}</p>}
-                    {ret.trackingNumber && <p className={styles.note}>{t('returns.common.returnTrackingPrefix')} <strong>{ret.trackingNumber}</strong></p>}
-                  </td>
-                  <td>
-                    <span>{ret.reasonText || ret.reason}</span>
-                    {ret.isNfrExempt && (
-                      <p>
-                        <span className={`${demo.statusBadge} ${demo.statusSuccess}`}>{t('returns.shopee.nfrExempt')}</span>
-                      </p>
-                    )}
-                    {ret.rulingNotes && <p className={styles.note}>{ret.rulingNotes}</p>}
-                  </td>
-                  <td>
-                    {warehouse.loading ? t('returns.common.loading') : warehouse.error ? t('returns.common.unavailable') : record ? inspectionLabel(record) : '—'}
-                  </td>
-                  <td>
-                    <div className={demo.compactActions}>
-                      {ret.meta.canConfirmReceipt && (
-                        <Button disabled={action.busy} onClick={() => openRefundConfirmation(ret)}>
-                          {t('returns.common.acceptRefund')}
-                        </Button>
-                      )}
-                      {ret.meta.canOffer && (
-                        <Button size="sm" variant="outline" disabled={action.busy} onClick={() => {
-                          setOfferTarget(ret)
-                          setOfferAmount(String(Math.max(1, Math.round(Number(ret.refundAmount || 0) * 0.5))))
-                          setOfferReason('')
-                        }}>
-                          {t('returns.shopee.proposePartialRefund')}
-                        </Button>
-                      )}
-                      {ret.meta.canDispute && (
-                        <Button size="sm" variant="outline" disabled={action.busy} onClick={() => openDisputeModal(ret)}>
-                          {t('returns.shopee.disputeReturn')}
-                        </Button>
-                      )}
-                      {record && (
-                        <Button size="sm" variant="outline" onClick={() => setInspectId(record.id)}>
-                          {pendingInspection(record) ? t('returns.common.inspect') : t('returns.common.viewInspection')}
-                        </Button>
-                      )}
-                      <Button variant="outline" onClick={() => setDetailId(ret.id)}>{t('returns.common.reviewReturn')}</Button>
-                    </div>
-                  </td>
-                </tr>
-              )
-            })}
-          </DataTable>
+              return warehouse.loading ? t('returns.common.loading') : warehouse.error ? t('returns.common.unavailable') : record ? inspectionLabel(record) : '—'
+            }}
+            renderStatusDetails={ret => <div className={demo.returnDetailNotes}>
+              <span>{t('returns.shopee.buyerLabel', { buyer: ret.buyerUsername })}</span>
+              {ret.due && <span className={`${demo.slaBadge} ${demo[ret.due.cls]}`}><Clock size={11} /> {ret.due.label}</span>}
+              {(ret.disputeDueDate || ret.dueDate) && ret.due && <span>{t('returns.shopee.dueDate', { date: dateTime(ret.disputeDueDate ?? ret.dueDate) })}</span>}
+              {ret.reverseShippingFee > 0 && <span>{t('returns.shopee.returnShipping', { amount: money(ret.reverseShippingFee) })}</span>}
+              {ret.rulingNotes && <span>{ret.rulingNotes}</span>}
+            </div>}
+            renderActions={ret => {
+              const record = warehouseByReturn.get(ret.id)
+              return <>
+                {ret.meta.canConfirmReceipt && <Button disabled={action.busy} onClick={() => openRefundConfirmation(ret)}>{t('returns.common.acceptRefund')}</Button>}
+                {ret.meta.canOffer && <Button size="sm" variant="outline" disabled={action.busy} onClick={() => {
+                  setOfferTarget(ret)
+                  setOfferAmount(String(Math.max(1, Math.round(Number(ret.refundAmount || 0) * 0.5))))
+                  setOfferReason('')
+                }}>{t('returns.shopee.proposePartialRefund')}</Button>}
+                {ret.meta.canDispute && <Button size="sm" variant="outline" disabled={action.busy} onClick={() => openDisputeModal(ret)}>{t('returns.shopee.disputeReturn')}</Button>}
+                {record && <Button size="sm" variant="outline" onClick={() => setInspectId(record.id)}>{pendingInspection(record) ? t('returns.common.inspect') : t('returns.common.viewInspection')}</Button>}
+                <Button variant="outline" onClick={() => setDetailId(ret.id)}>{t('returns.common.reviewReturn')}</Button>
+              </>
+            }}
+          />
         ) : (
-          <p className={styles.empty}>{t('returns.common.noMatchingReturns')}</p>
+          <p className={workspace.empty}>{t('returns.common.noMatchingReturns')}</p>
         ))}
-        {!resource.loading && !resource.error && (page > 1 || resource.data?.more) && (
-          <div className={`${styles.actions} ${styles.pagination}`}>
-            <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('returns.common.previousPage')}</Button>
-            <span>{t('returns.shopee.paginationSummary', { page, total: resource.data?.total || 0 })}</span>
-            <Button variant="secondary" disabled={!resource.data?.more} onClick={() => setPage(page + 1)}>{t('returns.common.nextPage')}</Button>
+        {!resource.loading && !resource.error && (
+          <div className={workspace.footer}>
+            <span>{t('returns.common.countsApplyToPage')}</span>
+            <Pagination page={page} hasNext={Boolean(resource.data?.more)} onPageChange={setPage}
+              label={t('returns.common.requestsTitle')} previousLabel={t('returns.common.previousPage')} nextLabel={t('returns.common.nextPage')}
+              pageLabel={page => t('returns.common.pageNumber', { page })} />
           </div>
         )}
-      </OwnerPanel>
+      </section>
 
       {!resource.loading && unmatched.length > 0 && (
         <OwnerPanel title={t('returns.common.unmatchedTitle')}>
@@ -698,7 +588,7 @@ function ShopeeReturnHub({ sourceSelect }) {
               <tr key={item.id}>
                 <td>{item.external_return_id || item.id}</td>
                 <td>{item.platform_order_id || item.order_id}</td>
-                <td>{item.status}</td>
+                <td><StatusBadge status={item.status}>{item.status}</StatusBadge></td>
                 <td><Button variant="outline" onClick={() => setInspectId(item.id)}>{t('returns.common.inspect')}</Button></td>
               </tr>
             ))}
@@ -799,7 +689,7 @@ function ShopeeReturnHub({ sourceSelect }) {
                     {t('returns.shopee.disputeReturn')}
                   </Button>
                 )}
-                <Button variant="secondary" onClick={() => setDetailId(null)}>{t('returns.common.close')}</Button>
+
               </div>
             </>
           )}

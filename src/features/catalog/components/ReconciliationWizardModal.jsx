@@ -1,5 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, Link2, Sparkles, Unlink, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowRight, Link2, Search, Unlink, X } from 'lucide-react'
+import { Tabs } from 'radix-ui'
+import { Button } from '@/shared/ui/button'
+import { ChannelSelect } from '@/shared/ui/channel-select'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
+import { StatusBadge } from '@/shared/ui/status-badge'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
+import styles from './ReconciliationWizardModal.module.css'
+import ui from '../ProductsPage.module.css'
 import { productApi } from '@/services/api/operations'
 import { useI18n } from '@/shared/i18n'
 
@@ -8,12 +16,21 @@ const formatPrice = (val) => {
   return `${Number(val).toLocaleString('vi-VN')} ₫`
 }
 
+async function fetchUnmappedPools() {
+  const results = await Promise.allSettled([productApi.unmappedListings('SHOPEE'), productApi.unmappedListings('TIKTOK_SHOP')])
+  const items = result => result.status === 'fulfilled' ? (Array.isArray(result.value) ? result.value : Array.isArray(result.value?.data) ? result.value.data : []) : []
+  return { shopee: items(results[0]), tiktok: items(results[1]), failed: results.some(result => result.status === 'rejected') }
+}
+
 export default function ReconciliationWizardModal({ products = [], onClose, onComplete, onNotify }) {
   const { t } = useI18n()
   const [activeTab, setActiveTab] = useState('AUTO')
+  const [query, setQuery] = useState('')
+  const [approvingAll, setApprovingAll] = useState(false)
   const [unmappedShopee, setUnmappedShopee] = useState([])
   const [unmappedTiktok, setUnmappedTiktok] = useState([])
   const [loadingPools, setLoadingPools] = useState(true)
+  const [poolError, setPoolError] = useState(false)
   const [busyKey, setBusyKey] = useState(null)
 
   const [dismissedSkuIds, setDismissedSkuIds] = useState(() => new Set())
@@ -26,20 +43,27 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
 
   const loadUnmapped = async () => {
     setLoadingPools(true)
+    setPoolError(false)
     try {
-      const [spRes, ttRes] = await Promise.all([
-        productApi.unmappedListings('SHOPEE').catch(() => []),
-        productApi.unmappedListings('TIKTOK_SHOP').catch(() => [])
-      ])
-      setUnmappedShopee(Array.isArray(spRes) ? spRes : (Array.isArray(spRes?.data) ? spRes.data : []))
-      setUnmappedTiktok(Array.isArray(ttRes) ? ttRes : (Array.isArray(ttRes?.data) ? ttRes.data : []))
+      const result = await fetchUnmappedPools()
+      setUnmappedShopee(result.shopee)
+      setUnmappedTiktok(result.tiktok)
+      setPoolError(result.failed)
     } finally {
       setLoadingPools(false)
     }
   }
 
   useEffect(() => {
-    loadUnmapped()
+    let active = true
+    fetchUnmappedPools().then(result => {
+      if (!active) return
+      setUnmappedShopee(result.shopee)
+      setUnmappedTiktok(result.tiktok)
+      setPoolError(result.failed)
+      setLoadingPools(false)
+    })
+    return () => { active = false }
   }, [])
 
   const { autoMatched, suggestions, shopeePool, tiktokPool } = useMemo(() => {
@@ -237,10 +261,10 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
   }
 
   const handleApproveAllSuggestions = async () => {
-    for (const item of suggestions) {
-      // eslint-disable-next-line no-await-in-loop
-      await handleApproveSuggestion(item)
-    }
+    setApprovingAll(true)
+    try {
+      for (const item of suggestions) await handleApproveSuggestion(item)
+    } finally { setApprovingAll(false) }
   }
 
   const handleMatchSelectedPair = async () => {
@@ -298,418 +322,85 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
     }
   }
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('catalog.reconciliation.title')}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0, 0, 0, 0.45)',
-        backdropFilter: 'blur(2px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 10000,
-        padding: '16px'
-      }}
-    >
-      <div style={{
-        background: '#ffffff',
-        borderRadius: '12px',
-        border: '1px solid #e5e5e5',
-        width: '100%',
-        maxWidth: '960px',
-        boxShadow: '0 20px 40px rgba(0,0,0,0.2)',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        maxHeight: '90vh'
-      }}>
-        {/* Header */}
-        <div style={{
-          padding: '16px 24px',
-          borderBottom: '1px solid #f0f0f0',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center'
-        }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#171717' }}>
-              {t('catalog.reconciliation.title')}
-            </h3>
-            <span style={{ fontSize: '12px', color: '#737373' }}>
-              {t('catalog.reconciliation.subtitle')}
-            </span>
+  const isBusy = Boolean(busyKey) || approvingAll
+  const matchesQuery = row => [row.productName, row.skuCode, row.sellerSku, row.externalSkuId, row.variantName, row.reason, row.shopee?.sellerSku, row.tiktok?.sellerSku, row.suggestion?.name, row.suggestion?.sellerSku].some(value => String(value || '').toLowerCase().includes(query.trim().toLowerCase()))
+  const matchedRows = autoMatched.filter(matchesQuery)
+  const suggestionRows = suggestions.filter(matchesQuery)
+  const sections = [
+    { value: 'AUTO', label: t('catalog.reconciliation.tabs.auto', { count: autoMatched.length }) },
+    { value: 'SUGGEST', label: t('catalog.reconciliation.tabs.suggest', { count: suggestions.length }) },
+    { value: 'UNMATCHED', label: t('catalog.reconciliation.tabs.unmatched', { shopeeCount: shopeePool.length, tiktokCount: tiktokPool.length }) },
+  ]
+  const pools = [
+    { marketplace: 'shopee', title: t('catalog.reconciliation.unmatchedTab.shopeeCatalogCount', { count: shopeePool.length }), items: shopeePool.filter(matchesQuery), selected: selectedShopee, select: setSelectedShopee, empty: t('catalog.reconciliation.unmatchedTab.allShopeeMatched') },
+    { marketplace: 'tiktok', title: t('catalog.reconciliation.unmatchedTab.tiktokCatalogCount', { count: tiktokPool.length }), items: tiktokPool.filter(matchesQuery), selected: selectedTiktok, select: setSelectedTiktok, empty: t('catalog.reconciliation.unmatchedTab.allTiktokMatched') },
+  ]
+  const empty = text => <div className={styles.empty}>{query ? t('catalog.reconciliation.noSearchResults') : text}</div>
+  return <Dialog open onOpenChange={open => { if (!open && !isBusy) onClose() }}>
+    <DialogContent className={styles.dialog} showCloseButton={false} onEscapeKeyDown={event => { if (isBusy) event.preventDefault() }}>
+      <header className={styles.header}>
+        <DialogTitle>{t('catalog.reconciliation.title')}</DialogTitle>
+        <DialogDescription className="sr-only">{t('catalog.reconciliation.subtitle')}</DialogDescription>
+        <Button size="icon-sm" variant="ghost" aria-label={t('catalog.reconciliation.closeAria')} disabled={isBusy} onClick={onClose}><X size={18} aria-hidden="true" /></Button>
+      </header>
+      <Tabs.Root value={activeTab} onValueChange={setActiveTab} className={styles.workspace}>
+        <div className={styles.toolbar}>
+          <Tabs.List className={styles.tabs} aria-label={t('catalog.reconciliation.sections')}>
+            {sections.map(tab => <Tabs.Trigger key={tab.value} value={tab.value} asChild><Button variant={activeTab === tab.value ? 'secondary' : 'ghost'}>{tab.label}</Button></Tabs.Trigger>)}
+          </Tabs.List>
+          <div className={styles.mobileSections}><ChannelSelect label={t('catalog.reconciliation.sections')} value={activeTab} onValueChange={setActiveTab} options={sections} /></div>
+          <div className={ui.search}><Search size={16} aria-hidden="true" /><input type="search" placeholder={t('catalog.reconciliation.search')} aria-label={t('catalog.reconciliation.search')} value={query} onChange={event => setQuery(event.target.value)} />{query && <Button variant="ghost" size="icon-sm" aria-label={t('catalog.products.actions.clearSearch')} onClick={() => setQuery('')}><X size={14} aria-hidden="true" /></Button>}</div>
+        </div>
+        <Tabs.Content value="AUTO" className={styles.content}>
+          {!matchedRows.length ? empty(t('catalog.reconciliation.autoTab.empty')) : <div className={styles.tableScroll}><table className={styles.table} aria-label={t('catalog.reconciliation.matchedTable')}>
+            <thead><tr><th><ChannelHeading marketplace="shopee" label={t('catalog.reconciliation.autoTab.colShopeeCatalog')} /></th><th>{t('catalog.reconciliation.autoTab.colConnectionReason')}</th><th><ChannelHeading marketplace="tiktok" label={t('catalog.reconciliation.autoTab.colTiktokCatalog')} /></th><th>{t('catalog.reconciliation.autoTab.colAction')}</th></tr></thead>
+            <tbody>{matchedRows.map(row => <tr key={`${row.skuId}-${row.tiktok?.externalSkuId}`}>
+              <td><CatalogSide name={row.productName} sku={row.shopee?.sellerSku || row.skuCode} price={row.shopee?.platformPrice} /></td>
+              <td><StatusBadge>{t('catalog.reconciliation.autoTab.connected')}</StatusBadge><small>{row.reason}</small></td>
+              <td><CatalogSide name={row.productName} sku={row.tiktok?.sellerSku || row.skuCode} price={row.tiktok?.platformPrice} /></td>
+              <td>{row.tiktok?.id && <Button variant="outline" size="sm" className={styles.unlinkButton} disabled={isBusy} onClick={() => handleUnlink(row)}><Unlink size={14} aria-hidden="true" />{t('catalog.reconciliation.autoTab.unlink')}</Button>}</td>
+            </tr>)}</tbody>
+          </table></div>}
+        </Tabs.Content>
+        <Tabs.Content value="SUGGEST" className={styles.content}>
+          {!suggestionRows.length ? empty(t('catalog.reconciliation.suggestTab.empty')) : <>
+            <div className={styles.contextToolbar}><span>{t('catalog.reconciliation.reviewSuggestions')}</span><Button variant="outline" disabled={isBusy} onClick={handleApproveAllSuggestions}>{t('catalog.reconciliation.suggestTab.approveAll', { count: suggestions.length })}</Button></div>
+            <div className={styles.tableScroll}><table className={styles.table} aria-label={t('catalog.reconciliation.suggestionsTable')}>
+              <thead><tr><th><ChannelHeading marketplace="shopee" label={t('catalog.reconciliation.suggestTab.colShopeeItem')} /></th><th>{t('catalog.reconciliation.suggestTab.colConfidenceReason')}</th><th><ChannelHeading marketplace="tiktok" label={t('catalog.reconciliation.suggestTab.colTiktokItem')} /></th><th>{t('catalog.reconciliation.suggestTab.colDecision')}</th></tr></thead>
+              <tbody>{suggestionRows.map(item => {
+                const sug = item.suggestion
+                const spSide = sug.platform === 'SHOPEE' ? { name: sug.name, sku: sug.sellerSku || sug.externalSkuId, price: sug.price } : { name: item.productName, sku: item.shopee?.sellerSku || item.skuCode, price: item.shopee?.platformPrice ?? item.basePrice }
+                const ttSide = sug.platform === 'TIKTOK_SHOP' ? { name: sug.name, sku: sug.sellerSku || sug.externalSkuId, price: sug.price } : { name: item.productName, sku: item.tiktok?.sellerSku || item.skuCode, price: item.tiktok?.platformPrice ?? item.basePrice }
+                return <tr key={item.skuId}><td><CatalogSide {...spSide} /></td><td><StatusBadge tone="processing">{t('catalog.reconciliation.suggestTab.confidenceBadge', { confidence: sug.confidence })}</StatusBadge><small>{sug.reason || t('catalog.reconciliation.reasons.nameAndPriceSimilarity')}</small></td><td><CatalogSide {...ttSide} /></td><td><div className={styles.decisions}><Button variant="outline" size="sm" disabled={isBusy} onClick={() => handleApproveSuggestion(item)}>{t('catalog.reconciliation.suggestTab.approve')}</Button><Button variant="ghost" size="sm" disabled={isBusy} onClick={() => setDismissedSkuIds(prev => new Set(prev).add(item.skuId))}>{t('catalog.reconciliation.suggestTab.dismiss')}</Button></div></td></tr>
+              })}</tbody>
+            </table></div>
+          </>}
+        </Tabs.Content>
+        <Tabs.Content value="UNMATCHED" className={styles.content}>
+          <div className={styles.contextToolbar}>
+            <span className={styles.selection}><span>{selectedShopee?.sellerSku || selectedShopee?.productName || t('catalog.reconciliation.selectShopee')}</span><ArrowRight size={14} aria-hidden="true" /><span>{selectedTiktok?.sellerSku || selectedTiktok?.productName || t('catalog.reconciliation.selectTiktok')}</span></span>
+            <Button disabled={!selectedShopee || !selectedTiktok || isBusy || loadingPools || poolError} onClick={handleMatchSelectedPair}><Link2 size={14} aria-hidden="true" />{t('catalog.reconciliation.unmatchedTab.matchSelectedPair')}</Button>
           </div>
-          <button
-            type="button"
-            aria-label={t('catalog.reconciliation.closeAria')}
-            onClick={onClose}
-            style={{ background: 'transparent', border: 'none', color: '#737373', cursor: 'pointer' }}
-          >
-            <X size={18} />
-          </button>
-        </div>
+          {loadingPools ? <div className={styles.empty} role="status"><StatusBadge tone="processing">{t('catalog.reconciliation.unmatchedTab.loading')}</StatusBadge></div> : poolError ? <div className={styles.empty}><StatusBadge tone="error" role="alert">{t('catalog.reconciliation.poolLoadFailed')}</StatusBadge><Button variant="outline" onClick={loadUnmapped}>{t('catalog.products.actions.retry')}</Button></div> : <div className={styles.pools}>
+            {pools.map(pool => <section className={styles.pool} key={pool.marketplace} aria-label={pool.title}>
+              <h3><ChannelHeading marketplace={pool.marketplace} label={pool.title} /></h3>
+              <div className={styles.poolList}>{!pool.items.length ? empty(pool.empty) : pool.items.map(item => <button key={item.key} type="button" className={styles.item} disabled={isBusy} aria-pressed={pool.selected?.key === item.key} onClick={() => pool.select(pool.selected?.key === item.key ? null : item)}><CatalogSide name={item.productName} sku={item.sellerSku || item.externalSkuId} price={item.price} /></button>)}</div>
+            </section>)}
+          </div>}
+        </Tabs.Content>
+      </Tabs.Root>
+      <footer className={styles.footer}>
+        {isBusy ? <StatusBadge tone="processing" role="status">{t('catalog.reconciliation.saving')}</StatusBadge> : <span />}
+        <Button variant={activeTab === 'AUTO' ? 'default' : 'outline'} disabled={isBusy} onClick={onComplete}>{t('catalog.reconciliation.footer.complete')}</Button>
+      </footer>
+    </DialogContent>
+  </Dialog>
+}
 
-        {/* 3-Step Tabs */}
-        <div style={{ display: 'flex', borderBottom: '1px solid #e5e5e5', background: '#fafafa', padding: '0 24px', gap: '12px' }}>
-          {[
-            { id: 'AUTO', label: t('catalog.reconciliation.tabs.auto', { count: autoMatched.length }) },
-            { id: 'SUGGEST', label: t('catalog.reconciliation.tabs.suggest', { count: suggestions.length }) },
-            { id: 'UNMATCHED', label: t('catalog.reconciliation.tabs.unmatched', { shopeeCount: shopeePool.length, tiktokCount: tiktokPool.length }) }
-          ].map(tab => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              style={{
-                padding: '12px 14px',
-                border: 'none',
-                background: 'transparent',
-                borderBottom: `2px solid ${activeTab === tab.id ? '#171717' : 'transparent'}`,
-                color: activeTab === tab.id ? '#171717' : '#737373',
-                fontWeight: activeTab === tab.id ? 600 : 500,
-                fontSize: '12px',
-                cursor: 'pointer'
-              }}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+function ChannelHeading({ marketplace, label }) {
+  return <span className={styles.channelHeading}><MarketplaceLogo marketplace={marketplace} size={18} decorative />{label}</span>
+}
 
-        {/* Body */}
-        <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
-          {activeTab === 'AUTO' && (
-            autoMatched.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '32px', color: '#737373', fontSize: '13px' }}>
-                {t('catalog.reconciliation.autoTab.empty')}
-              </div>
-            ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid #e5e5e5', color: '#737373', textAlign: 'left', fontSize: '11px', textTransform: 'uppercase' }}>
-                    <th style={{ padding: '8px 10px' }}>{t('catalog.reconciliation.autoTab.colShopeeCatalog')}</th>
-                    <th style={{ padding: '8px 10px', textAlign: 'center' }}>{t('catalog.reconciliation.autoTab.colConnectionReason')}</th>
-                    <th style={{ padding: '8px 10px' }}>{t('catalog.reconciliation.autoTab.colTiktokCatalog')}</th>
-                    <th style={{ padding: '8px 10px', textAlign: 'right' }}>{t('catalog.reconciliation.autoTab.colAction')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {autoMatched.map(row => (
-                    <tr key={`${row.skuId}-${row.tiktok?.externalSkuId}`} style={{ borderBottom: '1px solid #f5f5f5' }}>
-                      <td style={{ padding: '10px' }}>
-                        <div style={{ fontWeight: 600, color: '#171717' }}>{row.productName}</div>
-                        <div style={{ fontSize: '11px', color: '#525252' }}>
-                          <span style={{ fontFamily: 'monospace' }}>{row.shopee?.sellerSku || row.skuCode}</span> · {formatPrice(row.shopee?.platformPrice)}
-                        </div>
-                      </td>
-                      <td style={{ padding: '10px', textAlign: 'center' }}>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 600, color: '#16a34a', background: '#f0fdf4', border: '1px solid #bbf7d0', padding: '2px 8px', borderRadius: '12px' }}>
-                          <CheckCircle2 size={12} /> {t('catalog.reconciliation.autoTab.connected')}
-                        </span>
-                        <div style={{ fontSize: '11px', color: '#737373', marginTop: '4px' }}>{row.reason}</div>
-                      </td>
-                      <td style={{ padding: '10px' }}>
-                        <div style={{ fontWeight: 600, color: '#171717' }}>{row.productName}</div>
-                        <div style={{ fontSize: '11px', color: '#525252' }}>
-                          <span style={{ fontFamily: 'monospace' }}>{row.tiktok?.sellerSku || row.skuCode}</span> · {formatPrice(row.tiktok?.platformPrice)}
-                        </div>
-                      </td>
-                      <td style={{ padding: '10px', textAlign: 'right' }}>
-                        {row.tiktok?.id && (
-                          <button
-                            type="button"
-                            disabled={busyKey === `unlink-${row.skuId}`}
-                            onClick={() => handleUnlink(row)}
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              padding: '5px 10px',
-                              borderRadius: '6px',
-                              border: '1px solid #e5e5e5',
-                              background: '#ffffff',
-                              color: '#525252',
-                              fontSize: '11px',
-                              fontWeight: 500,
-                              cursor: 'pointer'
-                            }}
-                          >
-                            <Unlink size={12} /> {t('catalog.reconciliation.autoTab.unlink')}
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )
-          )}
-
-          {activeTab === 'SUGGEST' && (
-            suggestions.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '32px', color: '#737373', fontSize: '13px' }}>
-                {t('catalog.reconciliation.suggestTab.empty')}
-              </div>
-            ) : (
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
-                  <button
-                    type="button"
-                    onClick={handleApproveAllSuggestions}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: '6px',
-                      border: 'none',
-                      background: '#171717',
-                      color: '#ffffff',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    {t('catalog.reconciliation.suggestTab.approveAll', { count: suggestions.length })}
-                  </button>
-                </div>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
-                  <thead>
-                    <tr style={{ borderBottom: '1px solid #e5e5e5', color: '#737373', textAlign: 'left', fontSize: '11px', textTransform: 'uppercase' }}>
-                      <th style={{ padding: '8px 10px' }}>{t('catalog.reconciliation.suggestTab.colShopeeItem')}</th>
-                      <th style={{ padding: '8px 10px', textAlign: 'center' }}>{t('catalog.reconciliation.suggestTab.colConfidenceReason')}</th>
-                      <th style={{ padding: '8px 10px' }}>{t('catalog.reconciliation.suggestTab.colTiktokItem')}</th>
-                      <th style={{ padding: '8px 10px', textAlign: 'right' }}>{t('catalog.reconciliation.suggestTab.colDecision')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {suggestions.map(item => {
-                      const sug = item.suggestion
-                      const spSide = sug.platform === 'SHOPEE'
-                        ? { name: sug.name, sku: sug.sellerSku || sug.externalSkuId, price: sug.price }
-                        : { name: item.productName, sku: item.shopee?.sellerSku || item.skuCode, price: item.shopee?.platformPrice ?? item.basePrice }
-                      const ttSide = sug.platform === 'TIKTOK_SHOP'
-                        ? { name: sug.name, sku: sug.sellerSku || sug.externalSkuId, price: sug.price }
-                        : { name: item.productName, sku: item.tiktok?.sellerSku || item.skuCode, price: item.tiktok?.platformPrice ?? item.basePrice }
-
-                      return (
-                        <tr key={item.skuId} style={{ borderBottom: '1px solid #f5f5f5' }}>
-                          <td style={{ padding: '10px' }}>
-                            <div style={{ fontWeight: 600, color: '#171717' }}>{spSide.name}</div>
-                            <div style={{ fontSize: '11px', color: '#525252' }}>
-                              <span style={{ fontFamily: 'monospace' }}>{spSide.sku}</span> · {formatPrice(spSide.price)}
-                            </div>
-                          </td>
-                          <td style={{ padding: '10px', textAlign: 'center' }}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 700, background: '#171717', color: '#ffffff', padding: '2px 8px', borderRadius: '4px' }}>
-                              <Sparkles size={11} /> {t('catalog.reconciliation.suggestTab.confidenceBadge', { confidence: sug.confidence })}
-                            </span>
-                            <div style={{ fontSize: '11px', color: '#737373', marginTop: '4px' }}>
-                              {sug.reason || t('catalog.reconciliation.reasons.nameAndPriceSimilarity')}
-                            </div>
-                          </td>
-                          <td style={{ padding: '10px' }}>
-                            <div style={{ fontWeight: 600, color: '#171717' }}>{ttSide.name}</div>
-                            <div style={{ fontSize: '11px', color: '#525252' }}>
-                              <span style={{ fontFamily: 'monospace' }}>{ttSide.sku}</span> · {formatPrice(ttSide.price)}
-                            </div>
-                          </td>
-                          <td style={{ padding: '10px', textAlign: 'right', whiteSpace: 'nowrap' }}>
-                            <button
-                              type="button"
-                              disabled={busyKey === `approve-${item.skuId}`}
-                              onClick={() => handleApproveSuggestion(item)}
-                              style={{
-                                padding: '5px 10px',
-                                borderRadius: '6px',
-                                border: 'none',
-                                background: '#16a34a',
-                                color: '#ffffff',
-                                fontSize: '11px',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                marginRight: '6px'
-                              }}
-                            >
-                              {t('catalog.reconciliation.suggestTab.approve')}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDismissedSkuIds(prev => new Set(prev).add(item.skuId))}
-                              style={{
-                                padding: '5px 10px',
-                                borderRadius: '6px',
-                                border: '1px solid #e5e5e5',
-                                background: '#ffffff',
-                                color: '#525252',
-                                fontSize: '11px',
-                                cursor: 'pointer'
-                              }}
-                            >
-                              {t('catalog.reconciliation.suggestTab.dismiss')}
-                            </button>
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )
-          )}
-
-          {activeTab === 'UNMATCHED' && (
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', padding: '10px 14px', background: '#fafafa', border: '1px solid #e5e5e5', borderRadius: '8px' }}>
-                <span style={{ fontSize: '12px', color: '#525252' }}>
-                  {t('catalog.reconciliation.unmatchedTab.hintPrefix')}
-                  <strong>Shopee</strong>
-                  {t('catalog.reconciliation.unmatchedTab.hintMiddle')}
-                  <strong>TikTok Shop</strong>
-                  {t('catalog.reconciliation.unmatchedTab.hintSuffix')}
-                </span>
-                <button
-                  type="button"
-                  disabled={!selectedShopee || !selectedTiktok || busyKey === 'match-pair'}
-                  onClick={handleMatchSelectedPair}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    padding: '7px 14px',
-                    borderRadius: '6px',
-                    border: 'none',
-                    background: selectedShopee && selectedTiktok ? '#171717' : '#e5e5e5',
-                    color: selectedShopee && selectedTiktok ? '#ffffff' : '#a3a3a3',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                    cursor: selectedShopee && selectedTiktok ? 'pointer' : 'not-allowed'
-                  }}
-                >
-                  <Link2 size={14} /> {t('catalog.reconciliation.unmatchedTab.matchSelectedPair')}
-                </button>
-              </div>
-
-              {loadingPools ? (
-                <div style={{ padding: '24px', textAlign: 'center', color: '#737373', fontSize: '12px' }}>
-                  {t('catalog.reconciliation.unmatchedTab.loading')}
-                </div>
-              ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                  {/* Shopee Pool */}
-                  <div style={{ border: '1px solid #e5e5e5', borderRadius: '8px', overflow: 'hidden' }}>
-                    <div style={{ padding: '10px 12px', background: '#fff7ed', borderBottom: '1px solid #fed7aa', fontSize: '12px', fontWeight: 700, color: '#c2410c' }}>
-                      {t('catalog.reconciliation.unmatchedTab.shopeeCatalogCount', { count: shopeePool.length })}
-                    </div>
-                    <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
-                      {shopeePool.length === 0 ? (
-                        <div style={{ padding: '20px', textAlign: 'center', color: '#737373', fontSize: '12px' }}>{t('catalog.reconciliation.unmatchedTab.allShopeeMatched')}</div>
-                      ) : (
-                        shopeePool.map(item => {
-                          const isSelected = selectedShopee?.key === item.key
-                          return (
-                            <button
-                              key={item.key}
-                              type="button"
-                              onClick={() => setSelectedShopee(isSelected ? null : item)}
-                              style={{
-                                width: '100%',
-                                textAlign: 'left',
-                                padding: '10px 12px',
-                                border: 'none',
-                                borderBottom: '1px solid #f5f5f5',
-                                background: isSelected ? '#fff7ed' : '#ffffff',
-                                outline: isSelected ? '2px solid #ea580c' : 'none',
-                                cursor: 'pointer',
-                                display: 'block'
-                              }}
-                            >
-                              <div style={{ fontWeight: 600, fontSize: '12px', color: '#171717' }}>{item.productName}</div>
-                              <div style={{ fontSize: '11px', color: '#737373', marginTop: '2px' }}>
-                                <span style={{ fontFamily: 'monospace' }}>{item.sellerSku || item.externalSkuId}</span> · {formatPrice(item.price)}
-                              </div>
-                            </button>
-                          )
-                        })
-                      )}
-                    </div>
-                  </div>
-
-                  {/* TikTok Pool */}
-                  <div style={{ border: '1px solid #e5e5e5', borderRadius: '8px', overflow: 'hidden' }}>
-                    <div style={{ padding: '10px 12px', background: '#f5f5f5', borderBottom: '1px solid #e5e5e5', fontSize: '12px', fontWeight: 700, color: '#171717' }}>
-                      {t('catalog.reconciliation.unmatchedTab.tiktokCatalogCount', { count: tiktokPool.length })}
-                    </div>
-                    <div style={{ maxHeight: '260px', overflowY: 'auto' }}>
-                      {tiktokPool.length === 0 ? (
-                        <div style={{ padding: '20px', textAlign: 'center', color: '#737373', fontSize: '12px' }}>{t('catalog.reconciliation.unmatchedTab.allTiktokMatched')}</div>
-                      ) : (
-                        tiktokPool.map(item => {
-                          const isSelected = selectedTiktok?.key === item.key
-                          return (
-                            <button
-                              key={item.key}
-                              type="button"
-                              onClick={() => setSelectedTiktok(isSelected ? null : item)}
-                              style={{
-                                width: '100%',
-                                textAlign: 'left',
-                                padding: '10px 12px',
-                                border: 'none',
-                                borderBottom: '1px solid #f5f5f5',
-                                background: isSelected ? '#f4f4f5' : '#ffffff',
-                                outline: isSelected ? '2px solid #171717' : 'none',
-                                cursor: 'pointer',
-                                display: 'block'
-                              }}
-                            >
-                              <div style={{ fontWeight: 600, fontSize: '12px', color: '#171717' }}>{item.productName}</div>
-                              <div style={{ fontSize: '11px', color: '#737373', marginTop: '2px' }}>
-                                <span style={{ fontFamily: 'monospace' }}>{item.sellerSku || item.externalSkuId}</span> · {formatPrice(item.price)}
-                              </div>
-                            </button>
-                          )
-                        })
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div style={{
-          padding: '14px 24px',
-          borderTop: '1px solid #f0f0f0',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          background: '#fafafa'
-        }}>
-          <span style={{ fontSize: '11px', color: '#737373' }}>
-            {t('catalog.reconciliation.footer.note')}
-          </span>
-          <button
-            type="button"
-            onClick={onComplete}
-            style={{
-              padding: '8px 16px',
-              background: '#171717',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '6px',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer'
-            }}
-          >
-            {t('catalog.reconciliation.footer.complete')}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
+function CatalogSide({ name, sku, price }) {
+  return <div className={styles.catalogSide}><strong>{name}</strong><small><span>{sku || '—'}</span><span>{formatPrice(price)}</span></small></div>
 }

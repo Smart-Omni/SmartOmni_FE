@@ -11,6 +11,7 @@ const ok = (route, data) => route.fulfill({ contentType: 'application/json', bod
 const fail = (route, status, message) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ success: false, message }) })
 
 async function setup(page, handler, role = 'TENANT_ADMIN', pro = false) {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname
     if (!path.startsWith('/api/')) return route.continue()
@@ -28,7 +29,7 @@ async function login(page) {
   await page.getByLabel('Email address').fill('owner@example.test')
   await page.getByLabel('Password', { exact: true }).fill('Testing@123')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page).toHaveURL(/\/(merchant\/shops|admin\/profile)$/)
+  await expect(page).toHaveURL(/\/(merchant\/shops|admin\/tenants)$/)
 }
 
 test('TikTok OAuth forwards code/state without Shopee shop_id and keeps the selected marketplace', async ({ page, baseURL }) => {
@@ -39,11 +40,12 @@ test('TikTok OAuth forwards code/state without Shopee shop_id and keeps the sele
     return false
   })
   await login(page)
-  await page.getByRole('combobox', { name: 'Marketplace', exact: true }).selectOption('tiktok-shop')
+  await page.getByRole('combobox', { name: 'Marketplace', exact: true }).click()
+  await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
   await page.getByRole('button', { name: 'Connect TikTok Shop', exact: true }).click()
   await expect.poll(() => callbacks).toBe(1)
   await expect(page).toHaveURL(/merchant\/shops\?marketplace=tiktok-shop$/)
-  await expect(page.getByRole('combobox', { name: 'Marketplace', exact: true })).toHaveValue('tiktok-shop')
+  await expect(page.getByRole('combobox', { name: 'Marketplace', exact: true })).toHaveText('TikTok Shop')
 })
 
 test('TikTok configuration error and callback denial stay visible without fake connection', async ({ page }) => {
@@ -52,9 +54,12 @@ test('TikTok configuration error and callback denial stay visible without fake c
     return false
   })
   await login(page)
-  await page.getByRole('combobox', { name: 'Marketplace', exact: true }).selectOption('tiktok-shop')
+  await page.getByRole('combobox', { name: 'Marketplace', exact: true }).click()
+  await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
   await page.getByRole('button', { name: 'Connect TikTok Shop', exact: true }).click()
   await expect(page.getByRole('alert')).toHaveText('TikTok authorization is not configured')
+  await expect(page.getByRole('combobox', { name: 'Marketplace', exact: true })).toHaveCSS('border-radius', '999px')
+  await page.screenshot({ path: 'artifacts/shop-channel-select.png' })
   await page.goto('/merchant/channels/tiktok-shop/callback?error=access_denied')
   await expect(page.getByRole('alert')).toHaveText('access_denied')
   await page.goto('/merchant/channels/tiktok/callback?state=missing-code')
@@ -73,11 +78,15 @@ test('TikTok import/warehouse/price operations use only TikTok endpoints', async
   })
   await login(page)
   await page.goto('/merchant/manager/imports?marketplace=tiktok-shop')
-  await page.getByRole('button', { name: 'Import TikTok Shop products' }).click()
+  await page.getByRole('button', { name: 'Synchronize', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Import TikTok Shop products', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Import #8' })).toBeVisible()
-  await page.getByRole('button', { name: 'Sync warehouses' }).click()
-  await expect(page.getByRole('status')).toHaveText('2 warehouses synchronized.')
-  await page.getByRole('button', { name: 'Sync prices', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+  await page.getByRole('button', { name: 'Synchronize', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Sync warehouses', exact: true }).click()
+  await expect(page.getByRole('status')).toContainText('2 warehouses synchronized.')
+  await page.getByRole('button', { name: 'Synchronize', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Sync prices', exact: true }).click()
   await expect(page.getByRole('status')).toContainText('1 anomalies flagged')
   expect(called).toContain(tiktokProducts + '/products/import')
 })

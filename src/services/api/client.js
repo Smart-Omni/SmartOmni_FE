@@ -11,7 +11,7 @@ export class ApiError extends Error {
   constructor(message, status, code) { super(message); this.name = 'ApiError'; this.status = status; this.code = code }
 }
 
-// Shop-session errors get a fixed, localized message whatever the backend wording.
+// Keep backend messages intact; use localized guidance only when no message is supplied.
 const codeMessages = {
   TENANT_MISMATCH: 'auth.apiErrors.tenantMismatch',
   TENANT_LOCKED: 'auth.apiErrors.tenantLocked',
@@ -35,7 +35,7 @@ async function failure(error) {
     try { body = JSON.parse(await body.text()) } catch { body = null }
   }
   const code = body?.code || body?.errorCode
-  if (codeMessages[code]) return new ApiError(t(codeMessages[code]), error.response?.status, code)
+  if (codeMessages[code]) return new ApiError(body?.message || t(codeMessages[code]), error.response?.status, code)
   return new ApiError(apiMessage(body?.message, error.response?.status === 502 ? t('common.apiErrors.backendStarting') : error.response ? t('common.apiErrors.requestFailed', { status: error.response.status }) : t('common.apiErrors.cannotReachApi')), error.response?.status, body?.code || body?.errorCode)
 }
 

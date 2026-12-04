@@ -29,7 +29,7 @@ export function CustomerRegisterPage() {
     } catch (failure) { setNotice(failure.message) }
   }
   if (session?.role === 'CUSTOMER') return <Navigate to="/store/everyday-studio" replace />
-  return <AuthLayout compact showInfoCard={false} showBackLink={false} footer={<>Already have an account? <Link to="/auth/login?account=customer">Sign in</Link></>}>
+  return <AuthLayout compact showInfoCard={false} footer={<>Already have an account? <Link to="/auth/login?account=customer">Sign in</Link></>}>
     <div className={`${styles.container} ${pageStyles.container}`}>
       <div className={`${styles.intro} ${pageStyles.intro}`}><p className={styles.eyebrow}>CUSTOMER</p><h1>Create your customer account.</h1><p className={styles.subtitle}>Shop your everyday favourites and collect loyalty points.</p></div>
       <form noValidate onSubmit={submit} aria-label="Customer registration">
