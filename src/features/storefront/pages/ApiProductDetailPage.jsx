@@ -20,7 +20,7 @@ export default function ApiProductDetailPage() {
   const loader = useCallback(signal => storefrontApi.product(storeSlug, productId, signal), [storeSlug, productId])
   const resource = useApiResource(loader)
   const product = resource.data
-  const back = <Link className={styles.back} to={base}><ArrowLeft size={14} aria-hidden="true" />{t('storefront.apiProductDetail.backToAll')}</Link>
+  const back = <Link className={styles.back} to={base || '/'}><ArrowLeft size={14} aria-hidden="true" />{t('storefront.apiProductDetail.backToAll')}</Link>
 
   if (resource.loading) return <section className={styles.detail} aria-busy="true">{back}<p role="status">{t('storefront.apiProductDetail.loadingProduct')}</p></section>
   if (resource.error || !product) return <section className={styles.detail}>{back}
