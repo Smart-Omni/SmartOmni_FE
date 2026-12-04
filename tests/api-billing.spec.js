@@ -58,7 +58,7 @@ async function openCheckout(page) {
 
 async function openBilling(page) {
   await page.goto('/merchant/billing')
-  await expect(page.getByRole('heading', { name: 'Plans & upgrades', exact: true })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Plans & upgrades', exact: true })).toBeVisible()
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)))
 }
 
@@ -90,7 +90,9 @@ test('parent renders keep the countdown, and closing stops polling and resets th
   await openCheckout(page)
   await page.clock.runFor(2000)
   await expect(page.getByText('Valid for: 14:58', { exact: true })).toBeVisible()
-  await page.getByLabel('Invoice status').selectOption('PENDING')
+  // Exercise the parent filter update without dismissing the modal payment session.
+  await page.locator('[role="combobox"][aria-label="Invoice status"]').evaluate(element => element.click())
+  await page.getByRole('option', { name: 'Pending', exact: true }).evaluate(element => element.click())
   await expect(page.getByText('Valid for: 14:58', { exact: true })).toBeVisible()
   await page.clock.runFor(1000)
   await expect(page.getByText('Valid for: 14:57', { exact: true })).toBeVisible()
@@ -147,3 +149,59 @@ for (const source of ['countdown', 'server']) {
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 }
+
+
+test('billing layout prioritizes invoice history, filters invoices and keeps both plans usable on mobile', async ({ page }) => {
+  const state = await setup(page)
+  state.summary = { isPro: true, planName: 'PRO', periodEnd: '2026-12-31', daysRemaining: 27 }
+  state.invoices = [
+    { id: 1, invoiceNumber: 'INV-PAID', status: 'PAID', amount: 499000, paymentCode: 'PRO0001', period: 'December 2026' },
+    { id: 2, invoiceNumber: 'INV-PENDING', status: 'PENDING', amount: 499000, paymentCode: 'PRO0002' },
+  ]
+  await openBilling(page)
+  const table = page.getByRole('table', { name: 'Invoice history' })
+  await expect(table).toBeVisible()
+  const plans = page.getByRole('region', { name: 'Plans & upgrades' })
+  expect((await table.boundingBox()).y).toBeLessThan((await plans.boundingBox()).y)
+  await expect(page.getByRole('combobox', { name: 'Invoice status' })).toHaveCSS('border-radius', '999px')
+  await page.getByRole('combobox', { name: 'Invoice status' }).click()
+  await page.getByRole('option', { name: 'Pending', exact: true }).click()
+  await expect(table.getByRole('row')).toHaveCount(2)
+  await expect(table).toContainText('INV-PENDING')
+  await page.getByRole('combobox', { name: 'Invoice status' }).click()
+  await page.getByRole('option', { name: 'All statuses', exact: true }).click()
+  for (const width of [1440, 1280, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    const pro = page.getByRole('article', { name: 'SmartOmni Pro', exact: true })
+    await expect(pro).toHaveCSS('border-radius', '20px')
+    await expect(pro).toHaveCSS('background-color', 'rgb(23, 23, 23)')
+    await expect(page.getByRole('article', { name: 'Free', exact: true })).toHaveCSS('border-radius', '20px')
+    await page.screenshot({ path: `artifacts/billing-b-${width}.png`, fullPage: true })
+  }
+  await table.getByRole('button', { name: 'Details', exact: true }).first().click()
+  await expect(page.getByRole('dialog')).toContainText('PRO0001')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'vi'))
+  await page.clock.resume()
+  await page.reload()
+  await expect(page.getByRole('table', { name: 'Lịch sử hóa đơn' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: 'artifacts/billing-b-vi-375.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.screenshot({ path: 'artifacts/billing-b-vi-1440.png', fullPage: true })
+})
+
+test('early renewal keeps the Pro checkout action and animated rim supports reduced motion', async ({ page }) => {
+  const state = await setup(page)
+  state.summary = { isPro: true, planName: 'PRO', daysRemaining: 4, canRenewEarly: true, periodEnd: '2026-12-05' }
+  await openBilling(page)
+  await expect(page.getByRole('button', { name: 'Renew Pro early (4 days remaining)', exact: true })).toBeEnabled()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const rim = page.getByRole('article', { name: 'SmartOmni Pro', exact: true })
+  await expect(rim).toHaveCSS('animation-name', 'none')
+  await page.getByRole('button', { name: 'Renew Pro early (4 days remaining)', exact: true }).click()
+  await expect(page.getByRole('dialog').getByText('Waiting for bank transfer...', { exact: true })).toBeVisible()
+  expect(state.checkoutCount).toBe(1)
+})

@@ -1,4 +1,10 @@
 export default {
+  summary: {
+    label: 'Thông tin gói hiện tại',
+    periodEnd: 'Hạn sử dụng',
+    freePeriod: 'Không giới hạn thời gian',
+    renewalDescription: 'Gia hạn để tiếp tục sử dụng dịch vụ.',
+  },
   errors: {
     checkoutFailed: 'Không thể khởi tạo thanh toán SePay. Vui lòng thử lại.',
   },
@@ -51,6 +57,13 @@ export default {
     },
   },
   invoices: {
+    description: 'Tra cứu hoá đơn và thông tin giao dịch.',
+    count: 'Hiển thị {count} / {total} hoá đơn',
+    noMatches: 'Không có hoá đơn phù hợp với trạng thái đã chọn.',
+    paidLabel: 'Đã thanh toán',
+    pendingLabel: 'Chờ thanh toán',
+    failedLabel: 'Thất bại',
+
     title: 'Lịch sử hóa đơn',
     statusLabel: 'Trạng thái hóa đơn',
     statusAll: 'Tất cả trạng thái',
