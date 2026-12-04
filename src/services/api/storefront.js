@@ -19,7 +19,17 @@ export function productPriceRange(product) {
   return { min: prices.length ? Math.min(...prices) : null, soldOut: !buyable.length, channels: [...new Set(offers.map(offer => offer.platform))] }
 }
 
-export { validSubdomain, isHostedDomain, tenantSubdomainFromHost, linkedShopSubdomain } from './host'
+export {
+  validSubdomain,
+  isHostedDomain,
+  tenantSubdomainFromHost,
+  linkedShopSubdomain,
+  currentShopSubdomain,
+  baseDomainFromHost,
+  tenantDisplayHost,
+  storefrontUrl,
+  rootAppUrl,
+} from './host'
 
 export function tenantWebsiteUrl(value) {
   if (!value) return undefined

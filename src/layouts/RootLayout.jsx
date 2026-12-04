@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useI18n } from '@/shared/i18n'
+import { apiMode } from '@/services/api/config'
+import { currentShopSubdomain } from '@/services/api/storefront'
 import styles from './RootLayout.module.css'
 
 const titleKeys = {
@@ -37,7 +39,11 @@ export function RootLayout() {
   const { t, lang } = useI18n()
 
   useEffect(() => {
-    const key = titleKeys[pathname] || (pathname.startsWith('/merchant/') ? 'common.titles.merchantWorkspace' : pathname.startsWith('/admin') ? 'common.titles.adminPlatform' : pathname.startsWith('/store/') ? 'common.titles.storefront' : 'common.titles.notFound')
+    const onTenantSubdomain = apiMode && Boolean(currentShopSubdomain())
+    const storefrontSubdomainRoute = onTenantSubdomain && (pathname === '/' || pathname.startsWith('/products/') || pathname === '/flash-sale' || pathname === '/assistant')
+    const key = storefrontSubdomainRoute
+      ? 'common.titles.storefront'
+      : titleKeys[pathname] || (pathname.startsWith('/merchant/') ? 'common.titles.merchantWorkspace' : pathname.startsWith('/admin') ? 'common.titles.adminPlatform' : pathname.startsWith('/store/') ? 'common.titles.storefront' : 'common.titles.notFound')
     document.title = t(key)
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname, lang, t])
