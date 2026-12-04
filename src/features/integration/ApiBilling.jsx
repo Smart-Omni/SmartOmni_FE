@@ -153,23 +153,24 @@ export default function ApiBilling() {
 
       <Dialog open={Boolean(selectedInvoice)} onOpenChange={open => { if (!open) setSelectedInvoice(null) }}>
         <DialogContent className={styles.dialog}>
-          <DialogTitle>{t('billing.invoices.dialogTitle', { number: selectedInvoice?.invoiceNumber || `INV-${selectedInvoice?.id}` })}</DialogTitle>
-          <DialogDescription>{t('billing.invoices.dialogDescription')}</DialogDescription>
-          {selectedInvoice && <dl className={styles.details}>
-            <div><dt>{t('billing.invoices.fields.invoiceNumber')}</dt><dd>{selectedInvoice.invoiceNumber || `INV-${selectedInvoice.id}`}</dd></div>
-            <div><dt>{t('billing.invoices.fields.subscriptionPlan')}</dt><dd>{t('billing.plans.pro.name')}</dd></div>
+          <DialogTitle className={styles.dialogTitle}>{t('billing.invoices.dialogTitle', { number: selectedInvoice?.invoiceNumber || `INV-${selectedInvoice?.id}` })}</DialogTitle>
+          <DialogDescription className={styles.dialogDescription}>{t('billing.invoices.dialogDescription')}</DialogDescription>
+          {selectedInvoice && <>
+          <div className={styles.invoiceHero}>
+            <div><span>{t('billing.invoices.fields.amount')}</span><strong>{money(selectedInvoice.amount, locale)}</strong><small>{t('billing.plans.pro.name')}</small></div>
+            <StatusBadge status={String(selectedInvoice.status).toUpperCase()}>{invoiceStatusLabel(selectedInvoice.status)}</StatusBadge>
+          </div>
+          <dl className={styles.details}>
             <div><dt>{t('billing.invoices.fields.paymentMethod')}</dt><dd>{selectedInvoice.paymentMethod || t('billing.invoices.fields.defaultPaymentMethod')}</dd></div>
             <div><dt>{t('billing.invoices.fields.transferReference')}</dt><dd className={styles.copyReference}><code>{selectedInvoice.paymentCode || `PRO000${selectedInvoice.id}`}</code>
-              <Button type="button" variant="outline" size="sm" onClick={() => copyToClipboard(selectedInvoice.paymentCode || `PRO000${selectedInvoice.id}`)}>
-                {copiedCode ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}{t(copiedCode ? 'billing.invoices.copied' : 'billing.invoices.copy')}
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t(copiedCode ? 'billing.invoices.copied' : 'billing.invoices.copy')} title={t(copiedCode ? 'billing.invoices.copied' : 'billing.invoices.copy')} onClick={() => copyToClipboard(selectedInvoice.paymentCode || `PRO000${selectedInvoice.id}`)}>
+                {copiedCode ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               </Button></dd></div>
             <div><dt>{t('billing.invoices.fields.sepayTransactionId')}</dt><dd>{selectedInvoice.gatewayTransactionId || '—'}</dd></div>
             <div><dt>{t('billing.invoices.fields.billingPeriod')}</dt><dd>{selectedInvoice.period || t('billing.invoices.defaultPeriod')}</dd></div>
-            <div><dt>{t('billing.invoices.fields.amount')}</dt><dd>{money(selectedInvoice.amount, locale)}</dd></div>
-            <div><dt>{t('billing.invoices.fields.status')}</dt><dd><StatusBadge status={String(selectedInvoice.status).toUpperCase()}>{invoiceStatusLabel(selectedInvoice.status)}</StatusBadge></dd></div>
             <div><dt>{t('billing.invoices.fields.paidAt')}</dt><dd>{selectedInvoice.paidAt ? new Date(selectedInvoice.paidAt).toLocaleString(locale) : '—'}</dd></div>
             <div><dt>{t('billing.invoices.fields.dueDate')}</dt><dd>{selectedInvoice.dueDate || '—'}</dd></div>
-          </dl>}
+          </dl></>}
         </DialogContent>
       </Dialog>
       <SepayVietQrModal open={Boolean(checkoutData)} checkout={checkoutData} onClose={() => setCheckoutData(null)} onSuccess={handlePaymentSuccess} />

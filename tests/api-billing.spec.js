@@ -250,3 +250,22 @@ test('flipping plan cards changes only the preview and preserves the current sub
   await page.screenshot({ path: 'artifacts/billing-card-pro-mobile.png', fullPage: true })
   expect(state.checkoutCount).toBe(0)
 })
+
+
+test('invoice detail popup is compact, square and keeps payment references readable', async ({ page }) => {
+  const state = await setup(page)
+  state.summary = { isPro: true, planName: 'PRO', periodEnd: '2026-12-31' }
+  state.invoices = [{ id: 3, invoiceNumber: 'INV-3', status: 'PAID', amount: 499000, paymentCode: 'PRO000300003', gatewayTransactionId: '56577', period: '2026-12-02 - 2027-01-02', paidAt: '2026-12-02T02:02:27Z', dueDate: '2026-12-02' }]
+  await openBilling(page)
+  await page.getByRole('button', { name: 'Details', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toHaveCSS('border-radius', '0px')
+  await expect(dialog).toContainText('PRO000300003')
+  await expect(dialog).toContainText('56577')
+  await expect(dialog.getByRole('button', { name: 'Copy', exact: true })).toBeVisible()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(async () => { const box = await dialog.boundingBox(); return box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 900 }).toBe(true)
+    await page.screenshot({ path: `artifacts/invoice-detail-${width}.png` })
+  }
+})
