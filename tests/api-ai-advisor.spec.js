@@ -21,6 +21,7 @@ const err = (route, status, code, message) => route.fulfill({
 })
 
 async function loginAsOwner(page) {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', location.pathname === '/auth/login' ? 'en' : 'vi'))
   await page.goto('/auth/login')
   await page.getByLabel('Email address').fill('owner@example.test')
   await page.getByLabel('Password', { exact: true }).fill('Testing@123')
@@ -212,7 +213,7 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
       const body = route.request().postDataJSON()
       return ok(route, {
         discountPercent: body.discountPercent,
-        avgPlatformFeeRatePct: 10.0,
+        avgPlatformFeeRatePct: 10.0, shopeeFeeRatePct: 10.0, tiktokFeeRatePct: 12.5, shopeeFeeRateSource: 'FINANCE_SNAPSHOTS', tiktokFeeRateSource: 'FINANCE_SNAPSHOTS',
         feeRateSource: 'FINANCE_SNAPSHOTS',
         lossRiskCount: 1,
         lowMarginCount: 0,
@@ -241,7 +242,7 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
         upliftPct: body.upliftPct,
         campaignDays: body.campaignDays,
         discountPercent: body.discountPercent,
-        avgPlatformFeeRatePct: 10.0,
+        avgPlatformFeeRatePct: 10.0, shopeeFeeRatePct: 10.0, tiktokFeeRatePct: 12.5, shopeeFeeRateSource: 'FINANCE_SNAPSHOTS', tiktokFeeRateSource: 'FINANCE_SNAPSHOTS',
         stockoutRiskCount: 1,
         totalExtraReorderUnits: 24,
         estimatedExtraCapital: 2400000,
@@ -278,38 +279,60 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
   // Generate first snapshot
   await page.getByRole('button', { name: /Tạo phân tích đầu tiên/i }).click()
   await expect(page.getByText('Túi tote Everyday có thể cạn trước thời gian nhập hàng.')).toBeVisible()
-  await expect(page.getByText(/1 sự kiện sắp diễn ra trong chu kỳ nhập hàng/i)).toBeVisible()
-  await expect(page.getByText(/3 sản phẩm.*chưa đối chiếu với SKU SmartOmni/i)).toBeVisible()
+  await expect(page.getByText(/1 sự kiện Lịch sale ảnh hưởng chu kỳ nhập hàng/i)).toBeVisible()
+  await expect(page.getByText(/3 sản phẩm.*chưa đối chiếu SKU SmartOmni/i)).toBeVisible()
 
   // Edit planning config
   await page.getByRole('button', { name: /Tham số nhập hàng/i }).click()
   await page.getByLabel('Thời gian nhập hàng (ngày)').fill('5')
   await page.getByLabel('Lô nhập tối thiểu (MOQ)').fill('12')
   await page.getByRole('button', { name: /Lưu tham số/i }).click()
-  await expect(page.getByText(/Đã lưu tham số nhập hàng/i)).toBeVisible()
+  await expect(page.getByText(/Đã lưu tham số\./i)).toBeVisible()
   await page.getByRole('button', { name: 'Đóng cửa sổ tham số' }).click()
 
+  await expect(page.locator('main h1')).toHaveCount(1)
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/ai-workspace-${width}.png`, fullPage: true })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
+
   // Pre-sale margin guardrail check (Phase 2)
-  await page.getByLabel('Mức giảm giá dự kiến (%)').fill('25')
-  await page.getByRole('button', { name: /Kiểm tra biên lợi nhuận/i }).click()
+  await page.getByRole('tab', { name: /Lợi nhuận & Định giá Sale/ }).click()
+  await page.getByRole('button', { name: '-20%', exact: true }).click()
   await expect(page.getByText('Nguy cơ lỗ', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Phí sàn ước tính 10,0%/i)).toBeVisible()
+  await expect(page.getByText(/Phí Shopee: 10,0%/i)).toBeVisible()
 
   // Interactive What-If campaign simulator
-  await page.getByLabel('Mức tăng nhu cầu giả định (%)').fill('100')
-  await page.getByRole('button', { name: /Chạy giả lập What-If/i }).click()
+  await page.getByRole('tab', { name: /Giả lập chiến dịch/ }).click()
+  await page.getByLabel('Tăng nhu cầu (%)').fill('100')
+  await page.getByRole('button', { name: /Chạy mô phỏng/i }).click()
   await expect(page.getByText('Hết hàng trong sale', { exact: true })).toBeVisible()
-  await expect(page.getByText(/Cần nhập thêm 24 sp/i)).toBeVisible()
+  await expect(page.getByRole('cell', { name: '+24 sp', exact: true })).toBeVisible()
 
   // Open Gemini Chat modal and send first turn
-  await page.getByRole('button', { name: /Chat với AI Advisor/i }).click()
-  await page.getByLabel('Tin nhắn cho AI Advisor').fill('SKU nào cần nhập trước?')
+  await page.getByRole('button', { name: /Chat với Trợ lý Omni/i }).click()
+  const dialog = page.getByRole('dialog', { name: 'Trợ lý Omni', exact: true })
+  await expect(dialog).toBeVisible()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    const box = await dialog.boundingBox()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
+    await page.screenshot({ path: `artifacts/ai-chat-welcome-${width}.png` })
+  }
+  await page.getByLabel('Tin nhắn cho Trợ lý Omni').fill('SKU nào cần nhập trước?')
   await page.getByRole('button', { name: 'Gửi tin nhắn' }).click()
   await expect(page.getByText('Bạn nên ưu tiên nhập 60 sp cho ET-NT-01 trước Ngày đôi 12.12.')).toBeVisible()
-  await expect(page.getByText(/Snapshot 7 ngày · 1 sự kiện sắp tới/i)).toBeVisible()
+  await expect(page.getByText(/Phân tích 7 ngày · 1 sự kiện sắp tới/i)).toBeVisible()
 
   // Second turn triggers 503 AI_LLM_NOT_CONFIGURED -> graceful inline alert
-  await page.getByLabel('Tin nhắn cho AI Advisor').fill('Kiểm tra sức khỏe shop')
+  await page.getByLabel('Tin nhắn cho Trợ lý Omni').fill('Kiểm tra sức khỏe shop')
   await page.getByRole('button', { name: 'Gửi tin nhắn' }).click()
-  await expect(page.getByText(/chưa được cấu hình GEMINI_API_KEY/i)).toBeVisible()
+  await expect(page.getByText(/Trợ lý Omni hiện chưa sẵn sàng trên máy chủ/i)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Chat với Trợ lý Omni/i })).toBeFocused()
 })

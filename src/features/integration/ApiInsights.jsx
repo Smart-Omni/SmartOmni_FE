@@ -11,6 +11,10 @@ import { productApi } from '@/services/api/operations'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { useI18n } from '@/shared/i18n'
 import styles from './InsightsDemo.module.css'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
+import { LoadingState } from '@/shared/ui/loading-state'
+import OmniChatArtwork from './OmniChatArtwork'
+import WorkspaceFilter from './WorkspaceFilter'
 
 const number = value => new Intl.NumberFormat('vi-VN').format(Math.round(Number(value || 0)))
 const decimal = value => (value == null ? '—' : Number(value).toFixed(1).replace('.', ','))
@@ -113,7 +117,7 @@ function FormattedChatContent({ content }) {
     if (/^[-*_]{3,}$/.test(trimmed)) {
       flushPara()
       flushList()
-      blocks.push(<hr key={`hr-${blocks.length}`} style={{ border: 0, borderTop: '1px solid #e4ece8', margin: '6px 0' }} />)
+      blocks.push(<hr key={`hr-${blocks.length}`} className={styles.advisorChatDivider} />)
       continue
     }
     const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/)
@@ -350,6 +354,7 @@ export default function ApiInsights() {
   const [sendingChat, setSendingChat] = useState(false)
   const [chatError, setChatError] = useState('')
   const chatEndRef = useRef(null)
+  const chatLauncherRef = useRef(null)
   const autoAppliedEventRef = useRef(false)
   const autoOpenedAskAiRef = useRef(false)
 
@@ -506,7 +511,7 @@ export default function ApiInsights() {
   }, [setSearchParams])
 
   useEffect(() => {
-    if (chatOpen) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    if (chatOpen && (chatMessages.length || sendingChat)) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [chatMessages, chatOpen, sendingChat])
 
   const loadInitialData = useCallback(async (signal) => {
@@ -903,8 +908,7 @@ export default function ApiInsights() {
       <div className={`${styles.page} ${styles.advPage}`}>
         <div className={styles.advHeader}>
           <div>
-            <span className={styles.eyebrow}><Sparkles size={14} /> {t('insights.advisor.eyebrow')}</span>
-            <h2>{t('insights.advisor.headline')}</h2>
+            <h1>{t('portal.nav.items.aiInsights')}</h1>
             <p>{t('insights.advisor.subtitlePro')}</p>
           </div>
         </div>
@@ -925,33 +929,15 @@ export default function ApiInsights() {
     <div className={`${styles.page} ${styles.advPage}`}>
       <header className={styles.advHeader}>
         <div>
-          <span className={styles.eyebrow}><Sparkles size={14} /> {t('insights.advisor.eyebrow')}</span>
-          <h2>{t('insights.advisor.headline')}</h2>
+          <h1>{t('portal.nav.items.aiInsights')}</h1>
           <p>{t('insights.advisor.subtitle')}</p>
         </div>
       </header>
 
       <div className={styles.advToolbar}>
-        <label className={styles.advSelect}>
-          <span>{t('insights.advisor.salesPeriod')}</span>
-          <select aria-label={t('insights.advisor.salesPeriodAria')} value={period} onChange={e => { setPeriod(e.target.value); setHistoryError(null) }}>
-            <optgroup label={t('insights.advisor.shortTerm')}>
-              <option value="7">{pick('7 ngày gần nhất', 'Last 7 days')}</option>
-              <option value="30">{pick('30 ngày gần nhất', 'Last 30 days')}</option>
-            </optgroup>
-            <optgroup label={t('insights.advisor.mediumTerm')}>
-              <option value="60">{pick('60 ngày gần nhất', 'Last 60 days')}</option>
-              <option value="90">{pick('90 ngày gần nhất', 'Last 90 days')}</option>
-              <option value="180">{pick('180 ngày gần nhất', 'Last 180 days')}</option>
-            </optgroup>
-            <optgroup label={t('insights.advisor.longTerm')}>
-              <option value="365">{pick('365 ngày · 1 năm', '365 days · 1 year')}</option>
-              <option value="730">{pick('730 ngày · 2 năm', '730 days · 2 years')}</option>
-              <option value="1095">{pick('1.095 ngày · 3 năm', '1,095 days · 3 years')}</option>
-            </optgroup>
-          </select>
-          <ChevronDown size={15} />
-        </label>
+        <WorkspaceFilter label={t('insights.advisor.salesPeriodAria')} value={period}
+          onChange={value => { setPeriod(value); setHistoryError(null) }}
+          options={[7, 30, 60, 90, 180, 365, 730, 1095].map(days => ({ value: String(days), label: pick(`${number(days)} ngày gần nhất`, `Last ${days.toLocaleString('en-US')} days`) }))} />
 
         <label className={styles.advisorUpliftToggle}>
           <input
@@ -993,17 +979,19 @@ export default function ApiInsights() {
         </div>
       )}
 
+      {loading && <LoadingState title={t('insights.common.loadingDots')} />}
+
       {/* Compact KPI Strip */}
       {snapshot && (
         <section className={styles.advKpiGrid} aria-label={t('insights.advisor.kpiStripAria')}>
           <article className={`${styles.advKpiCard} ${urgentProducts.length > 0 ? styles.advKpiWarn : ''}`}>
             <span><AlertTriangle size={14} /> {t('insights.advisor.kpiUrgentSkus')}</span>
-            <strong>{number(urgentProducts.length)} <small style={{ fontSize: 13, fontWeight: 600, color: '#748880' }}>{t('insights.advisor.kpiWarningsSuffix', { count: number(warningProducts.length) })}</small></strong>
+            <strong>{number(urgentProducts.length)} <small style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-muted-foreground)' }}>{t('insights.advisor.kpiWarningsSuffix', { count: number(warningProducts.length) })}</small></strong>
             <small>{urgentProducts.length > 0 ? t('insights.advisor.kpiUrgentHint') : t('insights.advisor.kpiSafeHint')}</small>
           </article>
           <article className={styles.advKpiCard}>
             <span><Boxes size={14} /> {t('insights.advisor.kpiReorderTitle')}</span>
-            <strong>{number(snapshot.summary?.totalSuggestedReorderUnits || 0)} <small style={{ fontSize: 13, fontWeight: 600, color: '#748880' }}>{pick('sp', 'units')}</small></strong>
+            <strong>{number(snapshot.summary?.totalSuggestedReorderUnits || 0)} <small style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-muted-foreground)' }}>{pick('sp', 'units')}</small></strong>
             <small>{snapshot.summary?.estimatedReorderCost > 0 ? t('insights.advisor.kpiReorderCost', { amount: currency(snapshot.summary.estimatedReorderCost) }) : t('insights.advisor.kpiReorderMissingCost')}</small>
           </article>
           <article className={styles.advKpiCard}>
@@ -1069,6 +1057,13 @@ export default function ApiInsights() {
           <SlidersHorizontal size={16} /> {t('insights.advisor.tabSimulator')}
         </button>
       </nav>
+      <div className={styles.advMobileTabs}>
+        <WorkspaceFilter label={t('insights.advisor.tabsAria')} value={activeTab} onChange={switchTab} options={[
+          { value: 'inventory', label: t('insights.advisor.tabInventory') },
+          { value: 'margin', label: t('insights.advisor.tabMargin') },
+          { value: 'simulator', label: t('insights.advisor.tabSimulator') },
+        ]} />
+      </div>
 
       {/* ==================== TAB 1: INVENTORY & REORDER ==================== */}
       {activeTab === 'inventory' && (
@@ -1080,7 +1075,7 @@ export default function ApiInsights() {
             <button type="button" disabled={generating} onClick={generateSnapshot}><Sparkles size={15} /> Tạo phân tích đầu tiên</button>
           </section>
         ) : snapshot ? (
-          <div style={{ display: 'grid', gap: 16 }}>
+          <div className={styles.advisorInventoryBody}>
             {(Number(period) !== snapshot.periodDays || includeCalendarUplift !== snapshot.includeCalendarUplift) && (
               <div className={styles.advisorSnapshotNotice}>
                 <Clock3 size={15} />
@@ -1257,7 +1252,7 @@ export default function ApiInsights() {
                     })}
                     {!filteredInventoryProducts.length && (
                       <tr>
-                        <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#6b8077' }}>
+                        <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: 'var(--color-muted-foreground)' }}>
                           Không tìm thấy SKU nào khớp bộ lọc hiện tại.
                         </td>
                       </tr>
@@ -1316,7 +1311,7 @@ export default function ApiInsights() {
           <div className={styles.advDiscountPanel}>
             <div className={styles.advDiscountRow}>
               <div className={styles.advSliderWrap}>
-                <span style={{ fontWeight: 700, color: '#1d493a', whiteSpace: 'nowrap' }}>Mức giảm giá dự kiến</span>
+                <span style={{ fontWeight: 700, color: 'var(--color-foreground)', whiteSpace: 'nowrap' }}>Mức giảm giá dự kiến</span>
                 <input
                   aria-label="Mức giảm giá dự kiến (%)"
                   type="range"
@@ -1363,7 +1358,7 @@ export default function ApiInsights() {
                   placeholder="Tự động"
                   value={marginCustomFee}
                   onChange={e => setMarginCustomFee(e.target.value)}
-                  style={{ width: 88, height: 32, padding: '0 8px', border: '1px solid #cfdcd6', borderRadius: 7, fontSize: 12.5 }}
+                  style={{ width: 88, height: 32, padding: '0 8px', border: '1px solid var(--color-input)', borderRadius: 7, fontSize: 12.5 }}
                 />
               </label>
             </div>
@@ -1492,14 +1487,14 @@ export default function ApiInsights() {
                 })}
                 {!marginLoading && !filteredMarginItems.length && (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#6b8077' }}>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--color-muted-foreground)' }}>
                       Không có SKU nào khớp bộ lọc.
                     </td>
                   </tr>
                 )}
                 {marginLoading && !marginResult && (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: '#6b8077' }}>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--color-muted-foreground)' }}>
                       Đang tính biên lợi nhuận cho từng sàn...
                     </td>
                   </tr>
@@ -1530,15 +1525,15 @@ export default function ApiInsights() {
 
           <form
             onSubmit={e => { e.preventDefault(); executeWhatIf() }}
-            style={{ display: 'grid', gap: 12, padding: 16, borderRadius: 12, border: '1px solid #dfeae4', background: '#f8fbfa' }}
+            className={styles.advScenarioForm}
           >
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056' }}>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)' }}>
                 Chọn nhanh từ Lịch sale sắp tới
                 <select
                   value={selectedEventKey}
                   onChange={e => applyCalendarEventToSimulator(e.target.value, false)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
                 >
                   <option value="">— Kịch bản tùy chỉnh —</option>
                   {calendarEvents.map(ev => (
@@ -1549,12 +1544,12 @@ export default function ApiInsights() {
                 </select>
               </label>
 
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056' }}>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)' }}>
                 Sàn chạy chiến dịch
                 <select
                   value={whatIfPlatform}
                   onChange={e => setWhatIfPlatform(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
                 >
                   <option value="BOTH">Cả hai sàn (Shopee &amp; TikTok)</option>
                   <option value="SHOPEE">Chỉ Shopee</option>
@@ -1562,12 +1557,12 @@ export default function ApiInsights() {
                 </select>
               </label>
 
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056' }}>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)' }}>
                 Phạm vi SKU
                 <select
                   value={whatIfSkuId}
                   onChange={e => setWhatIfSkuId(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
                 >
                   <option value="">Top 15 SKU đang bán</option>
                   {products.map(p => (
@@ -1578,7 +1573,7 @@ export default function ApiInsights() {
             </div>
 
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056', width: 155 }}>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)', width: 155 }}>
                 Tăng nhu cầu (%)
                 <input
                   type="number"
@@ -1587,10 +1582,10 @@ export default function ApiInsights() {
                   step={5}
                   value={whatIfUplift}
                   onChange={e => setWhatIfUplift(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056', width: 125 }}>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)', width: 125 }}>
                 Số ngày sale
                 <input
                   type="number"
@@ -1598,10 +1593,10 @@ export default function ApiInsights() {
                   max={30}
                   value={whatIfDays}
                   onChange={e => setWhatIfDays(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: '#456056', width: 135 }}>
+              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)', width: 135 }}>
                 Giảm giá (%)
                 <input
                   type="number"
@@ -1610,7 +1605,7 @@ export default function ApiInsights() {
                   step={1}
                   value={whatIfDiscount}
                   onChange={e => setWhatIfDiscount(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid #d4e2db', background: '#fff', fontSize: 13 }}
+                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
                 />
               </label>
               <button type="submit" className={styles.advisorGenerateButton} disabled={whatIfLoading} style={{ height: 38 }}>
@@ -1629,7 +1624,7 @@ export default function ApiInsights() {
             </div>
 
             {selectedCalEvent?.prediction && (
-              <p style={{ margin: 0, fontSize: 12, color: '#396254' }}>
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--color-muted-foreground)' }}>
                 Đang dùng dự báo cho <strong>{selectedCalEvent.name}</strong>: +{decimal(selectedCalEvent.effectiveUpliftPct ?? selectedCalEvent.prediction.predictedUpliftPct)}%
                 {selectedCalEvent.prediction.sampleEventCount > 0 ? ` (từ ${selectedCalEvent.prediction.sampleEventCount} sự kiện lịch sử cùng loại)` : ''}.
               </p>
@@ -1857,6 +1852,8 @@ export default function ApiInsights() {
       <button
         type="button"
         className={styles.advisorChatLauncher}
+        ref={chatLauncherRef}
+        data-chat-open={chatOpen}
         aria-label={t('insights.advisor.chatLauncherAria')}
         title={t('insights.advisor.chatLauncherTitle')}
         style={launcherPos ? { left: launcherPos.x, top: launcherPos.y, right: 'auto', bottom: 'auto' } : undefined}
@@ -1867,14 +1864,14 @@ export default function ApiInsights() {
       >
         <MessageCircle size={24} />
       </button>
-      {chatOpen && (
-        <div className={styles.advisorChatBackdrop} onMouseDown={e => { if (e.target === e.currentTarget) setChatOpen(false) }}>
-          <section className={styles.advisorChatModal} role="dialog" aria-modal="true" aria-labelledby="advisor-chat-title">
+      <Dialog open={chatOpen} onOpenChange={setChatOpen}>
+          <DialogContent className={styles.advisorChatModal} showCloseButton={false}
+            onCloseAutoFocus={event => { event.preventDefault(); chatLauncherRef.current?.focus() }}>
             <header className={styles.advisorChatHeader}>
               <span><MessageCircle size={19} /></span>
               <div>
-                <strong id="advisor-chat-title">{t('insights.advisor.chatTitle')}</strong>
-                <small>{t('insights.advisor.chatSubtitle')}</small>
+                <DialogTitle asChild><strong>{t('insights.advisor.chatTitle')}</strong></DialogTitle>
+                <DialogDescription asChild><small>{t('insights.advisor.chatSubtitle')}</small></DialogDescription>
               </div>
               <button type="button" aria-label={t('insights.advisor.chatCloseAria')} onClick={() => setChatOpen(false)}><X size={19} /></button>
             </header>
@@ -1921,9 +1918,12 @@ export default function ApiInsights() {
                   {loadingMessages && <p className={styles.advisorChatSidebarEmpty}>{t('insights.advisor.chatLoadingMessages')}</p>}
                   {!loadingMessages && !chatMessages.length && (
                     <div className={styles.advisorChatWelcome}>
-                      <span><Sparkles size={20} /></span>
-                      <strong>{t('insights.advisor.chatWelcomeTitle')}</strong>
-                      <p>{t('insights.advisor.chatWelcomeDesc')}</p>
+                      <div className={styles.advisorChatHero}>
+                        <div><span className={styles.advisorChatEyebrow}>SMARTOMNI AI</span>
+                          <h2>{t('insights.advisor.chatWelcomeTitle')}</h2>
+                          <p>{t('insights.advisor.chatWelcomeDesc')}</p></div>
+                        <OmniChatArtwork className={styles.advisorChatArtwork} />
+                      </div>
                       <div className={styles.advPromptSectionLabel}>
                         <Lightbulb size={13} /> {t('insights.advisor.chatPromptSectionLabel')}
                       </div>
@@ -1979,9 +1979,8 @@ export default function ApiInsights() {
                 </form>
               </main>
             </div>
-          </section>
-        </div>
-      )}
+          </DialogContent>
+      </Dialog>
     </div>
   )
 }
