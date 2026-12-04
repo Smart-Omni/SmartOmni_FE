@@ -3,7 +3,8 @@ import { AlertTriangle, CalendarDays, PackageX, RotateCcw, ShoppingBag, Trending
 import { insightsApi } from '@/services/api/insights'
 import { useI18n } from '@/shared/i18n'
 import MetricInfoHint from './MetricInfoHint'
-import styles from './InsightsDemo.module.css'
+import { LoadingState } from '@/shared/ui/loading-state'
+import styles from './InsightsWorkspace.module.css'
 
 const PERIOD_OPTIONS = [
   { days: 7, key: 'insights.common.days7' },
@@ -73,7 +74,7 @@ export default function ApiOrderOutcomes({ embedded = false }) {
       {state.error && <div className={styles.historyRangeNotice}>{state.error}</div>}
 
       {state.loading && !data ? (
-        <div className={styles.card}><p>{t('insights.outcomes.loadingSummary')}</p></div>
+        <LoadingState title={t('insights.outcomes.loadingSummary')} />
       ) : data && (
         <>
           {!embedded && (

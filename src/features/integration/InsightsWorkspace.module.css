@@ -128,3 +128,83 @@
 .channelProductsHeading > span { flex: none; color: var(--color-muted-foreground); font-size: 10px; }
 
 .salesPanel[data-section='products'] { height: 360px; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: #d1d6dc transparent; }
+
+.shopHealthPage .metricGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shopHealthPage .healthMetricHealthy > strong { color: #276749; }
+.shopHealthPage .healthMetricWarning > strong, .shopHealthPage .healthMetricAttention > strong { color: #866007; }
+.shopHealthPage .healthMetricDanger > strong { color: #b42332; }
+.shopHealthGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.healthPlatformCard { min-width: 0; padding: 24px; }
+.healthPlatformCard + .healthPlatformCard { border-left: 1px solid var(--color-border); }
+.healthPlatformHeader { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.healthPlatformHeader > div:first-child { display: flex; align-items: center; gap: 9px; }
+.healthPlatformHeader > div:first-child > div { display: flex; flex-direction: column-reverse; gap: 4px; }
+.healthPlatformHeader h3 { margin: 0; font-size: 17px; font-weight: 500; }
+.healthPlatformHeader > div:first-child span { color: var(--color-muted-foreground); font-size: 11px; }
+.healthHeaderPills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.healthPeriodPill { color: var(--color-muted-foreground); font-size: 11px; line-height: 1.6; }
+.penaltySummary, .healthRateHero { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
+.penaltySummary > div, .healthRateHero > div { display: grid; gap: 9px; }
+.penaltySummary strong, .healthRateHero strong { font-size: 30px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.penaltySummary small { margin-left: 4px; font-size: 12px; font-weight: 400; }
+.penaltyHealthy strong, .healthRateHeroHealthy strong { color: #276749; }
+.penaltyWarning strong, .healthRateHeroCaution strong { color: #866007; }
+.penaltyDanger strong, .healthRateHeroWarning strong { color: #b42332; }
+.penaltyBreakdown { display: grid; gap: 5px; margin-top: 12px; font-size: 11px; line-height: 1.7; color: var(--color-muted-foreground); }
+.penaltyCycle { color: var(--color-muted-foreground); }
+.healthDivider { height: 14px; }
+.healthRateRow { padding: 18px 0 8px; }
+.healthRateHeading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.healthRateHeading > strong { min-width: 0; font-size: 12px; font-weight: 400; }
+.healthRateHeading > span { font-size: 19px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.healthRateTrack { margin: 12px 0 9px; height: 4px; overflow: hidden; border-radius: 999px; background: var(--color-muted); }
+.healthRateTrack i { display: block; height: 100%; }
+.healthShopeeBar { background: #d28a58; } .healthTiktokBar { background: #536778; }
+.healthRateHealthy .healthRateHeading > span { color: #276749; } .healthRateHealthy .healthRateTrack i { background: #67a284; }
+.healthRateCaution .healthRateHeading > span { color: #866007; } .healthRateCaution .healthRateTrack i { background: #c9a250; }
+.healthRateWarning .healthRateHeading > span { color: #b42332; } .healthRateWarning .healthRateTrack i { background: #c77b82; }
+.healthRateMeta { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 6px 12px; color: var(--color-muted-foreground); }
+.healthRateMeta small, .healthRateMeta > span { font-size: 11px; line-height: 1.6; }
+.healthRateHero > span { color: var(--color-muted-foreground); font-size: 11px; text-align: right; line-height: 1.7; }
+.healthStateNotice { display: grid; gap: 8px; padding: 28px 0; color: var(--color-muted-foreground); font-size: 12px; line-height: 1.7; }
+.healthStateNotice strong { color: var(--color-foreground); font-size: 14px; font-weight: 500; }
+.lateOrdersCallout { display: flex; align-items: start; gap: 9px; margin-top: 22px; padding: 12px 14px; background: var(--color-muted); font-size: 12px; }
+.lateOrdersCallout > svg { flex: none; margin-top: 2px; color: var(--color-muted-foreground); }
+.lateOrdersCallout > span { display: grid; gap: 5px; }
+.lateOrdersCallout strong { font-size: 12px; font-weight: 500; }
+.lateOrdersCallout small { color: var(--color-muted-foreground); font-size: 11px; line-height: 1.6; }
+.lateOrdersCalloutWarning > svg, .lateOrdersCalloutWarning strong { color: #866007; }
+.guideInline { margin-top: 12px; color: var(--color-muted-foreground); font-size: 11px; line-height: 1.7; }
+.guideInline summary { cursor: pointer; width: fit-content; } .guideInline p { margin: 8px 0 0; }
+.outcomeTrendSection { min-width: 0; padding-top: 20px; border-top: 1px solid var(--color-border); }
+.outcomeTrendSection > .outcomeSectionHeading { padding-inline: 24px; }
+.outcomeSectionHeading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.outcomeSectionHeading h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.outcomeSectionHeading h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--color-foreground); }
+.outcomeSectionHeading p { margin: 7px 0 0; font-size: 12px; line-height: 1.6; color: var(--color-muted-foreground); }
+.embeddedOutcomes { border: 0; }
+.embeddedToolbar { border-bottom: 0; padding-block: 14px; }
+:root .embeddedOutcomes .periodSwitch > button { --radius-button: 0px; border: 0; border-bottom: 2px solid transparent; border-radius: 0 !important; background: transparent; }
+.embeddedOutcomes .periodSwitch > button[aria-pressed='true'] { border-bottom-color: var(--color-foreground); }
+.outcomeReasonGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.card { min-width: 0; padding: 20px 24px; }
+.outcomeReasonGrid > .card + .card { border-left: 1px solid var(--color-border); }
+.outcomePanelIcon { color: var(--color-muted-foreground); }
+.reasonLegend { display: grid; grid-template-columns: minmax(0, 1fr) 85px 85px; gap: 10px; padding-block: 18px 8px; font-size: 11px; color: var(--color-muted-foreground); }
+.reasonLegend > span:not(:first-child) { display: inline-flex; align-items: center; gap: 6px; }
+.reasonLegend i { width: 6px; height: 6px; border-radius: 50%; }
+.shopeeDot, .reasonShopeeBar { background: #d28a58; } .tiktokDot, .reasonTiktokBar { background: #536778; }
+.reasonList { display: grid; }
+.reasonRow { display: grid; grid-template-columns: minmax(0, 1fr) 85px 85px; gap: 10px; align-items: center; padding: 13px 0; }
+.reasonRow > strong { font-size: 12px; font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
+.reasonBarLine { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; align-items: center; }
+.reasonBarLine > span { color: var(--color-muted-foreground); font-size: 10px; }
+.reasonBarLine > strong { font-size: 11px; font-weight: 500; }
+.reasonBarTrack { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 999px; background: var(--color-muted); }
+.reasonBarTrack i { display: block; height: 100%; }
+@media (max-width: 1000px) { .shopHealthPage .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; } .shopHealthPage .metricCard:nth-child(2) { border-right: 0; } .shopHealthPage .metricCard:nth-child(3) { padding-left: 0; } }
+@media (max-width: 800px) { .shopHealthGrid, .outcomeReasonGrid { grid-template-columns: minmax(0, 1fr); } .healthPlatformCard + .healthPlatformCard, .outcomeReasonGrid > .card + .card { border-left: 0; border-top: 1px solid var(--color-border); } }
+@media (max-width: 480px) { .healthPlatformCard, .card { padding: 20px 16px; } .outcomeTrendSection > .outcomeSectionHeading { padding-inline: 16px; } .healthPlatformHeader { gap: 10px; } .healthRateHeading .metricLabel { min-height: 0; } .reasonLegend, .reasonRow { grid-template-columns: minmax(0, 1fr) 65px 65px; gap: 8px; } }
+
+.eyebrow { color: var(--color-muted-foreground); font-size: 11px; }
+.outcomeMetricCompact > strong { font-size: 18px; line-height: 1.4; }

@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => { await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en')) })
+
 const ownerAuth = {
   access_token: 'api-access',
   refresh_token: 'api-refresh',
@@ -129,24 +131,24 @@ test('Shop Health renders fixed policy periods, interactive (?) hints, and decou
   const tracker = await setupRoutes(page, availableHealth)
   await loginAndOpenHealth(page)
 
-  await expect(page.getByText('2 điểm').first()).toBeVisible()
-  await expect(page.getByText('6,8%').first()).toBeVisible()
-  await expect(page.getByText('5,4%').first()).toBeVisible()
-  await expect(page.getByText('Ước tính từ Order API')).toBeVisible()
+  await expect(page.getByText('2 pts').first()).toBeVisible()
+  await expect(page.getByText('6.8%').first()).toBeVisible()
+  await expect(page.getByText('5.4%').first()).toBeVisible()
+  await expect(page.getByText('SmartOmni estimate')).toBeVisible()
 
   // (?) popover opens on click and closes on Escape
-  const lsrHintBtn = page.getByRole('button', { name: /Giải thích chỉ số: Tỷ lệ giao hàng trễ/i }).first()
+  const lsrHintBtn = page.getByRole('button', { name: /Metric explanation:.*Late Shipment/i }).first()
   await lsrHintBtn.click()
-  await expect(page.getByRole('tooltip')).toContainText('Shopee AccountHealth API')
+  await expect(page.getByRole('tooltip')).toContainText('Shopee does not support 7/30-day filtering.')
   await page.keyboard.press('Escape')
   await expect(page.getByRole('tooltip')).toHaveCount(0)
 
   // Toggling 30 ngày in Hủy & Hoàn updates outcomes without re-fetching health
-  await page.getByRole('button', { name: '30 ngày', exact: true }).click()
+  await page.getByRole('button', { name: '30 days', exact: true }).click()
   await expect.poll(() => tracker.outcomeDaysCalled).toContain(30)
   expect(tracker.getHealthCalls()).toBe(1)
-  await expect(page.getByText('57 đơn · 4,9% trên số đơn đã đặt')).toBeVisible()
-  await expect(page.getByText('6,8%').first()).toBeVisible()
+  await expect(page.getByText('57 orders · 4.9% of placed orders')).toBeVisible()
+  await expect(page.getByText('6.8%').first()).toBeVisible()
 })
 
 test('Shopee UNAVAILABLE state displays explicit notice without internal fallback', async ({ page }) => {
@@ -163,6 +165,24 @@ test('Shopee UNAVAILABLE state displays explicit notice without internal fallbac
   })
   await loginAndOpenHealth(page)
 
-  await expect(page.getByText('Chỉ số Shopee không khả dụng')).toBeVisible()
+  await expect(page.getByText('Shopee metrics unavailable')).toBeVisible()
   await expect(page.getByText('Shopee API tạm thời không khả dụng').first()).toBeVisible()
+})
+
+
+test('shop health stays in one workspace, refreshes independently and fits mobile', async ({ page }) => {
+  const tracker = await setupRoutes(page, availableHealth)
+  await loginAndOpenHealth(page)
+  await expect(page.locator('main h1')).toHaveCount(1)
+  const before = tracker.getHealthCalls()
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await expect.poll(() => tracker.getHealthCalls()).toBe(before + 1)
+  await page.getByRole('button', { name: 'Guide', exact: true }).click()
+  await expect(page.locator('#health-guide')).toBeVisible()
+  await page.getByRole('button', { name: 'Guide', exact: true }).click()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/health-workspace-${width}.png`, fullPage: true })
+  }
 })

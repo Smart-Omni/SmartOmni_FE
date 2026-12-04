@@ -121,7 +121,7 @@ export default function ApiPortal() {
   const settings = pathname === '/merchant/settings/profile'
   const billing = pathname === '/merchant/billing'
   const voucherCampaigns = ['/merchant/vouchers', '/merchant/manager/shopee-vouchers', '/merchant/manager/tiktok-vouchers', '/merchant/voucher-results'].includes(pathname)
-  const salesCalendar = ['/merchant/insights/sales-calendar', '/merchant/insights/sales'].includes(pathname)
+  const salesCalendar = ['/merchant/insights/sales-calendar', '/merchant/insights/sales', '/merchant/insights/health'].includes(pathname)
   const aiInsights = ['/merchant/forecasts', '/merchant/manager/forecasts'].includes(pathname)
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
