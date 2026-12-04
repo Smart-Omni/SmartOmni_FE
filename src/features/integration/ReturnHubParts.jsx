@@ -24,20 +24,8 @@ export function KpiGrid({ cards }) {
 export function StageTabs({ tabs, stage, counts, onSelect }) {
   const { t } = useI18n()
   return (
-    <div className={demo.stageTabs} role="tablist" aria-label={t('returns.parts.returnStagesAria')}>
-      {tabs.map(tab => (
-        <button
-          key={tab.id}
-          type="button"
-          role="tab"
-          aria-selected={stage === tab.id}
-          className={`${demo.stageTab} ${stage === tab.id ? demo.stageTabActive : ''}`}
-          onClick={() => onSelect(tab.id)}
-        >
-          <span>{tab.label}</span>
-          <span className={demo.stageCount}>{counts[tab.id] ?? 0}</span>
-        </button>
-      ))}
-    </div>
+    <select className={demo.stageSelect} aria-label={t('returns.parts.returnStagesAria')} value={stage} onChange={event => onSelect(event.target.value)}>
+      {tabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label} ({counts[tab.id] ?? 0})</option>)}
+    </select>
   )
 }

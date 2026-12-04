@@ -455,3 +455,28 @@
   font-size: 12px;
   line-height: 18px;
 }
+
+/* Match the order workspace: flat sections, compact metrics and one toolbar. */
+.hub > section:first-child { padding: 0; gap: 0; border-radius: 0; overflow: hidden; }
+.hub > section:first-child > h2 { margin: 0; padding: 20px 24px; border-bottom: 1px solid var(--color-border); font-size: 24px; font-weight: 600; }
+.hub .overviewHeading { margin: 0; padding: 14px 24px 12px; }
+.hub .kpiGrid { padding: 0 24px 16px; margin: 0; border: 0; border-bottom: 1px solid var(--color-border); }
+:root .hub .kpiCard { border: 0; border-right: 1px solid var(--color-border); border-radius: 0 !important; padding: 0 14px; box-shadow: none; }
+.hub .kpiCard:first-child { padding-left: 0; }
+.hub .kpiCard:last-child { border-right: 0; }
+.hub .kpiHint { display: none; }
+.hub .kpiAction .kpiValue { color: #b42332; }
+.hub .kpiUrgent .kpiValue { color: #866007; }
+.hub .kpiWarehouse .kpiValue { color: #2454ac; }
+.hub .kpiDispute .kpiValue { color: #7043a5; }
+.hub > section:first-child > :is(form, div):has(> .stageSelect) { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 14px 24px; margin: 0; }
+.hub :is(form, div):has(> .stageSelect) > label { font-size: 0; gap: 0; min-width: 0; flex: 1; }
+.hub :is(form, div):has(> .stageSelect) > label:has(input) { order: -1; flex: 2; }
+:root .hub :is(form, div):has(> .stageSelect) :is(input, select) { height: 40px; min-height: 40px; border: 1px solid var(--color-input); border-radius: 999px !important; font-size: 12px; padding: 8px 14px; background: white; }
+:root .hub .returnListRow { border-radius: 0 !important; }
+.hub .returnSplit { grid-template-columns: 310px minmax(0, 1fr); }
+.hub .returnDetail { padding: 12px 20px; }
+.hub .returnDetailHeader h3 { font-size: 16px; }
+.hub .returnDetailActions { padding-top: 12px; border-top: 1px solid var(--color-border); }
+.hub > section:first-child > div:has(> nav) { display: flex; justify-content: space-between; padding: 8px 24px; border-top: 1px solid var(--color-border); font-size: 12px; }
+@media (max-width: 800px) { .hub .returnSplit { grid-template-columns: minmax(0, 1fr); } .hub .kpiCard { margin-bottom: 12px; } }

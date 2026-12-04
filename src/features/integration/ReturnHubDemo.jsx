@@ -2,6 +2,7 @@ import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Clock, PackageCheck, RefreshCw, Scale, ShieldAlert, Truck } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
+import { ChannelSelect } from '@/shared/ui/channel-select'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { shopeeApi } from '@/services/api/shopee'
@@ -12,6 +13,7 @@ import { ResourceState } from './ShopeeShared'
 import { dateTime, money, useApiAction } from './apiHelpers'
 import TiktokReturns from './TiktokReturns'
 import { KpiGrid, StageTabs } from './ReturnHubParts'
+import { Pagination } from '@/shared/ui/pagination'
 import ReturnSplitView from './ReturnSplitView'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { InspectionDialog } from './ShopeeWarehouseReturns'
@@ -235,14 +237,9 @@ export default function ReturnHubDemo() {
   const [searchParams, setSearchParams] = useSearchParams()
   const requested = searchParams.get('source')
   const source = Object.hasOwn(SOURCES, requested ?? '') ? requested : 'shopee'
-  const sourceSelect = (
-    <label className={styles.field}>
-      {t('returns.common.returnSource')}
-      <select value={source} onChange={e => setSearchParams(e.target.value === 'shopee' ? {} : { source: e.target.value })}>
-        {Object.entries(SOURCES).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </select>
-    </label>
-  )
+  const sourceSelect = <ChannelSelect value={source} label={t('returns.common.returnSource')}
+    options={Object.entries(SOURCES).map(([value, label]) => ({ value, label, marketplace: value }))}
+    onValueChange={value => setSearchParams(value === 'shopee' ? {} : { source: value })} />
 
   const Hub = source === 'tiktok' ? TiktokReturns : ShopeeReturnHub
   return <Hub sourceSelect={sourceSelect} />
@@ -499,9 +496,9 @@ function ShopeeReturnHub({ sourceSelect }) {
           { label: t('returns.kpi.inDisputeShopee'), value: kpis.dispute, hint: t('returns.kpi.inDisputeShopeeHint'), icon: Scale, color: '#7c3aed', tone: 'kpiDispute', active: stage === 'dispute', onClick: () => showStage('dispute') },
           { label: t('returns.kpi.openRefundValue'), value: money(kpis.openRefundTotal), hint: t('returns.kpi.openRefundValueHint'), icon: ShieldAlert, tone: 'kpiTotal', active: stage === 'all' && !urgentOnly && !awaitingOnly, onClick: () => showStage('all') },
         ]} />
-        <StageTabs tabs={stageTabs} stage={stage} counts={stageCounts} onSelect={id => showStage(id)} />
 
         <div className={styles.filters}>
+          <StageTabs tabs={stageTabs} stage={stage} counts={stageCounts} onSelect={id => showStage(id)} />
           {sourceSelect}
 
           <label className={styles.field}>
@@ -592,9 +589,10 @@ function ShopeeReturnHub({ sourceSelect }) {
         ))}
         {!resource.loading && !resource.error && (page > 1 || resource.data?.more) && (
           <div className={`${styles.actions} ${styles.pagination}`}>
-            <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('returns.common.previousPage')}</Button>
-            <span>{t('returns.shopee.paginationSummary', { page, total: resource.data?.total || 0 })}</span>
-            <Button variant="secondary" disabled={!resource.data?.more} onClick={() => setPage(page + 1)}>{t('returns.common.nextPage')}</Button>
+            <span>{t('returns.common.countsApplyToPage')}</span>
+            <Pagination page={page} hasNext={Boolean(resource.data?.more)} onPageChange={setPage}
+              label={t('returns.common.requestsTitle')} previousLabel={t('returns.common.previousPage')} nextLabel={t('returns.common.nextPage')}
+              pageLabel={page => t('returns.common.pageNumber', { page })} />
           </div>
         )}
       </OwnerPanel>

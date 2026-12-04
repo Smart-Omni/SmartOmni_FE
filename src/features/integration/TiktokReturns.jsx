@@ -11,6 +11,7 @@ import { ResourceState } from './ShopeeShared'
 import { isTiktokShopDisconnected } from './marketplaces'
 import { dateTime, money } from './apiHelpers'
 import { KpiGrid, StageTabs } from './ReturnHubParts'
+import { Pagination } from '@/shared/ui/pagination'
 import ReturnSplitView from './ReturnSplitView'
 import TiktokReturnDetail from './TiktokReturnDetail'
 import { ConfirmationDialog } from './ConfirmationDialog'
@@ -152,9 +153,9 @@ export default function TiktokReturns({ sourceSelect }) {
           { label: t('returns.kpi.inArbitration'), value: counts.dispute, hint: t('returns.kpi.inArbitrationHint'), icon: Scale, color: '#7c3aed', tone: 'kpiDispute', active: stage === 'dispute', onClick: () => showStage('dispute') },
           { label: t('returns.kpi.openRefundValue'), value: money(openRefundTotal), hint: t('returns.kpi.openRefundValueHint'), icon: ShieldAlert, tone: 'kpiTotal', active: stage === 'all' && !focus, onClick: () => showStage('all') },
         ]} />
-        <StageTabs tabs={stageTabs} stage={stage} counts={counts} onSelect={id => showStage(id)} />
 
         <form className={styles.filters} onSubmit={event => event.preventDefault()}>
+          <StageTabs tabs={stageTabs} stage={stage} counts={counts} onSelect={id => showStage(id)} />
           {sourceSelect}
 
           <label className={styles.field}>
@@ -251,9 +252,10 @@ export default function TiktokReturns({ sourceSelect }) {
         ))}
         {!resource.loading && !resource.error && (tokens.length > 1 || resource.data?.nextPageToken) && (
           <div className={`${styles.actions} ${styles.pagination}`}>
-            <Button variant="secondary" disabled={tokens.length === 1} onClick={() => setTokens(tokens.slice(0, -1))}>{t('returns.common.previousPage')}</Button>
-            <span>{t('returns.common.pageNumber', { page: tokens.length })}{resource.data?.totalCount != null && t('returns.tiktok.returnsCountSuffix', { count: resource.data.totalCount })} · {t('returns.common.countsApplyToPage')}</span>
-            <Button variant="secondary" disabled={!resource.data?.nextPageToken} onClick={() => setTokens([...tokens, resource.data.nextPageToken])}>{t('returns.common.nextPage')}</Button>
+            <span>{t('returns.common.countsApplyToPage')}</span>
+            <Pagination page={tokens.length} hasNext={Boolean(resource.data?.nextPageToken)} onPageChange={number => setTokens(number < tokens.length ? tokens.slice(0, number) : [...tokens, resource.data.nextPageToken])}
+              label={t('returns.common.requestsTitle')} previousLabel={t('returns.common.previousPage')} nextLabel={t('returns.common.nextPage')}
+              pageLabel={page => t('returns.common.pageNumber', { page })} />
           </div>
         )}
       </OwnerPanel>
