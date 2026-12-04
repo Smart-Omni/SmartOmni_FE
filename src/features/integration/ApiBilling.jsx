@@ -122,6 +122,9 @@ export default function ApiBilling() {
       </div>}
       {feedback && <div className={styles.feedback}><Feedback value={feedback} /></div>}
 
+      <BillingPlanCards key={String(isPro)} isPro={isPro} loading={loading} canRenewEarly={canRenewEarly}
+        daysRemaining={daysRemaining} isCheckingOut={isCheckingOut} onCheckout={handleUpgrade} />
+
       <section className={styles.invoices} aria-labelledby="billing-invoices-title">
         <header className={styles.sectionHeader}>
           <div><h2 id="billing-invoices-title">{t('billing.invoices.title')}</h2>
@@ -147,9 +150,6 @@ export default function ApiBilling() {
       </section>
 
       </section>
-
-      <BillingPlanCards key={String(isPro)} isPro={isPro} loading={loading} canRenewEarly={canRenewEarly}
-        daysRemaining={daysRemaining} isCheckingOut={isCheckingOut} onCheckout={handleUpgrade} />
 
       <Dialog open={Boolean(selectedInvoice)} onOpenChange={open => { if (!open) setSelectedInvoice(null) }}>
         <DialogContent className={styles.dialog}>

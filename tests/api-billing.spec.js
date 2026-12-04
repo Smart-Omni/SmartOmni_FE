@@ -153,7 +153,7 @@ for (const source of ['countdown', 'server']) {
 }
 
 
-test('billing layout prioritizes invoice history, filters invoices and keeps both plans usable on mobile', async ({ page }) => {
+test('billing keeps plans before invoices in one workspace and remains usable on mobile', async ({ page }) => {
   const state = await setup(page)
   state.summary = { isPro: true, planName: 'PRO', periodEnd: '2026-12-31', daysRemaining: 27 }
   state.invoices = [
@@ -169,7 +169,10 @@ test('billing layout prioritizes invoice history, filters invoices and keeps bot
   await expect(overview.getByRole('table', { name: 'Invoice history' })).toBeVisible()
   await expect(page.locator('main h1')).toHaveCount(1)
   const plans = page.getByRole('region', { name: 'Plans & upgrades' })
-  expect((await table.boundingBox()).y).toBeLessThan((await plans.boundingBox()).y)
+  await expect(overview.getByRole('region', { name: 'Plans & upgrades' })).toBeVisible()
+  await expect(plans).toHaveCSS('border-top-width', '0px')
+  await expect(plans).toHaveCSS('border-left-width', '0px')
+  expect((await plans.boundingBox()).y).toBeLessThan((await table.boundingBox()).y)
   await expect(page.getByRole('combobox', { name: 'Invoice status' })).toHaveCSS('border-radius', '999px')
   await page.getByRole('combobox', { name: 'Invoice status' }).click()
   await page.getByRole('option', { name: 'Pending', exact: true }).click()
