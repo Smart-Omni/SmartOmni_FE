@@ -1916,7 +1916,7 @@ export default function ApiInsights() {
                 {chatError && <div className={styles.advisorChatError} role="alert">{chatError}</div>}
                 <div className={styles.advisorChatHistory} aria-live="polite">
                   {loadingMessages && <p className={styles.advisorChatSidebarEmpty}>{t('insights.advisor.chatLoadingMessages')}</p>}
-                  {!loadingMessages && !chatMessages.length && (
+                  {!loadingMessages && !chatMessages.length && !sendingChat && (
                     <div className={styles.advisorChatWelcome}>
                       <div className={styles.advisorChatHero}>
                         <div><span className={styles.advisorChatEyebrow}>OMNIKAT AI</span>
@@ -1948,7 +1948,10 @@ export default function ApiInsights() {
                     const metaLabel = message.role === 'assistant' ? formatContextMeta(message.contextMeta) : ''
                     return (
                       <div className={`${styles.advisorChatMessage} ${message.role === 'user' ? styles.advisorChatUser : styles.advisorChatAssistant}`} key={message.id}>
-                        <span>{message.role === 'user' ? t('insights.advisor.chatUserLabel') : t('insights.advisor.chatTitle')}</span>
+                        <span className={styles.advisorChatMessageLabel}>
+                          {message.role === 'assistant' && <Sparkles size={14} aria-hidden="true" />}
+                          {message.role === 'user' ? t('insights.advisor.chatUserLabel') : t('insights.advisor.chatTitle')}
+                        </span>
                         {message.role === 'assistant'
                           ? <FormattedChatContent content={message.content} />
                           : <p style={{ whiteSpace: 'pre-wrap' }}>{message.content}</p>}
@@ -1957,10 +1960,19 @@ export default function ApiInsights() {
                     )
                   })}
                   {sendingChat && (
-                    <div className={`${styles.advisorChatMessage} ${styles.advisorChatAssistant}`}>
-                      <span>{t('insights.advisor.chatTitle')}</span>
-                      <p>{t('insights.advisor.chatThinking')}</p>
-                    </div>
+                    <>
+                      <div className={`${styles.advisorChatMessage} ${styles.advisorChatUser}`}>
+                        <span className={styles.advisorChatMessageLabel}>{t('insights.advisor.chatUserLabel')}</span>
+                        <p style={{ whiteSpace: 'pre-wrap' }}>{chatDraft.trim()}</p>
+                      </div>
+                      <div className={`${styles.advisorChatMessage} ${styles.advisorChatAssistant}`}>
+                        <span className={styles.advisorChatMessageLabel}><Sparkles size={14} aria-hidden="true" />{t('insights.advisor.chatTitle')}</span>
+                        <div className={styles.advisorChatThinking} role="status">
+                          <span className={styles.advisorChatThinkingDots} aria-hidden="true"><i /><i /><i /></span>
+                          <span>{t('insights.advisor.chatThinking')}</span>
+                        </div>
+                      </div>
+                    </>
                   )}
                   <div ref={chatEndRef} />
                 </div>
