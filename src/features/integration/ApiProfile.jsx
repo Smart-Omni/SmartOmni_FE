@@ -83,14 +83,15 @@ function MerchantProfileView({ profile, session, name, image, overview, onSaved 
   const action = useApiAction()
   return <div className={styles.merchantProfile}>
     <aside className={styles.profileSummary} aria-label={t('portal.profile.accountOverview')}>
-      <ProfileAvatar key={image} name={name} image={image} />
-      <h2>{name}</h2>
-      <p className={styles.roleLabel}>{session.roleLabel || profile.role}{session.tenantName && <span>{session.tenantName}</span>}</p>
+      <div className={styles.summaryIdentity}><ProfileAvatar key={image} name={name} image={image} /><div>
+        <h2>{name}</h2>
+        <p className={styles.roleLabel}>{session.roleLabel || profile.role}{session.tenantName && <span>{session.tenantName}</span>}</p>
+      </div></div>
       <dl className={styles.summaryContact}>
         <div><dt><Mail size={14} aria-hidden="true" />{t('portal.profile.emailAddress')}</dt><dd>{profile.email}</dd></div>
         <div><dt><Phone size={14} aria-hidden="true" />{t('portal.profile.phone')}</dt><dd>{profile.phone || t('portal.profile.addPhoneNumber')}</dd></div>
       </dl>
-      {overview.length > 0 && <details className={styles.accountDetails}><summary>{t('portal.profile.accountOverview')}</summary><dl className={styles.summaryOverview}>{overview.map(([, label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></details>}
+      {overview.length > 0 && <section className={styles.accountDetails}><h3>{t('portal.profile.accountOverview')}</h3><dl className={styles.summaryOverview}>{overview.map(([, label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>}
     </aside>
     <div className={styles.profileContent}>
       <section className={styles.inlineEditor} aria-labelledby="personal-info-heading">
