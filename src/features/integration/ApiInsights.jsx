@@ -170,21 +170,10 @@ function TablePagination({ totalItems, page, pageSize, onPageChange, onPageSizeC
   const to = Math.min(totalItems, safePage * pageSize)
 
   return (
-    <div className={styles.advPagination}>
-      <div className={styles.advPaginationLeft}>
-        <span>
-          {t('insights.advisor.paginationShowing')} <strong>{number(from)}–{number(to)}</strong> / <strong>{number(totalItems)}</strong> {unitLabel}
-        </span>
-        <div className={styles.advPaginationSize}>
-          <span>{t('insights.advisor.paginationPerPage')}</span>
-          <WorkspaceFilter
-            label={t('insights.advisor.paginationPerPageAria')}
-            value={String(pageSize)}
-            onChange={value => { onPageSizeChange(Number(value)); onPageChange(1) }}
-            options={[10, 20, 50].map(size => ({ value: String(size), label: String(size) }))}
-          />
-        </div>
-      </div>
+    <footer className={styles.advPagination}>
+      <span className={styles.advPaginationSummary}>
+        {t('insights.advisor.paginationShowing')} {number(from)}–{number(to)} / {number(totalItems)} {unitLabel}
+      </span>
       <Pagination
         page={safePage}
         pageCount={totalPages}
@@ -194,7 +183,16 @@ function TablePagination({ totalItems, page, pageSize, onPageChange, onPageSizeC
         nextLabel={t('insights.advisor.paginationNext')}
         pageLabel={value => t('orders.common.pageNumber', { page: value })}
       />
-    </div>
+      <div className={styles.advPaginationSize}>
+        <span>{t('insights.advisor.paginationPerPage')}</span>
+        <WorkspaceFilter
+          label={t('insights.advisor.paginationPerPageAria')}
+          value={String(pageSize)}
+          onChange={value => { onPageSizeChange(Number(value)); onPageChange(1) }}
+          options={[10, 20, 50].map(size => ({ value: String(size), label: String(size) }))}
+        />
+      </div>
+    </footer>
   )
 }
 
