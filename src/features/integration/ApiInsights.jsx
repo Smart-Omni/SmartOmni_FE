@@ -1238,9 +1238,9 @@ export default function ApiInsights() {
                 value={marginPlatform}
                 onChange={setMarginPlatform}
                 options={[
-                  { value: 'ALL', label: 'So sánh 2 sàn' },
-                  { value: 'SHOPEE', label: 'Shopee' },
-                  { value: 'TIKTOK_SHOP', label: 'TikTok Shop' },
+                  { value: 'ALL', label: 'So sánh 2 sàn', icon: <><MarketplaceLogo marketplace="shopee" size={16} decorative /><MarketplaceLogo marketplace="tiktok" size={16} decorative /></> },
+                  { value: 'SHOPEE', label: 'Shopee', icon: <MarketplaceLogo marketplace="shopee" size={16} decorative /> },
+                  { value: 'TIKTOK_SHOP', label: 'TikTok Shop', icon: <MarketplaceLogo marketplace="tiktok" size={16} decorative /> },
                 ]}
               />
               <button
