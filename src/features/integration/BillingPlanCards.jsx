@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeftRight, Check, Cpu, Wifi } from 'lucide-react'
+import { ArrowLeftRight, BadgeCheck, Check, Cpu, Wifi } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { useI18n } from '@/shared/i18n'
 import styles from './ApiBilling.module.css'
@@ -12,7 +12,7 @@ export default function BillingPlanCards({ isPro, loading, canRenewEarly, daysRe
   return <section className={styles.planShowcase} aria-label={t('billing.plans.title')}>
     <div className={styles.planIntro}>
       <p className={styles.eyebrow}>{t('billing.cards.yourPlans')}</p>
-      <h2>{t(`billing.plans.${plan}.name`)}</h2>
+      <h2>{t(`billing.plans.${plan}.name`)}{!loading && showPro === isPro && <BadgeCheck className={styles.activeSeal} size={25} fill="currentColor" stroke="white" strokeWidth={2} role="img" aria-label={t('billing.cards.currentPlan')} />}</h2>
       <p className={styles.showcaseDescription}>{t(`billing.plans.${plan}.note`)}</p>
       <p className={styles.flipHint}><ArrowLeftRight size={15} aria-hidden="true" />{t('billing.cards.flipHint')}</p>
     </div>
@@ -23,7 +23,7 @@ export default function BillingPlanCards({ isPro, loading, canRenewEarly, daysRe
         <span className={styles.cardRotator} data-show-pro={showPro}>
           {[true, false].map(pro => <span key={String(pro)} className={`${styles.bankCard} ${pro ? styles.bankPro : styles.bankFree}`}
             data-plan={pro ? 'pro' : 'free'} data-gradient-rim={pro ? '' : undefined} aria-hidden={pro !== showPro}>
-            <span className={styles.bankHeader}><span className={styles.bankBrand}>SMARTOMNI</span><span className={styles.bankTier}>{pro ? 'PRO' : 'FREE'}</span></span>
+            <span className={styles.bankHeader}><span className={styles.bankBrand}>SMARTOMNI</span><span className={styles.bankTier}>{!loading && pro === isPro && <BadgeCheck className={styles.activeSeal} size={22} fill="currentColor" stroke="white" strokeWidth={2} role="img" aria-label={t('billing.cards.currentPlan')} />}{pro ? 'PRO' : 'FREE'}</span></span>
             <span className={styles.bankChip}><Cpu size={30} strokeWidth={1} aria-hidden="true" /><Wifi size={19} strokeWidth={1.5} aria-hidden="true" /></span>
             <span className={styles.bankPrice}>{formatPrice(pro ? 499000 : 0)} <span>{t('billing.plans.perMonth')}</span></span>
             <span className={styles.bankFooter}><span>{!loading && pro === isPro ? t('billing.cards.currentPlan') : t('billing.cards.availablePlan')}</span><span>{t(`billing.plans.${pro ? 'pro' : 'free'}.name`)}</span></span>
