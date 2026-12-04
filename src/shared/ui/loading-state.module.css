@@ -1,0 +1,18 @@
+.state {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 240px;
+  padding: 32px 24px;
+  box-sizing: border-box;
+}
+.fullPage { min-height: 100svh; background: var(--color-background); }
+.content { display: flex; flex-direction: column; align-items: center; max-width: 360px; gap: 10px; text-align: center; }
+.spinner { width: 28px; height: 28px; margin-bottom: 6px; border: 2px solid var(--color-border); border-top-color: var(--color-muted-foreground); border-radius: 50%; animation: loading-spin .9s linear infinite; }
+.state .title { margin: 0; color: var(--color-foreground); font-size: 14px; line-height: 1.5; font-weight: 500; }
+.state .description { margin: 0; color: var(--color-muted-foreground); font-size: 13px; line-height: 1.6; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+@media (max-width: 480px) { .state { padding-inline: 20px; } }

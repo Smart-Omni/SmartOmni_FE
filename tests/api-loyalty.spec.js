@@ -4,6 +4,12 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
 })
 
+async function chooseTierOption(page, trigger, text) {
+  await trigger.click()
+  const options = page.getByRole('option')
+  await (text ? options.filter({ hasText: text }).first() : options.first()).click()
+}
+
 const base = '/api/v1/loyalty'
 const date = '2026-12-01T00:00:00Z'
 const campaign = {
@@ -108,6 +114,15 @@ test('tenant manager creates and updates a campaign and reads issuance results',
   await page.getByLabel('Marketplace coupon ID (optional)').fill('coupon-10')
   await page.getByLabel('Starts (local time)').fill('2026-12-01T00:00')
   await page.getByLabel('Ends (local time)').fill('2026-12-31T00:00')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    const dialog = page.getByRole('dialog')
+    const box = await dialog.boundingBox()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
+    await page.screenshot({ path: `artifacts/voucher-campaign-form-${width}.png` })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole('button', { name: 'Save campaign' }).click()
   await expect(page.getByRole('cell', { name: 'draft' })).toBeVisible()
   await page.getByRole('button', { name: 'Edit campaign' }).click()
@@ -178,19 +193,21 @@ async function tierSetupPage(page, onSave) {
     'GET /api/v1/tenants/subscription/status': route => ok(route, null),
   })
   await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
 }
 
 test('tenant manager sets marketplace tiers from the suggestion and links TikTok code batches', async ({ page }) => {
   let body
   await tierSetupPage(page, value => { body = value })
+  await page.getByText('Voucher information', { exact: true }).click()
   await expect(page.getByText(/create a code batch in TikTok Seller Center/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Refresh batches' })).toBeEnabled()
   await page.getByRole('button', { name: 'Use suggestion' }).click()
   // the suggestion picks the batch named after the tier that gives the tier's percent
-  await expect(page.getByLabel('Tier 1 TikTok code batch')).toHaveValue('Loyalty Gold 10%')
-  await expect(page.getByLabel('Tier 3 TikTok code batch')).toHaveValue('Loyalty Diamond 30%')
+  await expect(page.getByLabel('Tier 1 TikTok code batch')).toHaveAttribute('data-value', 'Loyalty Gold 10%')
+  await expect(page.getByLabel('Tier 3 TikTok code batch')).toHaveAttribute('data-value', 'Loyalty Diamond 30%')
   await page.getByLabel('Tier 1 voucher percent').fill('15')
-  await page.getByLabel('Tier 1 TikTok code batch').selectOption('Loyalty Gold 15%')
+  await chooseTierOption(page, page.getByLabel('Tier 1 TikTok code batch'), 'Loyalty Gold 15%')
   await page.getByRole('button', { name: 'Save tiers' }).click()
   await expect.poll(() => body).toEqual({ connectionId: 9, tiers: [
     { campaignId: null, name: 'Gold', requiredPoints: 500, discountPercent: 15, tiktokBatchTitle: 'Loyalty Gold 15%' },
@@ -198,8 +215,12 @@ test('tenant manager sets marketplace tiers from the suggestion and links TikTok
     { campaignId: null, name: 'Diamond', requiredPoints: 1500, discountPercent: 30, tiktokBatchTitle: 'Loyalty Diamond 30%' },
   ] })
   await expect(page.getByLabel('Tier 1 name')).toHaveValue('Gold')
-  await expect(page.getByText('Gold: 18 of 18 codes left from “Loyalty Gold 15%”', { exact: false })).toBeVisible()
+  await expect(page.getByText('18 / 18', { exact: true }).first()).toBeHidden()
+  await page.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).last().click()
+  await expect(page.getByText('18 / 18', { exact: true }).first()).toBeVisible()
+  await page.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Diamond$/ }) }).click()
   await page.getByRole('button', { name: 'Remove tier 3' }).click()
+  await page.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Platinum$/ }) }).click()
   await page.getByLabel('Tier 2 points').fill('500')
   await page.getByRole('button', { name: 'Save tiers' }).click()
   await expect(page.getByRole('alert')).toHaveText('Two tiers cannot need the same points.')
@@ -209,10 +230,10 @@ test('a TikTok tier is not saved with a batch giving another percent or without 
   let body
   await tierSetupPage(page, value => { body = value })
   await page.getByRole('button', { name: 'Use suggestion' }).click()
-  await page.getByLabel('Tier 2 TikTok code batch').selectOption('Loyalty Gold 15%')
+  await chooseTierOption(page, page.getByLabel('Tier 2 TikTok code batch'), 'Loyalty Gold 15%')
   await page.getByRole('button', { name: 'Save tiers' }).click()
   await expect(page.getByRole('alert')).toHaveText("TikTok batch 'Loyalty Gold 15%' gives 15%, Platinum needs 20%.")
-  await page.getByLabel('Tier 2 TikTok code batch').selectOption('')
+  await chooseTierOption(page, page.getByLabel('Tier 2 TikTok code batch'), '')
   await page.getByRole('button', { name: 'Save tiers' }).click()
   await expect(page.getByRole('alert')).toHaveText('Choose the TikTok code batch for Platinum.')
   // the percent field only takes whole numbers, so the browser blocks a fractional percent before submit
@@ -240,6 +261,7 @@ test('tenant manager configures Shopee tiers with min spend and max discount and
     },
   })
   await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
   await page.getByRole('button', { name: 'Use suggestion' }).click()
   await page.getByLabel('Tier 1 min spend').fill('200000')
   await page.getByLabel('Tier 1 max discount').fill('50000')
@@ -305,7 +327,210 @@ test('tenant manager lists, creates, and ends Shopee vouchers on Channels -> Sho
   await expect.poll(() => createdPayload).toMatchObject({
     voucherCode: 'WKD15', percentage: 15, minBasketPrice: 150000, maxPrice: 40000,
   })
-  await expect(page.getByText('WKD15')).toBeVisible()
+  await expect(page.getByText('WKD15', { exact: true })).toBeVisible()
   await page.getByRole('row', { name: /K7M9P/ }).getByRole('button', { name: 'End' }).click()
   await expect(page.getByRole('row', { name: /K7M9P/ }).getByRole('cell', { name: 'EXPIRED' })).toBeVisible()
+})
+
+
+test('voucher campaign workspace filters, paginates, and stays within mobile width', async ({ page }) => {
+  const campaigns = Array.from({ length: 23 }, (_, index) => ({ ...campaign, id: index + 1, name: `Campaign ${String(index + 1).padStart(2, '0')}`, platform: index % 2 === 0 ? 'shopee' : 'tiktok_shop', status: index < 12 ? 'active' : 'paused' }))
+  await prepare(page, 'TENANT_MANAGER', { ['GET ' + base + '/campaigns']: route => ok(route, campaigns) })
+  await page.goto('/merchant/vouchers')
+  await expect(page.locator('main h1')).toHaveCount(1)
+  await expect(page.getByText('Campaign 01', { exact: true })).toBeVisible()
+  const pagination = page.getByRole('navigation', { name: 'Campaign pagination' })
+  await pagination.getByRole('button', { name: 'Page 2', exact: true }).click()
+  await expect(page.getByText('Campaign 11', { exact: true })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Campaign status', exact: true }).click()
+  await page.getByRole('option', { name: 'Active', exact: true }).click()
+  await expect(pagination.getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('combobox', { name: 'Campaign marketplace', exact: true }).click()
+  await page.getByRole('option', { name: 'Shopee', exact: true }).click()
+  await expect(page.getByText('Campaign 01', { exact: true })).toBeVisible()
+  await expect(page.getByText('Campaign 02', { exact: true })).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Search campaigns' }).fill('Campaign 02')
+  await expect(page.getByText('No campaigns match these filters.')).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search campaigns' }).fill('')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/voucher-campaign-workspace-${width}.png`, fullPage: true })
+  }
+})
+
+
+test('loyalty tiers shows five card designs and separate marketplace columns without saving changes', async ({ page }) => {
+  let saves = 0
+  const shops = [
+    { connectionId: 10, platform: 'shopee', shopName: 'Shopee Store', tiers: [{ campaignId: 80, name: 'Gold', requiredPoints: 500, discountPercent: 10, quantity: 20, availableQuantity: 20 }], suggested: [] },
+    { connectionId: 9, platform: 'tiktok_shop', shopName: 'TikTok Store', tiers: [{ campaignId: 81, name: 'Platinum', requiredPoints: 1000, discountPercent: 20, tiktokBatchTitle: 'Loyalty Platinum 20%', quantity: 20, availableQuantity: 20 }], suggested: [] },
+  ]
+  await prepare(page, 'TENANT_MANAGER', {
+    ['GET ' + base + '/campaigns']: route => ok(route, []),
+    ['GET ' + base + '/tiers']: route => ok(route, shops),
+    ['PUT ' + base + '/tiers']: route => { saves += 1; return ok(route, {}) },
+    'GET /api/v1/tiktok/vouchers/batches': route => ok(route, tiktokBatches),
+  })
+  await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  const collection = page.getByRole('region', { name: 'Membership card collection' })
+  for (const name of ['Silver', 'Gold', 'Platinum', 'Diamond', 'Elite']) {
+    await expect(collection.getByRole('img', { name: `${name} membership card`, exact: true })).toBeVisible()
+  }
+  const shopee = page.getByRole('region', { name: 'Shopee loyalty tiers', exact: true })
+  const tiktok = page.getByRole('region', { name: 'TikTok Shop loyalty tiers', exact: true })
+  await expect(shopee.getByLabel('Tier 1 name')).toBeHidden()
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).last().click()
+  await expect(shopee.getByLabel('Tier 1 name')).toBeVisible()
+  await expect(shopee.getByLabel('Tier 1 name')).toHaveValue('Gold')
+  await shopee.getByLabel('Tier 1 points', { exact: true }).fill('750')
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).last().click()
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).last().click()
+  await expect(shopee.getByLabel('Tier 1 points', { exact: true })).toHaveValue('750')
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).last().click()
+  await expect(tiktok.getByLabel('Tier 1 name')).toHaveValue('Platinum')
+  await expect(tiktok.getByRole('button', { name: 'Refresh batches' })).toBeEnabled()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/loyalty-tier-cards-${width}.png`, fullPage: true })
+  }
+  expect(saves).toBe(0)
+})
+
+
+test('membership card customizer previews, cancels, saves locally and restores defaults', async ({ page }) => {
+  const shops = [{ connectionId: 10, platform: 'shopee', shopName: 'Shopee Store', tiers: [{ campaignId: 80, name: 'Gold', requiredPoints: 500, discountPercent: 10 }], suggested: [] }]
+  await prepare(page, 'TENANT_MANAGER', {
+    ['GET ' + base + '/campaigns']: route => ok(route, []),
+    ['GET ' + base + '/tiers']: route => ok(route, shops),
+  })
+  await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  const collection = page.getByRole('region', { name: 'Membership card collection' })
+  await expect(collection.getByRole('img')).toHaveCount(5)
+  await collection.getByRole('button', { name: 'Customize Gold card', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Card display name').fill('Golden Circle')
+  await dialog.getByRole('radio', { name: 'Purple', exact: true }).check()
+  await expect(dialog.getByRole('img', { name: 'Golden Circle membership card' })).toBeVisible()
+  const draftColor = await dialog.getByRole('img').evaluate(el => getComputedStyle(el).backgroundImage)
+  expect(draftColor).toContain('118, 81, 187')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(async () => {
+      const box = await dialog.boundingBox()
+      return box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 900
+    }).toBe(true)
+    await page.screenshot({ path: `artifacts/membership-card-editor-${width}.png` })
+  }
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(collection.getByRole('img', { name: 'Gold membership card', exact: true })).toBeVisible()
+  await collection.getByRole('button', { name: 'Edit Gold card', exact: true }).click()
+  await expect(dialog.getByLabel('Card display name')).toHaveValue('Gold')
+  await dialog.getByLabel('Card display name').fill('Golden Circle')
+  await dialog.getByRole('radio', { name: 'Purple', exact: true }).check()
+  await dialog.getByRole('button', { name: 'Save design', exact: true }).click()
+  await expect(collection.getByRole('img', { name: 'Golden Circle membership card' })).toBeVisible()
+  const shopee = page.getByRole('region', { name: 'Shopee loyalty tiers', exact: true })
+  await expect(shopee.getByLabel('Tier 1 name')).toHaveValue('Gold')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  await expect(collection.getByRole('img', { name: 'Golden Circle membership card' })).toBeVisible()
+  await collection.getByRole('button', { name: 'Edit Gold card', exact: true }).click()
+  await expect(dialog.getByRole('radio', { name: 'Purple', exact: true })).toBeChecked()
+  await dialog.getByRole('button', { name: 'Reset design', exact: true }).click()
+  await expect(dialog.getByLabel('Card display name')).toHaveValue('Gold')
+  await dialog.getByRole('button', { name: 'Save design', exact: true }).click()
+  await expect(collection.getByRole('img', { name: 'Gold membership card', exact: true })).toBeVisible()
+})
+
+
+test('merchant creates, assigns, edits and deletes a custom card without changing the tier API contract', async ({ page }) => {
+  let payload
+  const shop = { connectionId: 10, platform: 'shopee', shopName: 'Shopee Store', tiers: [{ campaignId: 80, name: 'Gold', requiredPoints: 500, discountPercent: 10 }], suggested: [] }
+  await prepare(page, 'TENANT_MANAGER', {
+    ['GET ' + base + '/campaigns']: route => ok(route, []),
+    ['GET ' + base + '/tiers']: route => ok(route, [shop]),
+    ['PUT ' + base + '/tiers']: route => { payload = route.request().postDataJSON(); return ok(route, {}) },
+  })
+  await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  const collection = page.getByRole('region', { name: 'Membership card collection' })
+  const dialog = page.getByRole('dialog')
+  await collection.getByRole('button', { name: 'Create card', exact: true }).click()
+  await expect(dialog).toHaveCSS('border-radius', '0px')
+  await dialog.getByLabel('Card display name').fill('Gold')
+  await dialog.getByRole('button', { name: 'Create card', exact: true }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('A card with this name already exists.')
+  await dialog.getByLabel('Card display name').fill('Ruby Club')
+  await dialog.getByRole('radio', { name: 'Red', exact: true }).check()
+  await dialog.getByRole('button', { name: 'Heart', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: 'Heart', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await dialog.getByRole('button', { name: 'Create card', exact: true }).click()
+  await expect(collection.getByRole('img')).toHaveCount(6)
+  const positions = await collection.getByRole('img').evaluateAll(cards => cards.map(card => card.getBoundingClientRect().top))
+  expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(1)
+  const left = collection.getByRole('button', { name: 'Scroll cards left', exact: true })
+  const right = collection.getByRole('button', { name: 'Scroll cards right', exact: true })
+  await expect(left).toBeEnabled()
+  await left.click()
+  await expect(right).toBeEnabled()
+  await right.click()
+  await expect(left).toBeEnabled()
+  await expect(collection.getByRole('img', { name: 'Ruby Club membership card' })).toBeVisible()
+  const shopee = page.getByRole('region', { name: 'Shopee loyalty tiers', exact: true })
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
+  const selector = shopee.getByLabel('Tier 1 card design', { exact: true })
+  await chooseTierOption(page, selector, 'Ruby Club')
+  await shopee.getByRole('button', { name: 'Save tiers', exact: true }).click()
+  await expect.poll(() => payload).toEqual({ connectionId: 10, tiers: [{ campaignId: 80, name: 'Gold', requiredPoints: 500, discountPercent: 10 }] })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
+  await expect(selector).toContainText('Ruby Club')
+  await collection.getByRole('button', { name: 'Edit Ruby Club card', exact: true }).click()
+  await expect(dialog).toHaveCSS('border-radius', '0px')
+  await expect(dialog.getByRole('button', { name: 'Heart', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await dialog.getByLabel('Card display name').fill('Ruby Premium')
+  await dialog.getByRole('button', { name: 'Rocket', exact: true }).click()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(async () => { const box = await dialog.boundingBox(); return box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 900 }).toBe(true)
+    await page.screenshot({ path: `artifacts/custom-card-form-${width}.png` })
+  }
+  await dialog.getByRole('button', { name: 'Save design', exact: true }).click()
+  await expect(selector).toContainText('Ruby Premium')
+  await collection.getByRole('button', { name: 'Edit Ruby Premium card', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Delete card', exact: true }).click()
+  await expect(collection.getByRole('img')).toHaveCount(5)
+  await expect(selector).toHaveAttribute('data-value', '__empty__')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  await expect(collection.getByRole('img')).toHaveCount(5)
+})
+
+
+test('tier dropdown uses the shared popup and card arrows flank the collection', async ({ page }) => {
+  await tierSetupPage(page, () => {})
+  await page.getByRole('button', { name: 'Use suggestion' }).click()
+  const collection = page.getByRole('region', { name: 'Membership card collection' })
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    const cards = collection.getByRole('img')
+    const left = collection.getByRole('button', { name: 'Scroll cards left' })
+    const right = collection.getByRole('button', { name: 'Scroll cards right' })
+    await expect.poll(async () => {
+      const [a, b, c] = await Promise.all([left.boundingBox(), cards.first().boundingBox(), right.boundingBox()])
+      return a.x + a.width <= b.x + 1 && c.x > a.x + a.width
+    }).toBe(true)
+    const trigger = page.getByLabel('Tier 1 TikTok code batch')
+    await trigger.click()
+    await expect(page.getByRole('listbox')).toBeVisible()
+    await page.screenshot({ path: `artifacts/tier-dropdown-soft-${width}.png` })
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
 })

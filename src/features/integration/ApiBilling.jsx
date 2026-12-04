@@ -1,13 +1,19 @@
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useState, useEffect } from 'react'
-import { Copy, Check, AlertTriangle } from 'lucide-react'
+import { Copy, Check } from 'lucide-react'
+import { DetailAction } from '@/shared/ui/detail-action'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
-import { DataTable, Feedback, OwnerPanel, SummaryMetrics } from '@/features/portal/components/OwnerWorkspaceUI'
+import { Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import { subscriptionApi } from '@/services/api/subscription'
 import SepayVietQrModal from '@/features/portal/components/SepayVietQrModal'
 import { useI18n } from '@/shared/i18n'
-import styles from '@/features/portal/OwnerWorkspace.module.css'
+import { LoadingState } from '@/shared/ui/loading-state'
+import WorkspaceFilter from './WorkspaceFilter'
+import BillingPlanCards from './BillingPlanCards'
+import ProExpiryCountdown from './ProExpiryCountdown'
+import styles from './ApiBilling.module.css'
+import workspace from './OrderHubWorkspace.module.css'
 
 function money(amount, locale = 'vi-VN') {
   if (!amount && amount !== 0) return '0 ₫'
@@ -15,7 +21,7 @@ function money(amount, locale = 'vi-VN') {
 }
 
 export default function ApiBilling() {
-  const { t, locale } = useI18n()
+  const { t, locale, pick } = useI18n()
   const [invoices, setInvoices] = useState([])
   const [summary, setSummary] = useState(null)
   const [revision, setRevision] = useState(0)
@@ -43,14 +49,8 @@ export default function ApiBilling() {
     return () => { active = false }
   }, [revision])
 
-  const isPro = Boolean(
-    summary?.isPro ||
-    summary?.pro ||
-    summary?.planName === 'PRO' ||
-    invoices.some(inv => String(inv.status).toUpperCase() === 'PAID')
-  )
+  const isPro = Boolean(summary?.isPro ?? summary?.pro ?? (summary?.planName === 'PRO'))
   const canRenewEarly = summary?.canRenewEarly
-  const daysRemaining = summary?.daysRemaining ?? 0
 
   const handleUpgrade = async () => {
     setIsCheckingOut(true)
@@ -93,265 +93,84 @@ export default function ApiBilling() {
 
   const filteredInvoices = invoices.filter(item => statusFilter === 'ALL' || String(item.status).toUpperCase() === statusFilter)
 
+  const invoiceHeadings = ['invoiceNumber', 'transferReference', 'servicePeriod', 'amount', 'status', 'dueDate', 'actions']
+  const invoiceStatusLabel = status => {
+    const key = { PAID: 'paidLabel', PENDING: 'pendingLabel', FAILED: 'failedLabel' }[String(status).toUpperCase()]
+    return key ? t('billing.invoices.' + key) : String(status).toUpperCase()
+  }
+
   return (
-    <>
-      <SummaryMetrics
-        items={[
-          [t('billing.metrics.currentPlan'), isPro ? t('billing.metrics.proPlanName') : t('billing.metrics.freeTier')],
-          [t('billing.metrics.paymentMethod'), t('billing.metrics.automaticVietQr')],
-          [t('billing.metrics.totalInvoices'), invoices.length],
-        ]}
-      />
+    <div className={styles.billing}>
+      <section className={styles.overview} aria-labelledby="billing-title">
+        <header className={workspace.header}><h1 id="billing-title">{t('portal.nav.items.subscriptionBilling')}</h1></header>
+      <dl className={styles.summary} aria-label={t('billing.summary.label')}>
+        <div><dt>{t('billing.metrics.currentPlan')}</dt><dd>{loading ? '—' : isPro ? t('billing.metrics.proPlanName') : t('billing.metrics.freeTier')}</dd></div>
+        <div><dt>{t('billing.summary.periodEnd')}</dt><dd>{loading ? '—' : isPro ? summary?.periodEnd || '—' : t('billing.summary.freePeriod')}{!loading && isPro && <ProExpiryCountdown key={summary?.periodEnd} periodEnd={summary?.periodEnd} />}</dd></div>
+        <div className={styles.paymentMethod}><dt>{t('billing.metrics.paymentMethod')}</dt><dd>{t('billing.metrics.automaticVietQr')}</dd></div>
+      </dl>
 
-      {/* Early Renewal Warning Banner (4-5 days before expiry) */}
-      {isPro && canRenewEarly && (
-        <div style={{
-          background: '#fffbeb',
-          border: '1px solid #fef3c7',
-          borderRadius: 12,
-          padding: '16px 20px',
-          marginBottom: 20,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: 16,
-          flexWrap: 'wrap',
-          boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-        }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <div style={{
-              background: '#fef3c7',
-              borderRadius: '50%',
-              padding: 8,
-              color: '#d97706',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-              <AlertTriangle size={20} />
-            </div>
-            <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, color: '#92400e', marginBottom: 4 }}>
-                <span>{t('billing.earlyRenewal.title', { days: daysRemaining })}</span>
-              </div>
-              <p style={{ margin: 0, fontSize: 13, color: '#b45309', lineHeight: 1.5 }}>
-                {t('billing.earlyRenewal.descBefore')}<strong>{summary?.periodEnd || t('billing.earlyRenewal.upcomingDate')}</strong>{t('billing.earlyRenewal.descAfter')}
-              </p>
-            </div>
-          </div>
-          <Button
-            style={{ background: '#d97706', color: '#ffffff', fontWeight: 600, flexShrink: 0 }}
-            disabled={isCheckingOut}
-            onClick={handleUpgrade}
-          >
-            {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : t('billing.earlyRenewal.renewButton')}
-          </Button>
-        </div>
-      )}
+      {isPro && canRenewEarly && <div className={styles.renewal}>
+        <div><strong>{pick('Gia hạn gói Pro', 'Renew your Pro plan')}</strong>
+          <p>{t('billing.summary.renewalDescription')}</p></div>
+        <Button variant="outline" disabled={isCheckingOut} onClick={handleUpgrade}>
+          {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : t('billing.earlyRenewal.renewButton')}
+        </Button>
+      </div>}
+      {feedback && <div className={styles.feedback}><Feedback value={feedback} /></div>}
 
-      <OwnerPanel title={t('billing.plans.title')}>
-        <p>{t('billing.plans.subtitle')}</p>
-        <div className={styles.grid}>
-          {/* Free Plan */}
-          <article className={styles.plan}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3>{t('billing.plans.free.name')}{!isPro ? t('billing.plans.currentPlanSuffix') : ''}</h3>
-              {!isPro && <StatusBadge>{t('billing.plans.activeBadge')}</StatusBadge>}
-            </div>
-            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>0 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>{t('billing.plans.perMonth')}</span></p>
-            <ul>
-              <li>{t('billing.plans.free.feature1')}</li>
-              <li>{t('billing.plans.free.feature2')}</li>
-              <li>{t('billing.plans.free.feature3')}</li>
-            </ul>
-            <p className={styles.note}>{t('billing.plans.free.note')}</p>
-            <Button variant="outline" disabled style={{ color: '#64748b' }}>
-              {!isPro ? t('billing.plans.free.activeButton') : t('billing.plans.free.inactiveButton')}
-            </Button>
-          </article>
+      <BillingPlanCards key={String(isPro)} isPro={isPro} loading={loading} canRenewEarly={canRenewEarly}
+        isCheckingOut={isCheckingOut} onCheckout={handleUpgrade} />
 
-          {/* Pro Plan */}
-          <article className={styles.plan} style={{ borderColor: isPro ? '#22c55e' : '#2563eb', background: isPro ? 'rgba(34, 197, 94, 0.03)' : 'rgba(37, 99, 235, 0.02)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3>{t('billing.plans.pro.name')}{isPro ? t('billing.plans.currentPlanSuffix') : ''}</h3>
-              {isPro && (
-                <StatusBadge tone={canRenewEarly ? 'warning' : 'success'}>{canRenewEarly ? t('billing.plans.expiringSoonBadge', { days: daysRemaining }) : t('billing.plans.activeBadge')}</StatusBadge>
-              )}
-            </div>
-            <p style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>{t('billing.plans.perMonth')}</span></p>
-            <ul>
-              <li>{t('billing.plans.pro.feature1')}</li>
-              <li>{t('billing.plans.pro.feature2')}</li>
-              <li>{t('billing.plans.pro.feature3')}</li>
-              <li>{t('billing.plans.pro.feature4')}</li>
-              <li>{t('billing.plans.pro.feature5')}</li>
-            </ul>
-            <p className={styles.note}>{t('billing.plans.pro.note')}</p>
-            {isPro ? (
-              canRenewEarly ? (
-                <Button
-                  style={{ background: '#d97706', color: '#ffffff', fontWeight: 600 }}
-                  disabled={isCheckingOut}
-                  onClick={handleUpgrade}
-                >
-                  {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : t('billing.plans.pro.renewEarlyButton', { days: daysRemaining })}
-                </Button>
-              ) : (
-                <Button variant="outline" disabled style={{ borderColor: '#22c55e', color: '#15803d' }}>
-                  {t('billing.plans.pro.activeButton', { days: daysRemaining })}
-                </Button>
-              )
-            ) : (
-              <Button
-                style={{ background: '#2563eb', color: '#ffffff' }}
-                disabled={isCheckingOut}
-                onClick={handleUpgrade}
-              >
-                {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : t('billing.plans.pro.upgradeButton')}
-              </Button>
-            )}
-          </article>
-        </div>
-      </OwnerPanel>
+      <section className={styles.invoices} aria-labelledby="billing-invoices-title">
+        <header className={styles.sectionHeader}>
+          <div><h2 id="billing-invoices-title">{t('billing.invoices.title')}</h2>
+            <p>{t('billing.invoices.description')}</p></div>
+          <WorkspaceFilter label={t('billing.invoices.statusLabel')} value={statusFilter} onChange={setStatusFilter}
+            options={['ALL', 'PAID', 'PENDING', 'FAILED'].map(value => ({ value, label: t('billing.invoices.' + { ALL: 'statusAll', PAID: 'paidLabel', PENDING: 'pendingLabel', FAILED: 'failedLabel' }[value]) }))} />
+        </header>
+        {loading ? <LoadingState title={t('billing.invoices.loading')} /> : filteredInvoices.length === 0
+          ? <p className={styles.empty}>{t(invoices.length ? 'billing.invoices.noMatches' : 'billing.invoices.empty')}</p>
+          : <div className={styles.tableWrap}><table className={styles.table} aria-label={t('billing.invoices.tableLabel')}>
+            <thead><tr>{invoiceHeadings.map(key => <th key={key} scope="col" className={key === 'actions' ? styles.invoiceActions : undefined}>{t('billing.invoices.headings.' + key)}</th>)}</tr></thead>
+            <tbody>{filteredInvoices.map(inv => <tr key={inv.id}>
+              <td data-label={t('billing.invoices.headings.invoiceNumber')}><strong>{inv.invoiceNumber || `INV-${inv.id}`}</strong></td>
+              <td data-label={t('billing.invoices.headings.transferReference')}>{inv.paymentCode || `PRO000${inv.id}`}</td>
+              <td data-label={t('billing.invoices.headings.servicePeriod')}>{inv.period || t('billing.invoices.defaultPeriod')}</td>
+              <td data-label={t('billing.invoices.headings.amount')} className={styles.amount}>{money(inv.amount, locale)}</td>
+              <td data-label={t('billing.invoices.headings.status')}><StatusBadge status={String(inv.status).toUpperCase()}>{invoiceStatusLabel(inv.status)}</StatusBadge></td>
+              <td data-label={t('billing.invoices.headings.dueDate')}>{inv.dueDate || '—'}</td>
+              <td className={styles.invoiceActions}><DetailAction label={t('billing.invoices.detailsButton')} onClick={() => setSelectedInvoice(inv)} /></td>
+            </tr>)}</tbody>
+          </table></div>}
+        {!loading && <p className={styles.invoiceCount}>{t('billing.invoices.count', { count: filteredInvoices.length, total: invoices.length })}</p>}
+      </section>
 
-      <OwnerPanel title={t('billing.invoices.title')}>
-        <div className={styles.filters}>
-          <label className={styles.field}>{t('billing.invoices.statusLabel')}
-            <select value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
-              <option value="ALL">{t('billing.invoices.statusAll')}</option>
-              <option value="PAID">{t('billing.invoices.statusPaid')}</option>
-              <option value="PENDING">{t('billing.invoices.statusPending')}</option>
-              <option value="FAILED">{t('billing.invoices.statusFailed')}</option>
-            </select>
-          </label>
-        </div>
+      </section>
 
-        {loading ? (
-          <p>{t('billing.invoices.loading')}</p>
-        ) : filteredInvoices.length === 0 ? (
-          <p style={{ color: '#64748b', fontSize: '14px', padding: '12px 0' }}>
-            {t('billing.invoices.empty')}
-          </p>
-        ) : (
-          <DataTable
-            label={t('billing.invoices.tableLabel')}
-            headings={[
-              t('billing.invoices.headings.invoiceNumber'),
-              t('billing.invoices.headings.transferReference'),
-              t('billing.invoices.headings.servicePeriod'),
-              t('billing.invoices.headings.amount'),
-              t('billing.invoices.headings.status'),
-              t('billing.invoices.headings.dueDate'),
-              t('billing.invoices.headings.actions'),
-            ]}
-          >
-            {filteredInvoices.map(inv => (
-              <tr key={inv.id}>
-                <td style={{ fontFamily: 'monospace', fontWeight: 600 }}>{inv.invoiceNumber || `INV-${inv.id}`}</td>
-                <td style={{ fontFamily: 'monospace', fontSize: 13, color: '#15803d', fontWeight: 600 }}>
-                  {inv.paymentCode || `PRO000${inv.id}`}
-                </td>
-                <td>{inv.period || t('billing.invoices.defaultPeriod')}</td>
-                <td style={{ fontWeight: 600 }}>{money(inv.amount, locale)}</td>
-                <td>
-                  <StatusBadge status={String(inv.status).toUpperCase()}>{String(inv.status).toUpperCase()}</StatusBadge>
-                </td>
-                <td>{inv.dueDate || '—'}</td>
-                <td>
-                  <Button variant="outline" size="sm" onClick={() => setSelectedInvoice(inv)}>
-                    {t('billing.invoices.detailsButton')}
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </DataTable>
-        )}
-      </OwnerPanel>
-
-      <Feedback value={feedback} />
-
-      {/* Invoice Details Dialog */}
       <Dialog open={Boolean(selectedInvoice)} onOpenChange={open => { if (!open) setSelectedInvoice(null) }}>
         <DialogContent className={styles.dialog}>
-          <DialogTitle>{t('billing.invoices.dialogTitle', { number: selectedInvoice?.invoiceNumber || `INV-${selectedInvoice?.id}` })}</DialogTitle>
-          <DialogDescription>{t('billing.invoices.dialogDescription')}</DialogDescription>
-          {selectedInvoice && (
-            <dl className={styles.details}>
-              <div>
-                <dt>{t('billing.invoices.fields.invoiceNumber')}</dt>
-                <dd style={{ fontFamily: 'monospace', fontWeight: 600 }}>{selectedInvoice.invoiceNumber || `INV-${selectedInvoice.id}`}</dd>
-              </div>
-              <div>
-                <dt>{t('billing.invoices.fields.subscriptionPlan')}</dt>
-                <dd>{t('billing.plans.pro.name')}</dd>
-              </div>
-              <div>
-                <dt>{t('billing.invoices.fields.paymentMethod')}</dt>
-                <dd>{selectedInvoice.paymentMethod || t('billing.invoices.fields.defaultPaymentMethod')}</dd>
-              </div>
-              <div>
-                <dt>{t('billing.invoices.fields.transferReference')}</dt>
-                <dd style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{
-                    fontFamily: 'monospace',
-                    fontWeight: 700,
-                    color: '#15803d',
-                    background: '#f0fdf4',
-                    padding: '3px 8px',
-                    borderRadius: 4,
-                    border: '1px solid #bbf7d0',
-                  }}>
-                    {selectedInvoice.paymentCode || `PRO000${selectedInvoice.id}`}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    style={{ height: 26, padding: '0 8px', fontSize: 12, gap: 4 }}
-                    onClick={() => copyToClipboard(selectedInvoice.paymentCode || `PRO000${selectedInvoice.id}`)}
-                  >
-                    {copiedCode ? <Check size={12} /> : <Copy size={12} />}
-                    {copiedCode ? t('billing.invoices.copied') : t('billing.invoices.copy')}
-                  </Button>
-                </dd>
-              </div>
-              <div>
-                <dt>{t('billing.invoices.fields.sepayTransactionId')}</dt>
-                <dd style={{ fontFamily: 'monospace', color: '#0f172a' }}>{selectedInvoice.gatewayTransactionId || '—'}</dd>
-              </div>
-              <div>
-                <dt>{t('billing.invoices.fields.billingPeriod')}</dt>
-                <dd>{selectedInvoice.period || t('billing.invoices.defaultPeriod')}</dd>
-              </div>
-              <div>
-                <dt>{t('billing.invoices.fields.amount')}</dt>
-                <dd style={{ fontWeight: 600, color: '#16a34a' }}>{money(selectedInvoice.amount, locale)}</dd>
-              </div>
-              <div>
-                <dt>{t('billing.invoices.fields.status')}</dt>
-                <dd>
-                  <StatusBadge status={selectedInvoice.status}>{selectedInvoice.status}</StatusBadge>
-                </dd>
-              </div>
-              <div>
-                <dt>{t('billing.invoices.fields.paidAt')}</dt>
-                <dd>{selectedInvoice.paidAt ? new Date(selectedInvoice.paidAt).toLocaleString(locale) : '—'}</dd>
-              </div>
-              <div>
-                <dt>{t('billing.invoices.fields.dueDate')}</dt>
-                <dd>{selectedInvoice.dueDate || '—'}</dd>
-              </div>
-            </dl>
-          )}
+          <DialogTitle className={styles.dialogTitle}>{t('billing.invoices.dialogTitle', { number: selectedInvoice?.invoiceNumber || `INV-${selectedInvoice?.id}` })}</DialogTitle>
+          <DialogDescription className={styles.dialogDescription}>{t('billing.invoices.dialogDescription')}</DialogDescription>
+          {selectedInvoice && <>
+          <div className={styles.invoiceHero}>
+            <span className={styles.amountLabel}>{t('billing.invoices.fields.amount')}</span><strong>{money(selectedInvoice.amount, locale)}</strong>
+            <div className={styles.invoiceMeta}><small>{t('billing.plans.pro.name')}</small>
+            <StatusBadge status={String(selectedInvoice.status).toUpperCase()}>{invoiceStatusLabel(selectedInvoice.status)}</StatusBadge></div>
+          </div>
+          <dl className={styles.details}>
+            <div><dt>{t('billing.invoices.fields.paymentMethod')}</dt><dd>{selectedInvoice.paymentMethod || t('billing.invoices.fields.defaultPaymentMethod')}</dd></div>
+            <div><dt>{t('billing.invoices.fields.transferReference')}</dt><dd className={styles.copyReference}><code>{selectedInvoice.paymentCode || `PRO000${selectedInvoice.id}`}</code>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={t(copiedCode ? 'billing.invoices.copied' : 'billing.invoices.copy')} title={t(copiedCode ? 'billing.invoices.copied' : 'billing.invoices.copy')} onClick={() => copyToClipboard(selectedInvoice.paymentCode || `PRO000${selectedInvoice.id}`)}>
+                {copiedCode ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              </Button></dd></div>
+            <div><dt>{t('billing.invoices.fields.sepayTransactionId')}</dt><dd>{selectedInvoice.gatewayTransactionId || '—'}</dd></div>
+            <div><dt>{t('billing.invoices.fields.billingPeriod')}</dt><dd>{selectedInvoice.period || t('billing.invoices.defaultPeriod')}</dd></div>
+            <div><dt>{t('billing.invoices.fields.paidAt')}</dt><dd>{selectedInvoice.paidAt ? new Date(selectedInvoice.paidAt).toLocaleString(locale) : '—'}</dd></div>
+            <div><dt>{t('billing.invoices.fields.dueDate')}</dt><dd>{selectedInvoice.dueDate || '—'}</dd></div>
+          </dl></>}
         </DialogContent>
       </Dialog>
-
-      <SepayVietQrModal
-        open={Boolean(checkoutData)}
-        checkout={checkoutData}
-        onClose={() => setCheckoutData(null)}
-        onSuccess={handlePaymentSuccess}
-      />
-    </>
+      <SepayVietQrModal open={Boolean(checkoutData)} checkout={checkoutData} onClose={() => setCheckoutData(null)} onSuccess={handlePaymentSuccess} />
+    </div>
   )
 }

@@ -1,7 +1,9 @@
+import { LoadingState } from '@/shared/ui/loading-state'
 import { useEffect, useState } from 'react'
 import { ChevronDown, RefreshCw, Search, X } from 'lucide-react'
 import { DropdownMenu, Select } from 'radix-ui'
 import { useI18n } from '@/shared/i18n'
+import { DetailAction } from '@/shared/ui/detail-action'
 import { Button } from '@/shared/ui/button'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { statusTone } from '@/shared/ui/status-tone'
@@ -61,17 +63,17 @@ export default function ShopeeCatalog({ screen, provider = 'shopee', onProviderC
         </div>
       </div>
       {action.feedback && <p className={styles.feedback} role={action.feedback.error ? 'alert' : 'status'}><StatusBadge tone={action.feedback.error ? 'error' : 'success'}>{t(action.feedback.error ? 'channels.history.actionFailed' : 'channels.history.actionDone')}</StatusBadge><span>{action.feedback.message}</span></p>}
-      {resource.loading ? <div className={ui.state} role="status"><RefreshCw className="animate-spin" size={24} aria-hidden="true" /><StatusBadge tone="processing">{t('channels.resourceState.loading')}</StatusBadge></div>
+      {resource.loading ? <LoadingState title={t('channels.resourceState.loading')} />
         : resource.error ? <div className={ui.state}><StatusBadge tone="error">{t('channels.history.loadFailed')}</StatusBadge><p role="alert">{resource.error}</p><Button variant="outline" onClick={resource.reload}>{t('channels.resourceState.tryAgain')}</Button></div>
           : !visible.length ? <div className={ui.state}><h2>{t(runs.length ? 'channels.history.noMatches' : 'channels.catalog.emptyHistory')}</h2>{runs.length > 0 && <Button variant="outline" onClick={clearFilters}>{t('catalog.products.actions.clearFilters')}</Button>}</div>
             : <div className={styles.tableScroll}><table className={styles.table} aria-label={t('channels.catalog.historyTableLabel')}>
-              <thead><tr>{['runStarted', 'status', 'products', 'skuLinks', 'action'].map(key => <th key={key} scope="col">{t('channels.catalog.historyHeadings.' + key)}</th>)}</tr></thead>
+              <thead><tr>{['runStarted', 'status', 'products', 'skuLinks', 'action'].map(key => <th key={key} scope="col" className={key === 'action' ? styles.detailActions : undefined}>{t('channels.catalog.historyHeadings.' + key)}</th>)}</tr></thead>
               <tbody>{visible.map(run => <tr key={run.id}>
                 <td><strong>#{run.id}</strong><small>{dateTime(run.startedAt)}</small></td>
                 <td><StatusBadge status={run.status}>{importStatusLabel(run.status, t)}</StatusBadge>{run.errorMessage && <small className={styles.error}>{run.errorMessage}</small>}</td>
                 <td><span>{t('channels.catalog.productsLine1', { seen: run.productsSeen ?? 0, created: run.productsCreated ?? 0, updated: run.productsUpdated ?? 0 })}</span><small>{t('channels.catalog.productsLine2', { skipped: run.productsSkipped ?? 0, failed: run.productsFailed ?? 0 })}</small></td>
                 <td><span>{t('channels.catalog.skusLine1', { created: run.skusCreated ?? 0, linked: run.skusLinked ?? 0, unmatched: run.skusUnmatched ?? 0 })}</span><small>{t('channels.catalog.skusLine2', { conflicted: run.skusConflicted ?? 0 })}</small></td>
-                <td><Button variant="outline" size="sm" onClick={() => setReport(run)} aria-label={t('channels.history.viewRun', { id: run.id })}>{t('channels.history.details')}</Button></td>
+                <td className={styles.detailActions}><DetailAction label={t('channels.history.viewRun', { id: run.id })} onClick={() => setReport(run)} /></td>
               </tr>)}</tbody>
             </table></div>}
       <footer className={ui.footer}>{t('channels.history.showing', { visible: visible.length, total: runs.length })}</footer>

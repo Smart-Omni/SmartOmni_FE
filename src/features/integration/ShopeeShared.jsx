@@ -1,3 +1,4 @@
+import { LoadingState } from '@/shared/ui/loading-state'
 import { Button } from '@/shared/ui/button'
 import { Link } from 'react-router-dom'
 import { useI18n } from '@/shared/i18n'
@@ -6,7 +7,7 @@ import { isTiktokShopDisconnected } from './marketplaces'
 
 export function ResourceState({ resource }) {
   const { t } = useI18n()
-  return resource.loading ? <p role="status">{t('channels.resourceState.loading')}</p> : resource.error ? <><Feedback value={{ error: true, message: resource.error }} /><Button variant="outline" onClick={resource.reload}>{t('channels.resourceState.tryAgain')}</Button></> : null
+  return resource.loading ? <LoadingState title={t('channels.resourceState.loading')} /> : resource.error ? <><Feedback value={{ error: true, message: resource.error }} /><Button variant="outline" onClick={resource.reload}>{t('channels.resourceState.tryAgain')}</Button></> : null
 }
 
 export function TiktokResourceState({ resource }) {
