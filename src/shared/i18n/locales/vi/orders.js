@@ -64,6 +64,8 @@ export default {
     notAvailable: 'Không khả dụng',
     previousPage: 'Trang trước',
     nextPage: 'Trang sau',
+    pagination: 'Phân trang',
+    pageNumber: 'Trang {page}',
     orderTitle: 'Đơn hàng {id}',
     shopeeOrder: 'Đơn Shopee {id}',
     tiktokOrder: 'Đơn TikTok {id}',

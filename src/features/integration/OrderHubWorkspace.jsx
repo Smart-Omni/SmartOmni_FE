@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowLeft, Check, ChevronDown, Clock, Package, Printer, RefreshCw, Search, Truck, X } from 'lucide-react'
+import { Pagination } from '@/shared/ui/pagination'
 import { DropdownMenu, Select } from 'radix-ui'
 import { Button } from '@/shared/ui/button'
 import { ChannelSelect } from '@/shared/ui/channel-select'
@@ -194,11 +195,10 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
         </footer>
       </section>}
     </div>}
-    <footer className={css.footer}><span>{t('orders.workspace.pageScope', { count: unavailable ? '—' : orders.length, loaded: unavailable ? '—' : loadedCount })}</span>
-      <div className={css.pages}><Button variant="ghost" size="icon-sm" aria-label={t('orders.common.previousPage')} disabled={page === 1 || unavailable} onClick={() => { setMobileDetail(false); previousPage() }}><ArrowLeft size={14} /></Button>
-        <span>{page}{totalCount != null && <span className={css.totalCount}> · {t('orders.common.ordersCountSuffix', { count: totalCount })}</span>}</span>
-        <Button variant="ghost" size="icon-sm" aria-label={t('orders.common.nextPage')} disabled={!hasNext || unavailable} onClick={() => { setMobileDetail(false); nextPage() }}><ArrowLeft size={14} style={{ transform: 'rotate(180deg)' }} /></Button>
-      </div>
+    <footer className={css.footer}><span>{t('orders.workspace.pageScope', { count: unavailable ? '—' : orders.length, loaded: unavailable ? '—' : loadedCount })}{totalCount != null && <span className={css.totalCount}>{t('orders.common.ordersCountSuffix', { count: totalCount })}</span>}</span>
+      <Pagination page={page} hasNext={hasNext} disabled={unavailable} label={t('orders.common.pagination')} previousLabel={t('orders.common.previousPage')} nextLabel={t('orders.common.nextPage')}
+        pageLabel={number => t('orders.common.pageNumber', { page: number })} onPageChange={number => { setMobileDetail(false); if (number < page) previousPage(); else nextPage() }} />
+      <span className={css.footerBalance} aria-hidden="true" />
     </footer>
   </section>
 }

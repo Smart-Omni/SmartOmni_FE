@@ -64,6 +64,8 @@ export default {
     notAvailable: 'Not available',
     previousPage: 'Previous page',
     nextPage: 'Next page',
+    pagination: 'Pagination',
+    pageNumber: 'Page {page}',
     orderTitle: 'Order {id}',
     shopeeOrder: 'Shopee order {id}',
     tiktokOrder: 'TikTok order {id}',
