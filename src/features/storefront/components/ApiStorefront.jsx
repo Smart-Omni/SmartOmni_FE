@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { Brand } from '@/shared/components/Brand'
 import { Button } from '@/shared/ui/button'
@@ -8,6 +8,8 @@ import { storefrontApi, storefrontImageUrl, validSubdomain } from '@/services/ap
 import { ApiError } from '@/services/api/client'
 import { useApiResource } from '@/features/integration/useApiResource'
 import { StorefrontHeader } from './StorefrontHeader'
+import { StorefrontChatWidget } from './StorefrontChatWidget'
+import { StorefrontChatContext } from './storefrontChatContext'
 import shared from '../Storefront.module.css'
 import styles from './ApiStorefront.module.css'
 
@@ -30,6 +32,8 @@ export default function ApiStorefront() {
     }
   }, [storeSlug, canPreview, t])
   const resource = useApiResource(loader)
+  const [chatProduct, setChatProduct] = useState(null)
+  const chatContext = useMemo(() => ({ product: chatProduct, setProduct: setChatProduct }), [chatProduct])
   const profile = resource.data?.profile
   const unavailable = !resource.loading && (resource.error || !profile || profile.status?.toUpperCase() !== 'ACTIVE')
   if (resource.loading || unavailable) return <div className={shared.store}><StorefrontHeader base={base} live /><main id="main-content" tabIndex={-1} className={shared.unavailable}>
@@ -44,7 +48,7 @@ export default function ApiStorefront() {
   const supportedPage = home || new RegExp(`^${base}/products/[^/]+$`).test(path)
   const phone = profile.supportPhone?.replace(/[^\d+]/g, '')
   const storeName = profile.storeName || profile.subdomain
-  return <div className={shared.store}><StorefrontHeader base={base} live storeSlug={storeSlug} />
+  return <StorefrontChatContext.Provider value={chatContext}><div className={shared.store}><StorefrontHeader base={base} live storeSlug={storeSlug} />
     <div className={shared.storeIdentityBar}><div><strong>{storeName}</strong><span>{profile.subdomain}</span></div><Link to="/stores">{t('storefront.apiStorefront.findAnotherStore')}</Link></div>
     <main id="main-content" tabIndex={-1} className={`${shared.main} ${styles.page}`}>
       {resource.data.ownerPreview && <p className={styles.notice} role="status">{t('storefront.apiStorefront.ownerPreviewNotice')}</p>}
@@ -58,5 +62,6 @@ export default function ApiStorefront() {
         : <section className={styles.empty} aria-labelledby="catalog-heading"><h2 id="catalog-heading">{t('storefront.apiStorefront.pageUnavailableTitle')}</h2><p>{t('storefront.apiStorefront.pageUnavailableDesc')}</p><Button asChild variant="outline"><Link to={base}>{t('storefront.apiStorefront.backToStorefront')}</Link></Button></section>}
       {home && <div className={styles.actions}><Button asChild variant="outline"><Link to="/customer/loyalty">{t('storefront.apiStorefront.loyaltyPoints')}</Link></Button>{canPreview && session.role === 'TENANT_OWNER' && <Button asChild variant="outline"><Link to="/merchant/settings/profile">{t('storefront.apiStorefront.editStoreInfo')}</Link></Button>}</div>}
     </main><footer className={shared.footer}><div className={shared.footerBottom}><span>{t('storefront.layout.poweredBy')}<Brand /></span></div></footer>
-  </div>
+    <StorefrontChatWidget storeSlug={storeSlug} storeName={storeName} accentColor={color} />
+  </div></StorefrontChatContext.Provider>
 }

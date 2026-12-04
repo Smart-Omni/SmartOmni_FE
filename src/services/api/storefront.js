@@ -7,6 +7,8 @@ export const storefrontApi = {
   // Public catalog: always anonymous, so an expired shopper token can never block browsing.
   products: (subdomain, params, signal) => request(`/api/v1/products/public/by-subdomain/${encodeURIComponent(subdomain)}`, { signal, params, authenticated: false }),
   product: (subdomain, productId, signal) => request(`/api/v1/products/public/by-subdomain/${encodeURIComponent(subdomain)}/${encodeURIComponent(productId)}`, { signal, authenticated: false }),
+  // Shop chatbot: anonymous; body is { message, productId?, variantId? } (ids only, the backend loads product facts).
+  chat: (subdomain, body, signal) => request(`/api/v1/ai/public/storefront/${encodeURIComponent(subdomain)}/chat`, { method: 'POST', body, signal, authenticated: false }),
 }
 
 export const channelLabel = platform => platform === 'shopee' ? 'Shopee' : 'TikTok Shop'
