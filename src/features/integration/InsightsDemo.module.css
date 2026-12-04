@@ -1302,7 +1302,7 @@
 .calendarImpactGrid > div:nth-child(2) strong { color: #7043a5; }
 .calendarDialog :is(input:not([type='checkbox']), select, textarea) { min-width: 0; border-color: var(--color-input); border-radius: 999px; color: var(--color-foreground); background: var(--color-background); font-size: 13px; font-weight: 400; }
 .calendarDialog :is(input:not([type='checkbox']), select) { height: 40px; }
-.calendarDialog textarea { border-radius: 16px; }
+:root .calendarDialog.calendarDialog textarea { border-radius: 8px !important; }
 .calendarDialog :is(input, select, textarea):focus { border-color: var(--input-focus-border); box-shadow: none; }
 .calendarDialog input[type='checkbox'] { width: 16px; height: 16px; accent-color: var(--color-foreground); }
 .calendarDialog .salesCalendarFormGrid { gap: 16px; }
