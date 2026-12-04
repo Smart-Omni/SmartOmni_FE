@@ -884,7 +884,6 @@ export default function ApiInsights() {
       <header className={styles.advHeader}>
         <div>
           <h1>{t('portal.nav.items.aiInsights')}</h1>
-          <p>{t('insights.advisor.subtitle')}</p>
         </div>
       </header>
 
@@ -1104,7 +1103,7 @@ export default function ApiInsights() {
                 <div>
                   <h3>Tồn kho &amp; nhập hàng <span className={styles.advisorInventoryCount}>({number(filteredInventoryProducts.length)} SKU)</span></h3>
                   <details className={styles.advisorInventoryGuide}>
-                    <summary>Cách đọc số liệu</summary>
+                    <summary>{pick('Hướng dẫn', 'Guide')}</summary>
                     <p>Tồn khả dụng = tồn kho trừ giữ chỗ, dùng chung cho Shopee và TikTok Shop. Chọn một SKU để xem tốc độ bán từng sàn, tác động Lịch sale, công thức và tham số nhập hàng.</p>
                   </details>
                 </div>
@@ -1223,8 +1222,11 @@ export default function ApiInsights() {
         <section className={`${styles.advCard} ${styles.advMarginCard}`}>
           <div className={styles.advCardHead}>
             <div>
-              <h3>Ước tính lãi ròng riêng từng sàn sau giảm giá &amp; phí sàn</h3>
-              <p>Sử dụng giá niêm yết đồng bộ trực tiếp từ Shopee &amp; TikTok Shop, phí sàn thực tế từ lịch sử đối soát và giá vốn (COGS) dùng chung cho mỗi SKU. Bạn có thể gõ trực tiếp giá vốn ngay trên bảng.</p>
+              <h3>Ước tính lợi nhuận</h3>
+              <details className={styles.advisorInventoryGuide}>
+                <summary>{pick('Hướng dẫn', 'Guide')}</summary>
+                <p>Sử dụng giá niêm yết đồng bộ trực tiếp từ Shopee &amp; TikTok Shop, phí sàn thực tế từ lịch sử đối soát và giá vốn (COGS) dùng chung cho mỗi SKU. Bạn có thể gõ trực tiếp giá vốn ngay trên bảng.</p>
+              </details>
             </div>
             <div className={styles.advMarginActions}>
               <WorkspaceFilter
@@ -1451,7 +1453,10 @@ export default function ApiInsights() {
           <div className={styles.advCardHead}>
             <div>
               <h3>{pick('Giả lập chiến dịch', 'Campaign simulator')}</h3>
-              <p>{pick('Chọn sự kiện hoặc nhập kịch bản để ước tính tồn kho và lợi nhuận trước ngày sale.', 'Choose an event or enter a scenario to estimate inventory and profit before a sale.')}</p>
+              <details className={styles.advisorInventoryGuide}>
+                <summary>{pick('Hướng dẫn', 'Guide')}</summary>
+                <p>{pick('Chọn sự kiện hoặc nhập kịch bản để ước tính tồn kho và lợi nhuận trước ngày sale. Khi chọn sự kiện, mức tăng nhu cầu được điền theo dự báo từ lịch sử đơn hàng.', 'Choose an event or enter a scenario to estimate inventory and profit before a sale. Selecting an event fills demand growth from order-history forecasts.')}</p>
+              </details>
             </div>
           </div>
 

@@ -281,9 +281,9 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
   await expect(page.getByRole('heading', { name: 'Túi tote Everyday', exact: true })).toBeVisible()
   await expect(page.getByText(/1 sự kiện Lịch sale ảnh hưởng chu kỳ nhập hàng/i)).toBeVisible()
   await expect(page.getByText('3 sản phẩm chưa khớp SKU')).toBeVisible()
-  await page.getByText('Cách đọc số liệu', { exact: true }).click()
+  await page.getByText('Hướng dẫn', { exact: true }).click()
   await expect(page.getByText(/Tồn khả dụng = tồn kho trừ giữ chỗ/)).toBeVisible()
-  await page.getByText('Cách đọc số liệu', { exact: true }).click()
+  await page.getByText('Hướng dẫn', { exact: true }).click()
 
   // SKU detail uses the shared dialog with responsive content and keyboard dismissal.
   const skuDetailsButton = page.getByRole('button', { name: 'Xem chi tiết', exact: true })
@@ -330,6 +330,11 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
 
   // Pre-sale margin guardrail check (Phase 2)
   await page.getByRole('tab', { name: /Lợi nhuận & Định giá Sale/ }).click()
+  const marginGuide = page.getByText(/Sử dụng giá niêm yết đồng bộ trực tiếp/)
+  await expect(marginGuide).toBeHidden()
+  await page.getByText('Hướng dẫn', { exact: true }).click()
+  await expect(marginGuide).toBeVisible()
+  await page.getByText('Hướng dẫn', { exact: true }).click()
   await page.getByRole('button', { name: '-20%', exact: true }).click()
   await expect(page.getByText('Nguy cơ lỗ', { exact: true })).toBeVisible()
   await expect(page.getByText(/Phí Shopee: 10,0%/i)).toBeVisible()
