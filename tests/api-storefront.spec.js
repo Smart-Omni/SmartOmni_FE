@@ -1,10 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { openWorkspacePage } from './helpers/workspace-navigation'
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
-})
-
 const profile = { subdomain: 'real-store', storeName: 'Real Store', status: 'ACTIVE', logoUrl: 'https://images.example.test/logo.png', bannerUrl: 'https://images.example.test/banner.png', primaryColor: '#234738', supportPhone: '+84 900 123 456', address: '123 Real Street\nHo Chi Minh City' }
 const auth = { access_token: 'owner-access', refresh_token: 'owner-refresh', user_info: { id: 7, email: 'owner@example.test', fullName: 'API Owner', role: 'TENANT_ADMIN', tenant_id: 42, subdomain: 'real-store' } }
 const publicPath = '/api/v1/tenants/public/by-subdomain/'
@@ -13,7 +9,20 @@ const emptyPage = { content: [], totalElements: 0, last: true }
 const ok = (route, data) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ success: true, data }) })
 const fail = (route, status, message) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify({ success: false, message }) })
 
+function tenantOrigin(baseURL, slug) {
+  const url = new URL(baseURL)
+  url.hostname = `${slug}.localhost`
+  return url.origin
+}
+
+function apexOrigin(baseURL) {
+  const url = new URL(baseURL)
+  url.hostname = 'localhost'
+  return url.origin
+}
+
 async function setup(page, handler, catalog = () => emptyPage) {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   await page.route('https://images.example.test/**', route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100"><rect width="200" height="100" fill="#234738" /></svg>' }))
   await page.route('**/api/**', async route => {
     const path = new URL(route.request().url()).pathname
@@ -21,7 +30,6 @@ async function setup(page, handler, catalog = () => emptyPage) {
     if (path === '/api/v1/auth/login') return ok(route, auth)
     if (path === '/api/v1/tenants/subscription/status') return ok(route, { isPro: false, planName: 'FREE' })
     if (path === '/api/v1/marketplace-connections/shopee') return ok(route, null)
-    if (path === '/api/v1/tenants/subscription/status') return ok(route, null)
     if (path.startsWith(catalogPath)) {
       expect(route.request().headers().authorization).toBeUndefined()
       const result = catalog(path, new URL(route.request().url()).searchParams)
@@ -31,88 +39,121 @@ async function setup(page, handler, catalog = () => emptyPage) {
   })
 }
 
-async function login(page) {
-  await page.goto('/auth/login')
+async function login(page, loginUrl = '/auth/login') {
+  await page.goto(loginUrl)
   await page.getByLabel('Email address').fill('owner@example.test')
   await page.getByLabel('Password', { exact: true }).fill('Testing@123')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page).toHaveURL(/\/merchant\/shops$/)
 }
 
-test('loads the public storefront without JWT or fixture products', async ({ page }) => {
+test('loads the public storefront on its subdomain without JWT or fixture products', async ({ page, baseURL }) => {
   await setup(page, async (route, path) => {
     expect(path).toBe(publicPath + 'real-store')
     expect(route.request().headers().authorization).toBeUndefined()
     return ok(route, profile)
   })
-  await page.goto('/store/real-store')
+  const storeOrigin = tenantOrigin(baseURL, 'real-store')
+  const rootOrigin = apexOrigin(baseURL)
+  await page.goto(`${storeOrigin}/`)
+  await expect(page).toHaveURL(`${storeOrigin}/`)
   await expect(page.getByRole('heading', { name: 'Real Store', exact: true })).toBeVisible()
+  await expect(page.getByText('real-store.localhost', { exact: true })).toBeVisible()
   await expect(page.getByText('123 Real Street')).toBeVisible()
   await expect(page.getByRole('link', { name: '+84 900 123 456' })).toHaveAttribute('href', 'tel:+84900123456')
   await expect(page.getByRole('img', { name: 'Real Store logo' })).toHaveAttribute('src', profile.logoUrl)
   await expect(page.getByRole('img', { name: 'Real Store banner' })).toHaveAttribute('src', profile.bannerUrl)
   await expect(page.getByRole('heading', { name: 'This store has no products on sale yet.' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/auth/register/customer?subdomain=real-store')
+  await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/auth/register/customer')
+  await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('href', `${rootOrigin}/`)
+  await expect(page.getByRole('link', { name: 'Stores', exact: true })).toHaveAttribute('href', `${rootOrigin}/stores`)
   await expect(page.getByRole('link', { name: /Ask product assistant|Saved products/ })).toHaveCount(0)
   await expect(page.getByText('Everyday Studio', { exact: true })).toHaveCount(0)
 })
 
-test('tenant host opens its storefront and preserves context without a mandatory shop field', async ({ page, baseURL }) => {
-  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+test('tenant host opens its storefront at root and registers customer against that shop', async ({ page, baseURL }) => {
+  let registerPayload
   await setup(page, (route, path) => {
+    if (path === '/api/v1/auth/register') {
+      registerPayload = route.request().postDataJSON()
+      return ok(route, {
+        access_token: 'customer-access', refresh_token: 'customer-refresh',
+        user_info: { id: 12, email: registerPayload.email, full_name: registerPayload.full_name, role: 'CUSTOMER', tenant_id: 42, subdomain: 'real-store' },
+      })
+    }
+    if (path === '/api/v1/users/me') {
+      return ok(route, { id: 12, email: registerPayload.email, full_name: registerPayload.full_name, role: 'CUSTOMER', tenant_id: 42, subdomain: 'real-store' })
+    }
     expect(path).toBe(publicPath + 'real-store')
     expect(route.request().headers().authorization).toBeUndefined()
     return ok(route, profile)
   })
-  const tenantUrl = new URL(baseURL)
-  tenantUrl.hostname = 'real-store.localhost'
-  await page.goto(tenantUrl.href)
-  await expect(page).toHaveURL(/\/store\/real-store$/)
+  const storeOrigin = tenantOrigin(baseURL, 'real-store')
+  await page.goto(`${storeOrigin}/`)
+  await expect(page).toHaveURL(`${storeOrigin}/`)
   await expect(page.getByRole('heading', { name: 'Real Store', exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Sign up' }).click()
-  await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
-  await page.getByLabel('Email address', { exact: true }).fill('customer@example.test')
-  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page).toHaveURL(`${storeOrigin}/auth/register/customer`)
   await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Account security', exact: true })).toBeVisible()
-  await page.goto(new URL('/auth/register/customer', tenantUrl).href)
-  await page.getByLabel('Full name', { exact: true }).fill('Customer Name')
-  await page.getByLabel('Email address', { exact: true }).fill('customer@example.test')
+  await page.getByLabel('Full name').fill('Shopper One')
+  await page.getByLabel('Email address').fill('shopper@example.test')
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
-  await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Account security', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
+  await page.getByLabel('Password', { exact: true }).fill('Secret123')
+  await page.getByLabel('Confirm password').fill('Secret123')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Review details', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expect(page).toHaveURL(`${storeOrigin}/customer/profile`)
+  expect(registerPayload.subdomain).toBe('real-store')
 })
 
-test('404 and inactive storefront never show fixtures or stale data', async ({ page }) => {
+test('legacy /store/:slug routes redirect to the canonical tenant subdomain', async ({ page, baseURL }) => {
+  await setup(page, (route, path) => {
+    expect(path).toBe(publicPath + 'real-store')
+    return ok(route, profile)
+  }, path => path === catalogPath + 'real-store/501' ? shirt : emptyPage)
+  const storeOrigin = tenantOrigin(baseURL, 'real-store')
+  await page.goto('/store/real-store')
+  await expect(page).toHaveURL(`${storeOrigin}/`)
+  await expect(page.getByRole('heading', { name: 'Real Store', exact: true })).toBeVisible()
+  await page.goto('/store/real-store/products/501')
+  await expect(page).toHaveURL(`${storeOrigin}/products/501`)
+  await expect(page.getByRole('heading', { name: 'Áo thun Inkfruit' })).toBeVisible()
+})
+
+test('404 and inactive storefront never show fixtures or stale data', async ({ page, baseURL }) => {
   await setup(page, (route, path) => path.endsWith('/locked-store') ? ok(route, { ...profile, subdomain: 'locked-store', status: 'LOCKED' }) : fail(route, 404, 'Không tìm thấy cửa hàng'))
-  await page.goto('/store/everyday-studio')
+  await page.goto(`${tenantOrigin(baseURL, 'everyday-studio')}/`)
   await expect(page.getByRole('heading', { name: 'Storefront unavailable.' })).toBeVisible()
   await expect(page.getByRole('alert')).toContainText('not publicly available')
   await expect(page.getByText('Everyday Studio', { exact: true })).toHaveCount(0)
-  await page.goto('/store/locked-store')
+  await page.goto(`${tenantOrigin(baseURL, 'locked-store')}/`)
   await expect(page.getByRole('heading', { name: 'Storefront unavailable.' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Real Store' })).toHaveCount(0)
 })
 
-test('server failure has a retry that can load the storefront', async ({ page }) => {
+test('server failure has a retry that can load the storefront', async ({ page, baseURL }) => {
   let broken = true
   await setup(page, route => broken ? fail(route, 503, 'Service temporarily unavailable') : ok(route, { ...profile, logoUrl: null, bannerUrl: null }))
-  await page.goto('/store/real-store')
+  await page.goto(`${tenantOrigin(baseURL, 'real-store')}/`)
   await expect(page.getByRole('alert')).toHaveText('Service temporarily unavailable')
   broken = false
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.getByRole('heading', { name: 'Real Store' })).toBeVisible()
 })
 
-test('owner preview uses own JWT after anonymous 404 and disappears on logout', async ({ page }) => {
+test('owner preview uses own JWT after anonymous 404 and disappears on logout', async ({ page, baseURL }) => {
   let authenticatedReads = 0
   await setup(page, (route, path) => {
     expect(path).toBe(publicPath + 'real-store')
     if (route.request().headers().authorization === 'Bearer owner-access') { authenticatedReads++; return ok(route, profile) }
     return fail(route, 404, 'Not found')
   })
-  await login(page)
-  await page.goto('/store/real-store')
+  const storeOrigin = tenantOrigin(baseURL, 'real-store')
+  await login(page, `${storeOrigin}/auth/login`)
+  await page.goto(`${storeOrigin}/`)
   await expect(page.getByRole('status').filter({ hasText: 'Workspace preview' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Real Store' })).toBeVisible()
   expect(authenticatedReads).toBe(1)
@@ -122,35 +163,42 @@ test('owner preview uses own JWT after anonymous 404 and disappears on logout', 
   expect(authenticatedReads).toBe(1)
 })
 
-test('does not send tenant credentials while opening a different tenant storefront', async ({ page }) => {
+test('does not send tenant credentials while opening a different tenant storefront', async ({ page, baseURL }) => {
   await setup(page, (route, path) => {
     expect(path).toBe(publicPath + 'another-store')
     expect(route.request().headers().authorization).toBeUndefined()
     return fail(route, 404, 'Not found')
   })
   await login(page)
-  await page.goto('/store/another-store')
+  await page.goto(`${tenantOrigin(baseURL, 'another-store')}/`)
   await expect(page.getByRole('heading', { name: 'Storefront unavailable.' })).toBeVisible()
 })
 
-test('removed storefront directory returns to the landing page', async ({ page }) => {
+test('store lookup validates and normalizes subdomain and opens canonical subdomain URL', async ({ page, baseURL }) => {
+  await setup(page, (route, path) => { expect(path).toBe(publicPath + 'real-store'); return ok(route, profile) })
   await page.goto('/stores')
-  await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('heading', { name: 'One workspace for every sales channel.', exact: true })).toBeVisible()
-  await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Find a storefront.' })).toBeVisible()
+  await page.getByLabel('Store subdomain').fill('invalid.store')
+  await page.getByRole('button', { name: 'Open storefront' }).click()
+  await expect(page.getByRole('alert')).toContainText('3–30')
+  await page.getByLabel('Store subdomain').fill(' REAL-STORE ')
+  await page.getByRole('button', { name: 'Open storefront' }).click()
+  await expect(page).toHaveURL(`${tenantOrigin(baseURL, 'real-store')}/`)
+  await expect(page.getByRole('heading', { name: 'Real Store' })).toBeVisible()
 })
 
-test('flash-sale and assistant routes cannot render mock catalog in API mode', async ({ page }) => {
+test('flash-sale and assistant routes cannot render mock catalog in API mode', async ({ page, baseURL }) => {
   await setup(page, route => ok(route, profile))
+  const storeOrigin = tenantOrigin(baseURL, 'real-store')
   for (const route of ['assistant', 'flash-sale']) {
-    await page.goto('/store/real-store/' + route)
+    await page.goto(`${storeOrigin}/${route}`)
     await expect(page.getByRole('heading', { name: 'This page is not available yet.' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Back to storefront' })).toHaveAttribute('href', '/store/real-store')
+    await expect(page.getByRole('link', { name: 'Back to storefront' })).toHaveAttribute('href', '/')
     await expect(page.getByRole('button', { name: /Send question|Send message/ })).toHaveCount(0)
   }
 })
 
-test('owner saves all supported storefront fields through API and sees them on preview', async ({ page }) => {
+test('owner saves all supported storefront fields through API and sees them on subdomain preview', async ({ page, baseURL }) => {
   let current = { ...profile }
   let submitted
   await setup(page, (route, path) => {
@@ -164,15 +212,18 @@ test('owner saves all supported storefront fields through API and sees them on p
     if (path === publicPath + 'real-store') return ok(route, current)
     throw new Error('Unexpected API: ' + path)
   })
+  const storeOrigin = tenantOrigin(baseURL, 'real-store')
   await login(page)
   await openWorkspacePage(page, 'Settings', 'Store settings')
+  await expect(page.getByRole('link', { name: 'Preview storefront' })).toHaveAttribute('href', `${storeOrigin}/`)
+  await expect(page.getByText('Store address: real-store.localhost')).toBeVisible()
   await page.getByLabel('Store name', { exact: true }).fill('Renamed Store')
   await page.getByLabel('Contact phone', { exact: true }).fill('0901234567')
   await page.getByRole('textbox', { name: 'Store address', exact: true }).fill('456 New Street')
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('Store information saved to the backend.')
   expect(Object.keys(submitted).sort()).toEqual(['address', 'bannerUrl', 'logoUrl', 'primaryColor', 'storeName', 'supportPhone'])
-  await page.goto('/store/real-store')
+  await page.goto(`${storeOrigin}/`)
   await expect(page.getByRole('heading', { name: 'Renamed Store' })).toBeVisible()
   await expect(page.getByText('456 New Street')).toBeVisible()
 })
@@ -203,7 +254,7 @@ const shirt = {
 const mug = { id: 502, name: 'Cốc sứ', description: null, imageUrl: 'https://images.example.test/mug.png',
   variants: [{ id: 21, variantName: 'Standard', offers: [{ platform: 'shopee', price: 60000, currency: 'VND', available: false, url: null }] }] }
 
-test('catalog lists real products and searches on the server', async ({ page }) => {
+test('catalog lists real products and searches on the server', async ({ page, baseURL }) => {
   const searches = []
   await setup(page, route => ok(route, profile), (path, params) => {
     expect(path).toBe(catalogPath + 'real-store')
@@ -211,7 +262,7 @@ test('catalog lists real products and searches on the server', async ({ page }) 
     const items = params.get('search') ? [mug] : [shirt, mug]
     return { content: items, totalElements: items.length, last: true }
   })
-  await page.goto('/store/real-store')
+  await page.goto(`${tenantOrigin(baseURL, 'real-store')}/`)
   await expect(page.getByRole('status').filter({ hasText: '2 products' })).toBeVisible()
   const card = page.getByRole('article').filter({ hasText: 'Áo thun Inkfruit' })
   await expect(card).toContainText('159.000')
@@ -226,12 +277,13 @@ test('catalog lists real products and searches on the server', async ({ page }) 
   expect(searches).toEqual([null, 'cốc'])
 })
 
-test('product detail lets a shopper pick an option and opens the marketplace in a new tab', async ({ page }) => {
+test('product detail lets a shopper pick an option and opens the marketplace in a new tab', async ({ page, baseURL }) => {
   await setup(page, route => ok(route, profile), path => path === catalogPath + 'real-store/501' ? shirt
     : path === catalogPath + 'real-store' ? { content: [shirt], totalElements: 1, last: true } : null)
-  await page.goto('/store/real-store')
+  const storeOrigin = tenantOrigin(baseURL, 'real-store')
+  await page.goto(`${storeOrigin}/`)
   await page.getByRole('link', { name: 'Áo thun Inkfruit', exact: true }).click()
-  await expect(page).toHaveURL(/\/store\/real-store\/products\/501$/)
+  await expect(page).toHaveURL(`${storeOrigin}/products/501`)
   await expect(page.getByRole('heading', { name: 'Áo thun Inkfruit' })).toBeVisible()
   const tiktok = page.getByRole('link', { name: /Buy on TikTok Shop/ })
   await expect(tiktok).toHaveAttribute('href', 'https://tiktok.example.test/product/77')
@@ -243,14 +295,14 @@ test('product detail lets a shopper pick an option and opens the marketplace in 
   await expect(page.getByRole('link', { name: /Buy on/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Sold out' })).toBeDisabled()
   await expect(page.getByRole('heading', { name: 'Real Store', exact: true })).toHaveCount(0)
-  await page.goto('/store/real-store/products/999')
+  await page.goto(`${storeOrigin}/products/999`)
   await expect(page.getByRole('heading', { name: 'Product not found.' })).toBeVisible()
 })
 
-test('product page fits a phone-sized screen', async ({ page }) => {
+test('product page fits a phone-sized screen', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await setup(page, route => ok(route, profile), path => path.endsWith('/501') ? shirt : { content: [shirt, mug], totalElements: 2, last: true })
-  await page.goto('/store/real-store/products/501')
+  await page.goto(`${tenantOrigin(baseURL, 'real-store')}/products/501`)
   await expect(page.getByRole('link', { name: /Buy on TikTok Shop/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })

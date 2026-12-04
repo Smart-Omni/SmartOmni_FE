@@ -3,7 +3,7 @@ import { ArrowLeft, Badge, Check } from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
 import { useDemoSession } from '../hooks/useDemoSession'
 import { tenantApi } from '@/services/api/tenant'
-import { tenantWebsiteUrl, validSubdomain } from '@/services/api/storefront'
+import { storefrontUrl, tenantDisplayHost, tenantWebsiteUrl, validSubdomain } from '@/services/api/storefront'
 import { t as translateGlobal, useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { AuthLayout } from '../components/AuthLayout'
@@ -116,7 +116,7 @@ export default function ApiRegisterOwner() {
         admin_password: draft.adminPassword,
         plan_type: 'FREE',
       })
-      return { email, website: tenantWebsiteUrl(tenant.tenantUrl) }
+      return { email, website: tenantWebsiteUrl(tenant.tenantUrl) || storefrontUrl(subdomain) }
     }, t('auth.apiRegisterOwner.createdSuccess'), result => {
       setCreated(result)
       setDraft(emptyDraft)
@@ -197,7 +197,7 @@ export default function ApiRegisterOwner() {
             <div><dt>{t('auth.common.fullName')}</dt><dd>{draft.adminFullName.trim()}</dd></div>
             <div><dt>{t('auth.common.emailAddress')}</dt><dd>{draft.adminEmail.trim().toLowerCase()}</dd></div>
             <div><dt>{t('auth.common.storeName')}</dt><dd>{draft.companyName.trim()}</dd></div>
-            <div><dt>{t('auth.common.storeSubdomain')}</dt><dd>{subdomain}</dd></div>
+            <div><dt>{t('auth.common.storeSubdomain')}</dt><dd>{tenantDisplayHost(subdomain)}</dd></div>
             <div><dt>{t('auth.common.plan')}</dt><dd>{t('auth.common.freePlan')}</dd></div>
           </dl>}
         </fieldset>

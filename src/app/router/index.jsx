@@ -14,15 +14,31 @@ import { NotFoundPage } from '@/app/NotFoundPage'
 import { apiMode } from '@/services/api/config'
 import { tenantSubdomainFromHost } from '@/services/api/storefront'
 import ApiUnavailablePage from '@/features/auth/pages/ApiUnavailablePage'
+import { ApexStoresRedirect, LegacyStoreRedirect } from './SubdomainRedirects'
 
 const hostTenant = apiMode ? tenantSubdomainFromHost(window.location.hostname) : null
+
+const storefrontChildren = [
+  { index: true, lazy: async () => ({ Component: apiMode ? (await import('@/features/storefront/pages/ApiCatalogPage')).default : (await import('@/features/storefront/pages/CatalogPage')).CatalogPage }) },
+  { path: 'flash-sale', lazy: async () => ({ Component: (await import('@/features/storefront/pages/FlashSalePage')).FlashSalePage }) },
+  { path: 'assistant', lazy: async () => ({ Component: (await import('@/features/storefront/pages/ProductAssistant')).ProductAssistant }) },
+  { path: 'products/:productId', lazy: async () => ({ Component: apiMode ? (await import('@/features/storefront/pages/ApiProductDetailPage')).default : (await import('@/features/storefront/pages/ProductDetailPage')).ProductDetailPage }) },
+]
 
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
     children: [
-      { path: '/', element: hostTenant ? <Navigate to={`/store/${hostTenant}`} replace /> : <LandingPage /> },
-      { path: '/stores', element: <Navigate to="/" replace /> },
+      hostTenant
+        ? {
+          path: '/',
+          lazy: async () => ({ Component: (await import('@/features/storefront/components/StorefrontLayout')).StorefrontLayout }),
+          children: storefrontChildren,
+        }
+        : { path: '/', element: <LandingPage /> },
+      hostTenant
+        ? { path: '/stores', element: <ApexStoresRedirect /> }
+        : { path: '/stores', lazy: async () => ({ Component: (await import('@/features/storefront/pages/StoreDirectory')).StoreDirectory }) },
       { path: '/auth/login', element: <LoginPage /> },
       { path: '/merchant/channels/shopee/callback', lazy: async () => ({ Component: (await import('@/features/integration/ShopeeCallback')).default }) },
       ...['tiktok', 'tiktok-shop'].map(provider => ({ path: `/merchant/channels/${provider}/callback`, lazy: async () => ({ Component: (await import('@/features/integration/TiktokCallback')).default }) })),
@@ -39,12 +55,9 @@ export const router = createBrowserRouter([
       })),
       { path: '/merchant/*', lazy: async () => ({ Component: (await import('@/features/portal/PortalPage')).PortalPage }) },
       { path: '/admin/*', lazy: async () => ({ Component: (await import('@/features/portal/PortalPage')).PortalPage }) },
-      { path: '/store/:storeSlug', lazy: async () => ({ Component: (await import('@/features/storefront/components/StorefrontLayout')).StorefrontLayout }), children: [
-        { index: true, lazy: async () => ({ Component: apiMode ? (await import('@/features/storefront/pages/ApiCatalogPage')).default : (await import('@/features/storefront/pages/CatalogPage')).CatalogPage }) },
-        { path: 'flash-sale', lazy: async () => ({ Component: (await import('@/features/storefront/pages/FlashSalePage')).FlashSalePage }) },
-        { path: 'assistant', lazy: async () => ({ Component: (await import('@/features/storefront/pages/ProductAssistant')).ProductAssistant }) },
-        { path: 'products/:productId', lazy: async () => ({ Component: apiMode ? (await import('@/features/storefront/pages/ApiProductDetailPage')).default : (await import('@/features/storefront/pages/ProductDetailPage')).ProductDetailPage }) },
-      ] },
+      apiMode
+        ? { path: '/store/:storeSlug/*', element: <LegacyStoreRedirect /> }
+        : { path: '/store/:storeSlug', lazy: async () => ({ Component: (await import('@/features/storefront/components/StorefrontLayout')).StorefrontLayout }), children: storefrontChildren },
       { path: '/auth/register/owner', lazy: async () => ({ Component: apiMode ? (await import('@/features/auth/pages/ApiRegisterOwner')).default : OwnerBasicInfo }) },
       ...['plan', 'channels', 'import', 'welcome'].map(step => ({ path: `/auth/register/owner/${step}`, element: <Navigate to={`/merchant/setup/${step}`} replace /> })),
       { path: '/merchant/setup', element: <OwnerOnboardingLayout />, children: [

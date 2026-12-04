@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, ImageOff } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
@@ -6,6 +6,7 @@ import { useI18n } from '@/shared/i18n'
 import { useApiResource } from '@/features/integration/useApiResource'
 import { channelLabel, storefrontApi, storefrontImageUrl, tenantWebsiteUrl } from '@/services/api/storefront'
 import { formatPrice } from '../data/catalog'
+import { useStorefrontChat } from '../components/storefrontChatContext'
 import styles from './ApiCatalog.module.css'
 
 /**
@@ -20,7 +21,16 @@ export default function ApiProductDetailPage() {
   const loader = useCallback(signal => storefrontApi.product(storeSlug, productId, signal), [storeSlug, productId])
   const resource = useApiResource(loader)
   const product = resource.data
-  const back = <Link className={styles.back} to={base}><ArrowLeft size={14} aria-hidden="true" />{t('storefront.apiProductDetail.backToAll')}</Link>
+  // Tell the chat widget which product is open (for its chip); only the id is ever sent to the backend.
+  const { setProduct: setChatProduct } = useStorefrontChat()
+  const chatProductId = product?.id
+  const chatProductName = product?.name
+  useEffect(() => {
+    if (chatProductId == null) return undefined
+    setChatProduct({ id: chatProductId, name: chatProductName })
+    return () => setChatProduct(null)
+  }, [chatProductId, chatProductName, setChatProduct])
+  const back = <Link className={styles.back} to={base || '/'}><ArrowLeft size={14} aria-hidden="true" />{t('storefront.apiProductDetail.backToAll')}</Link>
 
   if (resource.loading) return <section className={styles.detail} aria-busy="true">{back}<p role="status">{t('storefront.apiProductDetail.loadingProduct')}</p></section>
   if (resource.error || !product) return <section className={styles.detail}>{back}
