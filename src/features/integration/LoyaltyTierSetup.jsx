@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, Plus, RefreshCw, Trash2 } from 'lucide-react'
+import { ChevronDown, Plus, RefreshCw, Save, Sparkles, Trash2 } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
@@ -141,9 +141,9 @@ function ShopTiers({ shop, saved, compact }) {
   return <section className={styles.shop} aria-labelledby={headingId}>
     <div className={styles.head}>
       <h4 id={headingId}>{shop.shopName || channelLabel(shop.platform)}</h4>
-      <div className={portal.actions}>
-        {tiktok && <Button type="button" className={styles.refreshButton} variant="outline" size="icon-sm" aria-label={batchResource.loading ? t('loyalty.tiers.loadingBatches') : t('loyalty.tiers.refreshBatches')} title={t('loyalty.tiers.refreshBatches')} disabled={batchResource.loading} onClick={batchResource.reload}><RefreshCw size={16} aria-hidden="true" /></Button>}
-        <Button type="button" variant="outline" size="sm" disabled={tiktok && batchResource.loading} onClick={applySuggestion}>{t('loyalty.tiers.useSuggestion')}</Button>
+      <div className={styles.shopActions}>
+        {tiktok && <Button type="button" className={styles.refreshButton} variant="ghost" size="icon-sm" aria-label={batchResource.loading ? t('loyalty.tiers.loadingBatches') : t('loyalty.tiers.refreshBatches')} title={t('loyalty.tiers.refreshBatches')} disabled={batchResource.loading} onClick={batchResource.reload}><RefreshCw size={16} aria-hidden="true" /></Button>}
+        <Button className={styles.suggestButton} type="button" variant="ghost" size="sm" disabled={tiktok && batchResource.loading} onClick={applySuggestion}><Sparkles size={14} aria-hidden="true" />{t('loyalty.tiers.useSuggestion')}</Button>
       </div>
     </div>
     {compact ? <details className={styles.guide}><summary>{pick('Thông tin voucher', 'Voucher information')}</summary><p>{tiktok ? t('loyalty.tiers.tiktokNote') : t('loyalty.tiers.shopeeNote')}</p></details> : <p className={portal.note}>{tiktok ? t('loyalty.tiers.tiktokNote') : t('loyalty.tiers.shopeeNote')}</p>}
@@ -155,6 +155,7 @@ function ShopTiers({ shop, saved, compact }) {
     }}>
       {rows.length > 0 && <div className={styles.tierRows} role="group" aria-label={t('loyalty.tiers.tableAriaLabel', { platform: channelLabel(shop.platform) })}>
         {rows.map((row, i) => {
+          const savedTier = shop.tiers.find(tier => tier.campaignId != null && tier.campaignId === row.campaignId)
           const linked = tiktok && row.batchTitle ? batchFor(batches, row) : null
           const missing = tiktok && row.batchTitle && !batches.some(b => sameText(b.title, row.batchTitle))
           return <details key={i} className={styles.tierRow} open={!compact || !row.campaignId}>
@@ -182,26 +183,20 @@ function ShopTiers({ shop, saved, compact }) {
                 {batches.map((batch, index) => <option key={index} value={batch.title}>{batchLabel(batch)}</option>)}
               </select></label>}
             </div>
+            {tiktok && savedTier?.tiktokBatchTitle && <dl className={styles.voucherDetails}>
+              <div><dt>{pick('Mã còn lại', 'Codes remaining')}</dt><dd>{savedTier.availableQuantity} / {savedTier.quantity}</dd></div>
+              <div><dt>{pick('Hạn dùng', 'Expires')}</dt><dd>{dateTime(savedTier.endsAt)}</dd></div>
+              <div className={styles.batchDetail}><dt>{pick('Lô voucher', 'Voucher batch')}</dt><dd>{savedTier.tiktokBatchTitle}</dd></div>
+            </dl>}
             </div>
           </details>
         })}
       </div>}
-      {tiktok && shop.tiers.some(tier => tier.tiktokBatchTitle) && <ul className={styles.usage} aria-label={t('loyalty.tiers.aria.savedTiktokTiers')}>
-        {shop.tiers.filter(tier => tier.tiktokBatchTitle).map(tier => <li key={tier.campaignId}>
-          {t('loyalty.tiers.usageLine', {
-            name: tier.name,
-            available: tier.availableQuantity,
-            quantity: tier.quantity,
-            batchTitle: tier.tiktokBatchTitle,
-            endsAt: dateTime(tier.endsAt),
-          })}
-        </li>)}
-      </ul>}
       {!rows.length && <p className={portal.note}>{t('loyalty.tiers.emptyNote')}</p>}
       <Feedback value={validation ? { error: true, message: validation } : action.feedback} />
-      <div className={portal.actions}>
-        <Button type="button" variant="outline" disabled={rows.length >= MAX_TIERS} onClick={() => setRows(current => [...current, toRow({})])}><Plus size={16} aria-hidden="true" />{t('loyalty.tiers.addTier')}</Button>
-        <Button type="submit" disabled={action.busy}>{action.busy ? t('loyalty.tiers.saving') : t('loyalty.tiers.saveTiers')}</Button>
+      <div className={styles.formActions}>
+        <Button className={styles.addButton} type="button" variant="ghost" size="sm" disabled={rows.length >= MAX_TIERS} onClick={() => setRows(current => [...current, toRow({})])}><Plus size={16} aria-hidden="true" />{t('loyalty.tiers.addTier')}</Button>
+        <Button className={styles.saveButton} type="submit" size="sm" disabled={action.busy}><Save size={14} aria-hidden="true" />{action.busy ? t('loyalty.tiers.saving') : t('loyalty.tiers.saveTiers')}</Button>
       </div>
     </form>
   </section>

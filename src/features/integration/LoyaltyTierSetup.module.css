@@ -1,7 +1,7 @@
 .shop { display: grid; gap: 12px; min-width: 0; padding: 20px 0; border-top: 1px solid var(--color-border); }
 .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .head h4 { margin: 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
-.head .refreshButton { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; }
+.head .refreshButton { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); }
 .head .refreshButton svg { flex: none; }
 .form { display: grid; gap: 16px; min-width: 0; }
 .guide { color: var(--color-muted-foreground); font-size: 12px; }
@@ -38,7 +38,6 @@
 .tierFields select[aria-invalid='true'] { border-color: #b42332; }
 :root .tierIdentity button.removeButton { width: 32px; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 0 !important; background: transparent; color: var(--color-muted-foreground); }
 :root .tierIdentity button.removeButton:hover { background: transparent; color: #b42332; }
-.usage { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: var(--color-muted-foreground); font-size: 11px; line-height: 1.6; }
 @media (max-width: 1100px) {
   .marketplaces { grid-template-columns: minmax(0, 1fr); }
   .marketplace + .marketplace { padding: 24px 0 0; border-left: 0; border-top: 1px solid var(--color-border); }
@@ -47,3 +46,14 @@
 .tierSummary { display: flex; align-items: center; gap: 12px; min-width: 0; list-style: none; cursor: pointer; }
 .tierSummary strong { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 14px; font-weight: 500; }
 .tierContent { display: grid; gap: 16px; padding-top: 16px; }
+
+.shopActions { display: flex; align-items: center; gap: 4px; }
+:root .head .suggestButton { display: inline-flex; gap: 6px; min-height: 32px; height: 32px; padding: 0 10px; border: 0; background: transparent; color: var(--color-muted-foreground); font-size: 12px; font-weight: 500; box-shadow: none; }
+.formActions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid var(--color-border); }
+:root .formActions :is(.addButton, .saveButton) { display: inline-flex; gap: 6px; min-height: 34px; height: 34px; padding: 0 12px; font-size: 12px; font-weight: 500; box-shadow: none; }
+:root .formActions .addButton { border: 0; background: transparent; color: var(--color-muted-foreground); }
+:root .head .suggestButton:hover, :root .formActions .addButton:hover { background: var(--color-muted); color: var(--color-foreground); }
+.voucherDetails { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding-top: 12px; border-top: 1px solid var(--color-border); font-size: 12px; }
+.voucherDetails dt { margin-bottom: 4px; color: var(--color-muted-foreground); }
+.voucherDetails dd { margin: 0; overflow-wrap: anywhere; }
+.batchDetail { grid-column: 1 / -1; }
