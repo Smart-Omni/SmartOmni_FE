@@ -1,12 +1,14 @@
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, AlertTriangle, CalendarDays, Clock3, PackageCheck, RefreshCw, ShieldAlert, TrendingDown } from 'lucide-react'
+import { AlertTriangle, CalendarDays, CircleHelp, Clock3, RefreshCw, ShieldAlert, TrendingDown } from 'lucide-react'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { insightsApi } from '@/services/api/insights'
 import { useI18n } from '@/shared/i18n'
 import ApiOrderOutcomes from './ApiOrderOutcomes'
 import MetricInfoHint from './MetricInfoHint'
-import styles from './InsightsDemo.module.css'
+import { Button } from '@/shared/ui/button'
+import { LoadingState } from '@/shared/ui/loading-state'
+import styles from './InsightsWorkspace.module.css'
 
 function buildHints(t) {
   const keys = ['shopeePenalty', 'shopeeLsr', 'shopeeNfr', 'tiktokLdr', 'tiktokSfcr', 'tiktokCollection', 'dueSoon']
@@ -59,8 +61,9 @@ function formatEpochDay(epochSec, locale) {
 }
 
 export default function ApiShopHealth() {
-  const { t, locale, lang } = useI18n()
+  const { t, locale, lang, pick } = useI18n()
   const hints = useMemo(() => buildHints(t), [t])
+  const [showGuide, setShowGuide] = useState(false)
   const [reloadTick, setReloadTick] = useState(0)
   const [state, setState] = useState({ loading: true, error: '', data: null })
 
@@ -97,24 +100,14 @@ export default function ApiShopHealth() {
 
   return (
     <div className={`${styles.page} ${styles.shopHealthPage}`}>
-      <div className={styles.pageHeading}>
-        <div>
-          <span className={styles.eyebrow}><Activity size={14} /> {t('insights.health.eyebrow')}</span>
-          <p>{t('insights.health.subtitle')}</p>
+      <header className={styles.pageHeading}>
+        <h1>{t('portal.nav.items.shopHealth')}</h1>
+        <div className={styles.headerActions}>
+          <button type="button" className={styles.guideButton} aria-expanded={showGuide} aria-controls="health-guide" onClick={() => setShowGuide(value => !value)}><CircleHelp size={15} aria-hidden="true" />{pick('Hướng dẫn', 'Guide')}</button>
+          <Button className={styles.refreshButton} variant="outline" size="icon-sm" aria-label={t('insights.common.refresh')} title={t('insights.common.refresh')} disabled={state.loading} onClick={() => { setState(prev => ({ ...prev, loading: true, error: '' })); setReloadTick(tick => tick + 1) }}><RefreshCw size={16} aria-hidden="true" /></Button>
         </div>
-        <button
-          type="button"
-          className={styles.advisorGenerateButton}
-          style={{ padding: '6px 12px', fontSize: 12 }}
-          disabled={state.loading}
-          onClick={() => {
-            setState(prev => ({ ...prev, loading: true, error: '' }))
-            setReloadTick(tick => tick + 1)
-          }}
-        >
-          <RefreshCw size={14} className={state.loading ? styles.advisorSpin : ''} /> {t('insights.common.refresh')}
-        </button>
-      </div>
+      </header>
+      {showGuide && <div id="health-guide" className={styles.guide}><p>{t('insights.health.subtitle')}</p><p>{t('insights.health.periodHint')}</p><p>{t('insights.health.outcomesSubtitle')}</p></div>}
 
       <div className={styles.toolbar}>
         <span className={styles.dateLabel}>
@@ -122,15 +115,15 @@ export default function ApiShopHealth() {
           {data ? t('insights.health.updatedAt', { time: formatVnDate(data.updatedAt, locale) }) : t('insights.health.syncing')}
           <span>· GMT+7</span>
         </span>
-        <span className={styles.periodHint}>{t('insights.health.periodHint')}</span>
+
       </div>
 
       {state.error && (
-        <div className={styles.historyRangeNotice}>{state.error}</div>
+        <div className={styles.historyRangeNotice} role="alert">{state.error}</div>
       )}
 
       {state.loading && !data ? (
-        <div className={styles.card}><p>{t('insights.health.loadingSummary')}</p></div>
+        <LoadingState title={t('insights.health.loadingSummary')} />
       ) : data && (
         <>
           <div className={styles.metricGrid}>
@@ -177,13 +170,6 @@ export default function ApiShopHealth() {
       )}
 
       <section className={styles.outcomeTrendSection}>
-        <div className={styles.outcomeSectionHeading}>
-          <div>
-            <span className={styles.eyebrow}><PackageCheck size={13} /> {t('insights.health.outcomesEyebrow')}</span>
-            <h3>{t('insights.health.outcomesTitle')}</h3>
-            <p>{t('insights.health.outcomesSubtitle')}</p>
-          </div>
-        </div>
         <ApiOrderOutcomes embedded />
       </section>
     </div>
@@ -226,7 +212,7 @@ function ShopeeHealthCard({ data, hints, number, percent }) {
         : ''
 
   return (
-    <section className={`${styles.card} ${styles.healthPlatformCard} ${styles.healthShopee}`}>
+    <section className={`${styles.card} ${styles.healthPlatformCard}`}>
       <div className={styles.healthPlatformHeader}>
         <div>
           <MarketplaceLogo marketplace="shopee" size={29} decorative />
@@ -313,7 +299,7 @@ function ShopeeHealthCard({ data, hints, number, percent }) {
 }
 
 function TiktokHealthCard({ data, hints, number, percent }) {
-  const { t } = useI18n()
+  const { t, pick } = useI18n()
   const connected = data?.connected && data?.state !== 'UNAVAILABLE'
   const ldrVal = Number(data?.estimatedLdr ?? 0)
   const sfcrVal = Number(data?.estimatedSfcr ?? 0)
@@ -329,14 +315,14 @@ function TiktokHealthCard({ data, hints, number, percent }) {
         : ''
 
   return (
-    <section className={`${styles.card} ${styles.healthPlatformCard} ${styles.healthTiktok}`}>
+    <section className={`${styles.card} ${styles.healthPlatformCard}`}>
       <div className={styles.healthPlatformHeader}>
         <div>
           <MarketplaceLogo marketplace="tiktok" size={29} decorative />
           <div><span>{t('insights.health.platformHealth')}</span><h3>TikTok Shop</h3></div>
         </div>
         <div className={styles.healthHeaderPills}>
-          <span className={styles.inlineEstimateBadge}>{t('insights.health.smartomniEstimated')}</span>
+          <StatusBadge tone="warning">{t('insights.health.smartomniEstimated')}</StatusBadge>
           <span className={styles.healthPeriodPill}>{data?.windowLabel || t('insights.health.last7Days')}</span>
         </div>
       </div>
@@ -403,7 +389,7 @@ function TiktokHealthCard({ data, hints, number, percent }) {
           <small>{t('insights.health.tiktokDueSoonNote')}</small>
         </span>
       </div>
-      <p className={styles.healthFootnote}>{t('insights.health.tiktokFootnote')}</p>
+      <details className={styles.guideInline}><summary>{pick('Cách tính TikTok', 'About TikTok estimates')}</summary><p>{t('insights.health.tiktokFootnote')}</p></details>
     </section>
   )
 }

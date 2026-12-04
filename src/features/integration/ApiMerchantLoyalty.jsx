@@ -3,14 +3,14 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Pencil, Plus, RefreshCw, Search, Ticket, Users, X } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
-import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
+import { DataTable, Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 import { loyaltyApi } from '@/services/api/loyalty'
 import { shopeeApi } from '@/services/api/shopee'
 import { tiktokApi } from '@/services/api/tiktok'
 import { useI18n } from '@/shared/i18n'
 import { dateTime, money, useApiAction } from './apiHelpers'
-import { LoyaltyResource, LoyaltyResults } from './LoyaltyResults'
+import { LoyaltyResource } from './LoyaltyResults'
 import { useApiResource } from './useApiResource'
 import { LoyaltyTierSetup } from './LoyaltyTierSetup'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
@@ -19,17 +19,12 @@ import { Pagination } from '@/shared/ui/pagination'
 import { LoadingState } from '@/shared/ui/loading-state'
 import WorkspaceFilter from './WorkspaceFilter'
 import css from './ApiMerchantLoyalty.module.css'
+import MerchantVoucherRequests from './MerchantVoucherRequests'
 
 const campaignStatuses = ['draft', 'active', 'paused', 'closed']
 
 export default function ApiMerchantLoyalty({ results }) {
-  return results ? <MerchantRewards /> : <MerchantCampaigns />
-}
-
-function MerchantRewards() {
-  const { t } = useI18n()
-  const requests = useApiResource(loyaltyApi.rewardRequests)
-  return <OwnerPanel title={t('loyalty.merchant.voucherRequestsTitle')}><LoyaltyResults resource={requests} merchant /></OwnerPanel>
+  return results ? <MerchantVoucherRequests /> : <MerchantCampaigns />
 }
 
 function campaignStatusLabel(status, pick) {

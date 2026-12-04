@@ -87,6 +87,7 @@ test('TikTok buyer cancellation is only approved after confirmation', async ({ p
 })
 
 test('voucher page has no create button and still syncs vouchers', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   const base = '/api/v1/tiktok/vouchers'
   const voucher = { id: 5, title: 'Weekend discount', discountType: 'PERCENT_OFF', discountValue: 15, status: 'ONGOING' }
   await signIn(page, async (route, { pathname }, method) => {
@@ -95,7 +96,7 @@ test('voucher page has no create button and still syncs vouchers', async ({ page
     return false
   })
   await page.goto('/merchant/manager/tiktok-vouchers')
-  await expect(page.getByRole('cell', { name: voucher.title })).toBeVisible()
+  await expect(page.getByRole('rowheader', { name: voucher.title })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Create voucher' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Sync vouchers' }).click()
   await expect(page.getByText('1 vouchers synchronized.')).toBeVisible()
