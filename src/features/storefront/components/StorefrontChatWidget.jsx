@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMatch, useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { MessageCircle, Send, Trash2, X } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { storefrontApi } from '@/services/api/storefront'
@@ -21,7 +21,15 @@ function readHistory(key) {
  * backend, grounded on this shop's public data only; on a product page the product id (never its text) is sent.
  * History lives in sessionStorage for display only. Answers are rendered as plain text.
  */
-export function StorefrontChatWidget({ storeSlug, storeName, accentColor }) {
+/** Product id of `${base}/products/:id` (base is '' on a tenant subdomain, `/store/<slug>` otherwise), or NaN. */
+function productIdFromPath(pathname, base) {
+  const prefix = `${base}/products/`
+  if (!pathname.startsWith(prefix)) return NaN
+  const rest = pathname.slice(prefix.length).replace(/\/$/, '')
+  return /^\d+$/.test(rest) ? Number(rest) : NaN
+}
+
+export function StorefrontChatWidget({ storeSlug, storeName, accentColor, base = '' }) {
   const { t } = useI18n()
   const storageKey = `storefront-chat:${storeSlug}`
   const [open, setOpen] = useState(false)
@@ -30,13 +38,13 @@ export function StorefrontChatWidget({ storeSlug, storeName, accentColor }) {
   const [sending, setSending] = useState(false)
   const [detachedId, setDetachedId] = useState(null)
   const { product } = useStorefrontChat()
-  const match = useMatch('/store/:storeSlug/products/:productId')
+  const { pathname } = useLocation()
   const [params] = useSearchParams()
   const logRef = useRef(null)
   const inputRef = useRef(null)
   const abortRef = useRef(null)
 
-  const routeProductId = match ? Number(match.params.productId) : NaN
+  const routeProductId = productIdFromPath(pathname, base)
   const productId = Number.isSafeInteger(routeProductId) && routeProductId > 0 && detachedId !== routeProductId ? routeProductId : null
   const optionId = Number(params.get('option'))
   const variantId = productId && Number.isSafeInteger(optionId) && optionId > 0 ? optionId : null

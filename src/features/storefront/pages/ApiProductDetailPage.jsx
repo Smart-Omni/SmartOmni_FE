@@ -30,7 +30,7 @@ export default function ApiProductDetailPage() {
     setChatProduct({ id: chatProductId, name: chatProductName })
     return () => setChatProduct(null)
   }, [chatProductId, chatProductName, setChatProduct])
-  const back = <Link className={styles.back} to={base}><ArrowLeft size={14} aria-hidden="true" />{t('storefront.apiProductDetail.backToAll')}</Link>
+  const back = <Link className={styles.back} to={base || '/'}><ArrowLeft size={14} aria-hidden="true" />{t('storefront.apiProductDetail.backToAll')}</Link>
 
   if (resource.loading) return <section className={styles.detail} aria-busy="true">{back}<p role="status">{t('storefront.apiProductDetail.loadingProduct')}</p></section>
   if (resource.error || !product) return <section className={styles.detail}>{back}
