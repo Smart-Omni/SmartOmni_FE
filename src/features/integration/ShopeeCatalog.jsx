@@ -1,3 +1,4 @@
+import { LoadingState } from '@/shared/ui/loading-state'
 import { useEffect, useState } from 'react'
 import { ChevronDown, RefreshCw, Search, X } from 'lucide-react'
 import { DropdownMenu, Select } from 'radix-ui'
@@ -61,7 +62,7 @@ export default function ShopeeCatalog({ screen, provider = 'shopee', onProviderC
         </div>
       </div>
       {action.feedback && <p className={styles.feedback} role={action.feedback.error ? 'alert' : 'status'}><StatusBadge tone={action.feedback.error ? 'error' : 'success'}>{t(action.feedback.error ? 'channels.history.actionFailed' : 'channels.history.actionDone')}</StatusBadge><span>{action.feedback.message}</span></p>}
-      {resource.loading ? <div className={ui.state} role="status"><RefreshCw className="animate-spin" size={24} aria-hidden="true" /><StatusBadge tone="processing">{t('channels.resourceState.loading')}</StatusBadge></div>
+      {resource.loading ? <LoadingState title={t('channels.resourceState.loading')} />
         : resource.error ? <div className={ui.state}><StatusBadge tone="error">{t('channels.history.loadFailed')}</StatusBadge><p role="alert">{resource.error}</p><Button variant="outline" onClick={resource.reload}>{t('channels.resourceState.tryAgain')}</Button></div>
           : !visible.length ? <div className={ui.state}><h2>{t(runs.length ? 'channels.history.noMatches' : 'channels.catalog.emptyHistory')}</h2>{runs.length > 0 && <Button variant="outline" onClick={clearFilters}>{t('catalog.products.actions.clearFilters')}</Button>}</div>
             : <div className={styles.tableScroll}><table className={styles.table} aria-label={t('channels.catalog.historyTableLabel')}>
