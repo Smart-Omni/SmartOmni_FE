@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { tenantApi } from '@/services/api/tenant'
+import { storefrontUrl, tenantDisplayHost, validSubdomain } from '@/services/api/storefront'
 import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
@@ -152,7 +153,9 @@ function TenantDirectory() {
                 <p className={styles.note}>ID: {tenant.id}</p>
               </td>
               <td>
-                <code>{tenant.subdomain || '—'}</code>
+                {tenant.subdomain && validSubdomain(tenant.subdomain)
+                  ? <a href={storefrontUrl(tenant.subdomain)} target="_blank" rel="noreferrer"><code>{tenantDisplayHost(tenant.subdomain)}</code></a>
+                  : <code>{tenant.subdomain || '—'}</code>}
                 <p className={styles.note}>Plan: {planName}</p>
               </td>
               <td>
