@@ -209,3 +209,26 @@
 
 .eyebrow { color: var(--color-muted-foreground); font-size: 11px; }
 .outcomeMetricCompact > strong { font-size: 18px; line-height: 1.4; }
+
+.outcomeToolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 0 24px 14px; }
+.outcomeToolbar h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.outcomeFilters { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 12px 20px; }
+.outcomeFilters .periodSwitch > button { min-height: 34px; padding: 6px 10px; font-size: 12px; }
+.outcomeDetail { min-width: 0; }
+.outcomeDetail > .card { padding-top: 18px; }
+.outcomeDetail .outcomeSectionHeading { align-items: center; gap: 8px 20px; }
+.outcomeDetail .outcomeSectionHeading h3 { font-size: 13px; }
+.outcomeDetail .outcomeSectionHeading p { margin: 0; font-size: 11px; text-align: right; }
+.outcomeDetail .reasonTable { margin-top: 16px; }
+.outcomeDetail .reasonTable thead th:not(:first-child) { width: 110px; }
+.outcomeDetail .reasonTable td.reasonEmpty { padding: 20px 0; text-align: left; color: var(--color-muted-foreground); font-size: 12px; }
+@media (max-width: 800px) { .outcomeDetail .outcomeSectionHeading { align-items: start; flex-direction: column; } .outcomeDetail .outcomeSectionHeading p { text-align: left; } }
+@media (max-width: 480px) { .outcomeToolbar { padding-inline: 16px; } .outcomeFilters { justify-content: start; width: 100%; gap: 10px 16px; } .outcomeFilters .dateLabel { flex-basis: 100%; } .outcomeDetail .reasonTable thead th:not(:first-child) { width: 68px; } }
+
+
+
+.outcomeTabs { display: flex; align-items: center; gap: 24px; padding-inline: 24px; }
+:root .page .outcomeTabs > button[role='tab'] { --radius-button: 0px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0 !important; background: transparent; color: var(--color-muted-foreground); font: inherit; font-size: 13px; cursor: pointer; }
+:root .page .outcomeTabs > button[aria-selected='true'] { color: var(--color-foreground); border-bottom-color: var(--color-foreground); }
+.outcomeTabs button > span { font-size: 12px; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .outcomeTabs { padding-inline: 16px; gap: 20px; } }

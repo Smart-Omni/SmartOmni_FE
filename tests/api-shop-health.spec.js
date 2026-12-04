@@ -182,6 +182,7 @@ test('shop health stays in one workspace, refreshes independently and fits mobil
   await page.getByRole('button', { name: 'Guide', exact: true }).click()
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 1000 })
+    for (const tab of await page.getByRole('tab').all()) await expect(tab).toHaveCSS('border-radius', '0px')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `artifacts/health-workspace-${width}.png`, fullPage: true })
   }
@@ -203,16 +204,20 @@ test('compact outcomes show active reasons and keep zero-count rows available on
   await loginAndOpenHealth(page)
   const cancellations = page.getByRole('table', { name: 'Why were orders cancelled?', exact: true })
   await expect(cancellations.getByRole('row')).toHaveCount(3)
+  await page.getByRole('tab', { name: /Returns & refunds/ }).click()
   await expect(page.getByText('No cases in this period.', { exact: true })).toBeVisible()
+  await page.getByRole('tab', { name: /Cancelled orders/ }).click()
   await page.getByRole('button', { name: 'Show all reasons (5)', exact: true }).click()
   await expect(cancellations.getByRole('row')).toHaveCount(6)
   await page.getByRole('button', { name: 'Show fewer reasons', exact: true }).click()
   await expect(cancellations.getByRole('row')).toHaveCount(3)
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 1000 })
+    for (const tab of await page.getByRole('tab').all()) await expect(tab).toHaveCSS('border-radius', '0px')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `artifacts/health-compact-outcomes-${width}.png`, fullPage: true })
   }
+  await page.getByRole('tab', { name: /Returns & refunds/ }).click()
   await page.getByRole('button', { name: 'Show all reasons (4)', exact: true }).click()
   const returns = page.getByRole('table', { name: 'Why did buyers request returns / refunds?', exact: true })
   await expect(returns.getByRole('row')).toHaveCount(5)

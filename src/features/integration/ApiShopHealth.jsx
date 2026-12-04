@@ -170,11 +170,6 @@ export default function ApiShopHealth() {
       )}
 
       <section className={styles.outcomeTrendSection}>
-        <div className={styles.outcomeSectionHeading}>
-          <div>
-            <h2>{t('insights.health.outcomesTitle')}</h2>
-          </div>
-        </div>
         <ApiOrderOutcomes embedded />
       </section>
     </div>
