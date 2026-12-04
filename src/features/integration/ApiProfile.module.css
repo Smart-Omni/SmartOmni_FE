@@ -215,7 +215,10 @@
 .inlineForm .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
 .inlineForm .fields > label { font-size: 12px; font-weight: 400; }
 .inlineForm .fields > label:nth-child(3), .inlineForm .fields > div { grid-column: 1 / -1; }
-.inlineForm .fields input { font-size: 13px; min-height: 44px; }
+/* Override the shared input shape only in the inline personal-information form. */
+:root .inlineForm .fields input { --radius-input: 0px; min-height: 44px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--color-input); border-radius: 0 !important; background: transparent; box-shadow: none; font-size: 13px; }
+:root .inlineForm .fields input:focus { border-bottom-color: var(--color-foreground); outline: none; box-shadow: none; }
+:root .inlineForm .fields input:disabled { opacity: .6; }
 .inlineForm .fields > div { justify-content: end; margin-top: 4px; gap: 10px; }
 .inlineForm .fields > div > button { font-size: 12px; }
 .inlineForm .fields > div > button:first-child { order: 2; }
