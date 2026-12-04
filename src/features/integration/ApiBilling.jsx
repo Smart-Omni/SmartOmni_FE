@@ -21,7 +21,7 @@ function money(amount, locale = 'vi-VN') {
 }
 
 export default function ApiBilling() {
-  const { t, locale } = useI18n()
+  const { t, locale, pick } = useI18n()
   const [invoices, setInvoices] = useState([])
   const [summary, setSummary] = useState(null)
   const [revision, setRevision] = useState(0)
@@ -49,14 +49,8 @@ export default function ApiBilling() {
     return () => { active = false }
   }, [revision])
 
-  const isPro = Boolean(
-    summary?.isPro ||
-    summary?.pro ||
-    summary?.planName === 'PRO' ||
-    invoices.some(inv => String(inv.status).toUpperCase() === 'PAID')
-  )
+  const isPro = Boolean(summary?.isPro ?? summary?.pro ?? (summary?.planName === 'PRO'))
   const canRenewEarly = summary?.canRenewEarly
-  const daysRemaining = summary?.daysRemaining ?? 0
 
   const handleUpgrade = async () => {
     setIsCheckingOut(true)
@@ -116,7 +110,7 @@ export default function ApiBilling() {
       </dl>
 
       {isPro && canRenewEarly && <div className={styles.renewal}>
-        <div><strong>{t('billing.earlyRenewal.title', { days: daysRemaining })}</strong>
+        <div><strong>{pick('Gia hạn gói Pro', 'Renew your Pro plan')}</strong>
           <p>{t('billing.summary.renewalDescription')}</p></div>
         <Button variant="outline" disabled={isCheckingOut} onClick={handleUpgrade}>
           {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : t('billing.earlyRenewal.renewButton')}
@@ -125,7 +119,7 @@ export default function ApiBilling() {
       {feedback && <div className={styles.feedback}><Feedback value={feedback} /></div>}
 
       <BillingPlanCards key={String(isPro)} isPro={isPro} loading={loading} canRenewEarly={canRenewEarly}
-        daysRemaining={daysRemaining} isCheckingOut={isCheckingOut} onCheckout={handleUpgrade} />
+        isCheckingOut={isCheckingOut} onCheckout={handleUpgrade} />
 
       <section className={styles.invoices} aria-labelledby="billing-invoices-title">
         <header className={styles.sectionHeader}>

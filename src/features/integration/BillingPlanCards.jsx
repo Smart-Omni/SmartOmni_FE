@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { ArrowLeftRight, BadgeCheck, Check, Cpu, Wifi } from 'lucide-react'
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { Button } from '@/shared/ui/button'
 import { useI18n } from '@/shared/i18n'
 import styles from './ApiBilling.module.css'
 import ProMoon from './ProMoon'
 
-export default function BillingPlanCards({ isPro, loading, canRenewEarly, daysRemaining, isCheckingOut, onCheckout }) {
-  const { t, locale } = useI18n()
+export default function BillingPlanCards({ isPro, loading, canRenewEarly, isCheckingOut, onCheckout }) {
+  const { t, locale, pick } = useI18n()
   const [showPro, setShowPro] = useState(isPro)
   const plan = showPro ? 'pro' : 'free'
   const formatPrice = value => new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value)
@@ -39,9 +40,12 @@ export default function BillingPlanCards({ isPro, loading, canRenewEarly, daysRe
     <div className={styles.planBenefits} aria-live="polite">
       <h3>{t('billing.cards.benefits')}</h3>
       <ul className={styles.showcaseFeatures}>{Array.from({ length: showPro ? 5 : 3 }, (_, i) => <li key={`${plan}-${i}`}><Check size={15} aria-hidden="true" /><span>{t(`billing.plans.${plan}.feature${i + 1}`)}</span></li>)}</ul>
-      {showPro ? <Button disabled={loading || isCheckingOut || (isPro && !canRenewEarly)} onClick={onCheckout}>
-        {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : isPro ? canRenewEarly ? t('billing.plans.pro.renewEarlyButton', { days: daysRemaining }) : t('billing.plans.pro.activeButton', { days: daysRemaining }) : t('billing.plans.pro.upgradeButton')}
-      </Button> : <Button variant="outline" disabled>{t(isPro ? 'billing.plans.free.inactiveButton' : 'billing.plans.free.activeButton')}</Button>}
+      {showPro ? isPro && !canRenewEarly && !isCheckingOut
+        ? <StatusBadge className={styles.currentPlanStatus}>{pick('Gói Pro hiện tại', 'Current Pro plan')}</StatusBadge>
+        : <Button disabled={loading || isCheckingOut} onClick={onCheckout}>
+          {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : isPro ? pick('Gia hạn Pro', 'Renew Pro') : t('billing.plans.pro.upgradeButton')}
+        </Button>
+        : <Button variant="outline" disabled>{t(isPro ? 'billing.plans.free.inactiveButton' : 'billing.plans.free.activeButton')}</Button>}
     </div>
   </section>
 }
