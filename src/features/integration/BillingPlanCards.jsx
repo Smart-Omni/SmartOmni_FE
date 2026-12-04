@@ -3,6 +3,7 @@ import { ArrowLeftRight, BadgeCheck, Check, Cpu, Wifi } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { useI18n } from '@/shared/i18n'
 import styles from './ApiBilling.module.css'
+import ProMoon from './ProMoon'
 
 export default function BillingPlanCards({ isPro, loading, canRenewEarly, daysRemaining, isCheckingOut, onCheckout }) {
   const { t, locale } = useI18n()
@@ -23,6 +24,7 @@ export default function BillingPlanCards({ isPro, loading, canRenewEarly, daysRe
         <span className={styles.cardRotator} data-show-pro={showPro}>
           {[true, false].map(pro => <span key={String(pro)} className={`${styles.bankCard} ${pro ? styles.bankPro : styles.bankFree}`}
             data-plan={pro ? 'pro' : 'free'} data-gradient-rim={pro ? '' : undefined} aria-hidden={pro !== showPro}>
+            {pro && <ProMoon className={styles.proMoon} />}
             <span className={styles.bankHeader}><span className={styles.bankBrand}>SMARTOMNI</span><span className={styles.bankTier}>{!loading && pro === isPro && <BadgeCheck className={styles.activeSeal} size={22} fill="currentColor" stroke="white" strokeWidth={2} role="img" aria-label={t('billing.cards.currentPlan')} />}{pro ? 'PRO' : 'FREE'}</span></span>
             <span className={styles.bankChip}><Cpu size={30} strokeWidth={1} aria-hidden="true" /><Wifi size={19} strokeWidth={1.5} aria-hidden="true" /></span>
             <span className={styles.bankPrice}>{formatPrice(pro ? 499000 : 0)} <span>{t('billing.plans.perMonth')}</span></span>
