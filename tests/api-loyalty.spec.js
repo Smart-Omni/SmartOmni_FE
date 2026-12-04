@@ -592,3 +592,32 @@ test('TikTok voucher workspace filters and syncs through the existing endpoint',
     await page.screenshot({ path: `artifacts/tiktok-vouchers-redesign-${width}.png`, fullPage: true })
   }
 })
+
+
+test('merchant voucher requests filter by marketplace and status with shared pagination', async ({ page }) => {
+  let reads = 0
+  const rows = Array.from({ length: 23 }, (_, index) => ({ id: index + 1, campaignName: `Reward ${String(index + 1).padStart(2, '0')}`, customerId: index + 100, platform: index % 2 ? 'tiktok_shop' : 'shopee', shopName: 'Sample shop', status: index < 10 ? 'pending' : index < 20 ? 'issued' : 'failed', failureReason: index >= 20 ? 'Coupon unavailable' : null, requestedAt: date }))
+  await prepare(page, 'TENANT_MANAGER', { ['GET ' + base + '/reward-requests']: route => { reads++; return ok(route, rows) } })
+  await page.goto('/merchant/voucher-results')
+  await expect(page.locator('main h1')).toHaveCount(1)
+  const table = page.getByRole('table', { name: 'Voucher requests', exact: true })
+  await expect(table.getByRole('row')).toHaveCount(11)
+  await page.getByRole('navigation', { name: 'Voucher request pagination' }).getByRole('button', { name: 'Page 3', exact: true }).click()
+  await expect(table.getByText('Coupon unavailable', { exact: true })).toHaveCount(3)
+  await page.getByRole('combobox', { name: 'Request status' }).click()
+  await page.getByRole('option', { name: 'Failed', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Request marketplace' }).click()
+  await page.getByRole('option', { name: 'Shopee', exact: true }).click()
+  await expect(table.getByRole('row')).toHaveCount(3)
+  await page.getByRole('searchbox', { name: 'Search campaign, customer or shop...' }).fill('Reward 23')
+  await expect(table).toContainText('Reward 23')
+  const before = reads
+  await page.getByRole('button', { name: 'Refresh requests', exact: true }).click()
+  await expect.poll(() => reads).toBe(before + 1)
+  await page.getByRole('searchbox', { name: 'Search campaign, customer or shop...' }).fill('')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/voucher-requests-redesign-${width}.png`, fullPage: true })
+  }
+})
