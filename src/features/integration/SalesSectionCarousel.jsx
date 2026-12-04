@@ -8,7 +8,6 @@ export default function SalesSectionCarousel({ label, children }) {
   const id = useId()
   const track = useRef(null)
   const [index, setIndex] = useState(0)
-  const [height, setHeight] = useState(null)
   const selected = useRef(0)
   const viewportWidth = useRef(0)
   useEffect(() => {
@@ -25,12 +24,6 @@ export default function SalesSectionCarousel({ label, children }) {
   }, [])
   const labels = [pick('Tổng quan', 'Overview'), t('insights.sales.ordersPlaced'), t('insights.sales.receivedEstimate'), t('insights.sales.topProducts')]
   const short = [pick('Tổng quan', 'Overview'), pick('Đơn đặt', 'Orders'), pick('Thực nhận', 'Net payout'), pick('Bán chạy', 'Best sellers')]
-  useEffect(() => {
-    const panel = track.current.children[index]
-    const observer = new ResizeObserver(() => setHeight(panel.getBoundingClientRect().height))
-    observer.observe(panel)
-    return () => observer.disconnect()
-  }, [index])
   function select(next, focus = false) {
     const target = Math.max(0, Math.min(3, next))
     selected.current = target
@@ -45,7 +38,7 @@ export default function SalesSectionCarousel({ label, children }) {
         if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); select(event.key === 'Home' ? 0 : 3, true) }
       }}>{short[step]}</button>)}
     </div>
-    <div className={css.salesSlider} ref={track} style={height != null ? { height } : undefined} onScroll={event => {
+    <div className={css.salesSlider} ref={track} onScroll={event => {
       const node = event.currentTarget
       if (node.clientWidth !== viewportWidth.current) return
       selected.current = Math.max(0, Math.min(3, Math.round(node.scrollLeft / node.clientWidth)))
