@@ -80,7 +80,7 @@ function ProfileView({ initialProfile, session, compact }) {
 }
 
 function MerchantProfileView({ profile, session, name, image, overview, onSaved }) {
-  const { t } = useI18n()
+  const { t, pick } = useI18n()
   const action = useApiAction()
   const domain = session.tenantDomain || profile.subdomain
   const role = session.roleLabel || t(`common.roles.${session.role}`)
@@ -96,11 +96,11 @@ function MerchantProfileView({ profile, session, name, image, overview, onSaved 
         <div><dt><Phone size={14} aria-hidden="true" />{t('portal.profile.phone')}</dt><dd>{profile.phone || t('portal.profile.addPhoneNumber')}</dd></div>
       </dl>
       {overview.length > 0 && <section className={styles.accountDetails}>
-        <div className={styles.accountHeading}>
-          <h3>{t('portal.profile.accountOverview')}</h3>
-          {profile.status && <StatusBadge status={profile.status} aria-label={`${t('portal.profile.accountStatus')}: ${profile.status}`}>{profile.status}</StatusBadge>}
-        </div>
-        <dl className={styles.summaryOverview}>{overview.filter(([Icon]) => Icon !== ShieldCheck).map(([, label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <h3>{t('portal.profile.accountOverview')}</h3>
+        <dl className={styles.summaryOverview}>
+          {profile.status && <div><dt>{pick('Tình trạng tài khoản', 'Account status')}</dt><dd><StatusBadge status={profile.status}>{profile.status}</StatusBadge></dd></div>}
+          {overview.filter(([Icon]) => Icon !== ShieldCheck).map(([, label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
       </section>}
     </aside>
     <div className={styles.profileContent}>

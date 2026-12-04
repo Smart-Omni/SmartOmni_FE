@@ -203,10 +203,9 @@
 .summaryContact { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; margin: 28px 12px 24px 24px; }
 .summaryContact dt { display: flex; align-items: center; gap: 6px; color: var(--color-muted-foreground); font-size: 11px; }
 .summaryContact dd { margin: 9px 0 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
-.accountDetails { margin-inline: 12px; border-top: 1px solid var(--color-border); padding-top: 20px; font-size: 12px; color: var(--color-muted-foreground); }
-.accountHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+.accountDetails { margin-inline: 24px 12px; border-top: 1px solid var(--color-border); padding-top: 20px; font-size: 12px; color: var(--color-muted-foreground); }
 .accountDetails h3 { margin: 0; font-size: 13px; font-weight: 500; color: var(--color-foreground); }
-.summaryOverview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; margin: 22px 0 0; }
+.summaryOverview { display: grid; grid-template-columns: minmax(0, .8fr) repeat(2, minmax(0, 1.1fr)); gap: 16px; margin: 22px 0 0; }
 .summaryOverview dt { color: var(--color-muted-foreground); font-size: 11px; }
 .summaryOverview dd { margin: 9px 0 0; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .profileContent { display: flex; flex-direction: column; min-width: 0; padding: 28px 32px; }
@@ -238,7 +237,7 @@
   .profileSummary { padding: 20px 16px; border-right: 0; border-bottom: 1px solid var(--color-border); }
   .profileSummary .avatar { width: 56px; height: 56px; margin-top: -20px; margin-bottom: 0; font-size: 20px; }
   .summaryContact { gap: 16px; margin: 20px 0 20px 24px; }
-  .accountDetails { margin-inline: 0; }
+  .accountDetails { margin-inline: 24px 0; }
   .summaryOverview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .profileContent { padding: 24px 16px; }
   .inlineForm .fields > div { justify-content: start; }
@@ -248,7 +247,7 @@
   .profileSummary { padding: 20px; }
   .profileSummary .avatar { width: 60px; height: 60px; margin-top: -20px; margin-bottom: 0; font-size: 20px; }
   .summaryContact { gap: 16px; margin: 20px 0 20px 24px; }
-  .accountDetails { margin-inline: 0; }
+  .accountDetails { margin-inline: 24px 0; }
   .profileContent { padding: 20px 24px; }
   .profileBanner { height: 110.88px; }
   .inlineEditor > h2 { margin-bottom: 18px; }
