@@ -564,3 +564,31 @@ test('Shopee voucher workspace filters, paginates and opens a square creation fo
   await page.getByRole('button', { name: 'Close voucher form' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
+
+
+test('TikTok voucher workspace filters and syncs through the existing endpoint', async ({ page }) => {
+  let syncs = 0
+  const vouchers = Array.from({ length: 22 }, (_, index) => ({ id: index + 1, title: `TikTok offer ${String(index + 1).padStart(2, '0')}`, voucherCode: `T${index + 1}`, discountType: 'PERCENT_OFF', discountValue: 15, redeemedCount: 2, usageLimit: 30, status: index < 15 ? 'ACTIVE' : 'EXPIRED', endTime: '2027-01-01T00:00:00Z' }))
+  await prepare(page, 'TENANT_MANAGER', {
+    'GET /api/v1/tiktok/vouchers': route => ok(route, vouchers),
+    'POST /api/v1/tiktok/vouchers/sync': route => { syncs++; return ok(route, vouchers) },
+  })
+  await page.goto('/merchant/manager/tiktok-vouchers')
+  await expect(page.locator('main h1')).toHaveCount(1)
+  const table = page.getByRole('table', { name: 'TikTok vouchers', exact: true })
+  await expect(table.getByRole('row')).toHaveCount(11)
+  await page.getByRole('combobox', { name: 'TikTok voucher status' }).click()
+  await page.getByRole('option', { name: 'Expired', exact: true }).click()
+  await expect(table.getByRole('row')).toHaveCount(8)
+  await page.getByRole('searchbox', { name: 'Search voucher name or code...' }).fill('offer 22')
+  await expect(table).toContainText('TikTok offer 22')
+  await page.getByRole('button', { name: 'Sync vouchers', exact: true }).click()
+  await expect.poll(() => syncs).toBe(1)
+  await expect(page.getByText('22 vouchers synchronized.', { exact: true })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search voucher name or code...' }).fill('')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/tiktok-vouchers-redesign-${width}.png`, fullPage: true })
+  }
+})
