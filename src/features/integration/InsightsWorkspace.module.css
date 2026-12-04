@@ -105,9 +105,9 @@
 .salesSections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 22px; }
 .salesSections button { min-width: 0; padding: 10px 4px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-muted-foreground); font: inherit; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .salesSections button[aria-selected='true'] { border-bottom-color: var(--color-foreground); color: var(--color-foreground); font-weight: 500; }
-.salesSlider { height: 360px; display: flex; align-items: flex-start; min-width: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.salesSlider { display: flex; align-items: flex-start; min-width: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .salesSlider::-webkit-scrollbar { display: none; }
-.salesPanel { flex: 0 0 100%; min-width: 0; height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: #d1d6dc transparent; scroll-snap-align: start; padding: 4px 2px 0; box-sizing: border-box; }
+.salesPanel { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; padding: 4px 2px 0; box-sizing: border-box; }
 .salesNavigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 10px; }
 .salesNavigation button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); cursor: pointer; }
 .salesNavigation button:disabled { opacity: .3; cursor: default; }
@@ -126,3 +126,5 @@
 .channelProductsHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; position: sticky; top: -4px; z-index: 1; padding-block: 6px 8px; background: var(--color-background); }
 
 .channelProductsHeading > span { flex: none; color: var(--color-muted-foreground); font-size: 10px; }
+
+.salesPanel[data-section='products'] { height: 360px; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; scrollbar-color: #d1d6dc transparent; }
