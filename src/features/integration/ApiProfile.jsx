@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarDays, Clock3, KeyRound, Mail, Pencil, Phone, ShieldCheck } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
@@ -108,10 +108,6 @@ function MerchantProfileView({ profile, session, name, image, overview, onSaved 
         <h2 id="personal-info-heading">{t('portal.profile.personalInfo')}</h2>
         <ProfileForm profile={profile} action={action} onSaved={onSaved} inline />
       </section>
-      <section className={styles.inlineSecurity} aria-labelledby="profile-password-heading">
-        <div><KeyRound size={18} aria-hidden="true" /><h2 id="profile-password-heading">{t('portal.profile.passwordHeading')}</h2></div>
-        <ChangePassword compact />
-      </section>
     </div>
   </div>
 }
@@ -146,6 +142,7 @@ function ProfileEditor({ profile, onOpen, onSaved }) {
 
 function ProfileForm({ profile, action, onSaved, close, inline = false }) {
   const { t } = useI18n()
+  const formId = useId()
   const [draft, setDraft] = useState({ full_name: profile.full_name || profile.fullName || '', phone: profile.phone || '', avatar: profile.avatar || '' })
   const change = event => setDraft({ ...draft, [event.target.name]: event.target.value })
   const [attempted, setAttempted] = useState(false)
@@ -159,22 +156,29 @@ function ProfileForm({ profile, action, onSaved, close, inline = false }) {
       onSaved(result)
     })
   }
-  return <form className={`${form.form} ${inline ? styles.inlineForm : ''}`} onSubmit={save}>
-    <fieldset disabled={action.busy} className={`${form.form} ${styles.fields}`}>
-      <label className={form.field}>{t('portal.profile.fullName')}<input name="full_name" maxLength={100} value={draft.full_name} onChange={change} autoComplete="name" /></label>
-      <label className={form.field}>{t('portal.profile.phone')}<input name="phone" type="tel" maxLength={50} value={draft.phone} onChange={change} autoComplete="tel" /></label>
-      <label className={form.field}>{t('portal.profile.avatarUrl')}<input name="avatar" type="url" maxLength={500} value={draft.avatar} onChange={change} /></label>
-      <div className={form.actions}>
-        <Button type="submit">{action.busy ? t('portal.profile.saving') : t('portal.profile.saveProfile')}</Button>
-        <Button type="submit" variant="outline" value="contact">{t('portal.profile.saveContactOnly')}</Button>
-        {!inline && <Button type="button" variant="ghost" onClick={close}>{t('portal.profile.cancel')}</Button>}
-      </div>
-    </fieldset>
-    {attempted && <Feedback value={action.feedback} />}
-  </form>
+  const actions = <div className={inline ? styles.profileActions : form.actions}>
+    {inline && <Button type="submit" form={formId} variant="outline" value="contact" disabled={action.busy}>{t('portal.profile.saveContactOnly')}</Button>}
+    <Button type="submit" form={formId} disabled={action.busy}>{action.busy ? t('portal.profile.saving') : t('portal.profile.saveProfile')}</Button>
+    {inline ? <ChangePassword compact disabled={action.busy} /> : <>
+      <Button type="submit" form={formId} variant="outline" value="contact">{t('portal.profile.saveContactOnly')}</Button>
+      <Button type="button" variant="ghost" onClick={close}>{t('portal.profile.cancel')}</Button>
+    </>}
+  </div>
+  return <div className={inline ? styles.inlineForm : form.form}>
+    <form id={formId} className={form.form} onSubmit={save}>
+      <fieldset disabled={action.busy} className={`${form.form} ${styles.fields}`}>
+        <label className={form.field}>{t('portal.profile.fullName')}<input name="full_name" maxLength={100} value={draft.full_name} onChange={change} autoComplete="name" /></label>
+        <label className={form.field}>{t('portal.profile.phone')}<input name="phone" type="tel" maxLength={50} value={draft.phone} onChange={change} autoComplete="tel" /></label>
+        <label className={form.field}>{t('portal.profile.avatarUrl')}<input name="avatar" type="url" maxLength={500} value={draft.avatar} onChange={change} /></label>
+        {!inline && actions}
+      </fieldset>
+      {attempted && <Feedback value={action.feedback} />}
+    </form>
+    {inline && actions}
+  </div>
 }
 
-function ChangePassword({ compact }) {
+function ChangePassword({ compact, disabled }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [done, setDone] = useState(false)
@@ -187,7 +191,7 @@ function ChangePassword({ compact }) {
   }
 
   return <Dialog open={open} onOpenChange={value => { if (!action.busy) setOpen(value) }}>
-    <DialogTrigger asChild><Button variant="outline">{done ? t('portal.profile.finishPasswordChange') : t('portal.profile.changePassword')}</Button></DialogTrigger>
+    <DialogTrigger asChild><Button type="button" variant="outline" disabled={disabled}>{done ? t('portal.profile.finishPasswordChange') : t('portal.profile.changePassword')}</Button></DialogTrigger>
     <DialogContent className={`${form.dialog} ${compact ? styles.settingsDialog : ''}`} showCloseButton={!action.busy}>
       <DialogTitle>{done ? t('portal.profile.passwordChangedTitle') : t('portal.profile.changePassword')}</DialogTitle>
       <DialogDescription>{done ? t('portal.profile.passwordChangedDescription') : t('portal.profile.changePasswordDescription')}</DialogDescription>

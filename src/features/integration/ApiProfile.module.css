@@ -219,15 +219,8 @@
 :root .inlineForm .fields input { --radius-input: 0px; min-height: 44px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--color-input); border-radius: 0 !important; background: transparent; box-shadow: none; font-size: 13px; }
 :root .inlineForm .fields input:focus { border-bottom-color: var(--color-foreground); outline: none; box-shadow: none; }
 :root .inlineForm .fields input:disabled { opacity: .6; }
-.inlineForm .fields > div { justify-content: end; margin-top: 4px; gap: 10px; }
-.inlineForm .fields > div > button { font-size: 12px; }
-.inlineForm .fields > div > button:first-child { order: 2; }
-.inlineForm .fields > div > button:nth-child(2) { background: transparent; border-color: var(--color-border); }
-.inlineSecurity { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--color-border); }
-.inlineSecurity > div { display: flex; align-items: center; gap: 8px; }
-.inlineSecurity svg { color: var(--color-muted-foreground); }
-.inlineSecurity h2 { margin: 0; font-size: 14px; font-weight: 500; }
-.inlineSecurity > button { font-size: 12px; }
+.profileActions { display: flex; align-items: center; justify-content: end; gap: 8px; margin-top: 24px; }
+.profileActions > button { min-width: 0; font-size: 12px; white-space: nowrap; }
 :root .settingsDialog { border: 1px solid var(--color-border); border-radius: 0; box-shadow: 0 16px 48px rgb(0 0 0 / .12); }
 .settingsDialog :is(input, textarea):focus-visible { outline: 2px solid #bdc6d1; outline-offset: 2px; }
 @media (max-width: 950px) {
@@ -243,7 +236,8 @@
   .accountDetails { margin-inline: 24px 0; }
   .summaryOverview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .profileContent { padding: 24px 16px; }
-  .inlineForm .fields > div { justify-content: start; }
+  .profileActions { gap: 6px; justify-content: start; }
+  .profileActions > button { padding-inline: 8px; font-size: 10px; }
 }
 
 @media (min-width: 601px) and (max-height: 800px) {
@@ -255,5 +249,5 @@
   .profileBanner { height: 110.88px; }
   .inlineEditor > h2 { margin-bottom: 18px; }
   .inlineForm .fields { gap: 16px; }
-  .inlineSecurity { margin-top: 20px; padding-top: 18px; }
+  .profileActions { margin-top: 20px; }
 }
