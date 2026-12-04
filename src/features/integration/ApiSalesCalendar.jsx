@@ -10,6 +10,7 @@ import WorkspaceFilter from './WorkspaceFilter'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { Dialog, DialogContent, DialogTitle } from '@/shared/ui/dialog'
 import { LoadingState } from '@/shared/ui/loading-state'
+import { StatusBadge } from '@/shared/ui/status-badge'
 
 const MONTHS_VI = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12']
 const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -33,10 +34,10 @@ function dateKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-function CalendarModal({ children, onClose, fallbackFocus }) {
+function CalendarModal({ children, onClose, fallbackFocus, compact = false }) {
   const previousFocus = useRef(null)
   return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
-    <DialogContent className={`${styles.salesCalendarModal} ${styles.calendarDialog}`} showCloseButton={false} aria-describedby={undefined} data-calendar-dialog
+    <DialogContent className={`${styles.salesCalendarModal} ${styles.calendarDialog} ${compact ? styles.calendarEventDialog : ''}`} showCloseButton={false} aria-describedby={undefined} data-calendar-dialog
       onOpenAutoFocus={() => { previousFocus.current = document.activeElement }}
       onCloseAutoFocus={event => {
         event.preventDefault()
@@ -74,9 +75,9 @@ export default function ApiSalesCalendar() {
   }
   const dateRange = (start, end) => (start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`)
   const confidenceMeta = confidence => {
-    if (confidence === 'HIGH') return { label: t('insights.calendar.confidenceHigh'), bg: '#dcfce7', color: '#166534' }
-    if (confidence === 'MEDIUM') return { label: t('insights.calendar.confidenceMedium'), bg: '#fef3c7', color: '#92400e' }
-    return { label: t('insights.calendar.confidenceLow'), bg: '#f1f5f9', color: '#475569' }
+    if (confidence === 'HIGH') return { label: t('insights.calendar.confidenceHigh'), tone: 'success' }
+    if (confidence === 'MEDIUM') return { label: t('insights.calendar.confidenceMedium'), tone: 'warning' }
+    return { label: t('insights.calendar.confidenceLow'), tone: 'confirmation' }
   }
   const predictionBasisText = prediction => {
     if (!prediction) return t('insights.calendar.basisFallback')
@@ -450,18 +451,26 @@ export default function ApiSalesCalendar() {
       </form>
     </CalendarModal>}
 
-    {selectedEvent && <CalendarModal onClose={() => setSelectedEvent(null)} fallbackFocus={addEventRef}><div className={styles.salesCalendarModalHeading}><div><span className={styles.eyebrow}>{selectedEvent.source === 'shop' ? t('insights.calendar.detailShopEyebrow') : selectedEvent.kind?.toUpperCase()}</span><DialogTitle asChild><h3>{selectedEvent.name}</h3></DialogTitle></div><button type="button" className={styles.advisorCloseButton} aria-label={t('insights.common.close')} onClick={() => setSelectedEvent(null)}><X size={18} /></button></div>
+    {selectedEvent && <CalendarModal compact onClose={() => setSelectedEvent(null)} fallbackFocus={addEventRef}><div className={styles.salesCalendarModalHeading}><div><DialogTitle asChild><h3>{selectedEvent.name}</h3></DialogTitle></div><button type="button" className={styles.advisorCloseButton} aria-label={t('insights.common.close')} onClick={() => setSelectedEvent(null)}><X size={18} /></button></div>
       {actionError && <p role="alert" style={{ color: '#b91c1c', fontSize: 13, margin: '0 0 10px' }}>{actionError}</p>}
-      <div className={styles.salesCalendarSaleDetails}>
-        <p><span>{t('insights.calendar.detailPlatform')}</span><strong>{platformLabel(selectedEvent.platform)}</strong></p>
-        <p><span>{t('insights.calendar.detailTime')}</span><strong>{dateRange(selectedEvent.startDate, selectedEvent.endDate)}</strong></p>
-        {selectedEvent.eventType && <p><span>{t('insights.calendar.detailType')}</span><strong>{selectedEvent.eventType}</strong></p>}
-        {selectedEvent.discountPercent != null && <p><span>{t('insights.calendar.detailDiscount')}</span><strong>{selectedEvent.discountPercent}%</strong></p>}
-        {selectedEvent.appliesTo === 'SKU' && <p><span>{t('insights.calendar.detailScope')}</span><strong>{t('insights.calendar.selectedSkuCount', { count: selectedEvent.skuIds?.length || 0 })}</strong></p>}
-        {selectedEvent.details && <p><span>{t('insights.calendar.notesLabel')}</span><strong>{selectedEvent.details}</strong></p>}
-        {selectedEvent.source === 'marketplace_live' && <p className={styles.salesCalendarSourceNote}>{t('insights.calendar.liveReadonlyNote')}</p>}
-        {selectedEvent.source === 'platform' && <p className={styles.salesCalendarSourceNote}>{t('insights.calendar.platformRefNote')}</p>}
+      <div className={styles.calendarEventMeta}>
+        <span>
+          {selectedEvent.platform !== 'TIKTOK_SHOP' && <MarketplaceLogo marketplace="shopee" size={14} decorative />}
+          {selectedEvent.platform !== 'SHOPEE' && <MarketplaceLogo marketplace="tiktok" size={14} decorative />}
+          {platformLabel(selectedEvent.platform)}
+        </span>
+        <span><CalendarDays size={14} />{dateRange(selectedEvent.startDate, selectedEvent.endDate)}</span>
       </div>
+      {(selectedEvent.eventType || selectedEvent.discountPercent != null || selectedEvent.appliesTo === 'SKU' || selectedEvent.details) && <details className={styles.calendarGuide}>
+        <summary>{pick('Thông tin bổ sung', 'Additional information')}</summary>
+        <div className={styles.salesCalendarSaleDetails}>
+          {selectedEvent.eventType && <p><span>{t('insights.calendar.detailType')}</span><strong>{selectedEvent.eventType}</strong></p>}
+          {selectedEvent.discountPercent != null && <p><span>{t('insights.calendar.detailDiscount')}</span><strong>{selectedEvent.discountPercent}%</strong></p>}
+          {selectedEvent.appliesTo === 'SKU' && <p><span>{t('insights.calendar.detailScope')}</span><strong>{t('insights.calendar.selectedSkuCount', { count: selectedEvent.skuIds?.length || 0 })}</strong></p>}
+          {selectedEvent.details && <p><span>{t('insights.calendar.notesLabel')}</span><strong>{selectedEvent.details}</strong></p>}
+        </div>
+      </details>}
+      {selectedEvent.source === 'marketplace_live' && <p className={styles.calendarReadonly}>{t('insights.calendar.liveReadonlyNote')}</p>}
 
       {!selectedEvent.isPast && selectedEvent.source !== 'marketplace_live' && (() => {
         const pred = selectedEvent.prediction
@@ -472,20 +481,20 @@ export default function ApiSalesCalendar() {
           <div className={styles.calendarForecast}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--color-muted-foreground)', fontWeight: 700, fontSize: 13 }}>
-                <Sparkles size={15} /> {isManual ? t('insights.calendar.manualUpliftApplied') : t('insights.calendar.autoForecastTitle')}
+                <Sparkles size={15} /> {isManual ? pick('Dự báo tùy chỉnh', 'Custom forecast') : pick('Dự báo nhu cầu', 'Demand forecast')}
               </span>
               {!isManual && (
-                <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: conf.bg, color: conf.color }}>
-                  {conf.label}
-                </span>
+                <StatusBadge tone={conf.tone}>{conf.label}</StatusBadge>
               )}
             </div>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
-              <strong style={{ fontSize: 24, color: '#7043a5', fontVariantNumeric: 'tabular-nums' }}>
-                {effectivePct != null ? `+${decimal(effectivePct)}%` : '—'}
+              <strong style={{ fontSize: effectivePct != null ? 22 : 13, color: effectivePct != null ? '#7043a5' : 'var(--color-muted-foreground)', fontVariantNumeric: 'tabular-nums' }}>
+                {effectivePct != null ? `+${decimal(effectivePct)}%` : pick('Chưa đủ dữ liệu', 'Not enough data')}
               </strong>
-              <span style={{ fontSize: 12, color: 'var(--color-muted-foreground)' }}>{t('insights.calendar.expectedDemandSubtitle')}</span>
+              <span style={{ fontSize: 12, color: 'var(--color-muted-foreground)' }}>{effectivePct != null ? pick('nhu cầu sản phẩm', 'product demand') : ''}</span>
             </div>
+            <details className={styles.calendarGuide}>
+              <summary>{pick('Cơ sở dự báo', 'Forecast basis')}</summary>
             <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--color-muted-foreground)', lineHeight: 1.5 }}>
               {isManual && pred
                 ? t('insights.calendar.manualOverrideNote', { pct: decimal(pred.predictedUpliftPct) })
@@ -496,18 +505,21 @@ export default function ApiSalesCalendar() {
                 {t('insights.calendar.baselineVsEstimated', { base: decimal(pred.baselineDailyUnits), est: decimal(pred.estimatedDailyUnits) })}
               </p>
             )}
+            </details>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
               <Link
+                aria-label={t('insights.calendar.simulateCta')}
                 to={`/merchant/forecasts?tab=simulator&eventKey=${encodeURIComponent(selectedEvent.eventKey)}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 11px', borderRadius: 999, background: 'var(--color-foreground)', color: '#fff', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}
               >
-                {t('insights.calendar.simulateCta')} <ArrowUpRight size={14} />
+                {pick('Mô phỏng', 'Simulate')} <ArrowUpRight size={14} />
               </Link>
               <Link
+                aria-label={t('insights.calendar.askAiCta')}
                 to={`/merchant/forecasts?askAi=${encodeURIComponent(buildAskAiEventPrompt(selectedEvent))}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 11px', borderRadius: 999, border: '1px solid var(--color-border)', background: '#fff', color: 'var(--color-foreground)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}
               >
-                <MessageCircle size={14} /> {t('insights.calendar.askAiCta')}
+                <MessageCircle size={14} /> {pick('Hỏi OmniKat', 'Ask OmniKat')}
               </Link>
             </div>
           </div>
@@ -524,6 +536,8 @@ export default function ApiSalesCalendar() {
             <div><span style={{ color: 'var(--color-muted-foreground)', display: 'block', fontSize: 11 }}>{t('insights.calendar.validOrders')}</span><strong>{t('insights.calendar.validOrdersValue', { orders: number(impactState.data.eventOrders), units: number(impactState.data.eventUnits) })}</strong></div>
             <div><span style={{ color: 'var(--color-muted-foreground)', display: 'block', fontSize: 11 }}>{t('insights.calendar.vsNormalDay')}</span><strong style={{ color: Number(impactState.data.revenueUpliftPct || 0) >= 0 ? '#276749' : '#b42332' }}>{impactState.data.revenueUpliftPct == null ? '—' : `${Number(impactState.data.revenueUpliftPct) >= 0 ? '+' : ''}${impactState.data.revenueUpliftPct}%`}</strong></div>
           </div>
+          <details className={styles.calendarGuide}>
+            <summary>{pick('Chi tiết hiệu quả', 'Performance details')}</summary>
           <small style={{ color: 'var(--color-muted-foreground)' }}>
             {t('insights.calendar.dailyRevenueCompare', {
               event: money(impactState.data.eventDailyRevenue),
@@ -533,16 +547,16 @@ export default function ApiSalesCalendar() {
             })}
           </small>
           {impactState.data.topSkus?.length > 0 && <div style={{ marginTop: 4 }}><span style={{ color: 'var(--color-muted-foreground)', fontSize: 11, fontWeight: 600 }}>{t('insights.calendar.topEventSkus')}</span>{impactState.data.topSkus.map(s => <div key={`${s.skuId ?? s.skuCode}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginTop: 2 }}><span>{s.skuCode} · {s.name}</span><strong>{number(s.units)} {pick('sp', 'units')}</strong></div>)}</div>}
+          </details>
         </div>}
         {impactState.data && impactState.data.state === 'INSUFFICIENT_BASELINE' && <p style={{ fontSize: 12, color: 'var(--color-muted-foreground)', margin: 0 }}>{t('insights.calendar.insufficientBaseline')}</p>}
       </div>}
 
       {selectedEvent.source === 'platform' && selectedEvent.templateKey && <div className={styles.salesCalendarJoinPrompt}>
-        <strong>{t('insights.calendar.joinPromptTitle')}</strong>
-        <span>{t('insights.calendar.joinPromptSubtitle')}</span>
+        <strong>{pick('Kế hoạch tham gia', 'Participation plan')}</strong>
         <div>
-          <button type="button" disabled={saving} className={selectedEvent.decision === 'JOIN' ? styles.salesCalendarJoinActive : ''} onClick={() => updateDecision(selectedEvent, 'JOIN')}><Check size={15} /> {t('insights.calendar.joinLabel')}</button>
-          <button type="button" disabled={saving} className={selectedEvent.decision === 'SKIP' ? styles.salesCalendarSkipActive : ''} onClick={() => updateDecision(selectedEvent, 'SKIP')}><X size={15} /> {t('insights.calendar.skipLabel')}</button>
+          <button type="button" disabled={saving} className={`${styles.calendarJoinButton} ${selectedEvent.decision === 'JOIN' ? styles.salesCalendarJoinActive : ''}`} onClick={() => updateDecision(selectedEvent, 'JOIN')}><Check size={15} /> {t('insights.calendar.joinLabel')}</button>
+          <button type="button" disabled={saving} className={`${styles.calendarSkipButton} ${selectedEvent.decision === 'SKIP' ? styles.salesCalendarSkipActive : ''}`} onClick={() => updateDecision(selectedEvent, 'SKIP')}><X size={15} /> {t('insights.calendar.skipLabel')}</button>
           {selectedEvent.decision && <button type="button" disabled={saving} onClick={() => updateDecision(selectedEvent, 'CLEAR')}>{t('insights.calendar.clearDecision')}</button>}
         </div>
 
@@ -580,6 +594,12 @@ export default function ApiSalesCalendar() {
           )}
         </div>
       </div>}
+
+      {selectedEvent.source === 'platform' && <details className={styles.calendarGuide}>
+        <summary>{pick('Lưu ý', 'Notes')}</summary>
+        <p>{t('insights.calendar.platformRefNote')}</p>
+        {selectedEvent.templateKey && <p>{t('insights.calendar.joinPromptSubtitle')}</p>}
+      </details>}
 
       {selectedEvent.source === 'shop' && selectedEvent.id && <div className={styles.salesCalendarModalActions} style={{ marginTop: 16 }}>
         <button type="button" disabled={saving} onClick={() => deleteEvent(selectedEvent)} style={{ color: '#b91c1c' }}><Trash2 size={14} /> {t('insights.calendar.deleteEvent')}</button>

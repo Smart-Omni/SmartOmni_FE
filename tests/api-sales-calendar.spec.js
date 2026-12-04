@@ -44,7 +44,7 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
         year,
         month,
         timezone: 'Asia/Ho_Chi_Minh',
-        seasonNotes: [{ eventKey: 'season:year-end', name: 'Mùa mua sắm cao điểm cuối năm · 9.9–12.12', platform: 'BOTH', startDate: `${year}-${pad}-01`, endDate: `${year}-${pad}-28`, kind: 'Theo mùa' }],
+        seasonNotes: [{ eventKey: 'season:year-end', name: 'Mùa mua sắm cao điểm cuối năm · 9.9–12.12', platform: 'BOTH', startDate: `${year}-${pad}-01`, endDate: `${year}-${pad}-28`, kind: 'Theo mùa', templateKey: 'year-end', prediction: { predictedUpliftPct: 200, confidence: 'HIGH', source: 'HISTORICAL_SAME_TYPE', sampleEventCount: 3, sampleEventNames: ['Ngày đôi 11.11'], baselineDailyUnits: 2.4, estimatedDailyUnits: 7.2 } }],
         events: [
           {
             eventKey: `platform:${year}-double-${month}`,
@@ -168,6 +168,21 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
   await page.getByRole('button', { name: 'Mốc theo mùa (1)', exact: true }).click()
   await page.getByRole('button', { name: /Mùa mua sắm cao điểm cuối năm/ }).click()
   await expect(page.getByRole('dialog', { name: 'Mùa mua sắm cao điểm cuối năm · 9.9–12.12', exact: true })).toBeVisible()
+  const compactDialog = page.getByRole('dialog', { name: 'Mùa mua sắm cao điểm cuối năm · 9.9–12.12', exact: true })
+  await expect(compactDialog.getByText('+100%')).toBeVisible()
+  await expect(compactDialog.getByText('SKU-101 · Áo thun Cotton', { exact: true })).toBeHidden()
+  await compactDialog.getByText('Chi tiết hiệu quả', { exact: true }).click()
+  await expect(compactDialog.getByText('SKU-101 · Áo thun Cotton', { exact: true })).toBeVisible()
+  await compactDialog.getByText('Chi tiết hiệu quả', { exact: true }).click()
+  await compactDialog.getByText('Cơ sở dự báo', { exact: true }).click()
+  await expect(compactDialog.getByText(/Dựa trên 3 đợt sale/)).toBeVisible()
+  await compactDialog.getByText('Cơ sở dự báo', { exact: true }).click()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(compactDialog.getByRole('button', { name: 'Tham gia', exact: true })).toBeVisible()
+    await page.screenshot({ path: `artifacts/sales-calendar-compact-detail-${width}.png` })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   const monthPicker = page.getByRole('combobox', { name: 'Chọn tháng' })
