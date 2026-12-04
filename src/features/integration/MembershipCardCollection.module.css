@@ -1,0 +1,33 @@
+.collection { min-width: 0; margin-top: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--color-border); }
+.collection header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.collection h3 { margin: 0; font-size: 14px; font-weight: 500; }
+.collection header > span { color: var(--color-muted-foreground); font-size: 11px; }
+.cards { display: grid; grid-template-columns: repeat(5, minmax(145px, 1fr)); gap: 14px; min-width: 0; overflow-x: auto; padding: 3px 3px 6px; }
+.item { min-width: 0; }
+.cardButton { display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; border-radius: 12px; cursor: pointer; }
+.caption { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; color: var(--color-muted-foreground); font-size: 12px; }
+.pencil { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.pencil:hover { color: var(--color-foreground); }
+.cardButton:focus-visible, .pencil:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+:root .editor { width: min(480px, calc(100vw - 32px)); max-width: 480px; max-height: calc(100dvh - 32px); overflow-y: auto; gap: 0; padding: 24px; border-radius: 14px; }
+.title { padding-right: 28px; font-size: 17px; font-weight: 500; }
+.description { margin-top: 7px; font-size: 12px; }
+.preview { width: min(100%, 360px); margin: 22px auto; }
+.preview > div { padding: 24px; }
+.preview strong { font-size: 27px; line-height: 1.15; max-width: 85%; overflow-wrap: anywhere; }
+.form { display: grid; gap: 20px; }
+.nameField { display: grid; gap: 8px; font-size: 13px; }
+.nameField input { width: 100%; min-width: 0; height: 42px; padding: 0 14px; border: 1px solid var(--color-input); border-radius: 8px; background: var(--color-background); color: var(--color-foreground); font-size: 14px; }
+.nameField input:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.palette { margin: 0; padding: 0; border: 0; min-width: 0; }
+.palette legend { margin-bottom: 10px; font-size: 13px; }
+.palette > div { display: flex; flex-wrap: wrap; gap: 7px; }
+.swatch { position: relative; display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--color-border); border-radius: 8px; cursor: pointer; }
+.swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.swatch span { width: 18px; height: 18px; border-radius: 50%; background: var(--swatch); pointer-events: none; }
+.swatch:has(input:checked) { border-color: var(--color-foreground); box-shadow: inset 0 0 0 1px var(--color-foreground); }
+.swatch:has(input:focus-visible) { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--color-border); }
+.actions button { gap: 6px; font-size: 12px; font-weight: 500; }
+.error { margin: 0; font-size: 12px; color: #b42332; }
+@media (max-width: 480px) { :root .editor { padding: 20px; } .collection header { align-items: start; flex-direction: column; gap: 4px; } }

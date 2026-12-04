@@ -7,16 +7,6 @@
 .guide { color: var(--color-muted-foreground); font-size: 12px; }
 .guide summary { width: fit-content; cursor: pointer; }
 .guide p { margin: 8px 0 0; line-height: 1.7; }
-.collection { min-width: 0; margin-top: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--color-border); }
-.collectionHeading { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 0; }
-.collectionHeading > span { flex: 1; font-size: 14px; font-weight: 500; }
-.collectionHeading small { display: block; margin-top: 4px; color: var(--color-muted-foreground); font-size: 11px; font-weight: 400; }
-.collection[open] > summary { margin-bottom: 16px; }
-.collectionHeading::-webkit-details-marker, .tierSummary::-webkit-details-marker { display: none; }
-.collectionHeading > svg, .tierSummary > svg { flex: none; color: var(--color-muted-foreground); transition: transform .15s; }
-.collection[open] > summary > svg, .tierRow[open] > summary > svg { transform: rotate(180deg); }
-.collectionHeading:focus-visible, .tierSummary:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 4px; }
-.cardCollection { display: grid; grid-template-columns: repeat(5, minmax(145px, 1fr)); gap: 12px; min-width: 0; overflow-x: auto; padding-bottom: 6px; }
 .marketplaces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; min-width: 0; padding-top: 24px; }
 .marketplace { min-width: 0; }
 .marketplace + .marketplace { padding-left: 24px; border-left: 1px solid var(--color-border); }
@@ -57,3 +47,8 @@
 .voucherDetails dt { margin-bottom: 4px; color: var(--color-muted-foreground); }
 .voucherDetails dd { margin: 0; overflow-wrap: anywhere; }
 .batchDetail { grid-column: 1 / -1; }
+
+.tierSummary > svg { flex: none; color: var(--color-muted-foreground); transition: transform .15s; }
+.tierRow[open] > summary > svg { transform: rotate(180deg); }
+.tierSummary::-webkit-details-marker { display: none; }
+.tierSummary:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 4px; }

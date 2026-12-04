@@ -368,13 +368,10 @@ test('loyalty tiers shows five card designs and separate marketplace columns wit
   })
   await page.goto('/merchant/vouchers')
   await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
-  const collection = page.locator('details[aria-label="Membership card collection"]')
-  await expect(collection.getByRole('img', { name: 'Silver membership card', exact: true })).toBeHidden()
-  await collection.locator('summary').click()
+  const collection = page.getByRole('region', { name: 'Membership card collection' })
   for (const name of ['Silver', 'Gold', 'Platinum', 'Diamond', 'Elite']) {
     await expect(collection.getByRole('img', { name: `${name} membership card`, exact: true })).toBeVisible()
   }
-  await collection.locator('summary').click()
   const shopee = page.getByRole('region', { name: 'Shopee loyalty tiers', exact: true })
   const tiktok = page.getByRole('region', { name: 'TikTok Shop loyalty tiers', exact: true })
   await expect(shopee.getByLabel('Tier 1 name')).toBeHidden()
@@ -394,4 +391,51 @@ test('loyalty tiers shows five card designs and separate marketplace columns wit
     await page.screenshot({ path: `artifacts/loyalty-tier-cards-${width}.png`, fullPage: true })
   }
   expect(saves).toBe(0)
+})
+
+
+test('membership card customizer previews, cancels, saves locally and restores defaults', async ({ page }) => {
+  const shops = [{ connectionId: 10, platform: 'shopee', shopName: 'Shopee Store', tiers: [{ campaignId: 80, name: 'Gold', requiredPoints: 500, discountPercent: 10 }], suggested: [] }]
+  await prepare(page, 'TENANT_MANAGER', {
+    ['GET ' + base + '/campaigns']: route => ok(route, []),
+    ['GET ' + base + '/tiers']: route => ok(route, shops),
+  })
+  await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  const collection = page.getByRole('region', { name: 'Membership card collection' })
+  await expect(collection.getByRole('img')).toHaveCount(5)
+  await collection.getByRole('button', { name: 'Customize Gold card', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Card display name').fill('Golden Circle')
+  await dialog.getByRole('radio', { name: 'Purple', exact: true }).check()
+  await expect(dialog.getByRole('img', { name: 'Golden Circle membership card' })).toBeVisible()
+  const draftColor = await dialog.getByRole('img').evaluate(el => getComputedStyle(el).backgroundImage)
+  expect(draftColor).toContain('118, 81, 187')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect.poll(async () => {
+      const box = await dialog.boundingBox()
+      return box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 900
+    }).toBe(true)
+    await page.screenshot({ path: `artifacts/membership-card-editor-${width}.png` })
+  }
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(collection.getByRole('img', { name: 'Gold membership card', exact: true })).toBeVisible()
+  await collection.getByRole('button', { name: 'Edit Gold card', exact: true }).click()
+  await expect(dialog.getByLabel('Card display name')).toHaveValue('Gold')
+  await dialog.getByLabel('Card display name').fill('Golden Circle')
+  await dialog.getByRole('radio', { name: 'Purple', exact: true }).check()
+  await dialog.getByRole('button', { name: 'Save design', exact: true }).click()
+  await expect(collection.getByRole('img', { name: 'Golden Circle membership card' })).toBeVisible()
+  const shopee = page.getByRole('region', { name: 'Shopee loyalty tiers', exact: true })
+  await expect(shopee.getByLabel('Tier 1 name')).toHaveValue('Gold')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  await expect(collection.getByRole('img', { name: 'Golden Circle membership card' })).toBeVisible()
+  await collection.getByRole('button', { name: 'Edit Gold card', exact: true }).click()
+  await expect(dialog.getByRole('radio', { name: 'Purple', exact: true })).toBeChecked()
+  await dialog.getByRole('button', { name: 'Reset design', exact: true }).click()
+  await expect(dialog.getByLabel('Card display name')).toHaveValue('Gold')
+  await dialog.getByRole('button', { name: 'Save design', exact: true }).click()
+  await expect(collection.getByRole('img', { name: 'Gold membership card', exact: true })).toBeVisible()
 })

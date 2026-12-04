@@ -15,7 +15,8 @@ import { useApiResource } from './useApiResource'
 import styles from './LoyaltyTierSetup.module.css'
 import { MembershipCard } from './MembershipCard'
 
-const CARD_NAMES = ['Silver', 'Gold', 'Platinum', 'Diamond', 'Elite']
+import { MembershipCardCollection } from './MembershipCardCollection'
+import { cardDesignKey, readCardDesigns, saveCardDesigns } from './membershipDesigns'
 const MAX_TIERS = 10
 const noBatches = () => Promise.resolve([])
 
@@ -23,12 +24,14 @@ const noBatches = () => Promise.resolve([])
 export function LoyaltyTierSetup({ saved, compact = false }) {
   const { t, pick } = useI18n()
   const setup = useApiResource(loyaltyApi.tiers)
+  const [designs, setDesigns] = useState(readCardDesigns)
+  function saveDesigns(next) {
+    saveCardDesigns(next)
+    setDesigns(next)
+  }
   return <OwnerPanel title={t('loyalty.tiers.panelTitle')}>
     {compact ? <details className={styles.guide}><summary>{pick('Hướng dẫn', 'Guide')}</summary><p>{t('loyalty.tiers.panelNote')}</p></details> : <p className={portal.note}>{t('loyalty.tiers.panelNote')}</p>}
-    {compact && <details className={styles.collection} aria-label={pick('Bộ sưu tập thẻ hạng', 'Membership card collection')}>
-      <summary className={styles.collectionHeading}><MembershipCard name="Gold" miniature decorative /><span>{pick('Bộ sưu tập thẻ', 'Card collection')}<small>Silver · Gold · Platinum · Diamond · Elite</small></span><ChevronDown size={16} aria-hidden="true" /></summary>
-      <div className={styles.cardCollection}>{CARD_NAMES.map(name => <MembershipCard key={name} name={name} />)}</div>
-    </details>}
+    {compact && <MembershipCardCollection designs={designs} onSave={saveDesigns} />}
     <LoyaltyResource resource={setup}>{shops => compact ? <div className={styles.marketplaces}>
       {[
         ['shopee', 'Shopee', 'shopee'],
@@ -36,11 +39,11 @@ export function LoyaltyTierSetup({ saved, compact = false }) {
       ].map(([platform, label, logo]) => <section className={styles.marketplace} key={platform} aria-label={`${label} ${pick('hạng thành viên', 'loyalty tiers')}`}>
         <header className={styles.marketplaceHeading}><MarketplaceLogo marketplace={logo} size={20} decorative /><h3>{label}</h3></header>
         {shops.filter(shop => shop.platform === platform).length
-          ? shops.filter(shop => shop.platform === platform).map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop} compact saved={() => { setup.reload(); saved?.() }} />)
+          ? shops.filter(shop => shop.platform === platform).map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop} designs={designs} compact saved={() => { setup.reload(); saved?.() }} />)
           : <div className={styles.noShop}><p>{pick('Chưa có gian hàng kết nối.', 'No connected shop.')}</p><Button asChild variant="outline"><Link to="/merchant/shops">{t('loyalty.merchant.editor.shopConnectionsLink')}</Link></Button></div>}
       </section>)}
     </div> : shops.length
-      ? shops.map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop} saved={() => { setup.reload(); saved?.() }} />)
+      ? shops.map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop} designs={designs} saved={() => { setup.reload(); saved?.() }} />)
       : <p>{t('loyalty.tiers.noShops')}</p>}</LoyaltyResource>
   </OwnerPanel>
 }
@@ -69,7 +72,7 @@ function suggestBatch(batches, row) {
   return (name && batches.find(b => b.title.toLowerCase().includes(name) && givesPercent(b, row.discountPercent)))?.title ?? ''
 }
 
-function ShopTiers({ shop, saved, compact }) {
+function ShopTiers({ shop, saved, compact, designs }) {
   const { t, locale, pick } = useI18n()
   const tiktok = shop.platform === 'tiktok_shop'
   const batchResource = useApiResource(tiktok ? tiktokApi.voucherBatches : noBatches)
@@ -160,7 +163,7 @@ function ShopTiers({ shop, saved, compact }) {
           const missing = tiktok && row.batchTitle && !batches.some(b => sameText(b.title, row.batchTitle))
           return <details key={i} className={styles.tierRow} open={!compact || !row.campaignId}>
             <summary className={styles.tierSummary}>
-              <MembershipCard name={row.name} miniature decorative />
+              <MembershipCard name={row.name} appearance={designs?.[cardDesignKey(row.name)]} miniature decorative />
               <strong>{row.name || pick('Hạng mới', 'New tier')}</strong>
               <ChevronDown size={16} aria-hidden="true" />
             </summary>
