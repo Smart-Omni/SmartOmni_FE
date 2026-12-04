@@ -21,7 +21,7 @@
 .table td strong { font-weight: 500; }
 .table tbody tr:hover { background: var(--color-secondary-hover); }
 .amount { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.invoiceActions { text-align: right; }
+.invoiceActions { text-align: center; vertical-align: middle; }
 .invoiceActions button { font-size: 12px; }
 .billing .invoiceCount { margin: 0; padding: 10px 24px; border-top: 1px solid var(--color-border); color: var(--color-muted-foreground); font-size: 12px; }
 .billing .empty { margin: 0; padding: 32px 20px; font-size: 13px; text-align: center; }
@@ -104,7 +104,7 @@
   .table tr:last-child { border-bottom: 0; }
   .table td { padding: 8px 16px; border: 0; font-size: 13px; white-space: normal; }
   .table td::before { content: attr(data-label); display: block; margin-bottom: 5px; color: var(--color-muted-foreground); font-size: 12px; font-weight: 400; }
-  .table .invoiceActions { grid-column: 2; display: flex; align-items: flex-end; justify-content: flex-end; }
+  .table .invoiceActions { grid-column: 2; display: flex; align-items: flex-end; justify-content: center; }
   .invoiceActions::before { display: none !important; }
   .details { gap: 16px; }
 }
@@ -114,7 +114,7 @@
 .invoiceHero { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px 0; border-block: 1px solid var(--color-border); }
 .invoiceHero > div { display: grid; gap: 5px; }
 .invoiceHero span, .invoiceHero small { font-size: 12px; color: var(--color-muted-foreground); }
-.invoiceHero strong { font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.invoiceHero strong { white-space: nowrap; font-size: 26px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .dialog .details { gap: 18px 24px; margin: 0; }
 .dialog .copyReference { gap: 6px; }
 .dialog .copyReference button { width: 28px; height: 28px; min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); }

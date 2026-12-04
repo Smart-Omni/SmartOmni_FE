@@ -1,6 +1,7 @@
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useState, useEffect } from 'react'
 import { Copy, Check } from 'lucide-react'
+import { DetailAction } from '@/shared/ui/detail-action'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
@@ -135,7 +136,7 @@ export default function ApiBilling() {
         {loading ? <LoadingState title={t('billing.invoices.loading')} /> : filteredInvoices.length === 0
           ? <p className={styles.empty}>{t(invoices.length ? 'billing.invoices.noMatches' : 'billing.invoices.empty')}</p>
           : <div className={styles.tableWrap}><table className={styles.table} aria-label={t('billing.invoices.tableLabel')}>
-            <thead><tr>{invoiceHeadings.map(key => <th key={key} scope="col">{t('billing.invoices.headings.' + key)}</th>)}</tr></thead>
+            <thead><tr>{invoiceHeadings.map(key => <th key={key} scope="col" className={key === 'actions' ? styles.invoiceActions : undefined}>{t('billing.invoices.headings.' + key)}</th>)}</tr></thead>
             <tbody>{filteredInvoices.map(inv => <tr key={inv.id}>
               <td data-label={t('billing.invoices.headings.invoiceNumber')}><strong>{inv.invoiceNumber || `INV-${inv.id}`}</strong></td>
               <td data-label={t('billing.invoices.headings.transferReference')}>{inv.paymentCode || `PRO000${inv.id}`}</td>
@@ -143,7 +144,7 @@ export default function ApiBilling() {
               <td data-label={t('billing.invoices.headings.amount')} className={styles.amount}>{money(inv.amount, locale)}</td>
               <td data-label={t('billing.invoices.headings.status')}><StatusBadge status={String(inv.status).toUpperCase()}>{invoiceStatusLabel(inv.status)}</StatusBadge></td>
               <td data-label={t('billing.invoices.headings.dueDate')}>{inv.dueDate || '—'}</td>
-              <td className={styles.invoiceActions}><Button variant="outline" size="sm" onClick={() => setSelectedInvoice(inv)}>{t('billing.invoices.detailsButton')}</Button></td>
+              <td className={styles.invoiceActions}><DetailAction label={t('billing.invoices.detailsButton')} onClick={() => setSelectedInvoice(inv)} /></td>
             </tr>)}</tbody>
           </table></div>}
         {!loading && <p className={styles.invoiceCount}>{t('billing.invoices.count', { count: filteredInvoices.length, total: invoices.length })}</p>}
