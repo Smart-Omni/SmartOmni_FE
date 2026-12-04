@@ -7,6 +7,7 @@ import { authApi } from '@/services/api/auth'
 import { clearApiSession, updateApiProfile } from '@/services/api/session'
 import { storefrontImageUrl } from '@/services/api/storefront'
 import { Button } from '@/shared/ui/button'
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import { Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
@@ -94,7 +95,13 @@ function MerchantProfileView({ profile, session, name, image, overview, onSaved 
         <div><dt><Mail size={14} aria-hidden="true" />{t('portal.profile.emailAddress')}</dt><dd>{profile.email}</dd></div>
         <div><dt><Phone size={14} aria-hidden="true" />{t('portal.profile.phone')}</dt><dd>{profile.phone || t('portal.profile.addPhoneNumber')}</dd></div>
       </dl>
-      {overview.length > 0 && <section className={styles.accountDetails}><h3>{t('portal.profile.accountOverview')}</h3><dl className={styles.summaryOverview}>{overview.map(([, label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>}
+      {overview.length > 0 && <section className={styles.accountDetails}>
+        <div className={styles.accountHeading}>
+          <h3>{t('portal.profile.accountOverview')}</h3>
+          {profile.status && <StatusBadge status={profile.status} aria-label={`${t('portal.profile.accountStatus')}: ${profile.status}`}>{profile.status}</StatusBadge>}
+        </div>
+        <dl className={styles.summaryOverview}>{overview.filter(([Icon]) => Icon !== ShieldCheck).map(([, label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </section>}
     </aside>
     <div className={styles.profileContent}>
       <section className={styles.inlineEditor} aria-labelledby="personal-info-heading">
