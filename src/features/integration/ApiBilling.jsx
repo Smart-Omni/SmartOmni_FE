@@ -11,6 +11,7 @@ import { useI18n } from '@/shared/i18n'
 import { LoadingState } from '@/shared/ui/loading-state'
 import WorkspaceFilter from './WorkspaceFilter'
 import BillingPlanCards from './BillingPlanCards'
+import ProExpiryCountdown from './ProExpiryCountdown'
 import styles from './ApiBilling.module.css'
 import workspace from './OrderHubWorkspace.module.css'
 
@@ -110,7 +111,7 @@ export default function ApiBilling() {
         <header className={workspace.header}><h1 id="billing-title">{t('portal.nav.items.subscriptionBilling')}</h1></header>
       <dl className={styles.summary} aria-label={t('billing.summary.label')}>
         <div><dt>{t('billing.metrics.currentPlan')}</dt><dd>{loading ? '—' : isPro ? t('billing.metrics.proPlanName') : t('billing.metrics.freeTier')}</dd></div>
-        <div><dt>{t('billing.summary.periodEnd')}</dt><dd>{loading ? '—' : isPro ? summary?.periodEnd || '—' : t('billing.summary.freePeriod')}</dd></div>
+        <div><dt>{t('billing.summary.periodEnd')}</dt><dd>{loading ? '—' : isPro ? summary?.periodEnd || '—' : t('billing.summary.freePeriod')}{!loading && isPro && <ProExpiryCountdown key={summary?.periodEnd} periodEnd={summary?.periodEnd} />}</dd></div>
         <div className={styles.paymentMethod}><dt>{t('billing.metrics.paymentMethod')}</dt><dd>{t('billing.metrics.automaticVietQr')}</dd></div>
       </dl>
 

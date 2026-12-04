@@ -271,3 +271,43 @@ test('invoice detail popup is compact, square and keeps payment references reada
     await page.screenshot({ path: `artifacts/invoice-detail-${width}.png` })
   }
 })
+
+
+test('Pro expiry countdown ticks to zero using the API timestamp without starting checkout', async ({ page }) => {
+  const state = await setup(page)
+  state.summary = { isPro: true, planName: 'PRO', periodEnd: '2026-12-01T02:00:05Z', daysRemaining: 0 }
+  await openBilling(page)
+  const timer = page.getByRole('timer', { name: 'Pro time remaining' })
+  await expect(timer).toHaveAttribute('data-expiry-kind', 'time')
+  await expect(timer).toContainText('sec')
+  await page.clock.runFor(6000)
+  await expect(timer).toHaveText('Expired')
+  await page.clock.runFor(10000)
+  await expect(timer).toHaveText('Expired')
+  expect(state.checkoutCount).toBe(0)
+})
+
+for (const [periodEnd, expected] of [['2026-12-03', '02days'], ['2026-12-01', 'Expires today'], ['2026-11-30', 'Expired']]) {
+  test(`date-only Pro expiry stays honest about its precision (${periodEnd})`, async ({ page }) => {
+    const state = await setup(page)
+    state.summary = { isPro: true, planName: 'PRO', periodEnd }
+    await openBilling(page)
+    const timer = page.getByRole('timer', { name: 'Pro time remaining' })
+    await expect(timer).toHaveAttribute('data-expiry-kind', 'date')
+    await expect(timer).toHaveText(expected)
+    await expect(timer).not.toContainText('sec')
+    if (periodEnd === '2026-12-03') {
+      await page.clock.fastForward(86400000)
+      await expect(timer).toHaveText('01day')
+    }
+  })
+}
+
+for (const summary of [{ isPro: false, planName: 'FREE', periodEnd: '2026-12-03' }, { isPro: true, planName: 'PRO' }, { isPro: true, planName: 'PRO', periodEnd: 'invalid' }]) {
+  test(`expiry countdown hides for free plans or unavailable dates (${JSON.stringify(summary)})`, async ({ page }) => {
+    const state = await setup(page)
+    state.summary = summary
+    await openBilling(page)
+    await expect(page.getByRole('timer', { name: 'Pro time remaining' })).toHaveCount(0)
+  })
+}

@@ -119,3 +119,10 @@
 .dialog .copyReference { gap: 6px; }
 .dialog .copyReference button { width: 28px; height: 28px; min-height: 28px; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); }
 @media (max-width: 480px) { :root .dialog { padding: 20px; } .dialog .details { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+
+.proCountdown { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 9px; color: #276749; font-size: 12px; }
+.proCountdown > svg { flex: none; }
+.countdownUnit { display: inline-flex; align-items: baseline; gap: 3px; }
+.countdownUnit strong { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.countdownUnit small { font-size: 11px; font-weight: 400; color: var(--color-muted-foreground); }
+.proCountdown[data-expired='true'] { color: #866007; }
