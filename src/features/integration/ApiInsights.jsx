@@ -942,17 +942,17 @@ export default function ApiInsights() {
         <section className={styles.advKpiGrid} aria-label={t('insights.advisor.kpiStripAria')}>
           <article className={`${styles.advKpiCard} ${urgentProducts.length > 0 ? styles.advKpiWarn : ''}`}>
             <span><AlertTriangle size={14} /> {t('insights.advisor.kpiUrgentSkus')}</span>
-            <strong>{number(urgentProducts.length)} <small style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-muted-foreground)' }}>{t('insights.advisor.kpiWarningsSuffix', { count: number(warningProducts.length) })}</small></strong>
+            <strong className={styles.advisorMetric} data-tone={urgentProducts.length > 0 ? 'error' : warningProducts.length > 0 ? 'warning' : 'success'}>{number(urgentProducts.length)} <small style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-muted-foreground)' }}>{t('insights.advisor.kpiWarningsSuffix', { count: number(warningProducts.length) })}</small></strong>
             <small>{urgentProducts.length > 0 ? t('insights.advisor.kpiUrgentHint') : t('insights.advisor.kpiSafeHint')}</small>
           </article>
           <article className={styles.advKpiCard}>
             <span><Boxes size={14} /> {t('insights.advisor.kpiReorderTitle')}</span>
-            <strong>{number(snapshot.summary?.totalSuggestedReorderUnits || 0)} <small style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-muted-foreground)' }}>{pick('sp', 'units')}</small></strong>
+            <strong className={styles.advisorMetric} data-tone="today">{number(snapshot.summary?.totalSuggestedReorderUnits || 0)} <small style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-muted-foreground)' }}>{pick('sp', 'units')}</small></strong>
             <small>{snapshot.summary?.estimatedReorderCost > 0 ? t('insights.advisor.kpiReorderCost', { amount: currency(snapshot.summary.estimatedReorderCost) }) : t('insights.advisor.kpiReorderMissingCost')}</small>
           </article>
           <article className={styles.advKpiCard}>
             <span><CalendarDays size={14} /> {t('insights.advisor.kpiUpcomingEvents')}</span>
-            <strong>{number(snapshot.upcomingEvents?.length || calendarEvents.length)}</strong>
+            <strong className={styles.advisorMetric} data-tone="processing">{number(snapshot.upcomingEvents?.length || calendarEvents.length)}</strong>
             <small>
               {calendarEvents[0]
                 ? t('insights.advisor.kpiNearestEvent', { name: calendarEvents[0].name, pct: decimal(calendarEvents[0].effectiveUpliftPct ?? calendarEvents[0].prediction?.predictedUpliftPct) })
@@ -961,7 +961,7 @@ export default function ApiInsights() {
           </article>
           <article className={`${styles.advKpiCard} ${(marginResult?.lossRiskCount || 0) > 0 ? styles.advKpiWarn : ''}`}>
             <span><ShieldCheck size={14} /> {t('insights.advisor.kpiMarginTitle', { discount: marginDiscount })}</span>
-            <strong>
+            <strong className={styles.advisorMetric} data-tone={!marginResult ? undefined : marginResult.lossRiskCount > 0 ? 'error' : marginResult.lowMarginCount > 0 ? 'warning' : 'success'}>
               {marginResult ? t('insights.advisor.kpiMarginSummary', { loss: number(marginResult.lossRiskCount), low: number(marginResult.lowMarginCount) }) : '—'}
             </strong>
             <small>
@@ -1093,7 +1093,7 @@ export default function ApiInsights() {
                 </div>
                 <div className={styles.advisorPriorityStat}>
                   <span>Đề xuất nhập</span>
-                  <strong>{number(priority.suggestedReorderQty)} <small>sp</small></strong>
+                  <strong className={styles.advisorMetric} data-tone={priority.suggestedReorderQty > 0 ? 'today' : 'success'}>{number(priority.suggestedReorderQty)} <small>sp</small></strong>
                   <button type="button" style={{ fontSize: 12.5 }} onClick={() => setDrawerSkuId(priority.skuId)}>
                     Xem chi tiết <ArrowUpRight size={14} />
                   </button>
@@ -1561,22 +1561,22 @@ export default function ApiInsights() {
               <div className={styles.advKpiGrid}>
                 <article className={`${styles.advKpiCard} ${whatIfResult.stockoutRiskCount > 0 ? styles.advKpiWarn : ''}`}>
                   <span>Nguy cơ cạn kho trong sale</span>
-                  <strong>{number(whatIfResult.stockoutRiskCount)} SKU</strong>
+                  <strong className={styles.advisorMetric} data-tone={whatIfResult.stockoutRiskCount > 0 ? 'error' : 'success'}>{number(whatIfResult.stockoutRiskCount)} SKU</strong>
                   <small>{platformLabel(whatIfResult.platform)} · {whatIfResult.campaignDays} ngày · +{decimal(whatIfResult.upliftPct)}%</small>
                 </article>
                 <article className={styles.advKpiCard}>
                   <span>Cần nhập thêm cho đợt sale</span>
-                  <strong>+{number(whatIfResult.totalExtraReorderUnits)} sp</strong>
+                  <strong className={styles.advisorMetric} data-tone="today">+{number(whatIfResult.totalExtraReorderUnits)} sp</strong>
                   <small>{whatIfResult.estimatedExtraCapital > 0 ? `Vốn thêm ~${currency(whatIfResult.estimatedExtraCapital)}` : 'Nhập giá vốn SKU để ước tính vốn'}</small>
                 </article>
                 <article className={styles.advKpiCard}>
                   <span>Phí Shopee áp dụng</span>
-                  <strong>{decimal(whatIfResult.shopeeFeeRatePct)}%</strong>
+                  <strong className={styles.advisorMetric} data-tone="processing">{decimal(whatIfResult.shopeeFeeRatePct)}%</strong>
                   <small>Giảm giá mô phỏng: -{decimal(whatIfResult.discountPercent)}%</small>
                 </article>
                 <article className={styles.advKpiCard}>
                   <span>Phí TikTok Shop áp dụng</span>
-                  <strong>{decimal(whatIfResult.tiktokFeeRatePct)}%</strong>
+                  <strong className={styles.advisorMetric} data-tone="processing">{decimal(whatIfResult.tiktokFeeRatePct)}%</strong>
                   <small>Tự động phân bổ theo tỷ trọng đơn từng sàn</small>
                 </article>
               </div>
@@ -1650,25 +1650,25 @@ export default function ApiInsights() {
                 <DialogTitle asChild><h2>{drawerSku.name}</h2></DialogTitle>
                 <DialogDescription>{drawerSku.skuCode} · {snapshot?.effectiveDays} ngày phân tích</DialogDescription>
               </div>
-              <button type="button" aria-label="Đóng chi tiết SKU" onClick={() => setDrawerSkuId(null)}><X size={18} /></button>
+              <button type="button" className={styles.advisorCloseButton} aria-label="Đóng chi tiết SKU" onClick={() => setDrawerSkuId(null)}><X size={18} /></button>
             </header>
             <div className={styles.advDrawerBody}>
               <div className={styles.advDrawerGrid}>
                 <div className={styles.advDrawerStat}>
                   <span>Tồn khả dụng</span>
-                  <strong>{number(drawerSku.available)} sp</strong>
+                  <strong className={styles.advisorMetric} data-tone="today">{number(drawerSku.available)} sp</strong>
                 </div>
                 <div className={styles.advDrawerStat}>
                   <span>Tốc độ bán</span>
-                  <strong>{decimal(drawerSku.effectiveVelocity)} sp/ngày</strong>
+                  <strong className={styles.advisorMetric} data-tone="processing">{decimal(drawerSku.effectiveVelocity)} sp/ngày</strong>
                 </div>
                 <div className={styles.advDrawerStat}>
                   <span>Đủ hàng trong</span>
-                  <strong>{decimal(drawerSku.coverDays)} ngày</strong>
+                  <strong className={styles.advisorMetric} data-tone={drawerSku.coverDays == null ? undefined : drawerSku.coverDays < drawerSku.leadTimeDays ? 'error' : 'success'}>{decimal(drawerSku.coverDays)} ngày</strong>
                 </div>
                 <div className={styles.advDrawerStat}>
                   <span>Đề xuất nhập</span>
-                  <strong>{number(drawerSku.suggestedReorderQty)} sp</strong>
+                  <strong className={styles.advisorMetric} data-tone={drawerSku.suggestedReorderQty > 0 ? 'today' : 'success'}>{number(drawerSku.suggestedReorderQty)} sp</strong>
                 </div>
               </div>
 
@@ -1723,7 +1723,7 @@ export default function ApiInsights() {
                 <p>Tham số riêng của SKU được ưu tiên hơn mặc định gian hàng. Để trống tồn an toàn cố định để tính theo số ngày. Giá vốn dùng chung cho Shopee và TikTok Shop.</p>
               </details>
             </div>
-            <button type="button" aria-label="Đóng cửa sổ tham số" onClick={() => setPlanningModalOpen(false)}><X size={18} /></button>
+            <button type="button" className={styles.advisorCloseButton} aria-label="Đóng cửa sổ tham số" onClick={() => setPlanningModalOpen(false)}><X size={18} /></button>
           </header>
           <form onSubmit={savePlanningConfig} className={styles.planningForm}>
             <div className={styles.planningFields}>
@@ -1795,7 +1795,7 @@ export default function ApiInsights() {
                 <DialogTitle asChild><strong>{t('insights.advisor.chatTitle')}</strong></DialogTitle>
                 <DialogDescription asChild><small>{t('insights.advisor.chatSubtitle')}</small></DialogDescription>
               </div>
-              <button type="button" aria-label={t('insights.advisor.chatCloseAria')} onClick={() => setChatOpen(false)}><X size={19} /></button>
+              <button type="button" className={styles.advisorCloseButton} aria-label={t('insights.advisor.chatCloseAria')} onClick={() => setChatOpen(false)}><X size={19} /></button>
             </header>
             <div className={styles.advisorChatBody}>
               <aside className={styles.advisorChatSidebar} aria-label={t('insights.advisor.chatHistoryAria')}>

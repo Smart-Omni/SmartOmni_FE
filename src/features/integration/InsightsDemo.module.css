@@ -1234,6 +1234,14 @@
 
 
 /* AI workspace: one continuous surface, aligned with orders, imports and billing. */
+:root .advisorCloseButton { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--color-muted-foreground); cursor: pointer; }
+:root .advisorCloseButton:hover { color: var(--color-foreground); background: transparent; }
+:root .advisorCloseButton:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: 2px; }
+:root .advisorMetric[data-tone='error'] { color: #b42332; }
+:root .advisorMetric[data-tone='warning'] { color: #866007; }
+:root .advisorMetric[data-tone='success'] { color: #276749; }
+:root .advisorMetric[data-tone='today'] { color: #2454ac; }
+:root .advisorMetric[data-tone='processing'] { color: #7043a5; }
 .advPage.advPage { gap: 0; min-width: 0; border: 1px solid var(--color-border); background: var(--color-background); color: var(--color-foreground); }
 .advPage .advHeader { align-items: flex-start; padding: 20px 24px; border-bottom: 1px solid var(--color-border); }
 .advHeader h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.035em; }
