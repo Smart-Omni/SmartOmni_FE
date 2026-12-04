@@ -2,6 +2,58 @@
 
 Áp dụng cho mọi công việc trong repository này.
 
+## Primary Objectives
+
+- Minimize unnecessary token consumption.
+- Maintain code quality and visual consistency.
+- Preserve existing architecture and business logic.
+
+## Graph-First Context Retrieval
+
+- Prefer CodeGraph MCP for repository exploration.
+- Use CodeGraph to locate components, routes, symbols, dependencies, and affected files.
+- Skip graph queries when exact file paths are known.
+- Retrieve only the minimum context required.
+- Avoid repository-wide scans unless necessary.
+- Avoid redundant file reads and repeated queries.
+- Fall back to direct source inspection when graph results are incomplete or outdated.
+
+## Frontend Development
+
+- Follow existing React and Vite conventions.
+- Reuse existing components and design tokens.
+- Read relevant JSX and CSS modules directly.
+- Preserve existing business logic and API contracts.
+- Preserve routing, authentication, and permissions.
+- Avoid unrelated refactoring.
+- Avoid unnecessary dependencies.
+- Maintain responsive design and accessibility.
+
+## Execution Efficiency
+
+- Make minimal, targeted changes.
+- Group related changes into a single execution.
+- Avoid unnecessary tool calls.
+- Limit command output to relevant information.
+- Do not inspect generated files or node_modules.
+- Do not create documentation unless requested.
+
+## Validation
+
+- Prefer targeted validation.
+- Run full builds when necessary.
+- Avoid redundant browser checks and screenshots.
+- Investigate failures before retrying.
+- Never claim validation succeeded without evidence.
+
+## Communication
+
+- Keep progress updates concise.
+- Avoid repeating requirements.
+- Report changed files and validation results.
+- Highlight unresolved issues.
+- Provide detailed explanations only when requested.
+
 ## Phạm vi: chỉ frontend
 
 - Chỉ thay đổi code trong SmartOmni_FE. Chỉ thao tác trên repo BE khi người dùng yêu cầu cập nhật BE để kiểm thử FE.
