@@ -229,10 +229,10 @@
 .passwordDisclosure > summary[aria-disabled='true'] { opacity: .6; cursor: default; }
 .passwordBody { padding-top: 10px; }
 .passwordBody > p { margin: 0 0 12px; font-size: 12px; color: var(--color-muted-foreground); }
-.passwordForm { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.passwordForm { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; gap: 16px 12px; align-items: end; }
 .passwordForm > label { font-size: 12px; font-weight: 400; }
-.passwordForm > label:first-child, .passwordForm > div, .passwordForm > p { grid-column: 1 / -1; }
-.passwordForm > div { justify-content: end; }
+.passwordForm > label:first-child, .passwordForm > p { grid-column: 1 / -1; }
+.passwordForm > div { grid-column: 3; justify-content: end; align-self: end; padding-bottom: 4px; }
 .passwordForm button { font-size: 12px; }
 :root .passwordForm .passwordConfirm { --radius-button: 0px; width: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: #276749; }
 .passwordConfirm:focus-visible { outline: 2px solid #bdc6d1; outline-offset: 2px; }
