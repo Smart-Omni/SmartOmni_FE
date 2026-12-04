@@ -36,7 +36,6 @@ test('tenant admin uses one fixed settings workspace, updates profile and store 
   await expect(page.getByRole('link', { name: 'Profile & store', exact: true })).toHaveCount(1)
   await expect(page.getByRole('link', { name: 'Your profile', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Store settings', exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
   await page.getByLabel('Full name', { exact: true }).fill('Alex Updated')
   await page.getByRole('button', { name: 'Save profile', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Alex Updated', exact: true })).toBeVisible()
@@ -64,6 +63,15 @@ test('tenant admin uses one fixed settings workspace, updates profile and store 
   await page.getByRole('tab', { name: 'Personal profile' }).click()
   await expect(page.getByRole('heading', { name: 'Alex Updated', exact: true })).toBeVisible()
   await page.screenshot({ path: 'artifacts/account-settings-profile-1440.png', fullPage: true })
+  await page.setViewportSize({ width: 1366, height: 768 })
+  expect(await page.getByRole('tabpanel').evaluate(node => node.scrollHeight <= node.clientHeight)).toBe(true)
+  await page.getByText('Account overview', { exact: true }).click()
+  await expect(page.getByText('Member since', { exact: true })).toBeVisible()
+  await page.getByText('Account overview', { exact: true }).click()
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.getByRole('button', { name: 'Save profile', exact: true }).scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true)
+  await page.screenshot({ path: 'artifacts/account-settings-profile-375.png', fullPage: true })
 })
 
 test('legacy store settings URL opens merged store tab and manager cannot request or mutate store settings', async ({ page }) => {
@@ -74,7 +82,8 @@ test('legacy store settings URL opens merged store tab and manager cannot reques
   expect(calls.some(call => ['/api/v1/tenants/me', '/api/v1/tenants/storefront'].includes(call.path))).toBe(false)
   await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
   await page.getByRole('tab', { name: 'Personal profile' }).click()
-  await expect(page.getByRole('button', { name: 'Edit profile' })).toBeVisible()
+  await expect(page.getByRole('textbox', { name: 'Full name', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Save profile', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Change password' })).toBeVisible()
 })
 

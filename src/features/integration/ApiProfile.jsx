@@ -35,17 +35,17 @@ function ProfileView({ initialProfile, session, compact }) {
     [Clock3, t('portal.profile.profileUpdated'), profile.updated_at && dateTime(profile.updated_at)],
   ].filter(([, , value]) => value)
 
-  const NameHeading = compact ? 'h2' : 'h1'
-  return <div className={`${styles.profile} ${compact ? styles.compact : ''}`}>
+  if (compact) return <MerchantProfileView profile={profile} session={session} name={name} image={image} overview={overview} onSaved={result => { updateApiProfile(result); setProfile(result) }} />
+  return <div className={styles.profile}>
     <section className={styles.hero} aria-labelledby="profile-name">
       <div className={styles.cover} aria-hidden="true" />
       <div className={styles.identity}>
         <ProfileAvatar key={image} name={name} image={image} />
         <div className={styles.identityText}>
-          <NameHeading id="profile-name">{name}</NameHeading>
+          <h1 id="profile-name">{name}</h1>
           <p>{session.roleLabel || profile.role}{tenant && <><span aria-hidden="true">·</span>{tenant}</>}</p>
         </div>
-        <ProfileEditor compact={compact} profile={profile} onSaved={result => {
+        <ProfileEditor profile={profile} onSaved={result => {
           updateApiProfile(result)
           setProfile(result)
           setSaved(true)
@@ -78,6 +78,33 @@ function ProfileView({ initialProfile, session, compact }) {
   </div>
 }
 
+function MerchantProfileView({ profile, session, name, image, overview, onSaved }) {
+  const { t } = useI18n()
+  const action = useApiAction()
+  return <div className={styles.merchantProfile}>
+    <aside className={styles.profileSummary} aria-label={t('portal.profile.accountOverview')}>
+      <ProfileAvatar key={image} name={name} image={image} />
+      <h2>{name}</h2>
+      <p className={styles.roleLabel}>{session.roleLabel || profile.role}{session.tenantName && <span>{session.tenantName}</span>}</p>
+      <dl className={styles.summaryContact}>
+        <div><dt><Mail size={14} aria-hidden="true" />{t('portal.profile.emailAddress')}</dt><dd>{profile.email}</dd></div>
+        <div><dt><Phone size={14} aria-hidden="true" />{t('portal.profile.phone')}</dt><dd>{profile.phone || t('portal.profile.addPhoneNumber')}</dd></div>
+      </dl>
+      {overview.length > 0 && <details className={styles.accountDetails}><summary>{t('portal.profile.accountOverview')}</summary><dl className={styles.summaryOverview}>{overview.map(([, label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></details>}
+    </aside>
+    <div className={styles.profileContent}>
+      <section className={styles.inlineEditor} aria-labelledby="personal-info-heading">
+        <h2 id="personal-info-heading">{t('portal.profile.personalInfo')}</h2>
+        <ProfileForm profile={profile} action={action} onSaved={onSaved} inline />
+      </section>
+      <section className={styles.inlineSecurity} aria-labelledby="profile-password-heading">
+        <div><KeyRound size={18} aria-hidden="true" /><h2 id="profile-password-heading">{t('portal.profile.passwordHeading')}</h2></div>
+        <ChangePassword compact />
+      </section>
+    </div>
+  </div>
+}
+
 function ProfileAvatar({ image, name }) {
   const [failed, setFailed] = useState(false)
   const initials = String(name || '').trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join('').toUpperCase()
@@ -86,7 +113,7 @@ function ProfileAvatar({ image, name }) {
   </span>
 }
 
-function ProfileEditor({ profile, onOpen, onSaved, compact }) {
+function ProfileEditor({ profile, onOpen, onSaved }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const action = useApiAction()
@@ -96,9 +123,9 @@ function ProfileEditor({ profile, onOpen, onSaved, compact }) {
     setOpen(value)
   }}>
     <DialogTrigger asChild>
-      <Button className={`${styles.editButton} ${compact ? styles.iconEdit : ''}`} variant={compact ? 'ghost' : 'outline'} aria-label={t('portal.profile.editProfile')} title={t('portal.profile.editProfile')}><Pencil size={16} />{!compact && t('portal.profile.editProfile')}</Button>
+      <Button className={styles.editButton} variant="outline"><Pencil size={15} />{t('portal.profile.editProfile')}</Button>
     </DialogTrigger>
-    <DialogContent className={`${form.dialog} ${compact ? styles.settingsDialog : ''}`} showCloseButton={!action.busy}>
+    <DialogContent className={form.dialog} showCloseButton={!action.busy}>
       <DialogTitle>{t('portal.profile.editProfile')}</DialogTitle>
       <DialogDescription>{t('portal.profile.editProfileDescription')}</DialogDescription>
       {open && <ProfileForm profile={profile} action={action} onSaved={result => { onSaved(result); setOpen(false) }} close={() => setOpen(false)} />}
@@ -106,7 +133,7 @@ function ProfileEditor({ profile, onOpen, onSaved, compact }) {
   </Dialog>
 }
 
-function ProfileForm({ profile, action, onSaved, close }) {
+function ProfileForm({ profile, action, onSaved, close, inline = false }) {
   const { t } = useI18n()
   const [draft, setDraft] = useState({ full_name: profile.full_name || profile.fullName || '', phone: profile.phone || '', avatar: profile.avatar || '' })
   const change = event => setDraft({ ...draft, [event.target.name]: event.target.value })
@@ -116,9 +143,12 @@ function ProfileForm({ profile, action, onSaved, close }) {
     setAttempted(true)
     const contactOnly = event.nativeEvent.submitter?.value === 'contact'
     const body = Object.fromEntries(Object.entries(draft).map(([key, value]) => [key, value.trim()]))
-    action.run(() => contactOnly ? usersApi.patchMe({ phone: body.phone, avatar: body.avatar }) : usersApi.updateMe(body), t('portal.profile.profileSaved'), onSaved)
+    action.run(() => contactOnly ? usersApi.patchMe({ phone: body.phone, avatar: body.avatar }) : usersApi.updateMe(body), t('portal.profile.profileSaved'), result => {
+      if (inline) setDraft({ full_name: result.full_name || result.fullName || '', phone: result.phone || '', avatar: result.avatar || '' })
+      onSaved(result)
+    })
   }
-  return <form className={form.form} onSubmit={save}>
+  return <form className={`${form.form} ${inline ? styles.inlineForm : ''}`} onSubmit={save}>
     <fieldset disabled={action.busy} className={`${form.form} ${styles.fields}`}>
       <label className={form.field}>{t('portal.profile.fullName')}<input name="full_name" maxLength={100} value={draft.full_name} onChange={change} autoComplete="name" /></label>
       <label className={form.field}>{t('portal.profile.phone')}<input name="phone" type="tel" maxLength={50} value={draft.phone} onChange={change} autoComplete="tel" /></label>
@@ -126,7 +156,7 @@ function ProfileForm({ profile, action, onSaved, close }) {
       <div className={form.actions}>
         <Button type="submit">{action.busy ? t('portal.profile.saving') : t('portal.profile.saveProfile')}</Button>
         <Button type="submit" variant="outline" value="contact">{t('portal.profile.saveContactOnly')}</Button>
-        <Button type="button" variant="ghost" onClick={close}>{t('portal.profile.cancel')}</Button>
+        {!inline && <Button type="button" variant="ghost" onClick={close}>{t('portal.profile.cancel')}</Button>}
       </div>
     </fieldset>
     {attempted && <Feedback value={action.feedback} />}
