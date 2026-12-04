@@ -174,7 +174,7 @@ function ProfileForm({ profile, action, onSaved, close, inline = false }) {
       </fieldset>
       {attempted && <Feedback value={action.feedback} />}
     </form>
-    {inline && <><ChangePassword compact disabled={action.busy} />{actions}</>}
+    {inline && <>{actions}<ChangePassword compact disabled={action.busy} /></>}
   </div>
 }
 
