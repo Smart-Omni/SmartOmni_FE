@@ -120,7 +120,7 @@ export default function ApiPortal() {
   const currentLabel = current ? t(current[1]) : t('portal.shell.yourWorkspace')
   const settings = pathname === '/merchant/settings/profile'
   const billing = pathname === '/merchant/billing'
-  const voucherCampaigns = pathname === '/merchant/vouchers'
+  const voucherCampaigns = ['/merchant/vouchers', '/merchant/manager/shopee-vouchers'].includes(pathname)
   const salesCalendar = pathname === '/merchant/insights/sales-calendar'
   const aiInsights = ['/merchant/forecasts', '/merchant/manager/forecasts'].includes(pathname)
   const connections = pathname === '/merchant/shops'
