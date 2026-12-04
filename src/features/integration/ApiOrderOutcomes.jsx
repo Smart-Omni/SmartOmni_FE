@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { AlertTriangle, PackageX, RotateCcw, ShoppingBag, TrendingDown } from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
 import { useI18n } from '@/shared/i18n'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import MetricInfoHint from './MetricInfoHint'
 import { LoadingState } from '@/shared/ui/loading-state'
 import styles from './InsightsWorkspace.module.css'
@@ -143,7 +144,7 @@ function ReasonPanel({ title, subtitle, rows, hint }) {
   return <section className={styles.card}>
     <div className={styles.reasonSummary}><p>{subtitle}</p>{hint && <MetricInfoHint {...hint} />}</div>
     <table className={styles.reasonTable} aria-label={title}>
-      <thead><tr><th scope="col">{pick('Lý do', 'Reason')}</th><th scope="col">Shopee</th><th scope="col">TikTok Shop</th></tr></thead>
+      <thead><tr><th scope="col">{pick('Lý do', 'Reason')}</th><th scope="col"><span className={styles.reasonMarketplace}><MarketplaceLogo marketplace="shopee" size={16} decorative />Shopee</span></th><th scope="col"><span className={styles.reasonMarketplace}><MarketplaceLogo marketplace="tiktok" size={16} decorative />TikTok Shop</span></th></tr></thead>
       <tbody>{!visible.length && <tr><td colSpan={3} className={styles.reasonEmpty}>{pick('Không phát sinh trong kỳ.', 'No cases in this period.')}</td></tr>}{visible.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td data-zero={row.shopee === 0}>{count(row.shopee)}</td><td data-zero={row.tiktok === 0}>{count(row.tiktok)}</td></tr>)}</tbody>
     </table>
     {activeRows.length < rows.length && <button className={styles.reasonToggle} type="button" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? pick('Thu gọn', 'Show fewer reasons') : pick(`Xem tất cả lý do (${rows.length})`, `Show all reasons (${rows.length})`)}</button>}
