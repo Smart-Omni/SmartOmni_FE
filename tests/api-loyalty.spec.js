@@ -108,6 +108,15 @@ test('tenant manager creates and updates a campaign and reads issuance results',
   await page.getByLabel('Marketplace coupon ID (optional)').fill('coupon-10')
   await page.getByLabel('Starts (local time)').fill('2026-12-01T00:00')
   await page.getByLabel('Ends (local time)').fill('2026-12-31T00:00')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    const dialog = page.getByRole('dialog')
+    const box = await dialog.boundingBox()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
+    await page.screenshot({ path: `artifacts/voucher-campaign-form-${width}.png` })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole('button', { name: 'Save campaign' }).click()
   await expect(page.getByRole('cell', { name: 'draft' })).toBeVisible()
   await page.getByRole('button', { name: 'Edit campaign' }).click()
@@ -178,11 +187,13 @@ async function tierSetupPage(page, onSave) {
     'GET /api/v1/tenants/subscription/status': route => ok(route, null),
   })
   await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
 }
 
 test('tenant manager sets marketplace tiers from the suggestion and links TikTok code batches', async ({ page }) => {
   let body
   await tierSetupPage(page, value => { body = value })
+  await page.getByText('Voucher information', { exact: true }).click()
   await expect(page.getByText(/create a code batch in TikTok Seller Center/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Refresh batches' })).toBeEnabled()
   await page.getByRole('button', { name: 'Use suggestion' }).click()
@@ -240,6 +251,7 @@ test('tenant manager configures Shopee tiers with min spend and max discount and
     },
   })
   await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
   await page.getByRole('button', { name: 'Use suggestion' }).click()
   await page.getByLabel('Tier 1 min spend').fill('200000')
   await page.getByLabel('Tier 1 max discount').fill('50000')
@@ -305,7 +317,34 @@ test('tenant manager lists, creates, and ends Shopee vouchers on Channels -> Sho
   await expect.poll(() => createdPayload).toMatchObject({
     voucherCode: 'WKD15', percentage: 15, minBasketPrice: 150000, maxPrice: 40000,
   })
-  await expect(page.getByText('WKD15')).toBeVisible()
+  await expect(page.getByText('WKD15', { exact: true })).toBeVisible()
   await page.getByRole('row', { name: /K7M9P/ }).getByRole('button', { name: 'End' }).click()
   await expect(page.getByRole('row', { name: /K7M9P/ }).getByRole('cell', { name: 'EXPIRED' })).toBeVisible()
+})
+
+
+test('voucher campaign workspace filters, paginates, and stays within mobile width', async ({ page }) => {
+  const campaigns = Array.from({ length: 23 }, (_, index) => ({ ...campaign, id: index + 1, name: `Campaign ${String(index + 1).padStart(2, '0')}`, platform: index % 2 === 0 ? 'shopee' : 'tiktok_shop', status: index < 12 ? 'active' : 'paused' }))
+  await prepare(page, 'TENANT_MANAGER', { ['GET ' + base + '/campaigns']: route => ok(route, campaigns) })
+  await page.goto('/merchant/vouchers')
+  await expect(page.locator('main h1')).toHaveCount(1)
+  await expect(page.getByText('Campaign 01', { exact: true })).toBeVisible()
+  const pagination = page.getByRole('navigation', { name: 'Campaign pagination' })
+  await pagination.getByRole('button', { name: 'Page 2', exact: true }).click()
+  await expect(page.getByText('Campaign 11', { exact: true })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Campaign status', exact: true }).click()
+  await page.getByRole('option', { name: 'Active', exact: true }).click()
+  await expect(pagination.getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('combobox', { name: 'Campaign marketplace', exact: true }).click()
+  await page.getByRole('option', { name: 'Shopee', exact: true }).click()
+  await expect(page.getByText('Campaign 01', { exact: true })).toBeVisible()
+  await expect(page.getByText('Campaign 02', { exact: true })).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Search campaigns' }).fill('Campaign 02')
+  await expect(page.getByText('No campaigns match these filters.')).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search campaigns' }).fill('')
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/voucher-campaign-workspace-${width}.png`, fullPage: true })
+  }
 })

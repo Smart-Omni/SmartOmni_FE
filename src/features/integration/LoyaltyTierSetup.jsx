@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import portal from '@/features/portal/OwnerWorkspace.module.css'
 import { loyaltyApi } from '@/services/api/loyalty'
@@ -16,13 +17,13 @@ const MAX_TIERS = 10
 const noBatches = () => Promise.resolve([])
 
 /** Tier milestones per connected marketplace: points needed and voucher % (each tier is a reward campaign). */
-export function LoyaltyTierSetup({ saved }) {
-  const { t } = useI18n()
+export function LoyaltyTierSetup({ saved, compact = false }) {
+  const { t, pick } = useI18n()
   const setup = useApiResource(loyaltyApi.tiers)
   return <OwnerPanel title={t('loyalty.tiers.panelTitle')}>
-    <p className={portal.note}>{t('loyalty.tiers.panelNote')}</p>
+    {compact ? <details className={styles.guide}><summary>{pick('Hướng dẫn', 'Guide')}</summary><p>{t('loyalty.tiers.panelNote')}</p></details> : <p className={portal.note}>{t('loyalty.tiers.panelNote')}</p>}
     <LoyaltyResource resource={setup}>{shops => shops.length
-      ? shops.map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop}
+      ? shops.map(shop => <ShopTiers key={`${shop.connectionId}:${shop.tiers.map(tier => tier.campaignId).join(',')}`} shop={shop} compact={compact}
         saved={() => { setup.reload(); saved?.() }} />)
       : <p>{t('loyalty.tiers.noShops')}</p>}</LoyaltyResource>
   </OwnerPanel>
@@ -52,8 +53,8 @@ function suggestBatch(batches, row) {
   return (name && batches.find(b => b.title.toLowerCase().includes(name) && givesPercent(b, row.discountPercent)))?.title ?? ''
 }
 
-function ShopTiers({ shop, saved }) {
-  const { t, locale } = useI18n()
+function ShopTiers({ shop, saved, compact }) {
+  const { t, locale, pick } = useI18n()
   const tiktok = shop.platform === 'tiktok_shop'
   const batchResource = useApiResource(tiktok ? tiktokApi.voucherBatches : noBatches)
   const batches = batchResource.data || []
@@ -124,14 +125,14 @@ function ShopTiers({ shop, saved }) {
   const columns = tiktok ? styles.tableTiktok : styles.tableShopee
   return <section className={styles.shop} aria-labelledby={headingId}>
     <div className={styles.head}>
-      <h3 id={headingId}>{channelLabel(shop.platform)}{shop.shopName ? ` · ${shop.shopName}` : ''}</h3>
+      <h3 id={headingId}><MarketplaceLogo marketplace={tiktok ? 'tiktok' : 'shopee'} size={18} decorative />{channelLabel(shop.platform)}{shop.shopName ? ` · ${shop.shopName}` : ''}</h3>
       <div className={portal.actions}>
         {tiktok && <Button type="button" variant="outline" size="sm" disabled={batchResource.loading} onClick={batchResource.reload}>
           <RefreshCw size={16} aria-hidden="true" />{batchResource.loading ? t('loyalty.tiers.loadingBatches') : t('loyalty.tiers.refreshBatches')}</Button>}
         <Button type="button" variant="outline" size="sm" disabled={tiktok && batchResource.loading} onClick={applySuggestion}>{t('loyalty.tiers.useSuggestion')}</Button>
       </div>
     </div>
-    <p className={portal.note}>{tiktok ? t('loyalty.tiers.tiktokNote') : t('loyalty.tiers.shopeeNote')}</p>
+    {compact ? <details className={styles.guide}><summary>{pick('Thông tin voucher', 'Voucher information')}</summary><p>{tiktok ? t('loyalty.tiers.tiktokNote') : t('loyalty.tiers.shopeeNote')}</p></details> : <p className={portal.note}>{tiktok ? t('loyalty.tiers.tiktokNote') : t('loyalty.tiers.shopeeNote')}</p>}
     {tiktok && batchResource.error && <Feedback value={{ error: true, message: t('loyalty.tiers.batchesLoadError', { error: batchResource.error }) }} />}
     {tiktok && batchResource.data && !batches.length && <p className={portal.note}>{t('loyalty.tiers.noOngoingBatch')}</p>}
     <form onSubmit={submit} className={styles.form}>
