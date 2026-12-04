@@ -1,0 +1,27 @@
+.card { --card-start: #edf0f5; --card-end: #adb8c7; --card-ink: #293744; --card-line: rgb(255 255 255 / .7); position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; aspect-ratio: 1.586; overflow: hidden; padding: 16px; border: 1px solid rgb(120 130 150 / .25); border-radius: 12px; color: var(--card-ink); background: linear-gradient(125deg, var(--card-start), var(--card-end)); }
+.card::before { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(115deg, transparent 20%, rgb(255 255 255 / .35) 45%, transparent 70%); }
+.silver { --card-start: #f2f4f7; --card-end: #b3bdca; --card-ink: #2c3847; }
+.gold { --card-start: #f9e9bd; --card-end: #c6a25d; --card-ink: #594019; }
+.platinum { --card-start: #dbe6f2; --card-end: #8fa4c2; --card-ink: #233954; }
+.diamond { --card-start: #162e42; --card-end: #091723; --card-ink: #def7ff; --card-line: rgb(151 219 241 / .45); border-color: #375970; }
+.elite { --card-start: #28252d; --card-end: #101014; --card-ink: #e9d2a1; --card-line: rgb(223 193 132 / .35); border-color: #746346; }
+.diamond::before { background: radial-gradient(ellipse at 100% 0%, rgb(107 211 235 / .28), transparent 65%); }
+.elite::before { background: linear-gradient(130deg, transparent 20%, rgb(207 173 103 / .1) 50%, transparent 70%); }
+.artwork { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; stroke: var(--card-line); stroke-width: .8; pointer-events: none; }
+.brand { font-size: 9px; font-weight: 600; letter-spacing: .12em; }
+.emblem { position: absolute; width: 38px; height: 38px; top: 32%; right: 14%; }
+.identity { display: grid; gap: 4px; }
+.identity > span { font-size: 7px; letter-spacing: .2em; opacity: .75; }
+.identity strong { font-size: 20px; line-height: 1; font-weight: 500; letter-spacing: -.02em; }
+.mark { position: absolute; right: 16px; bottom: 16px; display: flex; align-items: center; gap: 3px; }
+.mark i { width: 2px; height: 9px; background: currentColor; opacity: .55; }
+.mark i:nth-child(2) { height: 14px; }
+.miniature { width: 76px; padding: 6px; border-radius: 6px; flex: none; }
+.miniature .brand { font-size: 4px; letter-spacing: .08em; }
+.miniature .emblem { width: 17px; height: 17px; }
+.miniature .identity { gap: 2px; }
+.miniature .identity > span { display: none; }
+.miniature .identity strong { max-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; }
+.miniature .mark { right: 6px; bottom: 6px; gap: 1px; }
+.miniature .mark i { width: 1px; height: 4px; }
+.miniature .mark i:nth-child(2) { height: 6px; }

@@ -210,7 +210,9 @@ test('tenant manager sets marketplace tiers from the suggestion and links TikTok
   ] })
   await expect(page.getByLabel('Tier 1 name')).toHaveValue('Gold')
   await expect(page.getByText('Gold: 18 of 18 codes left from “Loyalty Gold 15%”', { exact: false })).toBeVisible()
+  await page.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Diamond$/ }) }).click()
   await page.getByRole('button', { name: 'Remove tier 3' }).click()
+  await page.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Platinum$/ }) }).click()
   await page.getByLabel('Tier 2 points').fill('500')
   await page.getByRole('button', { name: 'Save tiers' }).click()
   await expect(page.getByRole('alert')).toHaveText('Two tiers cannot need the same points.')
@@ -347,4 +349,47 @@ test('voucher campaign workspace filters, paginates, and stays within mobile wid
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `artifacts/voucher-campaign-workspace-${width}.png`, fullPage: true })
   }
+})
+
+
+test('loyalty tiers shows five card designs and separate marketplace columns without saving changes', async ({ page }) => {
+  let saves = 0
+  const shops = [
+    { connectionId: 10, platform: 'shopee', shopName: 'Shopee Store', tiers: [{ campaignId: 80, name: 'Gold', requiredPoints: 500, discountPercent: 10, quantity: 20, availableQuantity: 20 }], suggested: [] },
+    { connectionId: 9, platform: 'tiktok_shop', shopName: 'TikTok Store', tiers: [{ campaignId: 81, name: 'Platinum', requiredPoints: 1000, discountPercent: 20, tiktokBatchTitle: 'Loyalty Platinum 20%', quantity: 20, availableQuantity: 20 }], suggested: [] },
+  ]
+  await prepare(page, 'TENANT_MANAGER', {
+    ['GET ' + base + '/campaigns']: route => ok(route, []),
+    ['GET ' + base + '/tiers']: route => ok(route, shops),
+    ['PUT ' + base + '/tiers']: route => { saves += 1; return ok(route, {}) },
+    'GET /api/v1/tiktok/vouchers/batches': route => ok(route, tiktokBatches),
+  })
+  await page.goto('/merchant/vouchers')
+  await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
+  const collection = page.locator('details[aria-label="Membership card collection"]')
+  await expect(collection.getByRole('img', { name: 'Silver membership card', exact: true })).toBeHidden()
+  await collection.locator('summary').click()
+  for (const name of ['Silver', 'Gold', 'Platinum', 'Diamond', 'Elite']) {
+    await expect(collection.getByRole('img', { name: `${name} membership card`, exact: true })).toBeVisible()
+  }
+  await collection.locator('summary').click()
+  const shopee = page.getByRole('region', { name: 'Shopee loyalty tiers', exact: true })
+  const tiktok = page.getByRole('region', { name: 'TikTok Shop loyalty tiers', exact: true })
+  await expect(shopee.getByLabel('Tier 1 name')).toBeHidden()
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
+  await expect(shopee.getByLabel('Tier 1 name')).toBeVisible()
+  await expect(shopee.getByLabel('Tier 1 name')).toHaveValue('Gold')
+  await shopee.getByLabel('Tier 1 points', { exact: true }).fill('750')
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
+  await expect(shopee.getByLabel('Tier 1 points', { exact: true })).toHaveValue('750')
+  await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
+  await expect(tiktok.getByLabel('Tier 1 name')).toHaveValue('Platinum')
+  await expect(tiktok.getByRole('button', { name: 'Refresh batches' })).toBeEnabled()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/loyalty-tier-cards-${width}.png`, fullPage: true })
+  }
+  expect(saves).toBe(0)
 })
