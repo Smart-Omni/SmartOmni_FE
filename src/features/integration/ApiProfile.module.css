@@ -192,8 +192,8 @@
 
 
 /* Tenant profile editor; the independent Admin/Customer profile keeps its layout. */
-.merchantProfile { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
-.profileSummary { min-width: 0; padding: 28px 24px; background: var(--color-muted); }
+.merchantProfile { min-height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
+.profileSummary { display: flex; flex-direction: column; min-width: 0; padding: 28px 24px; background: var(--color-muted); }
 .summaryIdentity { display: flex; align-items: center; gap: 16px; min-width: 0; }
 .summaryIdentity > div { min-width: 0; }
 .profileSummary .avatar { flex: none; width: 64px; height: 64px; margin: 0; border: 0; background: var(--color-background); color: var(--color-foreground); font-size: 24px; }
@@ -207,7 +207,7 @@
 .summaryOverview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 20px 0 0; }
 .summaryOverview dt { color: var(--color-muted-foreground); font-size: 11px; }
 .summaryOverview dd { margin: 5px 0 0; font-size: 12px; overflow-wrap: anywhere; }
-.profileContent { min-width: 0; padding: 28px 32px; }
+.profileContent { display: flex; flex-direction: column; min-width: 0; padding: 28px 32px; }
 .inlineEditor > h2 { margin: 0 0 24px; font-size: 16px; font-weight: 500; }
 .inlineForm .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; }
 .inlineForm .fields > label { font-size: 12px; font-weight: 400; }
