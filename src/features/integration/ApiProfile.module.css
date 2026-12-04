@@ -193,7 +193,7 @@
 
 /* Tenant profile editor; the independent Admin/Customer profile keeps its layout. */
 .merchantProfile { min-height: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
-.profileSummary { display: flex; flex-direction: column; min-width: 0; padding: 28px 24px; background: var(--color-muted); }
+.profileSummary { display: flex; flex-direction: column; min-width: 0; padding: 28px 24px; background: var(--color-background); border-right: 1px solid var(--color-border); }
 .summaryIdentity { position: relative; display: flex; align-items: start; gap: 16px; min-width: 0; }
 .summaryIdentity > div { min-width: 0; padding-top: 12px; }
 .profileSummary .avatar { flex: none; width: 64px; height: 64px; margin: -24px 0 0; border: 3px solid var(--color-background); background: var(--color-background); color: var(--color-foreground); font-size: 24px; }
@@ -233,7 +233,7 @@
 }
 @media (max-width: 600px) {
   .merchantProfile { grid-template-columns: minmax(0, 1fr); }
-  .profileSummary { padding: 20px 16px; }
+  .profileSummary { padding: 20px 16px; border-right: 0; border-bottom: 1px solid var(--color-border); }
   .profileSummary .avatar { width: 56px; height: 56px; margin-top: -20px; margin-bottom: 0; font-size: 20px; }
   .summaryContact { gap: 16px; margin: 20px 0; }
   .summaryOverview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
