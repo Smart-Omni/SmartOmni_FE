@@ -278,9 +278,12 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
 
   // Generate first snapshot
   await page.getByRole('button', { name: /Tạo phân tích đầu tiên/i }).click()
-  await expect(page.getByText('Túi tote Everyday có thể cạn trước thời gian nhập hàng.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Túi tote Everyday', exact: true })).toBeVisible()
   await expect(page.getByText(/1 sự kiện Lịch sale ảnh hưởng chu kỳ nhập hàng/i)).toBeVisible()
-  await expect(page.getByText(/3 sản phẩm.*chưa đối chiếu SKU SmartOmni/i)).toBeVisible()
+  await expect(page.getByText('3 sản phẩm chưa khớp SKU')).toBeVisible()
+  await page.getByText('Cách đọc số liệu', { exact: true }).click()
+  await expect(page.getByText(/Tồn khả dụng = tồn kho trừ giữ chỗ/)).toBeVisible()
+  await page.getByText('Cách đọc số liệu', { exact: true }).click()
 
   // Edit planning config
   await page.getByRole('button', { name: /Tham số nhập hàng/i }).click()

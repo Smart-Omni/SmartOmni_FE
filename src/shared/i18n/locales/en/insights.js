@@ -326,7 +326,7 @@ export default {
     eyebrow: 'OMNI ADVISOR',
     headline: 'Prioritize the right SKUs, price smartly per channel.',
     subtitlePro: 'Shared inventory planning, per-channel Shopee & TikTok Shop margin estimates, Sales Calendar simulation, and OmniKat chat — exclusive to SmartOmni Pro.',
-    subtitle: 'Track shared inventory, estimate net profit per channel on Shopee & TikTok Shop, and simulate Sales Calendar impact before running promotions.',
+    subtitle: 'Track inventory, profit, and reorder plans.',
     proGateAria: 'SmartOmni Pro plan required',
     proGateTitle: 'SmartOmni Pro feature',
     proGateDesc: 'Upgrade to SmartOmni Pro to unlock reorder planning, dual-channel margin checks, campaign simulation, and direct chat with OmniKat.',

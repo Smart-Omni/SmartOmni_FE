@@ -1060,48 +1060,38 @@ export default function ApiInsights() {
               <div className={styles.advisorUnmappedNotice} role="status">
                 <AlertTriangle size={16} />
                 <span>
-                  Có <strong>{number(snapshot.summary.unmappedUnits)} sản phẩm</strong> ({number(snapshot.summary.unmappedOrderLines)} dòng đơn) chưa đối chiếu SKU SmartOmni trong kỳ.
+                  <strong>{number(snapshot.summary.unmappedUnits)} sản phẩm chưa khớp SKU</strong> · {number(snapshot.summary.unmappedOrderLines)} dòng đơn trong kỳ.
                 </span>
               </div>
             )}
 
             {priority && (
-              <section className={styles.advisorPriority}>
+              <section className={`${styles.advisorPriority} ${styles.advisorPriorityCompact}`}>
                 <div className={styles.advisorPriorityMain}>
                   <div className={styles.advisorPriorityTop}>
                     <span className={styles.advisorPriorityLabel}>
                       {priority.suggestedReorderQty > 0 ? (
-                        <><AlertTriangle size={15} /> ƯU TIÊN NHẬP HÀNG · SKU #1</>
+                        <><AlertTriangle size={15} /> Ưu tiên nhập hàng</>
                       ) : (
-                        <><TrendingUp size={15} /> SKU BÁN CHẠY NHẤT · ĐỦ TỒN KHO</>
+                        <><TrendingUp size={15} /> Bán chạy nhất</>
                       )}
                     </span>
                     <span className={priority.suggestedReorderQty > 0 ? styles.advisorRisk : styles.advisorRiskOk}>
                       <i /> {priority.suggestedReorderQty > 0 ? 'Cần xem xét nhập' : 'Tồn kho ổn định'}
                     </span>
                   </div>
-                  <h3>
-                    {priority.suggestedReorderQty > 0
-                      ? `${priority.name} có thể cạn trước thời gian nhập hàng.`
-                      : `${priority.name} đang dẫn đầu tốc độ bán và vẫn đủ tồn kho.`}
-                  </h3>
-                  <p style={{ fontSize: 13 }}>
-                    {priority.skuCode} bán ~{decimal(priority.effectiveVelocity)} sp/ngày
-                    {priority.eventMultiplier > 1.001 ? ` (ngày thường ${decimal(priority.baselineVelocity)}/ngày × Lịch sale ${decimal(priority.eventMultiplier)}x)` : ''};
-                    {' '}tồn khả dụng dùng chung còn {number(priority.available)} sp{priority.coverDays != null ? ` (~${decimal(priority.coverDays)} ngày)` : ''}.
-                  </p>
-                  <div className={styles.advisorEvidence} style={{ fontSize: 12 }}>
-                    <span style={{ fontSize: 12 }}><Boxes size={14} />{priority.skuCode}</span>
-                    <span style={{ fontSize: 12 }}><TrendingUp size={14} />{number(priority.unitsSold)} sp / {snapshot.effectiveDays} ngày (Shopee {number(priority.shopeeUnits)} · TikTok {number(priority.tiktokUnits)})</span>
-                    <span style={{ fontSize: 12 }}><CalendarDays size={14} />Còn đủ ~{decimal(priority.coverDays)} ngày</span>
+                  <h3>{priority.name}</h3>
+                  <div className={styles.advisorEvidence}>
+                    <span>{priority.skuCode}</span>
+                    <span>Tồn {number(priority.available)} sp</span>
+                    {priority.coverDays != null && <span>Đủ ~{decimal(priority.coverDays)} ngày</span>}
                   </div>
                 </div>
                 <div className={styles.advisorPriorityStat}>
-                  <span style={{ fontSize: 12 }}>Lượng nhập tham khảo</span>
+                  <span>Đề xuất nhập</span>
                   <strong>{number(priority.suggestedReorderQty)} <small>sp</small></strong>
-                  <span style={{ fontSize: 11.5 }}>Lô tối thiểu (MOQ): {number(priority.moq)} sp</span>
                   <button type="button" style={{ fontSize: 12.5 }} onClick={() => setDrawerSkuId(priority.skuId)}>
-                    Xem chi tiết &amp; cách tính <ArrowUpRight size={14} />
+                    Xem chi tiết <ArrowUpRight size={14} />
                   </button>
                 </div>
               </section>
@@ -1110,9 +1100,11 @@ export default function ApiInsights() {
             <section className={styles.advCard}>
               <div className={styles.advCardHead}>
                 <div>
-                  <span className={styles.eyebrow}><Boxes size={14} /> BẢNG TỒN KHO &amp; NHẬP HÀNG</span>
-                  <h3>Toàn bộ SKU đang bán ({filteredInventoryProducts.length}/{products.length})</h3>
-                  <p>Tồn khả dụng dùng chung cho cả Shopee &amp; TikTok Shop (tồn kho trừ giữ chỗ). Bấm vào bất kỳ dòng nào để xem công thức chi tiết và chỉnh tham số nhập hàng.</p>
+                  <h3>Tồn kho &amp; nhập hàng <span className={styles.advisorInventoryCount}>({number(filteredInventoryProducts.length)} SKU)</span></h3>
+                  <details className={styles.advisorInventoryGuide}>
+                    <summary>Cách đọc số liệu</summary>
+                    <p>Tồn khả dụng = tồn kho trừ giữ chỗ, dùng chung cho Shopee và TikTok Shop. Chọn một SKU để xem tốc độ bán từng sàn, tác động Lịch sale, công thức và tham số nhập hàng.</p>
+                  </details>
                 </div>
                 <div className={styles.advisorMarketplaceMarks}>
                   <MarketplaceLogo marketplace="shopee" size={19} decorative />

@@ -1184,6 +1184,17 @@
 .advPage .advTabActive { border-color: var(--color-border); background: var(--color-secondary); box-shadow: none; }
 .advPage .advCard { border: 0; border-radius: 0; padding: 20px 24px; }
 .advisorInventoryBody { display: grid; gap: 0; min-width: 0; }
+.advPage .advisorPriority.advisorPriorityCompact { gap: 20px; padding-block: 16px; }
+.advisorPriorityCompact .advisorPriorityLabel { font-size: 12px; font-weight: 500; letter-spacing: normal; }
+.advisorPriorityCompact h3 { margin: 8px 0 0; font-size: 18px; line-height: 1.5; font-weight: 600; letter-spacing: normal; }
+.advisorPriorityCompact .advisorEvidence { margin-top: 8px; gap: 8px 16px; }
+.advisorPriorityCompact .advisorEvidence span { font-size: 12px; }
+.advisorPriorityCompact .advisorPriorityStat > strong { font-size: 26px; }
+.advisorInventoryCount { color: var(--color-muted-foreground); font-size: 13px; font-weight: 400; }
+.advisorInventoryGuide { margin-top: 8px; color: var(--color-muted-foreground); font-size: 12px; }
+.advisorInventoryGuide summary { width: fit-content; cursor: pointer; }
+.advisorInventoryGuide summary:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: 3px; }
+.advisorInventoryGuide p { max-width: 760px; margin-top: 8px; line-height: 1.7; }
 .advPage .advisorPriority { border: 0; border-radius: 0; border-bottom: 1px solid var(--color-border); padding: 20px 24px; background: var(--color-background); }
 .advPage .advisorPriority h3 { color: var(--color-foreground); font-size: 18px; }
 .advPage .advisorPriorityStat > strong { color: var(--color-foreground); }

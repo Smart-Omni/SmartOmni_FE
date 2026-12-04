@@ -326,7 +326,7 @@ export default {
     eyebrow: 'TRỢ LÝ OMNI',
     headline: 'Ưu tiên đúng sản phẩm, định giá đúng từng sàn.',
     subtitlePro: 'Phân tích tồn kho dùng chung, biên lợi nhuận riêng Shopee & TikTok Shop, mô phỏng Lịch sale và OmniKat dành riêng cho gói SmartOmni Pro.',
-    subtitle: 'Theo dõi tồn kho dùng chung, ước tính lãi ròng riêng cho Shopee & TikTok Shop và mô phỏng tác động Lịch sale trước khi chạy khuyến mãi.',
+    subtitle: 'Theo dõi tồn kho, lợi nhuận và kế hoạch nhập hàng.',
     proGateAria: 'Yêu cầu gói SmartOmni Pro',
     proGateTitle: 'Tính năng dành cho gói SmartOmni Pro',
     proGateDesc: 'Nâng cấp lên SmartOmni Pro để mở khóa kế hoạch nhập hàng, kiểm tra biên lợi nhuận 2 sàn, mô phỏng chiến dịch và trò chuyện trực tiếp cùng OmniKat.',
