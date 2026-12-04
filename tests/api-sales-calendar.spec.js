@@ -150,6 +150,7 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
     return ok(route, null)
   })
 
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', location.pathname === '/auth/login' ? 'en' : 'vi'))
   await page.goto('/auth/login')
   await page.getByLabel('Email address').fill('owner@example.test')
   await page.getByLabel('Password', { exact: true }).fill('Testing@123')
@@ -157,12 +158,30 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
   await expect(page).toHaveURL(/\/merchant\/shops/)
 
   await page.goto('/merchant/insights/sales-calendar')
-  await expect(page.getByRole('heading', { name: 'Lên kế hoạch cho mùa cao điểm' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Lịch bán hàng & sự kiện', exact: true })).toBeVisible()
+  await expect(page.locator('main h1')).toHaveCount(1)
+  const guide = page.getByText('Hướng dẫn', { exact: true })
+  await expect(page.getByText('Lịch sale sàn là mốc tham khảo.')).toBeHidden()
+  await guide.click()
+  await expect(page.getByText('Lịch sale sàn là mốc tham khảo.')).toBeVisible()
+  await guide.click()
+  const monthPicker = page.getByRole('combobox', { name: 'Chọn tháng' })
+  const monthName = await monthPicker.textContent()
+  await page.getByRole('button', { name: 'Tháng sau', exact: true }).click()
+  await page.getByRole('button', { name: 'Tháng trước', exact: true }).click()
+  await expect(monthPicker).toHaveText(monthName)
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/sales-calendar-${width}.png`, fullPage: true })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
 
   // Click platform event, see post-event actual uplift, and mark Tham gia
   await page.locator('button', { hasText: /Ngày đôi/ }).first().click()
   await expect(page.getByText('Hiệu quả thực tế so với ngày thường')).toBeVisible()
   await expect(page.getByText('+100%')).toBeVisible()
+  await page.screenshot({ path: 'artifacts/sales-calendar-event.png' })
   await page.getByRole('button', { name: 'Tham gia', exact: true }).click()
   await expect(page.locator('button', { hasText: /Ngày đôi/ }).first()).toContainText('Tham gia')
 
@@ -172,10 +191,21 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
   const today = new Date()
   const ym = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-18`
   await page.getByLabel('Ngày bắt đầu').fill(ym)
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    const dialog = page.getByRole('dialog')
+    const box = await dialog.boundingBox()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
+    await page.screenshot({ path: `artifacts/sales-calendar-form-${width}.png` })
+  }
   await page.getByRole('button', { name: 'Thêm vào lịch' }).click()
   await expect(page.locator('button', { hasText: 'Livestream Flash Deal' })).toBeVisible()
 
   // Click read-only live marketplace overlay event and confirm read-only notice
   await page.locator('button', { hasText: 'Flash Sale Sàn Shopee' }).first().click()
   await expect(page.getByText(/Khuyến mãi đang chạy trên sàn \(chỉ đọc/i)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('button', { hasText: 'Flash Sale Sàn Shopee' }).first()).toBeFocused()
 })
