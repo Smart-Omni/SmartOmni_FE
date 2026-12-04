@@ -200,7 +200,7 @@
 .profileSummary h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.4; letter-spacing: -.025em; overflow-wrap: anywhere; }
 .roleLabel { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; margin: 5px 0 0; color: var(--color-muted-foreground); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .domainLabel { min-width: 0; padding-left: 10px; border-left: 1px solid var(--color-border); }
-.summaryContact { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; margin: 28px 12px 24px; }
+.summaryContact { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; margin: 28px 12px 24px 24px; }
 .summaryContact dt { display: flex; align-items: center; gap: 6px; color: var(--color-muted-foreground); font-size: 11px; }
 .summaryContact dd { margin: 9px 0 0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .accountDetails { margin-inline: 12px; border-top: 1px solid var(--color-border); padding-top: 20px; font-size: 12px; color: var(--color-muted-foreground); }
@@ -237,7 +237,7 @@
   .merchantProfile { grid-template-columns: minmax(0, 1fr); }
   .profileSummary { padding: 20px 16px; border-right: 0; border-bottom: 1px solid var(--color-border); }
   .profileSummary .avatar { width: 56px; height: 56px; margin-top: -20px; margin-bottom: 0; font-size: 20px; }
-  .summaryContact { gap: 16px; margin: 20px 0; }
+  .summaryContact { gap: 16px; margin: 20px 0 20px 24px; }
   .accountDetails { margin-inline: 0; }
   .summaryOverview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .profileContent { padding: 24px 16px; }
@@ -247,7 +247,7 @@
 @media (min-width: 601px) and (max-height: 800px) {
   .profileSummary { padding: 20px; }
   .profileSummary .avatar { width: 60px; height: 60px; margin-top: -20px; margin-bottom: 0; font-size: 20px; }
-  .summaryContact { gap: 16px; margin: 20px 0; }
+  .summaryContact { gap: 16px; margin: 20px 0 20px 24px; }
   .accountDetails { margin-inline: 0; }
   .profileContent { padding: 20px 24px; }
   .profileBanner { height: 110.88px; }
