@@ -1,4 +1,6 @@
 export default {
+  loadingPage: 'Đang tải trang…',
+  loadingDescription: 'Vui lòng chờ trong giây lát.',
   skipToContent: 'Chuyển tới nội dung chính',
   loadingWorkspace: 'Đang tải không gian làm việc…',
   notFound: {

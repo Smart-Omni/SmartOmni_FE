@@ -1,3 +1,4 @@
+import { LoadingState } from '@/shared/ui/loading-state'
 import { lazy, Suspense, useEffect } from 'react'
 import { Activity, Bell, Boxes, Building2, CircleUserRound, CreditCard, LayoutDashboard, Link2, LockKeyhole, LogOut, Package, ScrollText, ShieldCheck, Store } from 'lucide-react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -26,7 +27,7 @@ const ManagerConsole = lazy(() => import('@/features/manager/ManagerConsole'))
 
 export function PortalPage() {
   const { t } = useI18n()
-  return apiMode ? <Suspense fallback={<p role="status">{t('common.loadingWorkspace')}</p>}><ApiPortal /></Suspense> : <DemoPortalPage />
+  return apiMode ? <Suspense fallback={<LoadingState fullPage title={t('common.loadingWorkspace')} />}><ApiPortal /></Suspense> : <DemoPortalPage />
 }
 
 function DemoPortalPage() {
@@ -82,11 +83,11 @@ function DemoPortalPage() {
       <header className={styles.topbar}><span>{admin ? 'Platform' : 'Workspace'}<span className={styles.slash}>/</span><strong>{title}</strong></span><div><span className={styles.demoBadge}>Demo mode</span><Link className={styles.bell} to={`${base}/notifications`} aria-label="Notifications"><Bell size={18} /></Link><Link className={styles.avatar} to={`${base}/profile`} aria-label="Your profile">{session.name.split(' ').map(word => word[0]).join('')}</Link><Button variant="ghost" size="icon" className={styles.mobileLogout} aria-label="Sign out" onClick={logout}><LogOut size={18} /></Button></div></header>
       <main id="main-content" tabIndex={-1} className={styles.content}>
         {profile ? <><div className={styles.pageHeading}><p>ACCOUNT</p><h1>Your profile</h1></div><section className={styles.accountCard}><h2>Personal information</h2><dl><dt>Full name</dt><dd>{session.name}</dd><dt>Email address</dt><dd>{session.email}</dd><dt>Role</dt><dd>{session.roleLabel}</dd><dt>Workspace</dt><dd>{session.tenantName || 'No workspace assigned'}</dd></dl><p>This demo profile is read-only.</p></section></>
-          : notifications ? <><div className={styles.pageHeading}><p>YOUR INBOX</p><h1>Notifications</h1></div>{session.role === 'TENANT_MANAGER' ? <Suspense fallback={<p role="status">Loading invitations…</p>}><ManagerInvitations session={session} /></Suspense> : <section className={styles.emptyPanel}><Bell size={28} aria-hidden="true" /><h2>You’re all caught up</h2><p>There are no new account notifications in this demo.</p></section>}</>
-            : admin ? <Suspense fallback={<p role="status">Loading platform administration…</p>}><AdminConsole /></Suspense>
+          : notifications ? <><div className={styles.pageHeading}><p>YOUR INBOX</p><h1>Notifications</h1></div>{session.role === 'TENANT_MANAGER' ? <Suspense fallback={<LoadingState />}><ManagerInvitations session={session} /></Suspense> : <section className={styles.emptyPanel}><Bell size={28} aria-hidden="true" /><h2>You’re all caught up</h2><p>There are no new account notifications in this demo.</p></section>}</>
+            : admin ? <Suspense fallback={<LoadingState />}><AdminConsole /></Suspense>
               : suspended ? <section className={styles.locked}><span className={styles.lockIcon}><LockKeyhole size={28} aria-hidden="true" /></span><p className={styles.kicker}>WORKSPACE SUSPENDED</p><h1>Workspace access is paused.</h1><p>A platform administrator has suspended this workspace. Contact your administrator for review. Your profile and account notifications remain available.</p><Button asChild><Link to="/merchant/profile">View your profile</Link></Button></section>
-              : ownerAccess ? <Suspense fallback={<p role="status">Loading workspace…</p>}>{ownerScreen ? <OwnerConsole /> : storeSettings ? <StoreSettings /> : teamPage ? <TeamPage /> : <OwnerDashboard session={session} />}</Suspense>
-                : managerAccess ? wrongManagerDomain ? <section className={styles.locked}><h1>Subdomain access denied.</h1><p>This Manager account is not assigned to the requested demo subdomain.</p><Button asChild><Link to="/merchant/dashboard">Return to assigned workspace</Link></Button></section> : <Suspense fallback={<p role="status">Loading Manager workspace…</p>}>{managerScreen ? <ManagerConsole session={session} /> : <ManagerWorkspace session={session} />}</Suspense>
+              : ownerAccess ? <Suspense fallback={<LoadingState />}>{ownerScreen ? <OwnerConsole /> : storeSettings ? <StoreSettings /> : teamPage ? <TeamPage /> : <OwnerDashboard session={session} />}</Suspense>
+                : managerAccess ? wrongManagerDomain ? <section className={styles.locked}><h1>Subdomain access denied.</h1><p>This Manager account is not assigned to the requested demo subdomain.</p><Button asChild><Link to="/merchant/dashboard">Return to assigned workspace</Link></Button></section> : <Suspense fallback={<LoadingState />}>{managerScreen ? <ManagerConsole session={session} /> : <ManagerWorkspace session={session} />}</Suspense>
                 : session.membershipStatus === 'SUSPENDED' ? <section className={styles.locked}><h1>Your manager access is suspended.</h1><p>Ask your owner to restore your workspace membership.</p></section>
                 : <section className={styles.locked}><span className={styles.lockIcon}><LockKeyhole size={28} aria-hidden="true" /></span><p className={styles.kicker}>PENDING INVITATION</p><h1>Your workspace is waiting.</h1><p>Your dashboard is locked until a Tenant Owner invites you to their workspace and you accept the invitation.</p><ol><li><span>1</span>Receive an invitation from your store owner</li><li><span>2</span>Review the workspace and your permissions</li><li><span>3</span>Accept to unlock your dashboard</li></ol><Button asChild><Link to="/merchant/notifications">Check invitations</Link></Button><p className={styles.lockedFoot}>You can still view your profile, check notifications and sign out.</p></section>}
       </main>

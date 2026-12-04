@@ -1,3 +1,4 @@
+import { LoadingState } from '@/shared/ui/loading-state'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import {
   ChevronDown,
@@ -389,7 +390,7 @@ export default function ProductsPage() {
             ]} />
           </div>
         </div>
-        {loading ? <div className={styles.state} role="status"><RefreshCw size={24} className="animate-spin" aria-hidden="true" /><StatusBadge tone="processing">{t('catalog.products.table.loading')}</StatusBadge></div>
+        {loading ? <LoadingState title={t('catalog.products.table.loading')} />
           : error ? <div className={styles.state}><AlertCircle size={28} aria-hidden="true" /><StatusBadge tone="error" role="alert">{error}</StatusBadge><Button onClick={loadCatalog}>{t('catalog.products.actions.retry')}</Button></div>
           : !selectedProduct ? <div className={styles.state}><Package size={32} aria-hidden="true" /><h2>{t('catalog.products.table.emptyTitle')}</h2>{products.length > 0 && <Button variant="outline" onClick={clearFilters}>{t('catalog.products.actions.clearFilters')}</Button>}</div>
           : <div className={styles.split}>
