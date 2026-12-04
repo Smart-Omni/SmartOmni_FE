@@ -33,7 +33,7 @@
 .billing .showcaseDescription { margin: 12px 0 0; font-size: 13px; line-height: 1.7; }
 .billing .flipHint { display: flex; align-items: flex-start; gap: 8px; margin: 20px 0 0; font-size: 12px; }
 .flipHint svg { flex: none; margin-top: 3px; }
-.cardColumn { min-width: 0; width: 100%; max-width: 400px; justify-self: center; }
+.cardColumn { min-width: 0; width: 92%; max-width: 360px; justify-self: center; }
 .billing .deck.deck { position: relative; display: block; width: 100%; aspect-ratio: 1.5; padding: 20px 0 0; border: 0; border-radius: 0 !important; background: transparent; perspective: 1200px; cursor: pointer; text-align: left; color: inherit; }
 .deck:disabled { cursor: wait; }
 .deck:focus-visible { outline: 2px solid var(--color-muted-foreground); outline-offset: 8px; }
@@ -52,7 +52,7 @@
 .bankTier { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 500; letter-spacing: 2px; }
 .bankChip { display: flex; align-items: center; gap: 10px; color: var(--color-muted-foreground); margin-top: auto; }
 .bankPro .bankChip { color: var(--billing-pro-muted); }
-.bankPrice { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.2; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.bankPrice { font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .bankPrice > span { font-size: 12px; font-weight: 400; letter-spacing: normal; color: var(--color-muted-foreground); }
 .bankPro .bankPrice > span { color: var(--billing-pro-muted); }
 .bankFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; line-height: 1.4; }
@@ -86,7 +86,7 @@
   .billing .flipHint { justify-content: center; margin-top: 12px; }
   .bankCard { padding: 18px; gap: 10px; }
   .bankPro { padding: 17px; }
-  .bankPrice { font-size: 26px; }
+  .bankPrice { font-size: 24px; }
   .planBenefits { border-top: 1px solid var(--color-border); padding-top: 20px; }
 
   .summary { padding: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
