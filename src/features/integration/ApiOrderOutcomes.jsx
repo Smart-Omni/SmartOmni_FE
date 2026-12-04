@@ -1,8 +1,7 @@
 import { useEffect, useId, useState } from 'react'
-import { AlertTriangle, CalendarDays, ChevronDown, PackageX, RotateCcw, ShoppingBag, TrendingDown } from 'lucide-react'
+import { AlertTriangle, PackageX, RotateCcw, ShoppingBag, TrendingDown } from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
 import { useI18n } from '@/shared/i18n'
-import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import MetricInfoHint from './MetricInfoHint'
 import { LoadingState } from '@/shared/ui/loading-state'
 import styles from './InsightsWorkspace.module.css'
@@ -70,7 +69,6 @@ export default function ApiOrderOutcomes({ embedded = false }) {
           ))}
         </div>
         <span className={styles.dateLabel}>
-          <CalendarDays size={15} />
           {data?.periodLabel || t('insights.common.loadingDots')}
           <span>· GMT+7</span>
         </span>
@@ -109,7 +107,6 @@ export default function ApiOrderOutcomes({ embedded = false }) {
             <ReasonPanel key={activeSection}
               title={t(activeSection === 'cancelled' ? 'insights.outcomes.whyCancelledTitle' : 'insights.outcomes.whyReturnedTitle')}
               subtitle={t(activeSection === 'cancelled' ? 'insights.outcomes.whyCancelledSubtitle' : 'insights.outcomes.whyReturnedSubtitle', { count: number(data[activeSection].total), pct: formatPct(data[activeSection].ratePct) })}
-              icon={activeSection === 'cancelled' ? PackageX : RotateCcw}
               rows={(activeSection === 'cancelled' ? data.cancelReasons : data.returnReasons) || []}
               hint={{
                 title: t(activeSection === 'cancelled' ? 'insights.outcomes.cancelHintTitle' : 'insights.outcomes.returnHintTitle'),
@@ -137,20 +134,18 @@ function OutcomeMetric({ icon: Icon, label, value, detail, compact = false }) {
   )
 }
 
-function ReasonPanel({ title, subtitle, icon: Icon, rows, hint }) {
+function ReasonPanel({ title, subtitle, rows, hint }) {
   const { pick, locale } = useI18n()
   const [showAll, setShowAll] = useState(false)
   const activeRows = rows.filter(row => row.shopee == null || row.tiktok == null || Number(row.shopee) > 0 || Number(row.tiktok) > 0)
   const visible = showAll ? rows : activeRows
   const count = value => value == null ? '—' : Number(value).toLocaleString(locale)
   return <section className={styles.card}>
-    <div className={styles.outcomeSectionHeading}>
-      <h3 className={styles.reasonHeading}><Icon size={16} aria-hidden="true" />{title}{hint && <MetricInfoHint {...hint} />}</h3><p>{subtitle}</p>
-    </div>
+    <div className={styles.reasonSummary}><p>{subtitle}</p>{hint && <MetricInfoHint {...hint} />}</div>
     <table className={styles.reasonTable} aria-label={title}>
-      <thead><tr><th scope="col">{pick('Lý do', 'Reason')}</th><th scope="col"><span><MarketplaceLogo marketplace="shopee" size={14} decorative />Shopee</span></th><th scope="col"><span><MarketplaceLogo marketplace="tiktok" size={14} decorative />TikTok</span></th></tr></thead>
+      <thead><tr><th scope="col">{pick('Lý do', 'Reason')}</th><th scope="col">Shopee</th><th scope="col">TikTok Shop</th></tr></thead>
       <tbody>{!visible.length && <tr><td colSpan={3} className={styles.reasonEmpty}>{pick('Không phát sinh trong kỳ.', 'No cases in this period.')}</td></tr>}{visible.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td data-zero={row.shopee === 0}>{count(row.shopee)}</td><td data-zero={row.tiktok === 0}>{count(row.tiktok)}</td></tr>)}</tbody>
     </table>
-    {activeRows.length < rows.length && <button className={styles.reasonToggle} type="button" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? pick('Thu gọn', 'Show fewer reasons') : pick(`Xem tất cả lý do (${rows.length})`, `Show all reasons (${rows.length})`)}<ChevronDown size={13} aria-hidden="true" /></button>}
+    {activeRows.length < rows.length && <button className={styles.reasonToggle} type="button" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? pick('Thu gọn', 'Show fewer reasons') : pick(`Xem tất cả lý do (${rows.length})`, `Show all reasons (${rows.length})`)}</button>}
   </section>
 }

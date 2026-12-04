@@ -176,59 +176,37 @@
 .lateOrdersCalloutWarning > svg, .lateOrdersCalloutWarning strong { color: #866007; }
 .guideInline { margin-top: 12px; color: var(--color-muted-foreground); font-size: 11px; line-height: 1.7; }
 .guideInline summary { cursor: pointer; width: fit-content; } .guideInline p { margin: 8px 0 0; }
-.outcomeTrendSection { min-width: 0; padding-top: 20px; border-top: 1px solid var(--color-border); }
-.outcomeTrendSection > .outcomeSectionHeading { padding-inline: 24px; }
-.outcomeSectionHeading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.outcomeSectionHeading h2 { margin: 0; font-size: 18px; font-weight: 500; }
-.outcomeSectionHeading h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--color-foreground); }
-.outcomeSectionHeading p { margin: 7px 0 0; font-size: 12px; line-height: 1.6; color: var(--color-muted-foreground); }
+.outcomeTrendSection { min-width: 0; padding-top: 16px; border-top: 1px solid var(--color-border); }
 .embeddedOutcomes { border: 0; }
-.embeddedToolbar { border-bottom: 0; padding-block: 14px; }
-:root .embeddedOutcomes .periodSwitch > button { --radius-button: 0px; border: 0; border-bottom: 2px solid transparent; border-radius: 0 !important; background: transparent; }
-.embeddedOutcomes .periodSwitch > button[aria-pressed='true'] { border-bottom-color: var(--color-foreground); }
-.outcomeReasonGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card { min-width: 0; padding: 20px 24px; }
-.outcomeReasonGrid > .card + .card { border-left: 1px solid var(--color-border); }
-.reasonHeading { display: flex; align-items: center; gap: 7px; }
-.reasonHeading > svg { flex: none; color: var(--color-muted-foreground); }
-.reasonTable { width: 100%; border-collapse: collapse; margin-top: 14px; text-align: left; }
-.reasonTable thead th { padding: 6px 0 10px; font-size: 11px; font-weight: 400; color: var(--color-muted-foreground); }
-.reasonTable thead th:first-child { width: auto; }
-.reasonTable thead th:not(:first-child) { width: 68px; text-align: right; }
-.reasonTable thead th > span { display: inline-flex; align-items: center; justify-content: end; gap: 5px; }
-.reasonTable tbody th { padding: 9px 12px 9px 0; font-size: 12px; line-height: 1.5; font-weight: 400; overflow-wrap: anywhere; }
-.reasonTable td { padding: 9px 0 9px 8px; font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
-.reasonTable td[data-zero='true'] { color: var(--color-muted-foreground); }
-.reasonEmpty { margin: 20px 0 12px; color: var(--color-muted-foreground); font-size: 12px; }
-:root .page button.reasonToggle { --radius-button: 0px; display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 4px 0; border: 0; border-radius: 0 !important; background: transparent; color: var(--color-muted-foreground); font: inherit; font-size: 11px; cursor: pointer; }
-.reasonToggle:hover { color: var(--color-foreground); }
-.reasonToggle[aria-expanded='true'] > svg { transform: rotate(180deg); }
-@media (max-width: 1000px) { .shopHealthPage .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; } .shopHealthPage .metricCard:nth-child(2) { border-right: 0; } .shopHealthPage .metricCard:nth-child(3) { padding-left: 0; } }
-@media (max-width: 800px) { .shopHealthGrid, .outcomeReasonGrid { grid-template-columns: minmax(0, 1fr); } .healthPlatformCard + .healthPlatformCard, .outcomeReasonGrid > .card + .card { border-left: 0; border-top: 1px solid var(--color-border); } }
-@media (max-width: 480px) { .healthPlatformCard, .card { padding: 20px 16px; } .outcomeTrendSection > .outcomeSectionHeading { padding-inline: 16px; } .healthPlatformHeader { gap: 10px; } .healthRateHeading .metricLabel { min-height: 0; } }
-
-.eyebrow { color: var(--color-muted-foreground); font-size: 11px; }
-.outcomeMetricCompact > strong { font-size: 18px; line-height: 1.4; }
-
-.outcomeToolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 0 24px 14px; }
-.outcomeToolbar h2 { margin: 0; font-size: 18px; font-weight: 500; }
-.outcomeFilters { display: flex; align-items: center; justify-content: end; flex-wrap: wrap; gap: 12px 20px; }
-.outcomeFilters .periodSwitch > button { min-height: 34px; padding: 6px 10px; font-size: 12px; }
-.outcomeDetail { min-width: 0; }
-.outcomeDetail > .card { padding-top: 18px; }
-.outcomeDetail .outcomeSectionHeading { align-items: center; gap: 8px 20px; }
-.outcomeDetail .outcomeSectionHeading h3 { font-size: 13px; }
-.outcomeDetail .outcomeSectionHeading p { margin: 0; font-size: 11px; text-align: right; }
-.outcomeDetail .reasonTable { margin-top: 16px; }
-.outcomeDetail .reasonTable thead th:not(:first-child) { width: 110px; }
-.outcomeDetail .reasonTable td.reasonEmpty { padding: 20px 0; text-align: left; color: var(--color-muted-foreground); font-size: 12px; }
-@media (max-width: 800px) { .outcomeDetail .outcomeSectionHeading { align-items: start; flex-direction: column; } .outcomeDetail .outcomeSectionHeading p { text-align: left; } }
-@media (max-width: 480px) { .outcomeToolbar { padding-inline: 16px; } .outcomeFilters { justify-content: start; width: 100%; gap: 10px 16px; } .outcomeFilters .dateLabel { flex-basis: 100%; } .outcomeDetail .reasonTable thead th:not(:first-child) { width: 68px; } }
-
-
-
+.outcomeToolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 24px; padding: 0 24px 8px; }
+.outcomeToolbar h2 { margin: 0; flex: none; font-size: 17px; font-weight: 500; }
+.outcomeFilters { display: flex; flex: 1; align-items: center; flex-wrap: wrap; gap: 10px 20px; min-width: 0; }
+.outcomeFilters .periodSwitch { gap: 12px; }
+:root .embeddedOutcomes .periodSwitch > button { --radius-button: 0px; min-height: 32px; padding: 5px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0 !important; background: transparent; font-size: 12px; }
+.embeddedOutcomes .periodSwitch > button[aria-pressed='true'] { border-bottom-color: var(--color-foreground); }
+.outcomeFilters .dateLabel { font-size: 11px; }
 .outcomeTabs { display: flex; align-items: center; gap: 24px; padding-inline: 24px; }
-:root .page .outcomeTabs > button[role='tab'] { --radius-button: 0px; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0 !important; background: transparent; color: var(--color-muted-foreground); font: inherit; font-size: 13px; cursor: pointer; }
+:root .page .outcomeTabs > button[role='tab'] { --radius-button: 0px; display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 7px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 0 !important; background: transparent; color: var(--color-muted-foreground); font: inherit; font-size: 13px; cursor: pointer; }
 :root .page .outcomeTabs > button[aria-selected='true'] { color: var(--color-foreground); border-bottom-color: var(--color-foreground); }
 .outcomeTabs button > span { font-size: 12px; font-variant-numeric: tabular-nums; }
-@media (max-width: 480px) { .outcomeTabs { padding-inline: 16px; gap: 20px; } }
+.outcomeDetail { min-width: 0; }
+.outcomeDetail > .card { padding: 12px 24px 18px; }
+.reasonSummary { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.reasonSummary p { margin: 0; color: var(--color-muted-foreground); font-size: 12px; line-height: 1.6; }
+.reasonTable { width: 100%; table-layout: fixed; border-collapse: collapse; margin-top: 12px; text-align: left; }
+.reasonTable thead th { padding: 9px 12px; background: var(--color-muted); color: var(--color-muted-foreground); font-size: 11px; font-weight: 400; }
+.reasonTable thead th:first-child { width: 54%; }
+.reasonTable thead th:not(:first-child) { width: 23%; text-align: center; }
+.reasonTable tbody th { padding: 9px 12px; font-size: 12px; font-weight: 400; line-height: 1.5; overflow-wrap: anywhere; }
+.reasonTable td { padding: 9px 12px; font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; }
+.reasonTable td[data-zero='true'] { color: var(--color-muted-foreground); }
+.reasonTable td.reasonEmpty { padding: 18px 12px; color: var(--color-muted-foreground); font-size: 12px; text-align: left; }
+:root .page button.reasonToggle { --radius-button: 0px; margin-top: 8px; padding: 4px 0; border: 0; border-radius: 0 !important; background: transparent; color: var(--color-muted-foreground); font: inherit; font-size: 11px; cursor: pointer; }
+.reasonToggle:hover { color: var(--color-foreground); }
+.eyebrow { color: var(--color-muted-foreground); font-size: 11px; }
+.outcomeMetricCompact > strong { font-size: 18px; line-height: 1.4; }
+@media (max-width: 1000px) { .shopHealthPage .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; } .shopHealthPage .metricCard:nth-child(2) { border-right: 0; } .shopHealthPage .metricCard:nth-child(3) { padding-left: 0; } }
+@media (max-width: 800px) { .shopHealthGrid { grid-template-columns: minmax(0, 1fr); } .healthPlatformCard + .healthPlatformCard { border-left: 0; border-top: 1px solid var(--color-border); } }
+@media (max-width: 600px) { .outcomeToolbar { gap: 8px 20px; } .outcomeFilters { flex-basis: 100%; justify-content: space-between; } .outcomeFilters .dateLabel { flex-wrap: nowrap; margin-left: 0; } }
+@media (max-width: 480px) { .healthPlatformCard, .card { padding: 20px 16px; } .healthPlatformHeader { gap: 10px; } .healthRateHeading .metricLabel { min-height: 0; } .outcomeToolbar { padding-inline: 16px; } .outcomeFilters { flex-wrap: wrap; } .outcomeFilters .dateLabel { flex-basis: 100%; font-size: 10px; white-space: nowrap; } .outcomeTabs { padding-inline: 16px; gap: 20px; } .outcomeDetail > .card { padding: 12px 16px 16px; } .reasonTable thead th:first-child { width: 50%; } .reasonTable thead th:not(:first-child) { width: 25%; } .reasonTable :is(th, td) { padding-inline: 8px; } }
