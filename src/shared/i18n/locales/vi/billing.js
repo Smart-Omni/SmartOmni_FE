@@ -1,4 +1,13 @@
 export default {
+  cards: {
+    yourPlans: 'Gói dịch vụ của bạn',
+    flipHint: 'Nhấn vào thẻ để lật và xem gói còn lại',
+    showPlan: 'Xem gói {plan}',
+    choosePreview: 'Chọn gói để xem',
+    currentPlan: 'GÓI ĐANG SỬ DỤNG',
+    availablePlan: 'THÔNG TIN GÓI',
+    benefits: 'Quyền lợi của gói',
+  },
   summary: {
     label: 'Thông tin gói hiện tại',
     periodEnd: 'Hạn sử dụng',

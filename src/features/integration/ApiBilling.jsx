@@ -9,6 +9,7 @@ import SepayVietQrModal from '@/features/portal/components/SepayVietQrModal'
 import { useI18n } from '@/shared/i18n'
 import { LoadingState } from '@/shared/ui/loading-state'
 import WorkspaceFilter from './WorkspaceFilter'
+import BillingPlanCards from './BillingPlanCards'
 import styles from './ApiBilling.module.css'
 import workspace from './OrderHubWorkspace.module.css'
 
@@ -147,22 +148,8 @@ export default function ApiBilling() {
 
       </section>
 
-      <section className={styles.plans} aria-label={t('billing.plans.title')}>
-        {[false, true].map(pro => <article key={String(pro)} className={`${styles.plan} ${pro ? styles.pro : ''}`} data-gradient-rim={pro ? '' : undefined} aria-label={t(`billing.plans.${pro ? 'pro' : 'free'}.name`)}>
-          <header className={styles.planHeader}>
-            <h2>{t(`billing.plans.${pro ? 'pro' : 'free'}.name`)}</h2>
-            {!loading && pro === isPro && <span className={styles.activeBadge}>{pro && canRenewEarly ? t('billing.plans.expiringSoonBadge', { days: daysRemaining }) : t('billing.plans.activeBadge')}</span>}
-          </header>
-          <p className={styles.planDescription}>{t(`billing.plans.${pro ? 'pro' : 'free'}.note`)}</p>
-          <p className={styles.price}>{money(pro ? 499000 : 0, locale)} <span>{t('billing.plans.perMonth')}</span></p>
-          <ul className={styles.features}>{Array.from({ length: pro ? 5 : 3 }, (_, i) => <li key={i}><Check size={16} aria-hidden="true" /><span>{t(`billing.plans.${pro ? 'pro' : 'free'}.feature${i + 1}`)}</span></li>)}</ul>
-          <div className={styles.planActions}>
-            {pro ? <Button className={styles.proButton} variant="outline" disabled={loading || isCheckingOut || (isPro && !canRenewEarly)} onClick={handleUpgrade}>
-              {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : isPro ? canRenewEarly ? t('billing.plans.pro.renewEarlyButton', { days: daysRemaining }) : t('billing.plans.pro.activeButton', { days: daysRemaining }) : t('billing.plans.pro.upgradeButton')}
-            </Button> : <Button variant="outline" disabled>{t(isPro ? 'billing.plans.free.inactiveButton' : 'billing.plans.free.activeButton')}</Button>}
-          </div>
-        </article>)}
-      </section>
+      <BillingPlanCards key={String(isPro)} isPro={isPro} loading={loading} canRenewEarly={canRenewEarly}
+        daysRemaining={daysRemaining} isCheckingOut={isCheckingOut} onCheckout={handleUpgrade} />
 
       <Dialog open={Boolean(selectedInvoice)} onOpenChange={open => { if (!open) setSelectedInvoice(null) }}>
         <DialogContent className={styles.dialog}>

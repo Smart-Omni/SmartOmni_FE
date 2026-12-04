@@ -1,4 +1,13 @@
 export default {
+  cards: {
+    yourPlans: 'Your service plans',
+    flipHint: 'Click the card to flip and view the other plan',
+    showPlan: 'Show {plan} plan',
+    choosePreview: 'Choose a plan to preview',
+    currentPlan: 'CURRENT PLAN',
+    availablePlan: 'PLAN PREVIEW',
+    benefits: 'Plan benefits',
+  },
   summary: {
     label: 'Current subscription',
     periodEnd: 'Valid until',

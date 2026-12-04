@@ -25,28 +25,50 @@
 .invoiceActions button { font-size: 12px; }
 .billing .invoiceCount { margin: 0; padding: 10px 24px; border-top: 1px solid var(--color-border); color: var(--color-muted-foreground); font-size: 12px; }
 .billing .empty { margin: 0; padding: 32px 20px; font-size: 13px; text-align: center; }
-.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.billing .plan { display: flex; flex-direction: column; min-width: 0; padding: 24px; border: 1px solid var(--color-border); border-radius: 20px !important; background: var(--color-background); }
-.planHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-.planHeader h2 { margin: 0; font-size: 16px; font-weight: 600; }
-.activeBadge { display: inline-flex; max-width: 100%; border: 1px solid var(--color-action-border); border-radius: 999px; padding: 4px 9px; color: var(--color-muted-foreground); font-size: 12px; line-height: 1.4; }
-.billing .planDescription { margin: 10px 0 24px; min-height: 42px; font-size: 13px; }
-.billing .price { margin: 0; color: var(--color-foreground); font-size: 32px; font-weight: 600; letter-spacing: -.04em; line-height: 1.3; font-variant-numeric: tabular-nums; }
-.price span { color: var(--color-muted-foreground); font-size: 12px; font-weight: 400; letter-spacing: normal; white-space: nowrap; }
-.features { display: grid; gap: 12px; margin: 20px 0 28px; padding: 20px 0 0; border-top: 1px solid var(--color-border); list-style: none; }
-.features li { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.6; }
-.features svg { flex: none; color: var(--color-muted-foreground); margin-top: 3px; }
-.planActions { margin-top: auto; }
-.planActions button { width: 100%; min-height: 40px; height: auto; white-space: normal; font-size: 13px; }
-.billing .pro { --gradient-rim-colors: #f05a75, #f8a855, #f2d95b, #59c883, #55cce1, #668df3, #ab71e8, #f05a75; position: relative; isolation: isolate; border: 2px solid transparent; padding: 23px; background: var(--billing-pro-background); color: var(--color-primary-foreground); }
-.pro::before { content: ''; position: absolute; inset: -2px; padding: 2px; border-radius: inherit; background: var(--gradient-rim-shine), var(--gradient-rim-color); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; pointer-events: none; }
-.billing .pro .price { color: var(--color-primary-foreground); }
-.billing .pro .planDescription, .pro .price span, .pro .features svg { color: var(--billing-pro-muted); }
-.pro .features { border-color: #3b3b3b; }
-.pro .activeBadge { border-color: #535353; color: var(--billing-pro-muted); }
-.billing .proButton { background: var(--color-background); color: var(--billing-pro-background); border-color: var(--color-background); }
-.billing .proButton:hover { background: var(--color-secondary); }
-.billing .proButton:disabled { background: #292929; border-color: #535353; color: var(--billing-pro-muted); }
+/* A pair of service cards: the current plan is shown first; flipping only changes the preview. */
+.planShowcase { display: grid; grid-template-columns: minmax(160px, .8fr) minmax(290px, 1.25fr) minmax(210px, 1fr); align-items: center; gap: 28px; min-width: 0; padding: 32px 24px; background: var(--color-background); border: 1px solid var(--color-border); }
+.planIntro { min-width: 0; }
+.billing .eyebrow { margin: 0 0 10px; color: var(--color-muted-foreground); font-size: 12px; }
+.planIntro h2 { margin: 0; font-size: 22px; line-height: 1.3; font-weight: 600; }
+.billing .showcaseDescription { margin: 12px 0 0; font-size: 13px; line-height: 1.7; }
+.billing .flipHint { display: flex; align-items: flex-start; gap: 8px; margin: 20px 0 0; font-size: 12px; }
+.flipHint svg { flex: none; margin-top: 3px; }
+.cardColumn { min-width: 0; width: 100%; max-width: 400px; justify-self: center; }
+.billing .deck.deck { position: relative; display: block; width: 100%; aspect-ratio: 1.5; padding: 20px 0 0; border: 0; border-radius: 0 !important; background: transparent; perspective: 1200px; cursor: pointer; text-align: left; color: inherit; }
+.deck:disabled { cursor: wait; }
+.deck:focus-visible { outline: 2px solid var(--color-muted-foreground); outline-offset: 8px; }
+.underCard { position: absolute; top: 0; left: 12px; right: 12px; height: 85%; padding: 2px 20px; border: 1px solid var(--color-border); border-radius: 18px; font-size: 12px; font-weight: 500; letter-spacing: 2px; transition: background-color .3s; }
+.underFree { background: var(--color-secondary); color: var(--color-muted-foreground); }
+.underPro { background: var(--billing-pro-background); color: var(--billing-pro-muted); }
+.cardRotator { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.22,.68,.19,1); }
+.cardRotator[data-show-pro='false'] { transform: rotateY(180deg); }
+.bankCard { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 20px; border: 1px solid var(--color-action-border); border-radius: 20px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.bankFree { background: var(--color-background); color: var(--color-foreground); transform: rotateY(180deg); }
+.bankPro { --gradient-rim-colors: #f05a75, #f8a855, #f2d95b, #59c883, #55cce1, #668df3, #ab71e8, #f05a75; background: var(--billing-pro-background); color: var(--color-primary-foreground); border: 2px solid transparent; padding: 19px; overflow: visible; }
+.bankPro::before { content: ''; position: absolute; inset: -2px; padding: 2px; border-radius: inherit; background: var(--gradient-rim-shine), var(--gradient-rim-color); mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude; pointer-events: none; }
+.bankHeader { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.bankBrand { font-size: 12px; font-weight: 600; letter-spacing: 1.4px; }
+.bankTier { font-size: 12px; font-weight: 500; letter-spacing: 2px; }
+.bankChip { display: flex; align-items: center; gap: 10px; color: var(--color-muted-foreground); margin-top: auto; }
+.bankPro .bankChip { color: var(--billing-pro-muted); }
+.bankPrice { font-size: clamp(22px, 2.2vw, 30px); line-height: 1.2; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.bankPrice > span { font-size: 12px; font-weight: 400; letter-spacing: normal; color: var(--color-muted-foreground); }
+.bankPro .bankPrice > span { color: var(--billing-pro-muted); }
+.bankFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; line-height: 1.4; }
+.bankFooter > span:first-child { color: var(--color-muted-foreground); }
+.bankPro .bankFooter > span:first-child { color: var(--billing-pro-muted); }
+.cardSwitch { display: flex; justify-content: center; gap: 4px; margin-top: 20px; }
+.cardSwitch button { min-height: 32px; padding: 5px 12px; border: 1px solid transparent; background: transparent; color: var(--color-muted-foreground); font-size: 12px; }
+.cardSwitch button[aria-pressed='true'] { border-color: var(--color-action-border); background: var(--color-secondary); color: var(--color-foreground); }
+.cardSwitch button:not([aria-pressed='true']):hover { background: var(--color-muted); }
+.planBenefits { min-width: 0; }
+.planBenefits h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.showcaseFeatures { display: grid; gap: 10px; padding: 0; margin: 14px 0 20px; list-style: none; }
+.showcaseFeatures li { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 1.6; }
+.showcaseFeatures svg { flex: none; color: var(--color-muted-foreground); margin-top: 2px; }
+.planBenefits > button { width: 100%; height: auto; min-height: 40px; white-space: normal; font-size: 12px; }
+@media (max-width: 1180px) and (min-width: 701px) { .planShowcase { grid-template-columns: minmax(0, 1fr) minmax(280px, 1.25fr); } .planIntro { grid-column: 1; } .cardColumn { grid-column: 2; grid-row: 1 / 3; } .planBenefits { grid-column: 1; } }
+@media (prefers-reduced-motion: reduce) { .cardRotator { transition: none; } }
 .dialog { width: min(620px, calc(100vw - 32px)); max-height: calc(100svh - 32px); overflow-y: auto; }
 .details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 8px 0 0; }
 .details dt { color: var(--color-muted-foreground); font-size: 12px; margin-bottom: 5px; }
@@ -57,16 +79,21 @@
 @media (max-width: 1000px) { .table th, .table td { padding-inline: 10px; } }
 @media (max-width: 700px) {
   .billing { gap: 24px; }
+  .planShowcase { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 16px; }
+  .planIntro { text-align: center; }
+  .planIntro h2 { font-size: 20px; }
+  .billing .flipHint { justify-content: center; margin-top: 12px; }
+  .bankCard { padding: 18px; gap: 10px; }
+  .bankPro { padding: 17px; }
+  .bankPrice { font-size: 26px; }
+  .planBenefits { border-top: 1px solid var(--color-border); padding-top: 20px; }
+
   .summary { padding: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .paymentMethod { margin-left: 0; grid-column: 1 / -1; }
   .feedback { padding-inline: 16px; }
   .billing .invoiceCount { padding-inline: 16px; }
   .renewal { margin-inline: 16px; align-items: flex-start; flex-direction: column; }
   .sectionHeader { padding: 14px 16px; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
-  .plans { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .billing .plan { padding: 20px; }
-  .billing .pro { padding: 19px; }
-  .billing .price { font-size: 28px; }
   .tableWrap { overflow: visible; border: 0; background: transparent; }
   .table, .table tbody { display: block; width: 100%; }
   .table thead { display: none; }

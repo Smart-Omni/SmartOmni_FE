@@ -52,6 +52,8 @@ async function setup(page) {
 }
 
 async function openCheckout(page) {
+  const showPro = page.getByRole('button', { name: 'Show SmartOmni Pro plan', exact: true })
+  if (await showPro.count()) await showPro.click()
   await page.getByRole('button', { name: 'Upgrade to SmartOmni Pro (499,000 ₫)', exact: true }).click()
   await expect(page.getByRole('dialog').getByText('Waiting for bank transfer...', { exact: true })).toBeVisible()
 }
@@ -178,10 +180,10 @@ test('billing layout prioritizes invoice history, filters invoices and keeps bot
   for (const width of [1440, 1280, 375]) {
     await page.setViewportSize({ width, height: 900 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    const pro = page.getByRole('article', { name: 'SmartOmni Pro', exact: true })
+    const pro = plans.locator('[data-plan="pro"]')
     await expect(pro).toHaveCSS('border-radius', '20px')
     await expect(pro).toHaveCSS('background-color', 'rgb(23, 23, 23)')
-    await expect(page.getByRole('article', { name: 'Free', exact: true })).toHaveCSS('border-radius', '20px')
+    await expect(plans.locator('[data-plan="free"]')).toHaveCSS('border-radius', '20px')
     await page.screenshot({ path: `artifacts/billing-b-${width}.png`, fullPage: true })
   }
   await table.getByRole('button', { name: 'Details', exact: true }).first().click()
@@ -204,9 +206,38 @@ test('early renewal keeps the Pro checkout action and animated rim supports redu
   await openBilling(page)
   await expect(page.getByRole('button', { name: 'Renew Pro early (4 days remaining)', exact: true })).toBeEnabled()
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  const rim = page.getByRole('article', { name: 'SmartOmni Pro', exact: true })
+  const rim = page.locator('[data-plan="pro"]')
   await expect(rim).toHaveCSS('animation-name', 'none')
   await page.getByRole('button', { name: 'Renew Pro early (4 days remaining)', exact: true }).click()
   await expect(page.getByRole('dialog').getByText('Waiting for bank transfer...', { exact: true })).toBeVisible()
   expect(state.checkoutCount).toBe(1)
+})
+
+
+test('flipping plan cards changes only the preview and preserves the current subscription', async ({ page }) => {
+  const state = await setup(page)
+  await openBilling(page)
+  await expect(page.getByText('No invoices yet.', { exact: false })).toBeVisible()
+  const cards = page.getByRole('region', { name: 'Plans & upgrades' })
+  await expect(cards.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Show SmartOmni Pro plan', exact: true }).click()
+  await expect(cards.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+  await expect(cards.getByRole('button', { name: 'Upgrade to SmartOmni Pro (499,000 ₫)', exact: true })).toBeEnabled()
+  await expect(page.getByRole('definition').first()).toHaveText('Free Tier')
+  expect(state.checkoutCount).toBe(0)
+  await page.clock.resume()
+  await page.screenshot({ path: 'artifacts/billing-card-pro.png', fullPage: true })
+  const flipBack = page.getByRole('button', { name: 'Show Free plan', exact: true })
+  await flipBack.focus()
+  await flipBack.press('Enter')
+  await expect(cards.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()
+  await expect(cards.getByRole('button', { name: 'Active', exact: true })).toBeDisabled()
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(cards.locator('[data-show-pro]')).toHaveCSS('transition-property', 'none')
+  await page.setViewportSize({ width: 375, height: 900 })
+  await page.getByRole('button', { name: 'Show SmartOmni Pro plan', exact: true }).click()
+  await expect(cards.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: 'artifacts/billing-card-pro-mobile.png', fullPage: true })
+  expect(state.checkoutCount).toBe(0)
 })
