@@ -83,6 +83,7 @@ function MerchantProfileView({ profile, session, name, image, overview, onSaved 
   const action = useApiAction()
   return <div className={styles.merchantProfile}>
     <aside className={styles.profileSummary} aria-label={t('portal.profile.accountOverview')}>
+      <div className={styles.profileBanner} aria-hidden="true"><img src="/images/profile-cover.webp" alt="" /></div>
       <div className={styles.summaryIdentity}><ProfileAvatar key={image} name={name} image={image} /><div>
         <h2>{name}</h2>
         <p className={styles.roleLabel}>{session.roleLabel || profile.role}{session.tenantName && <span>{session.tenantName}</span>}</p>
