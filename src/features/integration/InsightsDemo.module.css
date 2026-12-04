@@ -1157,17 +1157,16 @@
 }
 
 /* Table Pagination Bar */
-.advPagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 4px; font-size: 12.5px; color: var(--color-muted-foreground); }
+.advPagination { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding-top: 12px; font-size: 12.5px; color: var(--color-muted-foreground); }
 .advPaginationLeft { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .advPaginationSize { display: inline-flex; align-items: center; gap: 6px; }
-.advPaginationSize select { height: 30px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: 7px; background: var(--color-background); color: var(--color-foreground); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.advPaginationControls { display: inline-flex; align-items: center; gap: 4px; }
-.advPageBtn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-background); color: var(--color-foreground); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
-.advPageBtn:hover:not(:disabled) { border-color: var(--color-border); background: var(--color-muted); color: var(--color-foreground); }
-.advPageBtn:disabled { opacity: .45; cursor: not-allowed; }
-.advPageBtnActive { border-color: var(--color-border); background: var(--color-foreground); color: var(--color-primary-foreground); }
-.advPageBtnActive:hover:not(:disabled) { background: var(--color-foreground); color: var(--color-primary-foreground); }
-.advPageEllipsis { padding: 0 4px; color: var(--color-muted-foreground); }
+.advPagination::after { content: ''; }
+@media (max-width: 900px) {
+  .advPagination { display: flex; flex-wrap: wrap; justify-content: center; }
+  .advPaginationLeft { width: 100%; justify-content: space-between; }
+  .advPagination::after { display: none; }
+}
+
 
 /* AI workspace: one continuous surface, aligned with orders, imports and billing. */
 .advPage.advPage { gap: 0; min-width: 0; border: 1px solid var(--color-border); background: var(--color-background); color: var(--color-foreground); }
@@ -1299,7 +1298,6 @@
 :root .advPage input::placeholder, :root .advisorChatModal textarea::placeholder { color: var(--color-muted-foreground); opacity: 1; }
 .advPage .advTabActive { background: var(--color-secondary-hover); }
 .advPage .advisorCampaignBanner a, .advPage .advisorPriorityStat button { min-height: 32px; }
-.advPage .advPaginationSize select { min-height: 32px; }
 .advisorChatModal .advisorChatSidebarEmpty { color: #626262; }
 .advisorChatModal .advisorChatHeader > button { flex: none; min-width: 36px; min-height: 36px; }
 .advMobileTabs { display: none; }

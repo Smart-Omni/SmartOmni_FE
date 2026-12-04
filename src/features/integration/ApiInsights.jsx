@@ -2,7 +2,7 @@ import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3,
+  AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, Clock3,
   History, Lightbulb, Lock, MessageCircle, Plus, RefreshCw, Search, Send,
   Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TrendingUp, X,
 } from 'lucide-react'
@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/
 import { LoadingState } from '@/shared/ui/loading-state'
 import OmniChatArtwork from './OmniChatArtwork'
 import WorkspaceFilter from './WorkspaceFilter'
+import { Pagination } from '@/shared/ui/pagination'
 
 const number = value => new Intl.NumberFormat('vi-VN').format(Math.round(Number(value || 0)))
 const decimal = value => (value == null ? '—' : Number(value).toFixed(1).replace('.', ','))
@@ -160,18 +161,6 @@ function isProGateError(error) {
   return error?.status === 403 && (error?.code === 'FEATURE_NOT_AVAILABLE' || !error?.code)
 }
 
-function buildPageWindow(current, total) {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
-  const pages = [1]
-  const start = Math.max(2, current - 1)
-  const end = Math.min(total - 1, current + 1)
-  if (start > 2) pages.push('ellipsis-start')
-  for (let p = start; p <= end; p += 1) pages.push(p)
-  if (end < total - 1) pages.push('ellipsis-end')
-  pages.push(total)
-  return pages
-}
-
 function TablePagination({ totalItems, page, pageSize, onPageChange, onPageSizeChange, unitLabel = 'SKU' }) {
   const { t } = useI18n()
   if (totalItems <= 0) return null
@@ -179,7 +168,6 @@ function TablePagination({ totalItems, page, pageSize, onPageChange, onPageSizeC
   const safePage = Math.min(page, totalPages)
   const from = (safePage - 1) * pageSize + 1
   const to = Math.min(totalItems, safePage * pageSize)
-  const pageItems = buildPageWindow(safePage, totalPages)
 
   return (
     <div className={styles.advPagination}>
@@ -187,59 +175,25 @@ function TablePagination({ totalItems, page, pageSize, onPageChange, onPageSizeC
         <span>
           {t('insights.advisor.paginationShowing')} <strong>{number(from)}–{number(to)}</strong> / <strong>{number(totalItems)}</strong> {unitLabel}
         </span>
-        <label className={styles.advPaginationSize}>
+        <div className={styles.advPaginationSize}>
           <span>{t('insights.advisor.paginationPerPage')}</span>
-          <select
-            aria-label={t('insights.advisor.paginationPerPageAria')}
-            value={pageSize}
-            onChange={e => {
-              onPageSizeChange(Number(e.target.value))
-              onPageChange(1)
-            }}
-          >
-            <option value={10}>10</option>
-            <option value={20}>20</option>
-            <option value={50}>50</option>
-          </select>
-        </label>
-      </div>
-      {totalPages > 1 && (
-        <div className={styles.advPaginationControls} role="navigation" aria-label={t('insights.advisor.paginationNavAria')}>
-          <button
-            type="button"
-            className={styles.advPageBtn}
-            aria-label={t('insights.advisor.paginationPrev')}
-            disabled={safePage <= 1}
-            onClick={() => onPageChange(safePage - 1)}
-          >
-            <ChevronLeft size={14} />
-          </button>
-          {pageItems.map(item => (
-            typeof item === 'string' ? (
-              <span key={item} className={styles.advPageEllipsis}>…</span>
-            ) : (
-              <button
-                key={item}
-                type="button"
-                className={`${styles.advPageBtn} ${item === safePage ? styles.advPageBtnActive : ''}`}
-                aria-current={item === safePage ? 'page' : undefined}
-                onClick={() => onPageChange(item)}
-              >
-                {item}
-              </button>
-            )
-          ))}
-          <button
-            type="button"
-            className={styles.advPageBtn}
-            aria-label={t('insights.advisor.paginationNext')}
-            disabled={safePage >= totalPages}
-            onClick={() => onPageChange(safePage + 1)}
-          >
-            <ChevronRight size={14} />
-          </button>
+          <WorkspaceFilter
+            label={t('insights.advisor.paginationPerPageAria')}
+            value={String(pageSize)}
+            onChange={value => { onPageSizeChange(Number(value)); onPageChange(1) }}
+            options={[10, 20, 50].map(size => ({ value: String(size), label: String(size) }))}
+          />
         </div>
-      )}
+      </div>
+      <Pagination
+        page={safePage}
+        pageCount={totalPages}
+        onPageChange={onPageChange}
+        label={t('insights.advisor.paginationNavAria')}
+        previousLabel={t('insights.advisor.paginationPrev')}
+        nextLabel={t('insights.advisor.paginationNext')}
+        pageLabel={value => t('orders.common.pageNumber', { page: value })}
+      />
     </div>
   )
 }
