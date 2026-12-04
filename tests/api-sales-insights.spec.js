@@ -141,6 +141,7 @@ test('sales workspace keeps period and custom GMT+7 queries with responsive chan
   await page.goto('/merchant/insights/sales')
   await expect(page.locator('main h1')).toHaveCount(1)
   await expect(page.getByRole('heading', { name: 'Sales revenue', exact: true })).toBeVisible()
+  for (const tab of await page.getByRole('tab').all()) await expect(tab).toHaveCSS('border-radius', '0px')
   const shopee = page.getByRole('region', { name: 'Shopee sales', exact: true })
   await shopee.getByRole('tab', { name: 'Orders placed', exact: true }).click()
   await expect(page.getByRole('img', { name: 'Order count for Shopee', exact: true })).toBeVisible()
