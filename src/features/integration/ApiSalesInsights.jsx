@@ -332,8 +332,7 @@ function ChannelCard({ marketplace, label, data, max, isDailySeries, money, numb
 function ProductList({ products, money, number }) {
   const { t } = useI18n()
   return <div className={styles.channelProducts}>
-    <div className={styles.channelProductsHeading}><h4>{t('insights.sales.topProducts')}</h4></div>
-    <div className={styles.productDataHeader}><span /><span>{t('insights.sales.gmvLabel')}</span></div>
+    <div className={styles.channelProductsHeading}><h4>{t('insights.sales.topProducts')}</h4><span>{t('insights.sales.gmvLabel')}</span></div>
     {products.length === 0 ? (
       <p className={styles.channelProductsNote}>{t('insights.sales.noProductsInPeriod')}</p>
     ) : (

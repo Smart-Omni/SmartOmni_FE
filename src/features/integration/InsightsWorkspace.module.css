@@ -85,10 +85,10 @@
 .financeLegendItem strong { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .financeLegendItem small { color: var(--color-muted-foreground); text-align: right; font-size: 10px; }
 .financeLegend > p { margin: 4px 0 0; color: var(--color-muted-foreground); font-size: 11px; line-height: 1.6; }
-.channelProducts { padding-top: 20px; }
+.channelProducts { padding-top: 8px; }
 .channelProductsHeading h4 { margin: 0; font-size: 13px; font-weight: 500; }
 .productDataHeader { display: flex; justify-content: space-between; padding: 12px 0 8px; color: var(--color-muted-foreground); font-size: 10px; }
-.productRow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 13px 0; }
+.productRow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 10px 0; }
 .rank { color: var(--color-muted-foreground); font-size: 11px; }
 .productName { display: grid; gap: 5px; min-width: 0; }
 .productName strong { font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
@@ -123,4 +123,6 @@
  .metricCard > strong { font-size: 18px; }
 }
 
-.channelProductsHeading { position: sticky; top: -4px; z-index: 1; padding-block: 4px 12px; background: var(--color-background); }
+.channelProductsHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; position: sticky; top: -4px; z-index: 1; padding-block: 6px 8px; background: var(--color-background); }
+
+.channelProductsHeading > span { flex: none; color: var(--color-muted-foreground); font-size: 10px; }
