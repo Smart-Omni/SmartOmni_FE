@@ -12,7 +12,7 @@ import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
 import { dateTime, money, useApiAction } from './apiHelpers'
 import TiktokReturns from './TiktokReturns'
-import { KpiGrid, StageTabs } from './ReturnHubParts'
+import { KpiGrid, ReturnToolbar } from './ReturnHubParts'
 import { Pagination } from '@/shared/ui/pagination'
 import ReturnSplitView from './ReturnSplitView'
 import { ConfirmationDialog } from './ConfirmationDialog'
@@ -20,6 +20,7 @@ import { InspectionDialog } from './ShopeeWarehouseReturns'
 import { inspectionLabel, loadWarehouseReturns, pendingInspection } from './warehouseReturns'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 import demo from './ReturnHubDemo.module.css'
+import workspace from './OrderHubWorkspace.module.css'
 
 const HOUR_MS = 3_600_000
 const PAGE_SIZE = 50
@@ -486,8 +487,15 @@ function ShopeeReturnHub({ sourceSelect }) {
 
   return (
     <div className={demo.hub}>
-      <OwnerPanel title={t('returns.common.requestsTitle')}>
-        <h3 className={demo.overviewHeading}>{t('returns.common.overviewTitle')}</h3>
+      <section className={`${workspace.workspace} ${demo.workspace}`} aria-label={t('returns.common.requestsTitle')}>
+        <header className={workspace.header}>
+          <h1>{t('returns.common.title')}</h1>
+          <div className={workspace.actions}><Button variant="outline" aria-label={t('returns.common.refreshReturns')} disabled={resource.loading} onClick={reloadAll}>
+            <RefreshCw size={15} /><span className={workspace.desktopCopy}>{t('returns.common.refreshReturns')}</span>
+          </Button></div>
+        </header>
+        <section className={workspace.slaOverview} aria-label={t('returns.common.overviewTitle')}>
+          <div className={workspace.slaHeading}><h2>{t('returns.common.overviewTitle')}</h2></div>
         <KpiGrid cards={[
           { label: t('returns.kpi.needAction'), value: kpis.needAction, hint: t('returns.kpi.needActionHintShopee'), icon: AlertTriangle, color: '#dc2626', tone: 'kpiAction', active: stage === 'need_action' && !urgentOnly, onClick: () => showStage('need_action') },
           { label: t('returns.kpi.disputeDue'), value: kpis.urgentDue, hint: t('returns.kpi.disputeDueHint'), icon: Clock, color: '#d97706', tone: 'kpiUrgent', active: urgentOnly, onClick: () => showStage('all', { urgent: !urgentOnly }) },
@@ -497,43 +505,10 @@ function ShopeeReturnHub({ sourceSelect }) {
           { label: t('returns.kpi.openRefundValue'), value: money(kpis.openRefundTotal), hint: t('returns.kpi.openRefundValueHint'), icon: ShieldAlert, tone: 'kpiTotal', active: stage === 'all' && !urgentOnly && !awaitingOnly, onClick: () => showStage('all') },
         ]} />
 
-        <div className={styles.filters}>
-          <StageTabs tabs={stageTabs} stage={stage} counts={stageCounts} onSelect={id => showStage(id)} />
-          {sourceSelect}
-
-          <label className={styles.field}>
-            {t('returns.common.returnStatus')}
-            <select value={status} onChange={e => changeStatus(e.target.value)}>
-              <option value="">{t('returns.common.allStatuses')}</option>
-              {RETURN_STATUSES.map(value => <option key={value}>{value}</option>)}
-            </select>
-          </label>
-
-          <label className={styles.field}>
-            {t('returns.common.sortBy')}
-            <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
-              <option value="DUE_ASC">{t('returns.common.sortDueAsc')}</option>
-              <option value="NEWEST">{t('returns.common.sortNewest')}</option>
-              <option value="AMOUNT_DESC">{t('returns.common.sortAmountDesc')}</option>
-            </select>
-          </label>
-
-          <label className={styles.field}>
-            {t('returns.common.quickSearch')}
-            <input
-              type="search"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder={t('returns.shopee.searchPlaceholder')}
-            />
-          </label>
-
-          <div className={styles.actions}>
-            <Button size="sm" variant="outline" disabled={resource.loading || action.busy} onClick={reloadAll}>
-              <RefreshCw size={14} /> {resource.loading ? t('returns.common.loading') : t('returns.common.refreshReturns')}
-            </Button>
-          </div>
-        </div>
+        </section>
+        <ReturnToolbar sourceSelect={sourceSelect} tabs={stageTabs} stage={stage} counts={stageCounts} onStageChange={id => showStage(id)}
+          status={status} onStatusChange={changeStatus} statuses={RETURN_STATUSES} sortBy={sortBy} onSortChange={setSortBy}
+          sortOptions={[{ value: 'DUE_ASC', label: t('returns.common.sortDueAsc') }, { value: 'NEWEST', label: t('returns.common.sortNewest') }, { value: 'AMOUNT_DESC', label: t('returns.common.sortAmountDesc') }]} query={query} onQueryChange={setQuery} placeholder={t('returns.shopee.searchPlaceholder')} />
 
         <Feedback value={localNotice || action.feedback} />
         {warehouse.error && (
@@ -585,17 +560,17 @@ function ShopeeReturnHub({ sourceSelect }) {
             }}
           />
         ) : (
-          <p className={styles.empty}>{t('returns.common.noMatchingReturns')}</p>
+          <p className={workspace.empty}>{t('returns.common.noMatchingReturns')}</p>
         ))}
-        {!resource.loading && !resource.error && (page > 1 || resource.data?.more) && (
-          <div className={`${styles.actions} ${styles.pagination}`}>
+        {!resource.loading && !resource.error && (
+          <div className={workspace.footer}>
             <span>{t('returns.common.countsApplyToPage')}</span>
             <Pagination page={page} hasNext={Boolean(resource.data?.more)} onPageChange={setPage}
               label={t('returns.common.requestsTitle')} previousLabel={t('returns.common.previousPage')} nextLabel={t('returns.common.nextPage')}
               pageLabel={page => t('returns.common.pageNumber', { page })} />
           </div>
         )}
-      </OwnerPanel>
+      </section>
 
       {!resource.loading && unmatched.length > 0 && (
         <OwnerPanel title={t('returns.common.unmatchedTitle')}>

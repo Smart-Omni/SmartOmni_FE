@@ -3,6 +3,8 @@ export default {
     returnStagesAria: 'Return stages',
   },
   common: {
+    backToList: 'Back to list',
+    title: 'Returns & refunds',
     overviewTitle: 'Returns & refunds overview',
     requestsTitle: 'Return & refund requests',
     returnSource: 'Return source',

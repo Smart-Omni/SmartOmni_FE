@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { ArrowLeft, Check, ChevronDown, Clock, Package, Printer, RefreshCw, Search, Truck, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, Clock, Package, Printer, RefreshCw, Search, Truck, X } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
-import { DropdownMenu, Select } from 'radix-ui'
+import { DropdownMenu } from 'radix-ui'
 import { Button } from '@/shared/ui/button'
 import { ChannelSelect } from '@/shared/ui/channel-select'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -10,21 +10,12 @@ import { useI18n } from '@/shared/i18n'
 import { dateTime, money } from './apiHelpers'
 import { TiktokDetailTools } from './TiktokOrderDialogs'
 import css from './OrderHubWorkspace.module.css'
+import WorkspaceFilter from './WorkspaceFilter'
 
 const stageKeys = ['to_prepare', 'ready_pickup', 'stuck', 'cancel_request', 'shipping', 'completed', 'cancelled', 'returned', 'all']
 const slaCards = ['OVERDUE', 'CRITICAL', 'TODAY', 'STUCK', 'ALL']
 const slaFilters = ['ALL', 'OVERDUE', 'CRITICAL', 'TODAY', 'UNKNOWN']
 
-function Filter({ label, value, onChange, options }) {
-  return <Select.Root value={value} onValueChange={onChange}>
-    <Select.Trigger className={css.filter} aria-label={label}><Select.Value /><ChevronDown size={14} /></Select.Trigger>
-    <Select.Portal><Select.Content className={css.popup} position="popper" sideOffset={6} collisionPadding={16}>
-      <Select.Viewport>{options.map(option => <Select.Item className={css.option} value={option.value} key={option.value}>
-        <Select.ItemText>{option.label}</Select.ItemText><Select.ItemIndicator><Check size={14} /></Select.ItemIndicator>
-      </Select.Item>)}</Select.Viewport>
-    </Select.Content></Select.Portal>
-  </Select.Root>
-}
 
 function OrderActionsMenu({ actions, onAction, order, busy, tiktokTools }) {
   const { t } = useI18n()
@@ -113,11 +104,11 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
         value={query} onChange={event => changeFilter(setQuery, event.target.value)} placeholder={t('orders.hub.filters.quickSearchPlaceholder')} />
         {query && <Button variant="ghost" size="icon-sm" aria-label={t('orders.workspace.clearSearch')} onClick={() => changeFilter(setQuery, '')}><X size={14} /></Button>}
       </div>
-      <Filter label={t('orders.workspace.stageFilter')} value={stage} onChange={value => { changeFilter(setStage, value); setSlaFilter('ALL'); clearSelection() }}
+      <WorkspaceFilter label={t('orders.workspace.stageFilter')} value={stage} onChange={value => { changeFilter(setStage, value); setSlaFilter('ALL'); clearSelection() }}
         options={stageKeys.map(id => ({ value: id, label: `${t('orders.hub.stages.' + id)} (${stageCounts[id] ?? 0})` }))} />
-      <Filter label={t('orders.workspace.slaFilter')} value={slaFilter} onChange={value => { changeFilter(setSlaFilter, value); if (value !== 'ALL') setStage('to_prepare') }}
+      <WorkspaceFilter label={t('orders.workspace.slaFilter')} value={slaFilter} onChange={value => { changeFilter(setSlaFilter, value); if (value !== 'ALL') setStage('to_prepare') }}
         options={slaFilters.map(id => ({ value: id, label: t(id === 'ALL' ? 'orders.workspace.allSla' : 'orders.workspace.sla.' + id) }))} />
-      <Filter label={t('orders.hub.filters.sortBy')} value={sortBy} onChange={setSortBy} options={[
+      <WorkspaceFilter label={t('orders.hub.filters.sortBy')} value={sortBy} onChange={setSortBy} options={[
         { value: 'SLA_ASC', label: t('orders.workspace.sortSla') },
         { value: 'NEWEST', label: t('orders.hub.filters.sortNewest') },
         { value: 'AMOUNT_DESC', label: t('orders.hub.filters.sortAmountDesc') },

@@ -10,7 +10,7 @@ import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
 import { isTiktokShopDisconnected } from './marketplaces'
 import { dateTime, money } from './apiHelpers'
-import { KpiGrid, StageTabs } from './ReturnHubParts'
+import { KpiGrid, ReturnToolbar } from './ReturnHubParts'
 import { Pagination } from '@/shared/ui/pagination'
 import ReturnSplitView from './ReturnSplitView'
 import TiktokReturnDetail from './TiktokReturnDetail'
@@ -20,6 +20,7 @@ import { inspectionLabel, loadTiktokWarehouseReturns, pendingInspection } from '
 import { FALLBACK_RETURN_STATUSES, normalizeTiktokReturn } from './tiktokReturnHub'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 import demo from './ReturnHubDemo.module.css'
+import workspace from './OrderHubWorkspace.module.css'
 
 const PAGE_SIZE = 50
 const STAGE_TAB_DEFS = [
@@ -143,8 +144,15 @@ export default function TiktokReturns({ sourceSelect }) {
 
   return (
     <div className={demo.hub}>
-      <OwnerPanel title={t('returns.common.requestsTitle')}>
-        <h3 className={demo.overviewHeading}>{t('returns.common.overviewTitle')}</h3>
+      <section className={`${workspace.workspace} ${demo.workspace}`} aria-label={t('returns.common.requestsTitle')}>
+        <header className={workspace.header}>
+          <h1>{t('returns.common.title')}</h1>
+          <div className={workspace.actions}><Button variant="outline" aria-label={t('returns.common.refreshReturns')} disabled={resource.loading} onClick={reloadAll}>
+            <RefreshCw size={15} /><span className={workspace.desktopCopy}>{t('returns.common.refreshReturns')}</span>
+          </Button></div>
+        </header>
+        <section className={workspace.slaOverview} aria-label={t('returns.common.overviewTitle')}>
+          <div className={workspace.slaHeading}><h2>{t('returns.common.overviewTitle')}</h2></div>
         <KpiGrid cards={[
           { label: t('returns.kpi.needAction'), value: counts.need_action, hint: t('returns.kpi.needActionHintTiktok'), icon: AlertTriangle, color: '#dc2626', tone: 'kpiAction', active: stage === 'need_action', onClick: () => showStage('need_action') },
           { label: t('returns.kpi.awaitingBuyerShipment'), value: awaitingShipment, hint: t('returns.kpi.awaitingBuyerShipmentHint'), icon: PackageOpen, color: '#d97706', tone: 'kpiUrgent', active: focus === 'awaitingShipment', onClick: toggle('in_return_transit', 'awaitingShipment') },
@@ -154,37 +162,10 @@ export default function TiktokReturns({ sourceSelect }) {
           { label: t('returns.kpi.openRefundValue'), value: money(openRefundTotal), hint: t('returns.kpi.openRefundValueHint'), icon: ShieldAlert, tone: 'kpiTotal', active: stage === 'all' && !focus, onClick: () => showStage('all') },
         ]} />
 
-        <form className={styles.filters} onSubmit={event => event.preventDefault()}>
-          <StageTabs tabs={stageTabs} stage={stage} counts={counts} onSelect={id => showStage(id)} />
-          {sourceSelect}
-
-          <label className={styles.field}>
-            {t('returns.common.returnStatus')}
-            <select value={status} onChange={e => changeStatus(e.target.value)}>
-              <option value="">{t('returns.common.allStatuses')}</option>
-              {statusOptions.map(value => <option key={value}>{value}</option>)}
-            </select>
-          </label>
-
-          <label className={styles.field}>
-            {t('returns.common.sortBy')}
-            <select value={sortBy} onChange={e => setSortBy(e.target.value)}>
-              <option value="NEWEST">{t('returns.common.sortNewest')}</option>
-              <option value="AMOUNT_DESC">{t('returns.common.sortAmountDesc')}</option>
-            </select>
-          </label>
-
-          <label className={styles.field}>
-            {t('returns.common.quickSearch')}
-            <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t('returns.tiktok.searchPlaceholder')} />
-          </label>
-
-          <div className={styles.actions}>
-            <Button type="button" size="sm" variant="outline" disabled={resource.loading} onClick={reloadAll}>
-              <RefreshCw size={14} /> {resource.loading ? t('returns.common.loading') : t('returns.common.refreshReturns')}
-            </Button>
-          </div>
-        </form>
+        </section>
+        <ReturnToolbar sourceSelect={sourceSelect} tabs={stageTabs} stage={stage} counts={counts} onStageChange={id => showStage(id)}
+          status={status} onStatusChange={changeStatus} statuses={statusOptions} sortBy={sortBy} onSortChange={setSortBy}
+          sortOptions={[{ value: 'NEWEST', label: t('returns.common.sortNewest') }, { value: 'AMOUNT_DESC', label: t('returns.common.sortAmountDesc') }]} query={query} onQueryChange={setQuery} placeholder={t('returns.tiktok.searchPlaceholder')} />
 
         {orderId && (
           <div className={styles.actions}>
@@ -242,7 +223,7 @@ export default function TiktokReturns({ sourceSelect }) {
           />
         ) : (
           <>
-            <p className={styles.empty}>{t('returns.common.noMatchingReturns')}</p>
+            <p className={workspace.empty}>{t('returns.common.noMatchingReturns')}</p>
             {query.trim() && (
               <Button size="sm" variant="outline" onClick={() => searchOrder(query.trim())}>
                 {t('returns.tiktok.searchAllPagesForOrder', { orderId: query.trim() })}
@@ -250,15 +231,15 @@ export default function TiktokReturns({ sourceSelect }) {
             )}
           </>
         ))}
-        {!resource.loading && !resource.error && (tokens.length > 1 || resource.data?.nextPageToken) && (
-          <div className={`${styles.actions} ${styles.pagination}`}>
+        {!resource.loading && !resource.error && (
+          <div className={workspace.footer}>
             <span>{t('returns.common.countsApplyToPage')}</span>
             <Pagination page={tokens.length} hasNext={Boolean(resource.data?.nextPageToken)} onPageChange={number => setTokens(number < tokens.length ? tokens.slice(0, number) : [...tokens, resource.data.nextPageToken])}
               label={t('returns.common.requestsTitle')} previousLabel={t('returns.common.previousPage')} nextLabel={t('returns.common.nextPage')}
               pageLabel={page => t('returns.common.pageNumber', { page })} />
           </div>
         )}
-      </OwnerPanel>
+      </section>
 
       {!resource.loading && unmatched.length > 0 && (
         <OwnerPanel title={t('returns.common.unmatchedTitle')}>
