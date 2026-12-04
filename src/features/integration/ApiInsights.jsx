@@ -250,6 +250,8 @@ export default function ApiInsights() {
   const [inventoryPage, setInventoryPage] = useState(1)
   const [inventoryPageSize, setInventoryPageSize] = useState(10)
   const [drawerSkuId, setDrawerSkuId] = useState(null)
+  const drawerFocusRef = useRef(null)
+  const drawerTransitionRef = useRef(false)
 
   // Planning config modal state
   const [planningModalOpen, setPlanningModalOpen] = useState(false)
@@ -1648,70 +1650,74 @@ export default function ApiInsights() {
 
       {/* ==================== RIGHT-SIDE SKU DETAIL DRAWER ==================== */}
       {drawerSku && (
-        <div className={styles.advDrawerBackdrop} onMouseDown={e => { if (e.target === e.currentTarget) setDrawerSkuId(null) }}>
-          <aside className={styles.advDrawer} role="dialog" aria-modal="true" aria-labelledby="sku-drawer-title">
+        <Dialog open onOpenChange={open => { if (!open) setDrawerSkuId(null) }}>
+          <DialogContent className={styles.advDrawer} showCloseButton={false}
+            onOpenAutoFocus={() => { drawerFocusRef.current = document.activeElement; drawerTransitionRef.current = false }}
+            onCloseAutoFocus={event => { event.preventDefault(); if (!drawerTransitionRef.current) drawerFocusRef.current?.focus() }}>
             <header className={styles.advDrawerHead}>
               <div>
-                <span className={styles.eyebrow}><Boxes size={13} /> CHI TIẾT SKU</span>
-                <h3 id="sku-drawer-title">{drawerSku.name}</h3>
-                <p>{drawerSku.skuCode} · Kỳ {snapshot?.effectiveDays} ngày</p>
+                <span className={styles.advDrawerEyebrow}>Chi tiết SKU</span>
+                <DialogTitle asChild><h2>{drawerSku.name}</h2></DialogTitle>
+                <DialogDescription>{drawerSku.skuCode} · {snapshot?.effectiveDays} ngày phân tích</DialogDescription>
               </div>
               <button type="button" aria-label="Đóng chi tiết SKU" onClick={() => setDrawerSkuId(null)}><X size={18} /></button>
             </header>
             <div className={styles.advDrawerBody}>
               <div className={styles.advDrawerGrid}>
                 <div className={styles.advDrawerStat}>
-                  <span>Tồn khả dụng dùng chung</span>
+                  <span>Tồn khả dụng</span>
                   <strong>{number(drawerSku.available)} sp</strong>
                 </div>
                 <div className={styles.advDrawerStat}>
-                  <span>Tốc độ bán hiệu dụng</span>
+                  <span>Tốc độ bán</span>
                   <strong>{decimal(drawerSku.effectiveVelocity)} sp/ngày</strong>
                 </div>
                 <div className={styles.advDrawerStat}>
-                  <span>Dự kiến còn đủ</span>
+                  <span>Đủ hàng trong</span>
                   <strong>{decimal(drawerSku.coverDays)} ngày</strong>
                 </div>
                 <div className={styles.advDrawerStat}>
-                  <span>Đề xuất nhập (MOQ {number(drawerSku.moq)})</span>
+                  <span>Đề xuất nhập</span>
                   <strong>{number(drawerSku.suggestedReorderQty)} sp</strong>
                 </div>
               </div>
 
               <div className={styles.advDrawerSection}>
-                <h4>Cách tính điểm đặt hàng lại</h4>
+                <h3>Cách tính lượng nhập</h3>
                 <div className={styles.advFormulaList}>
                   <div><span>Tồn kho thực tế / Giữ chỗ</span><strong>{number(drawerSku.onHand)} − {number(drawerSku.reserved)} = {number(drawerSku.available)} sp</strong></div>
-                  <div><span>Bán trên Shopee / TikTok</span><strong>{number(drawerSku.shopeeUnits)} sp · {number(drawerSku.tiktokUnits)} sp</strong></div>
+                  <div><span className={styles.advDrawerChannels}><MarketplaceLogo marketplace="shopee" size={14} decorative /> Shopee / <MarketplaceLogo marketplace="tiktok" size={14} decorative /> TikTok</span><strong>{number(drawerSku.shopeeUnits)} sp · {number(drawerSku.tiktokUnits)} sp</strong></div>
                   <div><span>Hệ số Lịch sale</span><strong>{drawerSku.eventMultiplier > 1.001 ? `${decimal(drawerSku.eventMultiplier)}x (${drawerSku.appliedEventNames?.join(', ')})` : '1,0x (ngày thường)'}</strong></div>
                   <div><span>Nhu cầu trong thời gian nhập ({drawerSku.leadTimeDays} ngày)</span><strong>{number(Math.ceil(drawerSku.effectiveVelocity * drawerSku.leadTimeDays))} sp</strong></div>
                   <div><span>Dự trữ an toàn</span><strong>{number(drawerSku.resolvedSafetyUnits)} sp</strong></div>
                   <div><span>Điểm đặt hàng lại (ROP)</span><strong>{number(drawerSku.reorderPoint)} sp</strong></div>
                   <div><span>Thiếu hụt trước ROP</span><strong>{number(drawerSku.shortage)} sp</strong></div>
+                  <div><span>Lô nhập tối thiểu (MOQ)</span><strong>{number(drawerSku.moq)} sp</strong></div>
                   <div><span>Nguồn tham số</span><strong>{CONFIG_SOURCE_LABELS[drawerSku.configSource] || drawerSku.configSource}</strong></div>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                <button type="button" className={styles.advisorGenerateButton} onClick={() => { const id = drawerSku.skuId; setDrawerSkuId(null); openPlanningModal(id) }}>
-                  <Settings2 size={14} /> Chỉnh tham số &amp; giá vốn SKU
-                </button>
-                <button
-                  type="button"
-                  className={styles.advisorSecondaryBtn}
-                  onClick={() => {
-                    const code = drawerSku.skuCode
-                    const name = drawerSku.name
-                    setDrawerSkuId(null)
-                    openChat(`Phân tích chi tiết SKU ${code} (${name}): tồn kho hiện tại có đủ cho đợt sale sắp tới không, nên nhập thêm bao nhiêu và mức giảm giá an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)
-                  }}
-                >
-                  <MessageCircle size={14} /> Hỏi OmniKat về SKU này
-                </button>
-              </div>
             </div>
-          </aside>
-        </div>
+            <footer className={styles.advDrawerActions}>
+              <button type="button" className={styles.advisorGenerateButton} onClick={() => { const id = drawerSku.skuId; drawerTransitionRef.current = true; setDrawerSkuId(null); openPlanningModal(id) }}>
+                <Settings2 size={14} /> Chỉnh tham số &amp; giá vốn
+              </button>
+              <button
+                type="button"
+                className={styles.advisorSecondaryBtn}
+                onClick={() => {
+                  const code = drawerSku.skuCode
+                  const name = drawerSku.name
+                  drawerTransitionRef.current = true
+                  setDrawerSkuId(null)
+                  openChat(`Phân tích chi tiết SKU ${code} (${name}): tồn kho hiện tại có đủ cho đợt sale sắp tới không, nên nhập thêm bao nhiêu và mức giảm giá an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)
+                }}
+              >
+                <MessageCircle size={14} /> Hỏi OmniKat
+              </button>
+            </footer>
+          </DialogContent>
+        </Dialog>
       )}
 
       {/* ==================== PLANNING CONFIG MODAL ==================== */}
@@ -1784,7 +1790,7 @@ export default function ApiInsights() {
         type="button"
         className={styles.advisorChatLauncher}
         ref={chatLauncherRef}
-        data-chat-open={chatOpen}
+        data-chat-open={chatOpen || Boolean(drawerSku)}
         aria-label={t('insights.advisor.chatLauncherAria')}
         title={t('insights.advisor.chatLauncherTitle')}
         style={launcherPos ? { left: launcherPos.x, top: launcherPos.y, right: 'auto', bottom: 'auto' } : undefined}

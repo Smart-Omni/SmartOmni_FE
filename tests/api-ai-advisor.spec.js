@@ -285,6 +285,33 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
   await expect(page.getByText(/Tồn khả dụng = tồn kho trừ giữ chỗ/)).toBeVisible()
   await page.getByText('Cách đọc số liệu', { exact: true }).click()
 
+  // SKU detail uses the shared dialog with responsive content and keyboard dismissal.
+  const skuDetailsButton = page.getByRole('button', { name: 'Xem chi tiết', exact: true })
+  await skuDetailsButton.click()
+  const skuDialog = page.getByRole('dialog', { name: 'Túi tote Everyday', exact: true })
+  await expect(skuDialog.getByRole('heading', { name: 'Cách tính lượng nhập' })).toBeVisible()
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 900 })
+    const box = await skuDialog.boundingBox()
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
+    await expect(skuDialog.getByRole('button', { name: 'Hỏi OmniKat', exact: true })).toBeVisible()
+    await page.screenshot({ path: `artifacts/ai-sku-detail-${width}.png` })
+  }
+  await page.keyboard.press('Escape')
+  await expect(skuDialog).toHaveCount(0)
+  await expect(skuDetailsButton).toBeFocused()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await skuDetailsButton.click()
+  await skuDialog.getByRole('button', { name: 'Chỉnh tham số & giá vốn', exact: true }).click()
+  await expect(page.getByLabel('Phạm vi tham số nhập hàng')).toHaveValue('101')
+  await page.getByRole('button', { name: 'Đóng cửa sổ tham số' }).click()
+  await skuDetailsButton.click()
+  await skuDialog.getByRole('button', { name: 'Hỏi OmniKat', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'OmniKat', exact: true })).toBeVisible()
+  await expect(page.getByLabel('Tin nhắn cho OmniKat')).toHaveValue(/Phân tích chi tiết SKU ET-NT-01/)
+  await page.keyboard.press('Escape')
+
   // Edit planning config
   await page.getByRole('button', { name: /Tham số nhập hàng/i }).click()
   await page.getByLabel('Thời gian nhập hàng (ngày)').fill('5')
