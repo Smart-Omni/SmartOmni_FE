@@ -1,18 +1,20 @@
 .billing { --billing-pro-background: #171717; --billing-pro-muted: #c7c7c7; display: grid; gap: 28px; min-width: 0; width: 100%; }
-.summary { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; margin: 0; padding-bottom: 20px; border-bottom: 1px solid var(--color-action-border); }
+.overview { min-width: 0; border: 1px solid var(--color-border); background: var(--color-background); }
+.feedback { padding: 12px 24px; }
+.summary { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 32px; margin: 0; padding: 16px 24px; border-bottom: 1px solid var(--color-border); }
 .summary dt { color: var(--color-muted-foreground); font-size: 12px; margin-bottom: 4px; }
 .summary dd { margin: 0; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .paymentMethod { margin-left: auto; }
-.renewal { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border-left: 2px solid var(--color-action-border); background: var(--color-muted); font-size: 13px; }
+.renewal { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 16px 24px 0; padding: 14px 16px; border-left: 2px solid var(--color-action-border); background: var(--color-muted); font-size: 13px; }
 .renewal strong { font-weight: 500; }
 .renewal p { margin: 4px 0 0; font-size: 12px; }
 .renewal button { flex-shrink: 0; font-size: 13px; }
 .invoices { min-width: 0; }
-.sectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.sectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--color-border); }
 .sectionHeader h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .sectionHeader p { margin: 4px 0 0; font-size: 12px; }
 .sectionHeader > button { flex-shrink: 0; }
-.tableWrap { width: 100%; overflow-x: auto; background: var(--color-background); border-block: 1px solid var(--color-border); }
+.tableWrap { width: 100%; overflow-x: auto; background: var(--color-background); }
 .table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
 .table th { padding: 12px 14px; background: var(--color-muted); color: var(--color-muted-foreground); font-weight: 500; white-space: nowrap; }
 .table td { padding: 14px; border-top: 1px solid var(--color-border); overflow-wrap: anywhere; }
@@ -21,7 +23,7 @@
 .amount { font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .invoiceActions { text-align: right; }
 .invoiceActions button { font-size: 12px; }
-.billing .invoiceCount { margin: 12px 0 0; color: var(--color-muted-foreground); font-size: 12px; }
+.billing .invoiceCount { margin: 0; padding: 10px 24px; border-top: 1px solid var(--color-border); color: var(--color-muted-foreground); font-size: 12px; }
 .billing .empty { margin: 0; padding: 32px 20px; font-size: 13px; text-align: center; }
 .plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .billing .plan { display: flex; flex-direction: column; min-width: 0; padding: 24px; border: 1px solid var(--color-border); border-radius: 20px !important; background: var(--color-background); }
@@ -55,10 +57,12 @@
 @media (max-width: 1000px) { .table th, .table td { padding-inline: 10px; } }
 @media (max-width: 700px) {
   .billing { gap: 24px; }
-  .summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .summary { padding: 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .paymentMethod { margin-left: 0; grid-column: 1 / -1; }
-  .renewal { align-items: flex-start; flex-direction: column; }
-  .sectionHeader { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  .feedback { padding-inline: 16px; }
+  .billing .invoiceCount { padding-inline: 16px; }
+  .renewal { margin-inline: 16px; align-items: flex-start; flex-direction: column; }
+  .sectionHeader { padding: 14px 16px; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
   .plans { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .billing .plan { padding: 20px; }
   .billing .pro { padding: 19px; }
@@ -67,7 +71,8 @@
   .table, .table tbody { display: block; width: 100%; }
   .table thead { display: none; }
   .table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 12px 0; background: var(--color-background); border-bottom: 1px solid var(--color-border); }
-  .table td { padding: 8px 12px; border: 0; font-size: 13px; white-space: normal; }
+  .table tr:last-child { border-bottom: 0; }
+  .table td { padding: 8px 16px; border: 0; font-size: 13px; white-space: normal; }
   .table td::before { content: attr(data-label); display: block; margin-bottom: 5px; color: var(--color-muted-foreground); font-size: 12px; font-weight: 400; }
   .table .invoiceActions { grid-column: 2; display: flex; align-items: flex-end; justify-content: flex-end; }
   .invoiceActions::before { display: none !important; }

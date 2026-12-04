@@ -10,6 +10,7 @@ import { useI18n } from '@/shared/i18n'
 import { LoadingState } from '@/shared/ui/loading-state'
 import WorkspaceFilter from './WorkspaceFilter'
 import styles from './ApiBilling.module.css'
+import workspace from './OrderHubWorkspace.module.css'
 
 function money(amount, locale = 'vi-VN') {
   if (!amount && amount !== 0) return '0 ₫'
@@ -103,6 +104,8 @@ export default function ApiBilling() {
 
   return (
     <div className={styles.billing}>
+      <section className={styles.overview} aria-labelledby="billing-title">
+        <header className={workspace.header}><h1 id="billing-title">{t('portal.nav.items.subscriptionBilling')}</h1></header>
       <dl className={styles.summary} aria-label={t('billing.summary.label')}>
         <div><dt>{t('billing.metrics.currentPlan')}</dt><dd>{loading ? '—' : isPro ? t('billing.metrics.proPlanName') : t('billing.metrics.freeTier')}</dd></div>
         <div><dt>{t('billing.summary.periodEnd')}</dt><dd>{loading ? '—' : isPro ? summary?.periodEnd || '—' : t('billing.summary.freePeriod')}</dd></div>
@@ -116,7 +119,7 @@ export default function ApiBilling() {
           {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : t('billing.earlyRenewal.renewButton')}
         </Button>
       </div>}
-      <Feedback value={feedback} />
+      {feedback && <div className={styles.feedback}><Feedback value={feedback} /></div>}
 
       <section className={styles.invoices} aria-labelledby="billing-invoices-title">
         <header className={styles.sectionHeader}>
@@ -140,6 +143,8 @@ export default function ApiBilling() {
             </tr>)}</tbody>
           </table></div>}
         {!loading && <p className={styles.invoiceCount}>{t('billing.invoices.count', { count: filteredInvoices.length, total: invoices.length })}</p>}
+      </section>
+
       </section>
 
       <section className={styles.plans} aria-label={t('billing.plans.title')}>
