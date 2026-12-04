@@ -1274,30 +1274,23 @@ export default function ApiInsights() {
 
       {/* ==================== TAB 2: PER-CHANNEL PROFIT & MARGIN ESTIMATOR ==================== */}
       {activeTab === 'margin' && (
-        <section className={styles.advCard}>
+        <section className={`${styles.advCard} ${styles.advMarginCard}`}>
           <div className={styles.advCardHead}>
             <div>
-              <span className={styles.eyebrow}><ShieldCheck size={14} /> BIÊN LỢI NHUẬN &amp; ĐỊNH GIÁ SALE</span>
               <h3>Ước tính lãi ròng riêng từng sàn sau giảm giá &amp; phí sàn</h3>
               <p>Sử dụng giá niêm yết đồng bộ trực tiếp từ Shopee &amp; TikTok Shop, phí sàn thực tế từ lịch sử đối soát và giá vốn (COGS) dùng chung cho mỗi SKU. Bạn có thể gõ trực tiếp giá vốn ngay trên bảng.</p>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <div className={styles.advPills}>
-                {[
-                  ['ALL', 'So sánh 2 sàn'],
-                  ['SHOPEE', 'Chỉ Shopee'],
-                  ['TIKTOK_SHOP', 'Chỉ TikTok Shop'],
-                ].map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`${styles.advPill} ${marginPlatform === key ? styles.advPillActive : ''}`}
-                    onClick={() => setMarginPlatform(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+            <div className={styles.advMarginActions}>
+              <WorkspaceFilter
+                label="Sàn bán hàng"
+                value={marginPlatform}
+                onChange={setMarginPlatform}
+                options={[
+                  { value: 'ALL', label: 'So sánh 2 sàn' },
+                  { value: 'SHOPEE', label: 'Shopee' },
+                  { value: 'TIKTOK_SHOP', label: 'TikTok Shop' },
+                ]}
+              />
               <button
                 type="button"
                 className={styles.advisorSecondaryBtn}
@@ -1348,7 +1341,7 @@ export default function ApiInsights() {
                 Phí TikTok: {marginResult ? `${decimal(marginResult.tiktokFeeRatePct)}%` : '—'}
                 {marginResult?.tiktokFeeRateSource === 'FINANCE_SNAPSHOTS' ? ' (thực tế)' : ' (mặc định)'}
               </span>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginLeft: 'auto', fontSize: 12.5 }}>
+              <label className={styles.advCustomFee}>
                 <span>Giả định phí sàn tùy chỉnh (%):</span>
                 <input
                   type="number"
@@ -1374,24 +1367,18 @@ export default function ApiInsights() {
                 onChange={e => setMarginSearch(e.target.value)}
               />
             </div>
-            <div className={styles.advPills}>
-              {[
-                ['ALL', `Tất cả (${marginResult?.items?.length || 0})`],
-                ['LOSS_RISK', `Nguy cơ lỗ (${marginResult?.lossRiskCount || 0})`],
-                ['LOW_MARGIN', `Biên mỏng <10% (${marginResult?.lowMarginCount || 0})`],
-                ['SAFE', `An toàn (${marginResult?.safeCount || 0})`],
-                ['MISSING_COST_PRICE', `Chưa có giá vốn (${marginResult?.missingCostCount || 0})`],
-              ].map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={`${styles.advPill} ${marginStatusFilter === key ? styles.advPillActive : ''}`}
-                  onClick={() => setMarginStatusFilter(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <WorkspaceFilter
+              label="Đánh giá lợi nhuận"
+              value={marginStatusFilter}
+              onChange={setMarginStatusFilter}
+              options={[
+                { value: 'ALL', label: `Tất cả đánh giá (${marginResult?.items?.length || 0})` },
+                { value: 'LOSS_RISK', label: `Nguy cơ lỗ (${marginResult?.lossRiskCount || 0})` },
+                { value: 'LOW_MARGIN', label: `Biên mỏng <10% (${marginResult?.lowMarginCount || 0})` },
+                { value: 'SAFE', label: `An toàn (${marginResult?.safeCount || 0})` },
+                { value: 'MISSING_COST_PRICE', label: `Chưa có giá vốn (${marginResult?.missingCostCount || 0})` },
+              ]}
+            />
           </div>
 
           {marginError && <p className={styles.advisorLookupError} role="alert">{marginError}</p>}
