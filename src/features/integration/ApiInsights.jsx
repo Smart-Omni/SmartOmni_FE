@@ -1447,12 +1447,11 @@ export default function ApiInsights() {
 
       {/* ==================== TAB 3: CAMPAIGN SIMULATOR (WHAT-IF) ==================== */}
       {activeTab === 'simulator' && (
-        <section className={styles.advCard}>
+        <section className={`${styles.advCard} ${styles.advSimulatorCard}`}>
           <div className={styles.advCardHead}>
             <div>
-              <span className={styles.eyebrow}><SlidersHorizontal size={14} /> {pick('GIẢ LẬP CHIẾN DỊCH (KỊCH BẢN)', 'CAMPAIGN SIMULATOR (WHAT-IF)')}</span>
-              <h3>{pick('Mô phỏng tồn kho, vốn nhập thêm & lãi ròng từng sàn trước ngày sale', 'Simulate inventory, extra capital & net profit per channel before a sale')}</h3>
-              <p>{pick('Chọn ngay một sự kiện từ Lịch sale (tự điền mức tăng trưởng SmartOmni dự báo từ lịch sử đơn hàng) hoặc nhập kịch bản tùy chỉnh.', 'Pick an upcoming Sales Calendar event (auto-filled with SmartOmni demand forecasts) or enter a custom scenario.')}</p>
+              <h3>{pick('Giả lập chiến dịch', 'Campaign simulator')}</h3>
+              <p>{pick('Chọn sự kiện hoặc nhập kịch bản để ước tính tồn kho và lợi nhuận trước ngày sale.', 'Choose an event or enter a scenario to estimate inventory and profit before a sale.')}</p>
             </div>
           </div>
 
@@ -1460,53 +1459,38 @@ export default function ApiInsights() {
             onSubmit={e => { e.preventDefault(); executeWhatIf() }}
             className={styles.advScenarioForm}
           >
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)' }}>
-                Chọn nhanh từ Lịch sale sắp tới
-                <select
-                  value={selectedEventKey}
-                  onChange={e => applyCalendarEventToSimulator(e.target.value, false)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
-                >
-                  <option value="">— Kịch bản tùy chỉnh —</option>
-                  {calendarEvents.map(ev => (
-                    <option key={ev.eventKey} value={ev.eventKey}>
-                      {ev.name} ({platformLabel(ev.platform)} · +{decimal(ev.effectiveUpliftPct ?? ev.prediction?.predictedUpliftPct)}%)
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)' }}>
-                Sàn chạy chiến dịch
-                <select
-                  value={whatIfPlatform}
-                  onChange={e => setWhatIfPlatform(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
-                >
-                  <option value="BOTH">Cả hai sàn (Shopee &amp; TikTok)</option>
-                  <option value="SHOPEE">Chỉ Shopee</option>
-                  <option value="TIKTOK_SHOP">Chỉ TikTok Shop</option>
-                </select>
-              </label>
-
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)' }}>
-                Phạm vi SKU
-                <select
-                  value={whatIfSkuId}
-                  onChange={e => setWhatIfSkuId(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
-                >
-                  <option value="">Top 15 SKU đang bán</option>
-                  {products.map(p => (
-                    <option key={p.skuId} value={String(p.skuId)}>{p.skuCode} · {p.name}</option>
-                  ))}
-                </select>
-              </label>
+            <div className={styles.advScenarioSelects}>
+              <div className={styles.advScenarioField}>
+                <span>Sự kiện Lịch sale</span>
+                <WorkspaceFilter label="Sự kiện Lịch sale" value={selectedEventKey || '__CUSTOM__'}
+                  onChange={value => applyCalendarEventToSimulator(value === '__CUSTOM__' ? '' : value, false)}
+                  options={[
+                    { value: '__CUSTOM__', label: 'Kịch bản tùy chỉnh' },
+                    ...calendarEvents.map(ev => ({ value: ev.eventKey, label: `${ev.name} (${platformLabel(ev.platform)} · +${decimal(ev.effectiveUpliftPct ?? ev.prediction?.predictedUpliftPct)}%)` })),
+                  ]} />
+              </div>
+              <div className={styles.advScenarioField}>
+                <span>Sàn chạy chiến dịch</span>
+                <WorkspaceFilter label="Sàn chạy chiến dịch" value={whatIfPlatform} onChange={setWhatIfPlatform}
+                  options={[
+                    { value: 'BOTH', label: 'Cả hai sàn', icon: <><MarketplaceLogo marketplace="shopee" size={16} decorative /><MarketplaceLogo marketplace="tiktok" size={16} decorative /></> },
+                    { value: 'SHOPEE', label: 'Shopee', icon: <MarketplaceLogo marketplace="shopee" size={16} decorative /> },
+                    { value: 'TIKTOK_SHOP', label: 'TikTok Shop', icon: <MarketplaceLogo marketplace="tiktok" size={16} decorative /> },
+                  ]} />
+              </div>
+              <div className={styles.advScenarioField}>
+                <span>Phạm vi SKU</span>
+                <WorkspaceFilter label="Phạm vi SKU" value={whatIfSkuId || '__TOP__'}
+                  onChange={value => setWhatIfSkuId(value === '__TOP__' ? '' : value)}
+                  options={[
+                    { value: '__TOP__', label: 'Top 15 SKU đang bán' },
+                    ...products.map(product => ({ value: String(product.skuId), label: `${product.skuCode} · ${product.name}` })),
+                  ]} />
+              </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)', width: 155 }}>
+            <div className={styles.advScenarioNumbers}>
+              <label className={styles.advScenarioField}>
                 Tăng nhu cầu (%)
                 <input
                   type="number"
@@ -1515,10 +1499,9 @@ export default function ApiInsights() {
                   step={5}
                   value={whatIfUplift}
                   onChange={e => setWhatIfUplift(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)', width: 125 }}>
+              <label className={styles.advScenarioField}>
                 Số ngày sale
                 <input
                   type="number"
@@ -1526,10 +1509,9 @@ export default function ApiInsights() {
                   max={30}
                   value={whatIfDays}
                   onChange={e => setWhatIfDays(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
                 />
               </label>
-              <label style={{ display: 'grid', gap: 5, fontSize: 12, fontWeight: 600, color: 'var(--color-foreground)', width: 135 }}>
+              <label className={styles.advScenarioField}>
                 Giảm giá (%)
                 <input
                   type="number"
@@ -1538,21 +1520,21 @@ export default function ApiInsights() {
                   step={1}
                   value={whatIfDiscount}
                   onChange={e => setWhatIfDiscount(e.target.value)}
-                  style={{ height: 38, padding: '0 10px', borderRadius: 8, border: '1px solid var(--color-input)', background: '#fff', fontSize: 13 }}
                 />
               </label>
-              <button type="submit" className={styles.advisorGenerateButton} disabled={whatIfLoading} style={{ height: 38 }}>
+            </div>
+            <div className={styles.advScenarioActions}>
+              <button type="submit" className={styles.advisorGenerateButton} disabled={whatIfLoading}>
                 <Sparkles size={15} /> {whatIfLoading ? 'Đang mô phỏng...' : 'Chạy mô phỏng'}
               </button>
               <button
                 type="button"
                 className={styles.advisorSecondaryBtn}
-                style={{ height: 38 }}
                 onClick={() => openChat(
                   `Mình đang giả lập chiến dịch ${selectedCalEvent ? `"${selectedCalEvent.name}"` : 'tùy chỉnh'} trên ${platformLabel(whatIfPlatform)} trong ${whatIfDays} ngày với mức tăng nhu cầu +${whatIfUplift}% và giảm giá ${whatIfDiscount}%. Shop có nên chạy kịch bản này không, cần nhập thêm SKU nào trước và nên giữ mức giảm bao nhiêu trên mỗi sàn?`
                 )}
               >
-                <MessageCircle size={14} /> Hỏi OmniKat đánh giá kịch bản
+                <MessageCircle size={14} /> Hỏi OmniKat
               </button>
             </div>
 

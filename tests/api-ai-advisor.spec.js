@@ -336,10 +336,26 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
 
   // Interactive What-If campaign simulator
   await page.getByRole('tab', { name: /Giả lập chiến dịch/ }).click()
+  await page.getByRole('combobox', { name: 'Sàn chạy chiến dịch' }).click()
+  await page.getByRole('option', { name: 'Shopee', exact: true }).click()
+  await page.getByRole('combobox', { name: 'Phạm vi SKU' }).click()
+  await page.getByRole('option', { name: 'ET-NT-01 · Túi tote Everyday', exact: true }).click()
   await page.getByLabel('Tăng nhu cầu (%)').fill('100')
+  const simulationRequest = page.waitForRequest(request => request.url().includes('/advisor/what-if') && request.method() === 'POST')
   await page.getByRole('button', { name: /Chạy mô phỏng/i }).click()
+  expect((await simulationRequest).postDataJSON()).toMatchObject({ platform: 'SHOPEE', skuId: 101, upliftPct: 100 })
   await expect(page.getByText('Hết hàng trong sale', { exact: true })).toBeVisible()
   await expect(page.getByRole('cell', { name: '+24 sp', exact: true })).toBeVisible()
+  for (const width of [1440, 768, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    const selector = page.getByRole('combobox', { name: 'Phạm vi SKU' })
+    await selector.scrollIntoViewIfNeeded()
+    const box = await selector.boundingBox()
+    expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
+    await page.screenshot({ path: `artifacts/ai-simulator-${width}.png` })
+  }
+  await page.setViewportSize({ width: 1440, height: 900 })
 
   // Open Gemini Chat modal and send first turn
   await page.getByRole('button', { name: /Chat với OmniKat/i }).click()

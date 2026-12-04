@@ -1168,6 +1168,37 @@
 }
 
 /* Table Pagination Bar */
+.advPage { --ai-control-height: 40px; --ai-control-radius: 999px; }
+.advPage :is(.advisorUpliftToggle, .advisorGenerateButton, .advisorSecondaryBtn, .advPrimaryBtn, .advPill, .advSearchBox) { min-height: var(--ai-control-height); border-radius: var(--ai-control-radius); }
+.advPage :is(.advInlineCost, .advCustomFee, .salesCalendarModal) input:not([type='checkbox']):not([type='range']), .advPage .salesCalendarModal select { border-radius: var(--ai-control-radius) !important; }
+.advPage .advSearchBox input, .advPage .salesCalendarModal :is(input:not([type='checkbox']), select) { height: var(--ai-control-height); border-color: var(--color-input); }
+.advPage .advSearchBox input { border-radius: var(--ai-control-radius); }
+.advPage .salesCalendarModalActions button { min-height: var(--ai-control-height); border-radius: var(--ai-control-radius); }
+.advScenarioForm { display: grid; gap: 20px; min-width: 0; padding: 20px 0; border-block: 1px solid var(--color-border); }
+.advScenarioSelects, .advScenarioNumbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; min-width: 0; }
+.advScenarioSelects { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.advScenarioField { display: grid; align-content: start; gap: 8px; min-width: 0; color: var(--color-foreground); font-size: 12px; font-weight: 500; }
+.advScenarioField > button { width: 100%; max-width: 100% !important; min-width: 0; min-height: var(--ai-control-height); text-align: left; }
+.advScenarioField > button > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.advScenarioField input { box-sizing: border-box; width: 100%; min-width: 0; height: var(--ai-control-height); padding: 0 14px; border: 1px solid var(--color-input); border-radius: var(--ai-control-radius); background: var(--color-background); color: var(--color-foreground); font: inherit; font-size: 13px; }
+.advScenarioField input:focus { outline: none; border-color: var(--input-focus-border); }
+.advScenarioActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.advPage .advSimulatorCard { gap: 0; }
+.advSimulatorCard .advCardHead { margin-bottom: 16px; }
+.advSimulatorCard .advCardHead h3 { margin-top: 0; font-size: 20px; font-weight: 600; }
+.advSimulatorCard .advCardHead p { max-width: 760px; line-height: 1.7; }
+@media (max-width: 700px) {
+  .advScenarioSelects { grid-template-columns: minmax(0, 1fr); }
+  .advScenarioNumbers { gap: 10px; }
+  .advScenarioActions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .advScenarioActions > button { width: 100%; min-height: var(--ai-control-height); }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .advPage .advKpiGrid { gap: 20px 0; }
+  .advPage .advKpiCard:nth-child(even) { border-right: 0; }
+  .advPage .advKpiCard:nth-child(3) { padding-left: 0; }
+}
+
 .advPagination { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 0; font-size: 12px; color: var(--color-muted-foreground); }
 .advPaginationSummary { font-variant-numeric: tabular-nums; }
 .advPaginationSize { display: inline-flex; align-items: center; justify-self: end; gap: 8px; white-space: nowrap; }
