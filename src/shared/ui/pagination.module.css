@@ -1,8 +1,10 @@
 .pagination { display: flex; align-items: stretch; justify-content: center; width: max-content; max-width: 100%; height: 42px; border-bottom: 1px solid var(--color-border); }
+:root .pagination button:not([role='combobox']) { border-radius: 0 !important; }
 .pagination button { display: grid; place-items: center; min-width: 42px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-muted-foreground); font-size: 14px; cursor: pointer; }
 .pagination button:hover:not(:disabled) { color: var(--color-foreground); background: var(--color-muted); }
 .pagination button:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: -3px; }
 .pagination button:disabled { cursor: default; opacity: .38; }
 .pagination .number[aria-current='page'] { color: var(--color-foreground); border-bottom-color: var(--color-foreground); font-weight: 600; }
+.pagination .number[aria-current='page']:hover:not(:disabled) { background: transparent; }
 .pagination .number[aria-current='page']:disabled { opacity: 1; }
 .pagination .arrow { min-width: 36px; }
