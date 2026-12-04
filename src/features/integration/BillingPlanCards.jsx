@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { ArrowLeftRight, BadgeCheck, Check, Cpu, Wifi } from 'lucide-react'
-import { StatusBadge } from '@/shared/ui/status-badge'
 import { Button } from '@/shared/ui/button'
 import { useI18n } from '@/shared/i18n'
 import styles from './ApiBilling.module.css'
@@ -41,7 +40,7 @@ export default function BillingPlanCards({ isPro, loading, canRenewEarly, isChec
       <h3>{t('billing.cards.benefits')}</h3>
       <ul className={styles.showcaseFeatures}>{Array.from({ length: showPro ? 5 : 3 }, (_, i) => <li key={`${plan}-${i}`}><Check size={15} aria-hidden="true" /><span>{t(`billing.plans.${plan}.feature${i + 1}`)}</span></li>)}</ul>
       {showPro ? isPro && !canRenewEarly && !isCheckingOut
-        ? <StatusBadge className={styles.currentPlanStatus}>{pick('Gói Pro hiện tại', 'Current Pro plan')}</StatusBadge>
+        ? <Button disabled>{pick('Gói Pro đang hoạt động', 'Pro plan active')}</Button>
         : <Button disabled={loading || isCheckingOut} onClick={onCheckout}>
           {isCheckingOut ? t('billing.earlyRenewal.creatingQr') : isPro ? pick('Gia hạn Pro', 'Renew Pro') : t('billing.plans.pro.upgradeButton')}
         </Button>

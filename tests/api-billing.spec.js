@@ -81,7 +81,7 @@ test('initial billing load completes and payment success reloads invoices and th
   await page.clock.runFor(2500)
   await expect(page.getByRole('heading', { name: 'Payment successful!', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Start using Pro', exact: true }).click()
-  await expect(page.getByText('Current Pro plan', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pro plan active', exact: true })).toBeDisabled()
   await expect(page.getByRole('cell', { name: 'INV-PAID', exact: true })).toBeVisible()
   expect(state.invoiceCalls).toBe(initialInvoiceCalls + 1)
 })
@@ -318,14 +318,14 @@ test('stale daysRemaining is absent from plan actions and paid invoices do not o
   state.summary = { isPro: true, planName: 'PRO', daysRemaining: 29, periodEnd: '2026-12-03' }
   state.invoices = [{ id: 1, invoiceNumber: 'INV-OLD', status: 'PAID', amount: 499000 }]
   await openBilling(page)
-  await expect(page.getByText('Current Pro plan', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Pro plan active', exact: true })).toBeDisabled()
   await expect(page.getByRole('timer', { name: 'Pro time remaining' })).toHaveText('02days')
   await expect(page.getByRole('button', { name: /29 days remaining/ })).toHaveCount(0)
   state.summary = { isPro: false, planName: 'FREE' }
   await page.clock.resume()
   await page.reload()
   await expect(page.getByRole('timer', { name: 'Pro time remaining' })).toHaveCount(0)
-  await expect(page.getByText('Current Pro plan', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Pro plan active', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Show SmartOmni Pro plan', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Upgrade to SmartOmni Pro (499,000 ₫)', exact: true })).toBeEnabled()
 })

@@ -126,5 +126,3 @@
 .countdownUnit strong { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .countdownUnit small { font-size: 11px; font-weight: 400; color: var(--color-muted-foreground); }
 .proCountdown[data-expired='true'] { color: #866007; }
-
-.currentPlanStatus { margin-top: 2px; }
