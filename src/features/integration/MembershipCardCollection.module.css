@@ -2,8 +2,8 @@
 .collection header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .collection h3 { margin: 0; font-size: 14px; font-weight: 500; }
 .collection header > span { color: var(--color-muted-foreground); font-size: 11px; }
-.cards { display: grid; grid-template-columns: repeat(5, minmax(145px, 1fr)); gap: 14px; min-width: 0; overflow-x: auto; padding: 3px 3px 6px; }
-.item { min-width: 0; }
+.cards { display: grid; grid-auto-flow: column; grid-auto-columns: max(137.75px, calc((100% - 56px) * .19)); gap: 14px; min-width: 0; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 3px 3px 6px; }
+.item { min-width: 0; scroll-snap-align: start; }
 .cardButton { display: block; width: 100%; padding: 0; border: 0; background: transparent; text-align: left; border-radius: 12px; cursor: pointer; }
 .caption { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; color: var(--color-muted-foreground); font-size: 12px; }
 .pencil { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
@@ -41,3 +41,11 @@
 .iconPicker button[aria-pressed='true'] { border-color: var(--color-foreground); color: var(--color-foreground); background: var(--color-muted); }
 .iconPicker button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
 .actions .deleteButton { color: #b42332; }
+
+.cards::-webkit-scrollbar { display: none; }
+.collectionActions { display: flex; align-items: center; gap: 8px; }
+.collectionActions nav { display: flex; gap: 2px; }
+.collectionActions nav button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); cursor: pointer; }
+.collectionActions nav button:hover:not(:disabled) { color: var(--color-foreground); background: var(--color-muted); }
+.collectionActions nav button:disabled { opacity: .3; cursor: default; }
+.collectionActions nav button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }

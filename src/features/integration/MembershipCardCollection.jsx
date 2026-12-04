@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Check, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/shared/ui/dialog'
 import { useI18n } from '@/shared/i18n'
@@ -13,6 +13,22 @@ export function MembershipCardCollection({ designs, onSave }) {
   const [draft, setDraft] = useState({ label: '', color: '', icon: '' })
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
+  const cardsRef = useRef(null)
+  const [scrollable, setScrollable] = useState({ left: false, right: false })
+  useEffect(() => {
+    const node = cardsRef.current
+    const update = () => setScrollable({ left: node.scrollLeft > 1, right: node.scrollLeft + node.clientWidth < node.scrollWidth - 1 })
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    node.addEventListener('scroll', update, { passive: true })
+    update()
+    return () => { observer.disconnect(); node.removeEventListener('scroll', update) }
+  }, [designs])
+  function scrollCards(direction) {
+    const node = cardsRef.current
+    const step = (node.firstElementChild?.getBoundingClientRect().width || 138) + 14
+    node.scrollBy({ left: direction * step, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+  }
   function edit(name) {
     setCreating(false)
     setDraft({ label: name, color: '', icon: '', ...designs[name] })
@@ -42,11 +58,16 @@ export function MembershipCardCollection({ designs, onSave }) {
     try {
       onSave({ ...designs, [editing]: { ...draft, label: draft.label.trim() || editing } })
       setEditing(null)
+      if (creating) requestAnimationFrame(() => cardsRef.current?.scrollTo({ left: cardsRef.current.scrollWidth, behavior: 'instant' }))
     } catch { setError(pick('Không thể lưu trên trình duyệt này. Vui lòng thử lại.', 'Unable to save in this browser. Please try again.')) }
   }
   return <section className={css.collection} aria-label={pick('Bộ sưu tập thẻ hạng', 'Membership card collection')}>
-    <header><h3>{pick('Bộ sưu tập thẻ', 'Card collection')}</h3><Button type="button" variant="ghost" size="sm" onClick={create}><Plus size={14} aria-hidden="true" />{pick('Tạo thẻ', 'Create card')}</Button></header>
-    <div className={css.cards}>{cardIds(designs).map(name => <div className={css.item} key={name}>
+    <header><h3>{pick('Bộ sưu tập thẻ', 'Card collection')}</h3><div className={css.collectionActions}>
+      <nav aria-label={pick('Điều hướng bộ sưu tập thẻ', 'Card collection navigation')}>
+        <button type="button" aria-label={pick('Cuộn thẻ sang trái', 'Scroll cards left')} disabled={!scrollable.left} onClick={() => scrollCards(-1)}><ChevronLeft size={17} aria-hidden="true" /></button>
+        <button type="button" aria-label={pick('Cuộn thẻ sang phải', 'Scroll cards right')} disabled={!scrollable.right} onClick={() => scrollCards(1)}><ChevronRight size={17} aria-hidden="true" /></button>
+      </nav><Button type="button" variant="ghost" size="sm" onClick={create}><Plus size={14} aria-hidden="true" />{pick('Tạo thẻ', 'Create card')}</Button></div></header>
+    <div className={css.cards} ref={cardsRef}>{cardIds(designs).map(name => <div className={css.item} key={name}>
       <button className={css.cardButton} type="button" aria-label={pick(`Tùy chỉnh thẻ ${(CARD_NAMES.includes(name) ? name : designs[name]?.label || name)}`, `Customize ${CARD_NAMES.includes(name) ? name : designs[name]?.label || name} card`)} onClick={() => edit(name)}>
         <MembershipCard name={name} appearance={designs[name]} />
       </button>
