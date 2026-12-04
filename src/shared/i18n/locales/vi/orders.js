@@ -336,6 +336,9 @@ export default {
     picking: {
       title: 'Danh sách nhặt hàng',
       description: 'Tổng số lượng theo từng SKU của {count} đơn hàng để kho nhặt hàng trong một lượt.',
+      orderCount: 'đơn hàng',
+      skuCount: 'SKU',
+      unitCount: 'sản phẩm cần nhặt',
       tableLabel: 'Sản phẩm cần nhặt',
       colSkuItem: 'SKU / Sản phẩm',
       colTotalToPick: 'Tổng cần nhặt',

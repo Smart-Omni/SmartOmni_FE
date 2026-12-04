@@ -376,6 +376,63 @@
   width: min(920px, calc(100vw - 32px));
 }
 
+.pickingDialog {
+  width: min(940px, calc(100vw - 32px));
+  max-width: 940px;
+  max-height: min(760px, calc(100svh - 32px));
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 0;
+}
+
+.pickingHeader { padding: 24px 64px 20px 28px; }
+.pickingHeader h2 { font-size: 20px; line-height: 1.3; }
+.pickingHeader p { margin-top: 6px; color: var(--color-muted-foreground); font-size: 13px; }
+
+.pickingSummary {
+  display: flex;
+  gap: 0;
+  padding: 14px 28px;
+  border-block: 1px solid var(--color-border);
+  background: #fafafa;
+}
+.pickingSummary span { display: flex; align-items: baseline; gap: 7px; padding-right: 24px; color: var(--color-muted-foreground); font-size: 12px; }
+.pickingSummary span + span { padding-left: 24px; border-left: 1px solid var(--color-border); }
+.pickingSummary strong { color: var(--color-foreground); font-size: 20px; font-variant-numeric: tabular-nums; }
+
+.pickingScroll { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: #c8c8c8 transparent; }
+.pickingScroll::-webkit-scrollbar { width: 4px; height: 4px; }
+.pickingScroll::-webkit-scrollbar-thumb { background: #c8c8c8; border-radius: 4px; }
+.pickingTable { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: left; font-size: 13px; }
+.pickingTable th { position: sticky; top: 0; z-index: 1; padding: 12px 16px; border-bottom: 1px solid var(--color-border); background: #fff; color: var(--color-muted-foreground); font-size: 11px; font-weight: 600; }
+.pickingTable td { padding: 13px 16px; border-bottom: 1px solid var(--color-border); vertical-align: middle; line-height: 1.45; }
+.pickingTable th:first-child, .pickingTable td:first-child { width: 48%; padding-left: 28px; }
+.pickingTable th:nth-child(2), .pickingTable td:nth-child(2) { width: 18%; text-align: center; }
+.pickingTable th:last-child, .pickingTable td:last-child { width: 34%; padding-right: 28px; }
+.pickingTable td:first-child strong { display: block; font-weight: 600; }
+.pickingTable .skuCode { display: block; margin-top: 3px; }
+.pickingTable .pickingTotal { font-size: 17px; }
+.pickingOrders { color: var(--color-muted-foreground); overflow-wrap: anywhere; }
+.pickingEmpty { padding: 44px 28px; text-align: center; color: var(--color-muted-foreground); }
+.pickingFooter { display: flex; justify-content: flex-end; gap: 10px; padding: 16px 28px; border-top: 1px solid var(--color-border); background: #fff; }
+.pickingFooter button { min-height: 40px; }
+
+@media (max-width: 640px) {
+  .pickingDialog { width: calc(100vw - 24px); max-height: calc(100svh - 24px); }
+  .pickingHeader { padding: 20px 48px 16px 18px; }
+  .pickingSummary { padding: 12px 18px; }
+  .pickingSummary span { display: block; padding-right: 12px; }
+  .pickingSummary span + span { padding-left: 12px; }
+  .pickingSummary strong { display: block; font-size: 18px; }
+  .pickingTable { min-width: 560px; }
+  .pickingTable th:first-child, .pickingTable td:first-child { padding-left: 18px; }
+  .pickingFooter { flex-direction: column; padding: 12px 18px; }
+  .pickingFooter button { width: 100%; }
+}
+
 .itemName {
   display: inline-block;
   max-width: 240px;

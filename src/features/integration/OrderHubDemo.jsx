@@ -9,7 +9,7 @@ import { useI18n } from '@/shared/i18n'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { shopeeApi } from '@/services/api/shopee'
 import { tiktokApi } from '@/services/api/tiktok'
-import { DataTable, Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
+import { Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
 import { dateTime, money, useApiAction } from './apiHelpers'
@@ -554,30 +554,33 @@ function ChannelOrderHub({ channel, setChannel }) {
 
       {/* Modal: picking list */}
       <Dialog open={pickingOpen} onOpenChange={setPickingOpen}>
-        <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog} ${demo.detailDialog}`}>
-          <DialogTitle>{t('orders.hub.picking.title')}</DialogTitle>
-          <DialogDescription>
-            {t('orders.hub.picking.description', { count: pickingItems.orders.length })}
-          </DialogDescription>
-          {pickingItems.rows.length ? (
-            <DataTable label={t('orders.hub.picking.tableLabel')} headings={[t('orders.hub.picking.colSkuItem'), t('orders.hub.picking.colTotalToPick'), t('orders.hub.picking.colOrders')]}>
-              {pickingItems.rows.map(row => (
-                <tr key={`${row.sku}:${row.variant}`}>
-                  <td>
-                    <strong>{row.name}</strong>
-                    <p className={demo.skuCode}>{row.sku} · {row.variant}</p>
-                  </td>
-                  <td><span className={demo.pickingTotal}>{row.totalQty}</span></td>
-                  <td>{row.orderIds.join(', ')}</td>
-                </tr>
-              ))}
-            </DataTable>
-          ) : (
-            <p className={styles.empty}>{t('orders.hub.picking.empty')}</p>
-          )}
-          <div className={styles.actions}>
-
-            <Button variant="outline" onClick={markPickedOrders}>{t('orders.hub.picking.markPickedPacked')}</Button>
+        <DialogContent className={demo.pickingDialog}>
+          <header className={demo.pickingHeader}>
+            <DialogTitle>{t('orders.hub.picking.title')}</DialogTitle>
+            <DialogDescription>{t('orders.hub.picking.description', { count: pickingItems.orders.length })}</DialogDescription>
+          </header>
+          <div className={demo.pickingSummary}>
+            <span><strong>{pickingItems.orders.length}</strong>{t('orders.hub.picking.orderCount')}</span>
+            <span><strong>{pickingItems.rows.length}</strong>{t('orders.hub.picking.skuCount')}</span>
+            <span><strong>{pickingItems.rows.reduce((total, row) => total + row.totalQty, 0)}</strong>{t('orders.hub.picking.unitCount')}</span>
+          </div>
+          <div className={demo.pickingScroll}>
+            {pickingItems.rows.length ? <table className={demo.pickingTable}>
+              <caption className="sr-only">{t('orders.hub.picking.tableLabel')}</caption>
+              <thead><tr>
+                <th scope="col">{t('orders.hub.picking.colSkuItem')}</th>
+                <th scope="col">{t('orders.hub.picking.colTotalToPick')}</th>
+                <th scope="col">{t('orders.hub.picking.colOrders')}</th>
+              </tr></thead>
+              <tbody>{pickingItems.rows.map(row => <tr key={`${row.sku}:${row.variant}`}>
+                <td><strong>{row.name}</strong><span className={demo.skuCode}>{row.sku} · {row.variant}</span></td>
+                <td><strong className={demo.pickingTotal}>{row.totalQty}</strong></td>
+                <td className={demo.pickingOrders}>{row.orderIds.join(' · ')}</td>
+              </tr>)}</tbody>
+            </table> : <p className={demo.pickingEmpty}>{t('orders.hub.picking.empty')}</p>}
+          </div>
+          <div className={demo.pickingFooter}>
+            <Button variant="outline" disabled={!pickingItems.orders.length} onClick={markPickedOrders}>{t('orders.hub.picking.markPickedPacked')}</Button>
             <Button
               disabled={!pickingItems.orders.length}
               onClick={() => {

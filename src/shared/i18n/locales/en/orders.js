@@ -336,6 +336,9 @@ export default {
     picking: {
       title: 'Picking list',
       description: 'Quantities per SKU for {count} orders, so the warehouse can pick them in one pass.',
+      orderCount: 'orders',
+      skuCount: 'SKUs',
+      unitCount: 'units to pick',
       tableLabel: 'Items to pick',
       colSkuItem: 'SKU / Item',
       colTotalToPick: 'Total to pick',
