@@ -4,6 +4,12 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
 })
 
+async function chooseTierOption(page, trigger, text) {
+  await trigger.click()
+  const options = page.getByRole('option')
+  await (text ? options.filter({ hasText: text }).first() : options.first()).click()
+}
+
 const base = '/api/v1/loyalty'
 const date = '2026-12-01T00:00:00Z'
 const campaign = {
@@ -198,10 +204,10 @@ test('tenant manager sets marketplace tiers from the suggestion and links TikTok
   await expect(page.getByRole('button', { name: 'Refresh batches' })).toBeEnabled()
   await page.getByRole('button', { name: 'Use suggestion' }).click()
   // the suggestion picks the batch named after the tier that gives the tier's percent
-  await expect(page.getByLabel('Tier 1 TikTok code batch')).toHaveValue('Loyalty Gold 10%')
-  await expect(page.getByLabel('Tier 3 TikTok code batch')).toHaveValue('Loyalty Diamond 30%')
+  await expect(page.getByLabel('Tier 1 TikTok code batch')).toHaveAttribute('data-value', 'Loyalty Gold 10%')
+  await expect(page.getByLabel('Tier 3 TikTok code batch')).toHaveAttribute('data-value', 'Loyalty Diamond 30%')
   await page.getByLabel('Tier 1 voucher percent').fill('15')
-  await page.getByLabel('Tier 1 TikTok code batch').selectOption('Loyalty Gold 15%')
+  await chooseTierOption(page, page.getByLabel('Tier 1 TikTok code batch'), 'Loyalty Gold 15%')
   await page.getByRole('button', { name: 'Save tiers' }).click()
   await expect.poll(() => body).toEqual({ connectionId: 9, tiers: [
     { campaignId: null, name: 'Gold', requiredPoints: 500, discountPercent: 15, tiktokBatchTitle: 'Loyalty Gold 15%' },
@@ -224,10 +230,10 @@ test('a TikTok tier is not saved with a batch giving another percent or without 
   let body
   await tierSetupPage(page, value => { body = value })
   await page.getByRole('button', { name: 'Use suggestion' }).click()
-  await page.getByLabel('Tier 2 TikTok code batch').selectOption('Loyalty Gold 15%')
+  await chooseTierOption(page, page.getByLabel('Tier 2 TikTok code batch'), 'Loyalty Gold 15%')
   await page.getByRole('button', { name: 'Save tiers' }).click()
   await expect(page.getByRole('alert')).toHaveText("TikTok batch 'Loyalty Gold 15%' gives 15%, Platinum needs 20%.")
-  await page.getByLabel('Tier 2 TikTok code batch').selectOption('')
+  await chooseTierOption(page, page.getByLabel('Tier 2 TikTok code batch'), '')
   await page.getByRole('button', { name: 'Save tiers' }).click()
   await expect(page.getByRole('alert')).toHaveText('Choose the TikTok code batch for Platinum.')
   // the percent field only takes whole numbers, so the browser blocks a fractional percent before submit
@@ -477,13 +483,13 @@ test('merchant creates, assigns, edits and deletes a custom card without changin
   const shopee = page.getByRole('region', { name: 'Shopee loyalty tiers', exact: true })
   await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
   const selector = shopee.getByLabel('Tier 1 card design', { exact: true })
-  await selector.selectOption({ label: 'Ruby Club' })
+  await chooseTierOption(page, selector, 'Ruby Club')
   await shopee.getByRole('button', { name: 'Save tiers', exact: true }).click()
   await expect.poll(() => payload).toEqual({ connectionId: 10, tiers: [{ campaignId: 80, name: 'Gold', requiredPoints: 500, discountPercent: 10 }] })
   await page.reload()
   await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
   await shopee.locator('summary').filter({ has: page.locator('strong').filter({ hasText: /^Gold$/ }) }).click()
-  await expect(selector.locator('option:checked')).toHaveText('Ruby Club')
+  await expect(selector).toContainText('Ruby Club')
   await collection.getByRole('button', { name: 'Edit Ruby Club card', exact: true }).click()
   await expect(dialog).toHaveCSS('border-radius', '0px')
   await expect(dialog.getByRole('button', { name: 'Heart', exact: true })).toHaveAttribute('aria-pressed', 'true')
@@ -495,12 +501,36 @@ test('merchant creates, assigns, edits and deletes a custom card without changin
     await page.screenshot({ path: `artifacts/custom-card-form-${width}.png` })
   }
   await dialog.getByRole('button', { name: 'Save design', exact: true }).click()
-  await expect(selector.locator('option:checked')).toHaveText('Ruby Premium')
+  await expect(selector).toContainText('Ruby Premium')
   await collection.getByRole('button', { name: 'Edit Ruby Premium card', exact: true }).click()
   await dialog.getByRole('button', { name: 'Delete card', exact: true }).click()
   await expect(collection.getByRole('img')).toHaveCount(5)
-  await expect(selector).toHaveValue('')
+  await expect(selector).toHaveAttribute('data-value', '__empty__')
   await page.reload()
   await page.getByRole('tab', { name: 'Loyalty tiers', exact: true }).click()
   await expect(collection.getByRole('img')).toHaveCount(5)
+})
+
+
+test('tier dropdown uses the shared popup and card arrows flank the collection', async ({ page }) => {
+  await tierSetupPage(page, () => {})
+  await page.getByRole('button', { name: 'Use suggestion' }).click()
+  const collection = page.getByRole('region', { name: 'Membership card collection' })
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    const cards = collection.getByRole('img')
+    const left = collection.getByRole('button', { name: 'Scroll cards left' })
+    const right = collection.getByRole('button', { name: 'Scroll cards right' })
+    await expect.poll(async () => {
+      const [a, b, c] = await Promise.all([left.boundingBox(), cards.first().boundingBox(), right.boundingBox()])
+      return a.x + a.width <= b.x + 1 && c.x > a.x + a.width
+    }).toBe(true)
+    const trigger = page.getByLabel('Tier 1 TikTok code batch')
+    await trigger.click()
+    await expect(page.getByRole('listbox')).toBeVisible()
+    await page.screenshot({ path: `artifacts/tier-dropdown-soft-${width}.png` })
+    await page.keyboard.press('Escape')
+    await expect(trigger).toBeFocused()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
 })

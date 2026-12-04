@@ -44,8 +44,10 @@
 
 .cards::-webkit-scrollbar { display: none; }
 .collectionActions { display: flex; align-items: center; gap: 8px; }
-.collectionActions nav { display: flex; gap: 2px; }
-.collectionActions nav button { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); cursor: pointer; }
-.collectionActions nav button:hover:not(:disabled) { color: var(--color-foreground); background: var(--color-muted); }
-.collectionActions nav button:disabled { opacity: .3; cursor: default; }
-.collectionActions nav button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+ .carousel { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: start; gap: 8px; min-width: 0; }
+.carousel > button { align-self: center; transform: translateY(-16px); display: grid; place-items: center; width: 28px; height: 36px; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); cursor: pointer; }
+.carousel > button:hover:not(:disabled) { color: var(--color-foreground); background: var(--color-muted); }
+.carousel > button:disabled { opacity: .25; cursor: default; }
+.carousel > button:focus-visible { outline: 2px solid #bdc6d1; outline-offset: 2px; }
+:root .editor { border: 1px solid #e2e5e9; outline: none; }
+:root .editor .nameField input:focus { outline: none; border-color: #b7c0cb; box-shadow: 0 0 0 2px rgb(148 163 184 / .12); }

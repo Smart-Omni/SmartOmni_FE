@@ -63,16 +63,17 @@ export function MembershipCardCollection({ designs, onSave }) {
   }
   return <section className={css.collection} aria-label={pick('Bộ sưu tập thẻ hạng', 'Membership card collection')}>
     <header><h3>{pick('Bộ sưu tập thẻ', 'Card collection')}</h3><div className={css.collectionActions}>
-      <nav aria-label={pick('Điều hướng bộ sưu tập thẻ', 'Card collection navigation')}>
+      <Button type="button" variant="ghost" size="sm" onClick={create}><Plus size={14} aria-hidden="true" />{pick('Tạo thẻ', 'Create card')}</Button></div></header>
+      <div className={css.carousel} role="group" aria-label={pick('Điều hướng bộ sưu tập thẻ', 'Card collection navigation')}>
         <button type="button" aria-label={pick('Cuộn thẻ sang trái', 'Scroll cards left')} disabled={!scrollable.left} onClick={() => scrollCards(-1)}><ChevronLeft size={17} aria-hidden="true" /></button>
-        <button type="button" aria-label={pick('Cuộn thẻ sang phải', 'Scroll cards right')} disabled={!scrollable.right} onClick={() => scrollCards(1)}><ChevronRight size={17} aria-hidden="true" /></button>
-      </nav><Button type="button" variant="ghost" size="sm" onClick={create}><Plus size={14} aria-hidden="true" />{pick('Tạo thẻ', 'Create card')}</Button></div></header>
     <div className={css.cards} ref={cardsRef}>{cardIds(designs).map(name => <div className={css.item} key={name}>
       <button className={css.cardButton} type="button" aria-label={pick(`Tùy chỉnh thẻ ${(CARD_NAMES.includes(name) ? name : designs[name]?.label || name)}`, `Customize ${CARD_NAMES.includes(name) ? name : designs[name]?.label || name} card`)} onClick={() => edit(name)}>
         <MembershipCard name={name} appearance={designs[name]} />
       </button>
       <div className={css.caption}><span>{designs[name]?.label || name}</span><button className={css.pencil} type="button" aria-label={pick(`Chỉnh sửa thẻ ${(CARD_NAMES.includes(name) ? name : designs[name]?.label || name)}`, `Edit ${CARD_NAMES.includes(name) ? name : designs[name]?.label || name} card`)} onClick={() => edit(name)}><Pencil size={14} aria-hidden="true" /></button></div>
     </div>)}</div>
+        <button type="button" aria-label={pick('Cuộn thẻ sang phải', 'Scroll cards right')} disabled={!scrollable.right} onClick={() => scrollCards(1)}><ChevronRight size={17} aria-hidden="true" /></button>
+    </div>
     <Dialog open={Boolean(editing)} onOpenChange={open => { if (!open) setEditing(null) }}>
       <DialogContent className={css.editor}>
         <DialogTitle className={css.title}>{creating ? pick('Tạo thẻ mới', 'Create a card') : pick('Tùy chỉnh thẻ', 'Customize card')}</DialogTitle>

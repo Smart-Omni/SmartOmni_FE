@@ -13,12 +13,18 @@ import { dateTime, useApiAction } from './apiHelpers'
 import { LoyaltyResource } from './LoyaltyResults'
 import { useApiResource } from './useApiResource'
 import styles from './LoyaltyTierSetup.module.css'
+import WorkspaceFilter from './WorkspaceFilter'
 import { MembershipCard } from './MembershipCard'
 
 import { MembershipCardCollection } from './MembershipCardCollection'
 import { cardDesignKey, cardIds, readCardDesigns, saveCardDesigns, tierDesignLink } from './membershipDesigns'
 const MAX_TIERS = 10
 const noBatches = () => Promise.resolve([])
+function TierSelect({ label, value, onChange, options, invalid, title }) {
+  return <WorkspaceFilter label={label} value={value || '__empty__'} onChange={next => onChange(next === '__empty__' ? '' : next)}
+    options={options.map(option => ({ ...option, value: option.value || '__empty__' }))}
+    className={styles.tierSelect} popupClassName={styles.tierPopup} invalid={invalid} title={title} />
+}
 
 /** Tier milestones per connected marketplace: points needed and voucher % (each tier is a reward campaign). */
 export function LoyaltyTierSetup({ saved, compact = false }) {
@@ -185,22 +191,21 @@ function ShopTiers({ shop, saved, compact, designs, saveDesigns }) {
               <Button className={styles.removeButton} type="button" variant="ghost" size="icon-sm" aria-label={t('loyalty.tiers.aria.removeTier', { index: i + 1 })} onClick={() => setRows(current => current.filter((_, j) => j !== i))}><Trash2 size={15} aria-hidden="true" /></Button>
             </div>
             <div className={styles.tierFields}>
-              <label className={styles.batchField}>{pick('Mẫu thẻ', 'Card design')}<select aria-label={pick(`Mẫu thẻ hạng ${i + 1}`, `Tier ${i + 1} card design`)} value={cardIds(designs).includes(selectedDesign) ? selectedDesign : ''} onChange={event => update(i, 'cardDesignId', event.target.value)}>
-                <option value="">{pick('Tự động theo tên hạng', 'Match tier name')}</option>
-                {cardIds(designs).map(id => <option key={id} value={id}>{designs[id]?.label || id}</option>)}
-              </select></label>
+              <label className={styles.batchField}>{pick('Mẫu thẻ', 'Card design')}<TierSelect label={pick(`Mẫu thẻ hạng ${i + 1}`, `Tier ${i + 1} card design`)} value={cardIds(designs).includes(selectedDesign) ? selectedDesign : ''} onChange={value => update(i, 'cardDesignId', value)}
+                options={[{ value: '', label: pick('Tự động theo tên hạng', 'Match tier name') }, ...cardIds(designs).map(id => ({ value: id, label: designs[id]?.label || id }))]} /></label>
               <label>{t('loyalty.tiers.columns.pointsNeeded')}<input aria-label={t('loyalty.tiers.aria.tierPoints', { index: i + 1 })} type="number" min="1" step="1" value={row.requiredPoints} required onChange={e => update(i, 'requiredPoints', e.target.value)} /></label>
               <label>{t('loyalty.tiers.columns.voucherPercent')}<input aria-label={t('loyalty.tiers.aria.tierPercent', { index: i + 1 })} type="number" min="1" max="100" step="1" value={row.discountPercent} required onChange={e => update(i, 'discountPercent', e.target.value)} /></label>
               {!tiktok && <>
                 <label>{t('loyalty.tiers.columns.minSpend')}<input aria-label={t('loyalty.tiers.aria.tierMinSpend', { index: i + 1 })} type="number" min="0" step="1000" placeholder={t('loyalty.tiers.placeholders.noMin')} value={row.minOrderAmount} onChange={e => update(i, 'minOrderAmount', e.target.value)} /></label>
                 <label>{t('loyalty.tiers.columns.maxDiscount')}<input aria-label={t('loyalty.tiers.aria.tierMaxDiscount', { index: i + 1 })} type="number" min="0" step="1000" placeholder={t('loyalty.tiers.placeholders.noCap')} value={row.maxDiscountAmount} onChange={e => update(i, 'maxDiscountAmount', e.target.value)} /></label>
               </>}
-              {tiktok && <label className={styles.batchField}>{t('loyalty.tiers.columns.tiktokBatch')}<select aria-label={t('loyalty.tiers.aria.tierBatch', { index: i + 1 })} value={row.batchTitle} onChange={e => update(i, 'batchTitle', e.target.value)}
-                aria-invalid={Boolean(row.batchTitle) && !linked} title={linked ? batchLabel(linked) : undefined}>
-                <option value="">{t('loyalty.tiers.placeholders.chooseBatch')}</option>
-                {missing && <option value={row.batchTitle}>{t('loyalty.tiers.placeholders.noOngoingCodesSuffix', { title: row.batchTitle })}</option>}
-                {batches.map((batch, index) => <option key={index} value={batch.title}>{batchLabel(batch)}</option>)}
-              </select></label>}
+              {tiktok && <label className={styles.batchField}>{t('loyalty.tiers.columns.tiktokBatch')}<TierSelect label={t('loyalty.tiers.aria.tierBatch', { index: i + 1 })} value={row.batchTitle} onChange={value => update(i, 'batchTitle', value)}
+                invalid={Boolean(row.batchTitle) && !linked} title={linked ? batchLabel(linked) : undefined}
+                options={[
+                  { value: '', label: t('loyalty.tiers.placeholders.chooseBatch') },
+                  ...(missing ? [{ value: row.batchTitle, label: t('loyalty.tiers.placeholders.noOngoingCodesSuffix', { title: row.batchTitle }) }] : []),
+                  ...batches.filter((batch, index) => batches.findIndex(item => item.title === batch.title) === index).map(batch => ({ value: batch.title, label: batchLabel(batch) })),
+                ]} /></label>}
             </div>
             {tiktok && savedTier?.tiktokBatchTitle && <dl className={styles.voucherDetails}>
               <div><dt>{pick('Mã còn lại', 'Codes remaining')}</dt><dd>{savedTier.availableQuantity} / {savedTier.quantity}</dd></div>

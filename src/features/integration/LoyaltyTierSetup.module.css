@@ -21,7 +21,7 @@
 .tierIdentity { display: grid; grid-template-columns: minmax(0, 1fr) 32px; align-items: center; gap: 10px; min-width: 0; }
 .tierRow label { display: grid; align-content: start; gap: 6px; min-width: 0; color: var(--color-foreground); font-size: 12px; font-weight: 500; }
 .tierRow :is(input, select) { width: 100%; min-width: 0; height: 40px; padding: 8px 12px; border: 1px solid var(--color-input); border-radius: 999px; background: var(--color-background); color: var(--color-foreground); font: inherit; font-size: 13px; font-weight: 400; }
-.tierRow :is(input, select):focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.tierRow :is(input, select):focus-visible { outline: none; border-color: #b7c0cb; box-shadow: 0 0 0 2px rgb(148 163 184 / .12); }
 .tierFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
 .batchField { grid-column: 1 / -1; }
 .tierFields select { max-width: 100%; text-overflow: ellipsis; }
@@ -52,3 +52,12 @@
 .tierRow[open] > summary > svg { transform: rotate(180deg); }
 .tierSummary::-webkit-details-marker { display: none; }
 .tierSummary:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 4px; }
+
+:root .tierRow .tierSelect.tierSelect { width: 100%; max-width: 100%; min-width: 0; height: 40px; border-color: var(--color-input); box-shadow: none; font-size: 13px; font-weight: 400; }
+:root .tierRow .tierSelect.tierSelect:focus, :root .tierRow .tierSelect.tierSelect[data-state='open'] { outline: none; border-color: #b7c0cb; box-shadow: 0 0 0 2px rgb(148 163 184 / .12); }
+.tierSelect > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.tierSelect > svg { flex: none; }
+:root .tierRow .tierSelect[aria-invalid='true'] { border-color: #cf929a; }
+:root .tierPopup { width: var(--radix-select-trigger-width); min-width: 0; max-width: calc(100vw - 32px); border-color: #e2e5e9; box-shadow: 0 5px 18px rgb(15 23 42 / .07); }
+.tierPopup [role='option'] { overflow-wrap: anywhere; font-size: 12px; }
+.tierPopup [data-highlighted], .tierPopup [data-state='checked'] { background: #f2f4f6; }
