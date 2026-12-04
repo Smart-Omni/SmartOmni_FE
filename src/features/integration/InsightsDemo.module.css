@@ -1200,11 +1200,14 @@
 .advisorChatModal .advPromptGroup { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .advisorChatModal .advPromptGroup > button { padding: 9px 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: transparent; color: var(--color-foreground); font-size: 12px; text-align: left; }
 .advisorChatModal .advPromptGroup > button:hover { background: var(--color-muted); }
-.advisorChatModal .advisorChatComposer { padding: 16px 20px; }
-.advisorChatModal .advisorChatComposer textarea { background: var(--color-background); border-color: var(--color-input); border-radius: 12px; color: var(--color-foreground); }
-.advisorChatModal .advisorChatComposer textarea:focus { border-color: var(--input-focus-border); box-shadow: none; }
-.advisorChatModal .advisorChatComposer > button { background: var(--color-foreground); color: var(--color-primary-foreground); }
-.advisorChatModal .advisorChatComposer > button:disabled { background: var(--color-muted); color: var(--color-muted-foreground); }
+.advisorChatModal .advisorChatComposer { justify-content: center; padding: 12px 20px; }
+.advisorChatInput { display: flex; align-items: flex-end; gap: 8px; width: 100%; max-width: 720px; min-width: 0; padding: 5px 6px 5px 18px; border: 1px solid var(--color-input); border-radius: 28px; background: var(--color-background); transition: border-color .15s ease; }
+.advisorChatInput:focus-within { border-color: var(--input-focus-border); }
+.advisorChatModal .advisorChatInput textarea { display: block; flex: 1; width: 0; min-width: 0; height: auto; min-height: 36px; max-height: 120px; field-sizing: content; resize: none; padding: 8px 0; border: 0; border-radius: 0; background: transparent; color: var(--color-foreground); line-height: 20px; }
+.advisorChatModal .advisorChatInput textarea:focus { outline: none; box-shadow: none; }
+.advisorChatInput > button { display: grid; place-items: center; flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--color-foreground); color: var(--color-primary-foreground); cursor: pointer; }
+.advisorChatInput > button:disabled { background: var(--color-muted); color: var(--color-muted-foreground); cursor: not-allowed; }
+.advisorChatInput > button:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: 2px; }
 .advisorChatModal .advisorChatMessage { max-width: 65ch; }
 .advisorChatModal .advisorChatBubble { background: transparent; border: 0; padding-inline: 0; color: var(--color-foreground); }
 .advisorChatModal .advisorChatUser p { background: var(--color-muted); border: 0; color: var(--color-foreground); }

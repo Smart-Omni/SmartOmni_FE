@@ -1965,17 +1965,19 @@ export default function ApiInsights() {
                   <div ref={chatEndRef} />
                 </div>
                 <form className={styles.advisorChatComposer} onSubmit={sendChatMessage}>
-                  <textarea
-                    aria-label={t('insights.advisor.chatInputAria')}
-                    rows={2}
-                    maxLength={1500}
-                    disabled={sendingChat}
-                    placeholder={t('insights.advisor.chatInputPlaceholder')}
-                    value={chatDraft}
-                    onChange={e => setChatDraft(e.target.value)}
-                    onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit() } }}
-                  />
-                  <button type="submit" aria-label={t('insights.advisor.chatSendAria')} disabled={!chatDraft.trim() || sendingChat}><Send size={17} /></button>
+                  <div className={styles.advisorChatInput}>
+                    <textarea
+                      aria-label={t('insights.advisor.chatInputAria')}
+                      rows={1}
+                      maxLength={1500}
+                      disabled={sendingChat}
+                      placeholder={t('insights.advisor.chatInputPlaceholder')}
+                      value={chatDraft}
+                      onChange={e => setChatDraft(e.target.value)}
+                      onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit() } }}
+                    />
+                    <button type="submit" aria-label={t('insights.advisor.chatSendAria')} disabled={!chatDraft.trim() || sendingChat}><Send size={17} /></button>
+                  </div>
                 </form>
               </main>
             </div>
