@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, Clock3, KeyRound, Mail, Pencil, Phone, ShieldCheck } from 'lucide-react'
+import { CalendarDays, ChevronDown, Clock3, KeyRound, Mail, Pencil, Phone, ShieldCheck } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { usersApi } from '@/services/api/users'
 import { authApi } from '@/services/api/auth'
@@ -159,7 +159,7 @@ function ProfileForm({ profile, action, onSaved, close, inline = false }) {
   const actions = <div className={inline ? styles.profileActions : form.actions}>
     {inline && <Button type="submit" form={formId} variant="outline" value="contact" disabled={action.busy}>{t('portal.profile.saveContactOnly')}</Button>}
     <Button type="submit" form={formId} disabled={action.busy}>{action.busy ? t('portal.profile.saving') : t('portal.profile.saveProfile')}</Button>
-    {inline ? <ChangePassword compact disabled={action.busy} /> : <>
+    {!inline && <>
       <Button type="submit" form={formId} variant="outline" value="contact">{t('portal.profile.saveContactOnly')}</Button>
       <Button type="button" variant="ghost" onClick={close}>{t('portal.profile.cancel')}</Button>
     </>}
@@ -174,7 +174,7 @@ function ProfileForm({ profile, action, onSaved, close, inline = false }) {
       </fieldset>
       {attempted && <Feedback value={action.feedback} />}
     </form>
-    {inline && actions}
+    {inline && <><ChangePassword compact disabled={action.busy} />{actions}</>}
   </div>
 }
 
@@ -190,6 +190,16 @@ function ChangePassword({ compact, disabled }) {
     navigate('/auth/login', { replace: true })
   }
 
+  if (compact) return <details className={styles.passwordDisclosure} open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary onClick={event => { if (action.busy || disabled) event.preventDefault() }} aria-disabled={action.busy || disabled || undefined}>
+      <span><KeyRound size={16} aria-hidden="true" />{t('portal.profile.changePassword')}</span><ChevronDown size={15} aria-hidden="true" />
+    </summary>
+    {open && <div className={styles.passwordBody}>
+      {done ? <><p role="status">{t('portal.profile.passwordChangedDescription')}</p><Button type="button" onClick={signIn}>{t('portal.profile.signInAgain')}</Button></>
+        : <PasswordForm action={action} onSaved={() => setDone(true)} compact />}
+    </div>}
+  </details>
+
   return <Dialog open={open} onOpenChange={value => { if (!action.busy) setOpen(value) }}>
     <DialogTrigger asChild><Button type="button" variant="outline" disabled={disabled}>{done ? t('portal.profile.finishPasswordChange') : t('portal.profile.changePassword')}</Button></DialogTrigger>
     <DialogContent className={`${form.dialog} ${compact ? styles.settingsDialog : ''}`} showCloseButton={!action.busy}>
@@ -202,7 +212,7 @@ function ChangePassword({ compact, disabled }) {
   </Dialog>
 }
 
-function PasswordForm({ action, onSaved }) {
+function PasswordForm({ action, onSaved, compact = false }) {
   const { t } = useI18n()
   const [draft, setDraft] = useState({ current_password: '', new_password: '', confirm_password: '' })
   const [attempted, setAttempted] = useState(false)
@@ -214,7 +224,7 @@ function PasswordForm({ action, onSaved }) {
       await authApi.changePassword(draft)
     }, t('portal.profile.passwordChangedFeedback'), onSaved)
   }
-  return <form className={form.form} onSubmit={submit}>
+  return <form className={`${form.form} ${compact ? styles.passwordForm : ''}`} onSubmit={submit}>
     {[
       ['current_password', t('portal.profile.currentPassword')], ['new_password', t('portal.profile.newPassword')], ['confirm_password', t('portal.profile.confirmNewPassword')],
     ].map(([name, label]) => <label key={name} className={form.field}>{label}

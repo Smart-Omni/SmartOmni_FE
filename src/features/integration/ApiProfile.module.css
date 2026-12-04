@@ -216,9 +216,24 @@
 .inlineForm .fields > label { font-size: 12px; font-weight: 400; }
 .inlineForm .fields > label:nth-child(3), .inlineForm .fields > div { grid-column: 1 / -1; }
 /* Override the shared input shape only in the inline personal-information form. */
-:root .inlineForm .fields input { --radius-input: 0px; min-height: 44px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--color-input); border-radius: 0 !important; background: transparent; box-shadow: none; font-size: 13px; }
-:root .inlineForm .fields input:focus { border-bottom-color: var(--color-foreground); outline: none; box-shadow: none; }
+:root .inlineForm .fields input, :root .passwordForm input { --radius-input: 0px; min-height: 44px; padding: 10px 0; border: 0; border-bottom: 1px solid var(--color-input); border-radius: 0 !important; background: transparent; box-shadow: none; font-size: 13px; }
+:root .inlineForm .fields input:focus, :root .passwordForm input:focus { border-bottom-color: var(--color-foreground); outline: none; box-shadow: none; }
 :root .inlineForm .fields input:disabled { opacity: .6; }
+.passwordDisclosure { margin-top: 28px; border-top: 1px solid var(--color-border); }
+.passwordDisclosure > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 12px 0; list-style: none; cursor: pointer; font-size: 13px; font-weight: 500; }
+.passwordDisclosure > summary::-webkit-details-marker { display: none; }
+.passwordDisclosure > summary > span { display: flex; align-items: center; gap: 8px; }
+.passwordDisclosure > summary svg { flex: none; color: var(--color-muted-foreground); }
+.passwordDisclosure[open] > summary > svg { transform: rotate(180deg); }
+.passwordDisclosure > summary:focus-visible { outline: 2px solid #bdc6d1; outline-offset: 2px; }
+.passwordDisclosure > summary[aria-disabled='true'] { opacity: .6; cursor: default; }
+.passwordBody { padding-top: 10px; }
+.passwordBody > p { margin: 0 0 12px; font-size: 12px; color: var(--color-muted-foreground); }
+.passwordForm { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.passwordForm > label { font-size: 12px; font-weight: 400; }
+.passwordForm > label:first-child, .passwordForm > div, .passwordForm > p { grid-column: 1 / -1; }
+.passwordForm > div { justify-content: end; }
+.passwordForm button { font-size: 12px; }
 .profileActions { display: flex; align-items: center; justify-content: end; gap: 8px; margin-top: 24px; }
 .profileActions > button { min-width: 0; font-size: 12px; white-space: nowrap; }
 :root .settingsDialog { border: 1px solid var(--color-border); border-radius: 0; box-shadow: 0 16px 48px rgb(0 0 0 / .12); }
