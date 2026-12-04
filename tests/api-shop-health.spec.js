@@ -93,7 +93,7 @@ function makeOutcomes(periodDays) {
   }
 }
 
-async function setupRoutes(page, healthPayload) {
+async function setupRoutes(page, healthPayload, outcomesFactory = makeOutcomes) {
   let healthCalls = 0
   const outcomeDaysCalled = []
   await page.route('**/api/**', async route => {
@@ -111,7 +111,7 @@ async function setupRoutes(page, healthPayload) {
     if (path === '/api/v1/ai/insights/outcomes') {
       const days = Number(url.searchParams.get('periodDays') || 7)
       outcomeDaysCalled.push(days)
-      return ok(route, makeOutcomes(days))
+      return ok(route, outcomesFactory(days))
     }
     return ok(route, {})
   })
@@ -185,4 +185,35 @@ test('shop health stays in one workspace, refreshes independently and fits mobil
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `artifacts/health-workspace-${width}.png`, fullPage: true })
   }
+})
+
+
+test('compact outcomes show active reasons and keep zero-count rows available on demand', async ({ page }) => {
+  await setupRoutes(page, availableHealth, days => ({ ...makeOutcomes(days),
+    cancelReasons: [
+      { label: 'Buyer changed mind', shopee: 4, tiktok: 0 },
+      { label: 'Out of stock', shopee: 0, tiktok: 0 },
+      { label: 'Could not reach buyer', shopee: 0, tiktok: 0 },
+      { label: 'Carrier cancellation', shopee: 1, tiktok: 0 },
+      { label: 'Other', shopee: 0, tiktok: 0 },
+    ],
+    returnReasons: ['Damaged', 'Not as described', 'Wrong product', 'Other'].map(label => ({ label, shopee: 0, tiktok: 0 })),
+    aftersales: { ...makeOutcomes(days).aftersales, total: 0, ratePct: 0 },
+  }))
+  await loginAndOpenHealth(page)
+  const cancellations = page.getByRole('table', { name: 'Why were orders cancelled?', exact: true })
+  await expect(cancellations.getByRole('row')).toHaveCount(3)
+  await expect(page.getByText('No cases in this period.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Show all reasons (5)', exact: true }).click()
+  await expect(cancellations.getByRole('row')).toHaveCount(6)
+  await page.getByRole('button', { name: 'Show fewer reasons', exact: true }).click()
+  await expect(cancellations.getByRole('row')).toHaveCount(3)
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/health-compact-outcomes-${width}.png`, fullPage: true })
+  }
+  await page.getByRole('button', { name: 'Show all reasons (4)', exact: true }).click()
+  const returns = page.getByRole('table', { name: 'Why did buyers request returns / refunds?', exact: true })
+  await expect(returns.getByRole('row')).toHaveCount(5)
 })

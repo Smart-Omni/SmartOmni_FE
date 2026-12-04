@@ -189,22 +189,23 @@
 .outcomeReasonGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .card { min-width: 0; padding: 20px 24px; }
 .outcomeReasonGrid > .card + .card { border-left: 1px solid var(--color-border); }
-.outcomePanelIcon { color: var(--color-muted-foreground); }
-.reasonLegend { display: grid; grid-template-columns: minmax(0, 1fr) 85px 85px; gap: 10px; padding-block: 18px 8px; font-size: 11px; color: var(--color-muted-foreground); }
-.reasonLegend > span:not(:first-child) { display: inline-flex; align-items: center; gap: 6px; }
-.reasonLegend i { width: 6px; height: 6px; border-radius: 50%; }
-.shopeeDot, .reasonShopeeBar { background: #d28a58; } .tiktokDot, .reasonTiktokBar { background: #536778; }
-.reasonList { display: grid; }
-.reasonRow { display: grid; grid-template-columns: minmax(0, 1fr) 85px 85px; gap: 10px; align-items: center; padding: 13px 0; }
-.reasonRow > strong { font-size: 12px; font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
-.reasonBarLine { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 8px; align-items: center; }
-.reasonBarLine > span { color: var(--color-muted-foreground); font-size: 10px; }
-.reasonBarLine > strong { font-size: 11px; font-weight: 500; }
-.reasonBarTrack { grid-column: 1 / -1; height: 4px; overflow: hidden; border-radius: 999px; background: var(--color-muted); }
-.reasonBarTrack i { display: block; height: 100%; }
+.reasonHeading { display: flex; align-items: center; gap: 7px; }
+.reasonHeading > svg { flex: none; color: var(--color-muted-foreground); }
+.reasonTable { width: 100%; border-collapse: collapse; margin-top: 14px; text-align: left; }
+.reasonTable thead th { padding: 6px 0 10px; font-size: 11px; font-weight: 400; color: var(--color-muted-foreground); }
+.reasonTable thead th:first-child { width: auto; }
+.reasonTable thead th:not(:first-child) { width: 68px; text-align: right; }
+.reasonTable thead th > span { display: inline-flex; align-items: center; justify-content: end; gap: 5px; }
+.reasonTable tbody th { padding: 9px 12px 9px 0; font-size: 12px; line-height: 1.5; font-weight: 400; overflow-wrap: anywhere; }
+.reasonTable td { padding: 9px 0 9px 8px; font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.reasonTable td[data-zero='true'] { color: var(--color-muted-foreground); }
+.reasonEmpty { margin: 20px 0 12px; color: var(--color-muted-foreground); font-size: 12px; }
+:root .page button.reasonToggle { --radius-button: 0px; display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; padding: 4px 0; border: 0; border-radius: 0 !important; background: transparent; color: var(--color-muted-foreground); font: inherit; font-size: 11px; cursor: pointer; }
+.reasonToggle:hover { color: var(--color-foreground); }
+.reasonToggle[aria-expanded='true'] > svg { transform: rotate(180deg); }
 @media (max-width: 1000px) { .shopHealthPage .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 20px; } .shopHealthPage .metricCard:nth-child(2) { border-right: 0; } .shopHealthPage .metricCard:nth-child(3) { padding-left: 0; } }
 @media (max-width: 800px) { .shopHealthGrid, .outcomeReasonGrid { grid-template-columns: minmax(0, 1fr); } .healthPlatformCard + .healthPlatformCard, .outcomeReasonGrid > .card + .card { border-left: 0; border-top: 1px solid var(--color-border); } }
-@media (max-width: 480px) { .healthPlatformCard, .card { padding: 20px 16px; } .outcomeTrendSection > .outcomeSectionHeading { padding-inline: 16px; } .healthPlatformHeader { gap: 10px; } .healthRateHeading .metricLabel { min-height: 0; } .reasonLegend, .reasonRow { grid-template-columns: minmax(0, 1fr) 65px 65px; gap: 8px; } }
+@media (max-width: 480px) { .healthPlatformCard, .card { padding: 20px 16px; } .outcomeTrendSection > .outcomeSectionHeading { padding-inline: 16px; } .healthPlatformHeader { gap: 10px; } .healthRateHeading .metricLabel { min-height: 0; } }
 
 .eyebrow { color: var(--color-muted-foreground); font-size: 11px; }
 .outcomeMetricCompact > strong { font-size: 18px; line-height: 1.4; }

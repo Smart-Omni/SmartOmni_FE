@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, CalendarDays, PackageX, RotateCcw, ShoppingBag, TrendingDown } from 'lucide-react'
+import { AlertTriangle, CalendarDays, ChevronDown, PackageX, RotateCcw, ShoppingBag, TrendingDown } from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
 import { useI18n } from '@/shared/i18n'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import MetricInfoHint from './MetricInfoHint'
 import { LoadingState } from '@/shared/ui/loading-state'
 import styles from './InsightsWorkspace.module.css'
@@ -130,38 +131,19 @@ function OutcomeMetric({ icon: Icon, label, value, detail, compact = false }) {
 }
 
 function ReasonPanel({ title, subtitle, icon: Icon, rows, hint }) {
-  const max = Math.max(1, ...rows.flatMap(row => [row.shopee, row.tiktok]))
-  return (
-    <section className={styles.card}>
-      <div className={styles.outcomeSectionHeading}>
-        <div>
-          <h3 className={styles.metricLabel}>{title}{hint && <MetricInfoHint {...hint} />}</h3>
-          <p>{subtitle}</p>
-        </div>
-        <span className={styles.outcomePanelIcon}><Icon size={17} /></span>
-      </div>
-      <div className={styles.reasonLegend}><span /><span><i className={styles.shopeeDot} />Shopee</span><span><i className={styles.tiktokDot} />TikTok</span></div>
-      <div className={styles.reasonList}>
-        {rows.map(row => (
-          <div className={styles.reasonRow} key={row.label}>
-            <strong>{row.label}</strong>
-            <ReasonBar label="Shopee" count={row.shopee} max={max} platform="shopee" />
-            <ReasonBar label="TikTok Shop" count={row.tiktok} max={max} platform="tiktok" />
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-function ReasonBar({ label, count, max, platform }) {
-  return (
-    <div className={styles.reasonBarLine}>
-      <span>{label}</span>
-      <div className={styles.reasonBarTrack}>
-        <i className={platform === 'shopee' ? styles.reasonShopeeBar : styles.reasonTiktokBar} style={{ width: `${count ? Math.max(7, count / max * 100) : 0}%` }} />
-      </div>
-      <strong>{count}</strong>
+  const { pick, locale } = useI18n()
+  const [showAll, setShowAll] = useState(false)
+  const activeRows = rows.filter(row => row.shopee == null || row.tiktok == null || Number(row.shopee) > 0 || Number(row.tiktok) > 0)
+  const visible = showAll ? rows : activeRows
+  const count = value => value == null ? '—' : Number(value).toLocaleString(locale)
+  return <section className={styles.card}>
+    <div className={styles.outcomeSectionHeading}>
+      <div><h3 className={styles.reasonHeading}><Icon size={16} aria-hidden="true" />{title}{hint && <MetricInfoHint {...hint} />}</h3><p>{subtitle}</p></div>
     </div>
-  )
+    {visible.length ? <table className={styles.reasonTable} aria-label={title}>
+      <thead><tr><th scope="col">{pick('Lý do', 'Reason')}</th><th scope="col"><span><MarketplaceLogo marketplace="shopee" size={14} decorative />Shopee</span></th><th scope="col"><span><MarketplaceLogo marketplace="tiktok" size={14} decorative />TikTok</span></th></tr></thead>
+      <tbody>{visible.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td data-zero={row.shopee === 0}>{count(row.shopee)}</td><td data-zero={row.tiktok === 0}>{count(row.tiktok)}</td></tr>)}</tbody>
+    </table> : <p className={styles.reasonEmpty}>{pick('Không phát sinh trong kỳ.', 'No cases in this period.')}</p>}
+    {activeRows.length < rows.length && <button className={styles.reasonToggle} type="button" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? pick('Thu gọn', 'Show fewer reasons') : pick(`Xem tất cả lý do (${rows.length})`, `Show all reasons (${rows.length})`)}<ChevronDown size={13} aria-hidden="true" /></button>}
+  </section>
 }
