@@ -1337,8 +1337,12 @@
 .calendarDialog :is(.salesCalendarJoinPrompt button, .salesCalendarModalActions button, .salesCalendarDayAdd) { min-height: 40px; border-color: var(--color-input); border-radius: 999px; color: var(--color-foreground); background: var(--color-background); font-size: 12px; }
 .calendarDialog :is(.salesCalendarModalActions button[type='submit'], .salesCalendarJoinPrompt .salesCalendarJoinActive) { border-color: var(--color-foreground); color: var(--color-primary-foreground); background: var(--color-foreground); }
 .calendarDialog .salesCalendarJoinPrompt .salesCalendarSkipActive { border-color: #b42332; color: #b42332; background: transparent; }
-.calendarDialog .salesCalendarDayList > button { color: var(--color-foreground); border-color: var(--color-border); }
-.calendarDialog .salesCalendarDayList small { color: var(--color-muted-foreground); }
+.calendarDialog .salesCalendarDayList { border-top: 0; }
+:root .calendarDialog .salesCalendarDayList > button { padding: 12px 0; border-radius: 0 !important; color: var(--color-foreground); border-color: var(--color-border); background: transparent; }
+:root .calendarDialog .salesCalendarDayList > button:hover { background: var(--color-muted); }
+.calendarDialog .salesCalendarDayList > button > span { min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.calendarDialog .salesCalendarDayList > button > svg { flex: none; }
+.calendarDialog .salesCalendarDayList small { color: var(--color-muted-foreground); font-size: 12px; }
 @media (max-width: 700px) {
   .salesCalendarWorkspace .salesCalendarHero, .salesCalendarWorkspace .salesCalendarPlanner { padding: 16px; }
   .salesCalendarHero h1 { font-size: 22px; }
