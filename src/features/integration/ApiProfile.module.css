@@ -197,8 +197,9 @@
 .summaryIdentity { position: relative; display: flex; align-items: start; gap: 16px; min-width: 0; padding-left: 12px; }
 .summaryIdentity > div { min-width: 0; padding-top: 12px; }
 .profileSummary .avatar { flex: none; width: 64px; height: 64px; margin: -24px 0 0; border: 3px solid transparent; background: linear-gradient(var(--color-background), var(--color-background)) padding-box, linear-gradient(135deg, #c581fa, #72d8f1, #f4a49a, #e894d5) border-box; color: var(--color-foreground); font-size: 24px; }
-.profileSummary h2 { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.4; letter-spacing: -.025em; overflow-wrap: anywhere; }
-.roleLabel { display: grid; gap: 5px; margin: 8px 0 0; color: var(--color-muted-foreground); font-size: 12px; overflow-wrap: anywhere; }
+.profileSummary h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.4; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.roleLabel { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; margin: 5px 0 0; color: var(--color-muted-foreground); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.domainLabel { min-width: 0; padding-left: 10px; border-left: 1px solid var(--color-border); }
 .summaryContact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 28px 0; }
 .summaryContact dt { display: flex; align-items: center; gap: 6px; color: var(--color-muted-foreground); font-size: 11px; }
 .summaryContact dd { margin: 6px 0 0; font-size: 13px; overflow-wrap: anywhere; }

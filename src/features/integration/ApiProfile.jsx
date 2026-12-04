@@ -5,7 +5,7 @@ import { useI18n } from '@/shared/i18n'
 import { usersApi } from '@/services/api/users'
 import { authApi } from '@/services/api/auth'
 import { clearApiSession, updateApiProfile } from '@/services/api/session'
-import { storefrontImageUrl } from '@/services/api/storefront'
+import { storefrontImageUrl, tenantDisplayHost } from '@/services/api/storefront'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import { Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
@@ -81,12 +81,14 @@ function ProfileView({ initialProfile, session, compact }) {
 function MerchantProfileView({ profile, session, name, image, overview, onSaved }) {
   const { t } = useI18n()
   const action = useApiAction()
+  const domain = session.tenantDomain || profile.subdomain
+  const role = session.roleLabel || t(`common.roles.${session.role}`)
   return <div className={styles.merchantProfile}>
     <aside className={styles.profileSummary} aria-label={t('portal.profile.accountOverview')}>
       <div className={styles.profileBanner} aria-hidden="true"><img src="/images/profile-cover.webp" alt="" /></div>
       <div className={styles.summaryIdentity}><ProfileAvatar key={image} name={name} image={image} /><div>
         <h2>{name}</h2>
-        <p className={styles.roleLabel}>{session.roleLabel || profile.role}{session.tenantName && <span>{session.tenantName}</span>}</p>
+        <p className={styles.roleLabel}><span>{role}</span>{domain && <span className={styles.domainLabel}>{tenantDisplayHost(domain)}</span>}</p>
       </div></div>
       <dl className={styles.summaryContact}>
         <div><dt><Mail size={14} aria-hidden="true" />{t('portal.profile.emailAddress')}</dt><dd>{profile.email}</dd></div>
