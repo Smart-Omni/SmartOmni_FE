@@ -44,7 +44,7 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
         year,
         month,
         timezone: 'Asia/Ho_Chi_Minh',
-        seasonNotes: [],
+        seasonNotes: [{ eventKey: 'season:year-end', name: 'Mùa mua sắm cao điểm cuối năm · 9.9–12.12', platform: 'BOTH', startDate: `${year}-${pad}-01`, endDate: `${year}-${pad}-28`, kind: 'Theo mùa' }],
         events: [
           {
             eventKey: `platform:${year}-double-${month}`,
@@ -160,11 +160,16 @@ test('Sales Calendar works on FREE plan: loads month, saves JOIN decision, creat
   await page.goto('/merchant/insights/sales-calendar')
   await expect(page.getByRole('heading', { name: 'Lịch bán hàng & sự kiện', exact: true })).toBeVisible()
   await expect(page.locator('main h1')).toHaveCount(1)
-  const guide = page.getByText('Hướng dẫn', { exact: true })
+  const guide = page.getByRole('button', { name: 'Hướng dẫn', exact: true })
   await expect(page.getByText('Lịch sale sàn là mốc tham khảo.')).toBeHidden()
   await guide.click()
   await expect(page.getByText('Lịch sale sàn là mốc tham khảo.')).toBeVisible()
   await guide.click()
+  await page.getByRole('button', { name: 'Mốc theo mùa (1)', exact: true }).click()
+  await page.getByRole('button', { name: /Mùa mua sắm cao điểm cuối năm/ }).click()
+  await expect(page.getByRole('dialog', { name: 'Mùa mua sắm cao điểm cuối năm · 9.9–12.12', exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   const monthPicker = page.getByRole('combobox', { name: 'Chọn tháng' })
   const monthName = await monthPicker.textContent()
   await page.getByRole('button', { name: 'Tháng sau', exact: true }).click()

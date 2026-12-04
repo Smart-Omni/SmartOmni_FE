@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, MessageCircle, Pencil, Plus, RefreshCw, SlidersHorizontal, Sparkles, Trash2, TrendingUp, X } from 'lucide-react'
+import { Popover } from 'radix-ui'
+import { ArrowUpRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, MessageCircle, Pencil, Plus, RefreshCw, SlidersHorizontal, Sparkles, Trash2, TrendingUp, X } from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
 import { inventoryApi } from '@/services/api/operations'
 import { useI18n } from '@/shared/i18n'
@@ -334,35 +335,43 @@ export default function ApiSalesCalendar() {
     <header className={styles.salesCalendarHero}>
       <div><h1>{pick('Lịch bán hàng & sự kiện', 'Sales calendar & events')}</h1></div>
       <div className={styles.salesCalendarHeroActions}>
-        <button type="button" className={styles.salesCalendarRefresh} disabled={calendarState.loading} onClick={() => setReloadTick(tick => tick + 1)}><RefreshCw size={14} className={calendarState.loading ? styles.advisorSpin : ''} /> {t('insights.common.refresh')}</button>
-        <button type="button" className={styles.salesCalendarAdd} ref={addEventRef} onClick={() => openCreateForm()}><Plus size={16} /> {t('insights.calendar.addEvent')}</button>
+        <Popover.Root>
+          <Popover.Trigger asChild><button type="button" className={styles.calendarHelpButton} aria-label={pick('Hướng dẫn', 'Guide')}><CircleHelp size={16} /><span>{pick('Hướng dẫn', 'Guide')}</span></button></Popover.Trigger>
+          <Popover.Portal><Popover.Content className={styles.calendarHelpContent} align="end" sideOffset={8} collisionPadding={16}>
+            <p>{t('insights.calendar.subtitle')}</p>
+            <p><strong>{t('insights.calendar.noticeBold')}</strong> {t('insights.calendar.noticeRest')}</p>
+            <p><strong>{t('insights.calendar.overlapBold')}</strong> {t('insights.calendar.overlapRest')}</p>
+            <p><strong>{t('insights.calendar.aiNoteBold')}</strong> {t('insights.calendar.aiNoteRest')}</p>
+          </Popover.Content></Popover.Portal>
+        </Popover.Root>
+        <button type="button" className={styles.salesCalendarRefresh} aria-label={t('insights.common.refresh')} title={t('insights.common.refresh')} disabled={calendarState.loading} onClick={() => setReloadTick(tick => tick + 1)}><RefreshCw size={14} className={calendarState.loading ? styles.advisorSpin : ''} /></button>
+        <button type="button" className={styles.salesCalendarAdd} aria-label={t('insights.calendar.addEvent')} ref={addEventRef} onClick={() => openCreateForm()}><Plus size={16} /> {pick('Thêm sự kiện', 'Add event')}</button>
       </div>
     </header>
-
-    <details className={styles.calendarGuide}>
-      <summary>{pick('Hướng dẫn', 'Guide')}</summary>
-      <p>{t('insights.calendar.subtitle')}</p>
-      <p><strong>{t('insights.calendar.noticeBold')}</strong> {t('insights.calendar.noticeRest')}</p>
-      <p><strong>{t('insights.calendar.overlapBold')}</strong> {t('insights.calendar.overlapRest')}</p>
-      <p><strong>{t('insights.calendar.aiNoteBold')}</strong> {t('insights.calendar.aiNoteRest')}</p>
-    </details>
 
     {calendarState.error && <div className={styles.advisorHistoryError} role="alert"><div><strong>{t('insights.calendar.errorTitle')}</strong><p>{calendarState.error}</p></div></div>}
 
     <section className={styles.salesCalendarPlanner} aria-labelledby="sales-calendar-title">
       <div className={styles.salesCalendarPlannerHead}>
-        <h2 id="sales-calendar-title">{months[shownMonth]} {shownYear}</h2>
+        <h2 id="sales-calendar-title" className="sr-only">{months[shownMonth]} {shownYear}</h2>
         <div className={styles.salesCalendarMonthControls}>
           <button type="button" aria-label={t('insights.calendar.prevMonth')} onClick={() => changeMonth(-1)}><ChevronLeft size={17} /></button>
           <WorkspaceFilter label={t('insights.calendar.selectMonth')} value={String(shownMonth)} onChange={value => setShownMonth(Number(value))} options={months.map((month, index) => ({ value: String(index), label: month }))} />
           <WorkspaceFilter label={t('insights.calendar.selectYear')} value={String(shownYear)} onChange={value => setShownYear(Number(value))} options={[shownYear - 1, shownYear, shownYear + 1].map(year => ({ value: String(year), label: String(year) }))} />
           <button type="button" aria-label={t('insights.calendar.nextMonth')} onClick={() => changeMonth(1)}><ChevronRight size={17} /></button>
         </div>
+        <div className={styles.calendarToolbarMeta}>
+          <div className={styles.salesCalendarLegend}><span><MarketplaceLogo marketplace="shopee" size={16} decorative /> Shopee</span><span><MarketplaceLogo marketplace="tiktok" size={16} decorative /> TikTok Shop</span><span><i className={styles.salesCalendarLegendBoth} /> {t('insights.common.bothPlatforms')}</span><span><i className={styles.salesCalendarLegendShop} /> {t('insights.calendar.shopEventLegend')}</span></div>
+          {seasonNotes.length > 0 && <Popover.Root>
+            <Popover.Trigger asChild><button type="button" className={styles.calendarSeasonTrigger}><Sparkles size={14} />{t('insights.calendar.seasonNotesLabel')} ({seasonNotes.length})<ChevronDown size={13} /></button></Popover.Trigger>
+            <Popover.Portal><Popover.Content className={styles.calendarHelpContent} align="end" sideOffset={8} collisionPadding={16} onCloseAutoFocus={event => event.preventDefault()}>
+              <div className={styles.calendarSeasonList}>{seasonNotes.map(note => <Popover.Close asChild key={note.eventKey}>
+                <button type="button" className={styles.calendarSeasonItem} onClick={() => setSelectedEvent({ ...note, source: 'platform', isPast: false, isOngoing: true })}>{note.name}<small>{platformLabel(note.platform)}</small></button>
+              </Popover.Close>)}</div>
+            </Popover.Content></Popover.Portal>
+          </Popover.Root>}
+        </div>
       </div>
-
-      {seasonNotes.length > 0 && <div className={styles.salesCalendarSeasonNotes}><span><Sparkles size={14} /> {t('insights.calendar.seasonNotesLabel')}</span>{seasonNotes.map(note => <button type="button" key={note.eventKey} onClick={() => setSelectedEvent({ ...note, source: 'platform', isPast: false, isOngoing: true })}>{note.name}<small>{platformLabel(note.platform)}</small></button>)}</div>}
-
-      <div className={styles.salesCalendarLegend}><span><MarketplaceLogo marketplace="shopee" size={16} decorative /> Shopee</span><span><MarketplaceLogo marketplace="tiktok" size={16} decorative /> TikTok Shop</span><span><i className={styles.salesCalendarLegendBoth} /> {t('insights.common.bothPlatforms')}</span><span><i className={styles.salesCalendarLegendShop} /> {t('insights.calendar.shopEventLegend')}</span></div>
 
       {calendarState.loading ? <LoadingState title={t('insights.common.loadingDots')} /> : <div className={styles.calendarGridScroll} role="region" aria-label={t('insights.calendar.plannerTitle')} tabIndex={0}><div className={styles.salesCalendarGrid}>
         {weekdays.map((day, index) => <div className={styles.salesCalendarWeekday} data-sunday={index === 6 || undefined} key={day}>{day}</div>)}
