@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, ChevronDown, Clock3, KeyRound, Mail, Pencil, Phone, ShieldCheck } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, Clock3, KeyRound, Mail, Pencil, Phone, ShieldCheck } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { usersApi } from '@/services/api/users'
 import { authApi } from '@/services/api/auth'
@@ -232,7 +232,7 @@ function PasswordForm({ action, onSaved, compact = false }) {
         autoComplete={name === 'current_password' ? 'current-password' : 'new-password'}
         value={draft[name]} disabled={action.busy} onChange={event => setDraft({ ...draft, [name]: event.target.value })} />
     </label>)}
-    <div className={form.actions}><Button type="submit" disabled={action.busy}>{action.busy ? t('portal.profile.changing') : t('portal.profile.changePassword')}</Button></div>
+    <div className={form.actions}><Button type="submit" variant={compact ? 'ghost' : 'default'} className={compact ? styles.passwordConfirm : undefined} disabled={action.busy} aria-label={action.busy ? t('portal.profile.changing') : t('portal.profile.changePassword')} title={t('portal.profile.changePassword')}>{compact ? <Check size={20} aria-hidden="true" /> : action.busy ? t('portal.profile.changing') : t('portal.profile.changePassword')}</Button></div>
     {attempted && <Feedback value={action.feedback} />}
   </form>
 }
