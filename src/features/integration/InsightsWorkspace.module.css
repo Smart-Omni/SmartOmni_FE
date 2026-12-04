@@ -40,11 +40,11 @@
 .progress { height: 4px; background: var(--color-muted); border-radius: 999px; overflow: hidden; }
 .progress span { display: block; height: 100%; background: #536778; }
 .channelShopee .progress span { background: #d28a58; }
-.channelStats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; padding: 18px 0; border-block: 1px solid var(--color-border); }
+.channelStats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; padding: 18px 0; }
 .channelStats > div { display: grid; gap: 5px; min-width: 0; }
 .channelStats span { color: var(--color-muted-foreground); font-size: 12px; }
 .channelStats strong { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.orderTrend { padding: 20px 0; border-bottom: 1px solid var(--color-border); }
+.orderTrend { padding: 20px 0; }
 .orderTrendHeader { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
 .orderTrendHeader > div { display: grid; gap: 5px; }
 .orderTrendHeader strong { font-size: 13px; font-weight: 500; }
@@ -66,7 +66,7 @@
 .channelShopee .orderLineArea { fill: rgb(210 138 88 / .07); } .channelShopee .orderLineStroke { stroke: #d28a58; } .channelShopee .orderLineDot { border-color: #d28a58; }
 .orderXAxis { display: grid; gap: 2px; padding-top: 8px; }
 .orderXAxis span { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-muted-foreground); font-size: 10px; text-align: center; white-space: nowrap; }
-.receivedBlock { padding: 20px 0; border-bottom: 1px solid var(--color-border); }
+.receivedBlock { padding: 20px 0; }
 .receivedHeader { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .receivedHeader > div { display: grid; gap: 6px; }
 .receivedHeader > div > span { color: var(--color-muted-foreground); font-size: 12px; }
@@ -88,7 +88,7 @@
 .channelProducts { padding-top: 20px; }
 .channelProductsHeading h4 { margin: 0; font-size: 13px; font-weight: 500; }
 .productDataHeader { display: flex; justify-content: space-between; padding: 12px 0 8px; color: var(--color-muted-foreground); font-size: 10px; }
-.productRow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 13px 0; border-bottom: 1px solid var(--color-border); }
+.productRow { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 13px 0; }
 .rank { color: var(--color-muted-foreground); font-size: 11px; }
 .productName { display: grid; gap: 5px; min-width: 0; }
 .productName strong { font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
@@ -102,13 +102,13 @@
 @media (max-width: 760px) { .channelGrid { grid-template-columns: minmax(0, 1fr); } .channelCard + .channelCard { border-left: 0; border-top: 1px solid var(--color-border); } .metricGrid { grid-template-columns: minmax(0, 1fr); gap: 16px; } .metricCard { padding: 0 0 16px; border-right: 0; border-bottom: 1px solid var(--color-border); } .metricCard:first-child { padding-left: 0; } .metricCard:last-child { padding-bottom: 0; } .dateLabel { margin-left: 0; } }
 @media (max-width: 480px) { .pageHeading, .toolbar, .metricGrid, .channelCard { padding: 16px; } .pageHeading h1 { font-size: 20px; } .customRangeField { width: 100%; } .financeChartRow { gap: 14px; } .financeLegendItem { font-size: 11px; gap: 5px; } .historyRangeNotice, .advisorHistoryError { margin: 16px; } }
 
-.salesSections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 22px; border-bottom: 1px solid var(--color-border); }
+.salesSections { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-top: 22px; }
 .salesSections button { min-width: 0; padding: 10px 4px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-muted-foreground); font: inherit; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .salesSections button[aria-selected='true'] { border-bottom-color: var(--color-foreground); color: var(--color-foreground); font-weight: 500; }
 .salesSlider { display: flex; align-items: flex-start; min-width: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .salesSlider::-webkit-scrollbar { display: none; }
 .salesPanel { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; padding: 4px 2px 0; box-sizing: border-box; }
-.salesNavigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--color-border); }
+.salesNavigation { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 10px; }
 .salesNavigation button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); cursor: pointer; }
 .salesNavigation button:disabled { opacity: .3; cursor: default; }
 .salesNavigation span { color: var(--color-muted-foreground); font-size: 11px; font-variant-numeric: tabular-nums; }
