@@ -1,4 +1,6 @@
 export default {
+  loadingPage: 'Loading page…',
+  loadingDescription: 'Please wait a moment.',
   skipToContent: 'Skip to content',
   loadingWorkspace: 'Loading workspace…',
   notFound: {

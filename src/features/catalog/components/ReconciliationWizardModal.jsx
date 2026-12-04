@@ -1,3 +1,4 @@
+import { LoadingState } from '@/shared/ui/loading-state'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Link2, Search, Unlink, X } from 'lucide-react'
 import { Tabs } from 'radix-ui'
@@ -381,7 +382,7 @@ export default function ReconciliationWizardModal({ products = [], onClose, onCo
             <span className={styles.selection}><span>{selectedShopee?.sellerSku || selectedShopee?.productName || t('catalog.reconciliation.selectShopee')}</span><ArrowRight size={14} aria-hidden="true" /><span>{selectedTiktok?.sellerSku || selectedTiktok?.productName || t('catalog.reconciliation.selectTiktok')}</span></span>
             <Button disabled={!selectedShopee || !selectedTiktok || isBusy || loadingPools || poolError} onClick={handleMatchSelectedPair}><Link2 size={14} aria-hidden="true" />{t('catalog.reconciliation.unmatchedTab.matchSelectedPair')}</Button>
           </div>
-          {loadingPools ? <div className={styles.empty} role="status"><StatusBadge tone="processing">{t('catalog.reconciliation.unmatchedTab.loading')}</StatusBadge></div> : poolError ? <div className={styles.empty}><StatusBadge tone="error" role="alert">{t('catalog.reconciliation.poolLoadFailed')}</StatusBadge><Button variant="outline" onClick={loadUnmapped}>{t('catalog.products.actions.retry')}</Button></div> : <div className={styles.pools}>
+          {loadingPools ? <LoadingState title={t('catalog.reconciliation.unmatchedTab.loading')} /> : poolError ? <div className={styles.empty}><StatusBadge tone="error" role="alert">{t('catalog.reconciliation.poolLoadFailed')}</StatusBadge><Button variant="outline" onClick={loadUnmapped}>{t('catalog.products.actions.retry')}</Button></div> : <div className={styles.pools}>
             {pools.map(pool => <section className={styles.pool} key={pool.marketplace} aria-label={pool.title}>
               <h3><ChannelHeading marketplace={pool.marketplace} label={pool.title} /></h3>
               <div className={styles.poolList}>{!pool.items.length ? empty(pool.empty) : pool.items.map(item => <button key={item.key} type="button" className={styles.item} disabled={isBusy} aria-pressed={pool.selected?.key === item.key} onClick={() => pool.select(pool.selected?.key === item.key ? null : item)}><CatalogSide name={item.productName} sku={item.sellerSku || item.externalSkuId} price={item.price} /></button>)}</div>

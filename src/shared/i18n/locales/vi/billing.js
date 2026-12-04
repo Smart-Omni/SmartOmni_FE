@@ -1,4 +1,19 @@
 export default {
+  cards: {
+    yourPlans: 'Gói dịch vụ của bạn',
+    flipHint: 'Nhấn vào thẻ để lật và xem gói còn lại',
+    showPlan: 'Xem gói {plan}',
+    choosePreview: 'Chọn gói để xem',
+    currentPlan: 'GÓI ĐANG SỬ DỤNG',
+    availablePlan: 'THÔNG TIN GÓI',
+    benefits: 'Quyền lợi của gói',
+  },
+  summary: {
+    label: 'Thông tin gói hiện tại',
+    periodEnd: 'Hạn sử dụng',
+    freePeriod: 'Không giới hạn thời gian',
+    renewalDescription: 'Gia hạn để tiếp tục sử dụng dịch vụ.',
+  },
   errors: {
     checkoutFailed: 'Không thể khởi tạo thanh toán SePay. Vui lòng thử lại.',
   },
@@ -51,6 +66,13 @@ export default {
     },
   },
   invoices: {
+    description: 'Tra cứu hoá đơn và thông tin giao dịch.',
+    count: 'Hiển thị {count} / {total} hoá đơn',
+    noMatches: 'Không có hoá đơn phù hợp với trạng thái đã chọn.',
+    paidLabel: 'Đã thanh toán',
+    pendingLabel: 'Chờ thanh toán',
+    failedLabel: 'Thất bại',
+
     title: 'Lịch sử hóa đơn',
     statusLabel: 'Trạng thái hóa đơn',
     statusAll: 'Tất cả trạng thái',

@@ -119,6 +119,10 @@ export default function ApiPortal() {
   const current = links.find(([path]) => path === activePath)
   const currentLabel = current ? t(current[1]) : t('portal.shell.yourWorkspace')
   const settings = pathname === '/merchant/settings/profile'
+  const billing = pathname === '/merchant/billing'
+  const voucherCampaigns = pathname === '/merchant/vouchers'
+  const salesCalendar = pathname === '/merchant/insights/sales-calendar'
+  const aiInsights = ['/merchant/forecasts', '/merchant/manager/forecasts'].includes(pathname)
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
   const fullHeightWorkspace = connections || catalog
@@ -185,7 +189,7 @@ export default function ApiPortal() {
     <div className={`${customer && pathname === '/customer' ? `${styles.main} ${menu.square}` : styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''}`}>
       <header className={merchant ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
       <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
-        {!settings && !profile && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
+        {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
         {content}
       </div></main>
     </div>

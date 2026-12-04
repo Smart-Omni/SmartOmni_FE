@@ -39,3 +39,5 @@
 .diagnostics p { font-family: monospace; font-size: 11px; overflow-wrap: anywhere; }
 @media (max-width: 800px) { .tableScroll { flex: auto; max-height: 60svh; } .dialogBody { padding: 16px; } .dialogHeader { padding-left: 16px; } }
 @media (max-width: 480px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .times { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+
+.table :is(th, td).detailActions { text-align: center; vertical-align: middle; }

@@ -1,4 +1,19 @@
 export default {
+  cards: {
+    yourPlans: 'Your service plans',
+    flipHint: 'Click the card to flip and view the other plan',
+    showPlan: 'Show {plan} plan',
+    choosePreview: 'Choose a plan to preview',
+    currentPlan: 'CURRENT PLAN',
+    availablePlan: 'PLAN PREVIEW',
+    benefits: 'Plan benefits',
+  },
+  summary: {
+    label: 'Current subscription',
+    periodEnd: 'Valid until',
+    freePeriod: 'No expiry',
+    renewalDescription: 'Renew to keep your service active.',
+  },
   errors: {
     checkoutFailed: 'Unable to start SePay checkout. Please try again.',
   },
@@ -51,6 +66,13 @@ export default {
     },
   },
   invoices: {
+    description: 'Review your invoices and payment details.',
+    count: 'Showing {count} / {total} invoices',
+    noMatches: 'No invoices match the selected status.',
+    paidLabel: 'Paid',
+    pendingLabel: 'Pending',
+    failedLabel: 'Failed',
+
     title: 'Invoice history',
     statusLabel: 'Invoice status',
     statusAll: 'All statuses',

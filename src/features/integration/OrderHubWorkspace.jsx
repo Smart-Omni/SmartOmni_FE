@@ -1,3 +1,4 @@
+import { LoadingState } from '@/shared/ui/loading-state'
 import { useRef, useState } from 'react'
 import { ArrowLeft, ChevronDown, Clock, Package, Printer, RefreshCw, Search, Truck, X } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
@@ -127,9 +128,7 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
     </div>}
     <div className={css.feedback}>{notices}</div>
 
-    {resource.loading ? <div className={css.loading} role="status" aria-label={t('channels.resourceState.loading')}>
-      {Array.from({ length: 4 }, (_, i) => <div className={css.skeleton} key={i} />)}
-    </div> : resource.error ? <div className={css.empty}>
+    {resource.loading ? <LoadingState title={t('channels.resourceState.loading')} /> : resource.error ? <div className={css.empty}>
       <Package size={26} /><h2>{t('orders.workspace.loadError')}</h2><p role="alert">{resource.error}</p>
       <Button variant="outline" onClick={disconnected ? onConnect : resource.reload}>{t(disconnected ? 'orders.hub.actions.connectTiktok' : 'channels.resourceState.tryAgain')}</Button>
     </div> : !orders.length ? <div className={css.empty}><Package size={26} /><h2>{t('orders.common.noOrdersMatch')}</h2>

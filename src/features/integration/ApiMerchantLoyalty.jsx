@@ -1,6 +1,7 @@
 import { StatusBadge } from '@/shared/ui/status-badge'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowUpRight, Pencil, Plus, RefreshCw, Search, Ticket, Users, X } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
@@ -12,6 +13,12 @@ import { dateTime, money, useApiAction } from './apiHelpers'
 import { LoyaltyResource, LoyaltyResults } from './LoyaltyResults'
 import { useApiResource } from './useApiResource'
 import { LoyaltyTierSetup } from './LoyaltyTierSetup'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
+import { Pagination } from '@/shared/ui/pagination'
+import { LoadingState } from '@/shared/ui/loading-state'
+import WorkspaceFilter from './WorkspaceFilter'
+import css from './ApiMerchantLoyalty.module.css'
 
 const campaignStatuses = ['draft', 'active', 'paused', 'closed']
 
@@ -25,20 +32,71 @@ function MerchantRewards() {
   return <OwnerPanel title={t('loyalty.merchant.voucherRequestsTitle')}><LoyaltyResults resource={requests} merchant /></OwnerPanel>
 }
 
+function campaignStatusLabel(status, pick) {
+  const labels = { draft: ['Nháp', 'Draft'], active: ['Đang hoạt động', 'Active'], paused: ['Tạm dừng', 'Paused'], closed: ['Đã kết thúc', 'Closed'] }
+  return labels[status] ? pick(...labels[status]) : status
+}
+
 function MerchantCampaigns() {
-  const { t } = useI18n()
+  const { t, pick, locale } = useI18n()
   const campaigns = useApiResource(loyaltyApi.campaigns)
   const [editor, setEditor] = useState(null)
   const [feedback, setFeedback] = useState(null)
-  return <>
-    <LoyaltyTierSetup saved={campaigns.reload} />
-    <OwnerPanel title={t('loyalty.merchant.campaignsTitle')}>
-      <div className={styles.actions}>
-        <Button onClick={() => { setFeedback(null); setEditor({}) }} disabled={Boolean(editor)}>{t('loyalty.merchant.newCampaign')}</Button>
-        <Button asChild variant="outline"><Link to="/merchant/voucher-results">{t('loyalty.merchant.viewVoucherRequests')}</Link></Button>
+  const [tab, setTab] = useState('campaigns')
+  const [query, setQuery] = useState('')
+  const [platform, setPlatform] = useState('ALL')
+  const [status, setStatus] = useState('ALL')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
+  const editorFocus = useRef(null)
+  const newCampaignButton = useRef(null)
+  const items = campaigns.data || []
+  const filtered = items.filter(item => (platform === 'ALL' || item.platform === platform)
+    && (status === 'ALL' || item.status === status)
+    && `${item.name} ${item.shopName || ''}`.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)))
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const safePage = Math.min(page, pageCount)
+  const visibleCampaigns = filtered.slice((safePage - 1) * pageSize, safePage * pageSize)
+  const count = value => new Intl.NumberFormat(locale).format(value)
+  const unavailable = campaigns.loading || Boolean(campaigns.error)
+  const openEditor = campaign => { editorFocus.current = document.activeElement; setTab('campaigns'); setFeedback(null); setEditor(campaign) }
+
+  return <section className={css.workspace}>
+    <header className={css.header}>
+      <h1>{t('portal.nav.items.voucherCampaigns')}</h1>
+      <div className={css.actions}>
+        <Button className={css.iconButton} variant="outline" size="icon" aria-label={pick('Làm mới chiến dịch', 'Refresh campaigns')} disabled={campaigns.loading} onClick={campaigns.reload}><RefreshCw size={16} /></Button>
+        <Button asChild variant="outline"><Link to="/merchant/voucher-results">{t('loyalty.merchant.viewVoucherRequests')}<ArrowUpRight size={14} /></Link></Button>
+        <Button ref={newCampaignButton} onClick={() => openEditor({})} disabled={Boolean(editor)}><Plus size={16} />{t('loyalty.merchant.newCampaign')}</Button>
       </div>
-      <Feedback value={feedback} />
-      <LoyaltyResource resource={campaigns}>{items => items.length ?
+    </header>
+    <div className={css.metrics} aria-label={pick('Thống kê chiến dịch', 'Campaign statistics')}>
+      {[
+        [pick('Tổng chiến dịch', 'Total campaigns'), items.length, 'blue'],
+        [pick('Đang hoạt động', 'Active campaigns'), items.filter(item => item.status === 'active').length, 'green'],
+        [pick('Voucher còn lại', 'Available vouchers'), items.reduce((sum, item) => sum + Number(item.availableQuantity || 0), 0), 'purple'],
+      ].map(([label, value, tone]) => <div key={label}><span>{label}</span><strong data-tone={tone}>{unavailable ? '—' : count(value)}</strong></div>)}
+    </div>
+    <nav className={css.tabs} role="tablist" aria-label={pick('Quản lý voucher', 'Voucher management')}>
+      <button type="button" role="tab" aria-selected={tab === 'campaigns'} onClick={() => setTab('campaigns')}><Ticket size={16} />{pick('Chiến dịch', 'Campaigns')}</button>
+      <button type="button" role="tab" aria-selected={tab === 'tiers'} onClick={() => setTab('tiers')}><Users size={16} />{pick('Hạng thành viên', 'Loyalty tiers')}</button>
+    </nav>
+    <div className={css.feedback}><Feedback value={feedback} /></div>
+    {tab === 'tiers' ? <div className={css.tierSetup}><LoyaltyTierSetup compact saved={campaigns.reload} /></div> : <>
+      <div className={css.toolbar}>
+        <div className={css.search}><Search size={16} /><input type="search" aria-label={pick('Tìm chiến dịch', 'Search campaigns')} placeholder={pick('Tìm chiến dịch hoặc gian hàng...', 'Search campaign or shop...')} value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></div>
+        <WorkspaceFilter label={pick('Trạng thái chiến dịch', 'Campaign status')} value={status} onChange={value => { setStatus(value); setPage(1) }} options={[
+          { value: 'ALL', label: pick('Tất cả trạng thái', 'All statuses') },
+          ...campaignStatuses.map(value => ({ value, label: campaignStatusLabel(value, pick) })),
+        ]} />
+        <WorkspaceFilter label={pick('Sàn chiến dịch', 'Campaign marketplace')} value={platform} onChange={value => { setPlatform(value); setPage(1) }} options={[
+          { value: 'ALL', label: pick('Tất cả sàn', 'All marketplaces') },
+          { value: 'shopee', label: 'Shopee', icon: <MarketplaceLogo marketplace="shopee" size={16} decorative /> },
+          { value: 'tiktok_shop', label: 'TikTok Shop', icon: <MarketplaceLogo marketplace="tiktok" size={16} decorative /> },
+        ]} />
+      </div>
+      {campaigns.loading ? <LoadingState title={t('loyalty.resource.loading')} /> : <LoyaltyResource resource={campaigns}>{() => <>
+        <div className={css.campaignTable}>
         <DataTable label={t('loyalty.merchant.tableLabel')} headings={[
           t('loyalty.merchant.headings.campaign'),
           t('loyalty.merchant.headings.discount'),
@@ -48,8 +106,8 @@ function MerchantCampaigns() {
           t('loyalty.merchant.headings.ends'),
           t('loyalty.merchant.headings.edit'),
         ]}>
-          {items.map(item => <tr key={item.id}>
-            <th scope="row">{item.name}<p>{item.shopName || item.platform}</p></th>
+          {visibleCampaigns.map(item => <tr key={item.id}>
+            <th scope="row"><span>{item.name}</span><p className={css.channelName}><MarketplaceLogo marketplace={item.platform === 'shopee' ? 'shopee' : 'tiktok'} size={14} decorative />{item.shopName || item.platform}</p></th>
             <td>
               {item.discountPercent}%
               {(item.minOrderAmount > 0 || item.maxDiscountAmount > 0) && (
@@ -61,17 +119,25 @@ function MerchantCampaigns() {
               )}
             </td>
             <td>{item.requiredPoints}</td><td>{t('loyalty.merchant.remainingOf', { available: item.availableQuantity, total: item.quantity })}</td>
-            <td><StatusBadge status={item.status}>{item.status}</StatusBadge></td><td>{dateTime(item.endsAt)}</td>
-            <td><Button variant="outline" disabled={Boolean(editor)} onClick={() => { setFeedback(null); setEditor(item) }}>{t('loyalty.merchant.editCampaign')}</Button></td>
+            <td><StatusBadge status={item.status}>{campaignStatusLabel(item.status, pick)}</StatusBadge></td><td>{dateTime(item.endsAt)}</td>
+            <td><Button className={css.editButton} variant="ghost" size="icon-sm" aria-label={t('loyalty.merchant.editCampaign')} title={t('loyalty.merchant.editCampaign')} disabled={Boolean(editor)} onClick={() => openEditor(item)}><Pencil size={15} aria-hidden="true" /></Button></td>
           </tr>)}
-        </DataTable> : <p>{t('loyalty.merchant.noCampaigns')}</p>}</LoyaltyResource>
-    </OwnerPanel>
-    {editor && <CampaignEditor campaign={editor} close={() => setEditor(null)} saved={() => {
+          {!visibleCampaigns.length && <tr><td colSpan={7} className={css.emptyCell}>{items.length ? pick('Không có chiến dịch phù hợp bộ lọc.', 'No campaigns match these filters.') : t('loyalty.merchant.noCampaigns')}</td></tr>}
+        </DataTable>
+        </div>
+        <footer className={css.footer}>
+          <span>{pick('Hiển thị', 'Showing')} {filtered.length ? count((safePage - 1) * pageSize + 1) : '0'}–{count(Math.min(safePage * pageSize, filtered.length))} / {count(filtered.length)}</span>
+          <Pagination page={safePage} pageCount={pageCount} onPageChange={setPage} label={pick('Phân trang chiến dịch', 'Campaign pagination')} previousLabel={t('orders.common.previousPage')} nextLabel={t('orders.common.nextPage')} pageLabel={number => t('orders.common.pageNumber', { page: number })} />
+          <div className={css.pageSize}><span>{pick('Mỗi trang', 'Per page')}</span><WorkspaceFilter label={pick('Số chiến dịch mỗi trang', 'Campaigns per page')} value={String(pageSize)} onChange={value => { setPageSize(Number(value)); setPage(1) }} options={[10, 20, 50].map(size => ({ value: String(size), label: String(size) }))} /></div>
+        </footer>
+      </>}</LoyaltyResource>}
+    </>}
+    {editor && <CampaignEditor campaign={editor} close={() => setEditor(null)} restoreFocus={() => (editorFocus.current?.isConnected ? editorFocus.current : newCampaignButton.current)?.focus()} saved={() => {
       setFeedback({ message: editor.id ? t('loyalty.merchant.campaignUpdated') : t('loyalty.merchant.campaignCreated') })
       setEditor(null)
       campaigns.reload()
     }} />}
-  </>
+  </section>
 }
 
 function toLocalInput(value) {
@@ -89,8 +155,8 @@ function campaignDate(input, previous) {
   return previous && localTime === toLocalInput(previous) ? parseDate(previous) : new Date(input)
 }
 
-function CampaignEditor({ campaign, close, saved }) {
-  const { t } = useI18n()
+function CampaignEditor({ campaign, close, saved, restoreFocus }) {
+  const { t, pick } = useI18n()
   const [selectedPlatform, setSelectedPlatform] = useState(campaign.platform || '')
   const [mode, setMode] = useState(
     campaign.provisioningMode || (campaign.platform === 'shopee' ? 'api' : 'import'),
@@ -138,10 +204,11 @@ function CampaignEditor({ campaign, close, saved }) {
     )
   }
 
-  return <OwnerPanel title={campaign.id ? t('loyalty.merchant.editor.editTitle') : t('loyalty.merchant.editor.newTitle')}>
-    <form className={styles.form} onSubmit={submit}>
+  return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}><DialogContent className={css.editor} showCloseButton={false} onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}>
+    <header className={css.editorHeader}><div><DialogTitle asChild><h2>{campaign.id ? t('loyalty.merchant.editor.editTitle') : t('loyalty.merchant.editor.newTitle')}</h2></DialogTitle><DialogDescription className="sr-only">{t('loyalty.merchant.campaignsTitle')}</DialogDescription></div><button type="button" className={css.close} aria-label={pick('Đóng form chiến dịch', 'Close campaign form')} disabled={action.busy} onClick={close}><X size={18} /></button></header>
+    <form className={css.editorForm} onSubmit={submit}>
       {campaign.id ? <p>{t('loyalty.merchant.editor.shopLabel', { shop: campaign.shopName || campaign.platform })}</p> : <ConnectedShop onPlatformChange={handleShopChange} />}
-      <label className={styles.field}>{t('loyalty.merchant.editor.campaignName')}<input name="name" defaultValue={campaign.name} required /></label>
+      <label className={`${styles.field} ${css.fullField}`}>{t('loyalty.merchant.editor.campaignName')}<input name="name" defaultValue={campaign.name} required /></label>
       <label className={styles.field}>{t('loyalty.merchant.editor.discountPercent')}<input name="discountPercent" type="number" min={isShopee ? '1' : '0.01'} max="100" step={isShopee ? '1' : '0.01'} defaultValue={campaign.discountPercent} required /></label>
       {isShopee && <>
         <label className={styles.field}>{t('loyalty.merchant.editor.minSpend')}<input name="minOrderAmount" type="number" min="0" step="1000" placeholder={t('loyalty.merchant.editor.minSpendPlaceholder')} defaultValue={campaign.minOrderAmount ?? ''} /></label>
@@ -154,28 +221,27 @@ function CampaignEditor({ campaign, close, saved }) {
       </select></label>
       {mode === 'import' && <label className={styles.field}>{t('loyalty.merchant.editor.marketplaceCouponId')}<input name="externalCouponId" defaultValue={campaign.externalCouponId || ''} /></label>}
       <label className={styles.field}>{t('loyalty.merchant.editor.status')}<select name="status" defaultValue={campaign.status || 'draft'}>
-        {campaignStatuses.map(status => <option key={status} value={status}>{status}</option>)}
+        {campaignStatuses.map(status => <option key={status} value={status}>{campaignStatusLabel(status, pick)}</option>)}
       </select></label>
       <label className={styles.field}>{t('loyalty.merchant.editor.startsLocalTime')}<input name="startsAt" type="datetime-local" step="1" defaultValue={toLocalInput(campaign.startsAt)} required /></label>
       <label className={styles.field}>{t('loyalty.merchant.editor.endsLocalTime')}<input name="endsAt" type="datetime-local" step="1" defaultValue={toLocalInput(campaign.endsAt)} required /></label>
       <Feedback value={validation ? { error: true, message: validation } : action.feedback} />
-      <div className={styles.actions}>
+      <div className={css.editorActions}>
         <Button type="submit" disabled={action.busy}>{action.busy ? t('loyalty.merchant.editor.saving') : t('loyalty.merchant.editor.saveCampaign')}</Button>
-        <Button type="button" variant="outline" disabled={action.busy} onClick={close}>{t('loyalty.merchant.editor.cancel')}</Button>
       </div>
     </form>
-  </OwnerPanel>
+  </DialogContent></Dialog>
 }
 
 function ConnectedShop({ onPlatformChange }) {
-  const { t } = useI18n()
+  const { t, pick } = useI18n()
   const tiktok = useApiResource(tiktokApi.connection)
   const shopee = useApiResource(shopeeApi.connection)
   const [selected, setSelected] = useState('')
   const shops = [[tiktok.data, 'TikTok Shop', 'tiktok_shop'], [shopee.data, 'Shopee', 'shopee']].filter(([shop]) => shop?.status === 'CONNECTED' && shop.id)
   const selectedEntry = shops.find(([shop]) => String(shop.id) === selected)
   return <>
-    <label className={styles.field}>{t('loyalty.merchant.editor.connectedShop')}<select name="connectionId" required value={selected} onChange={event => {
+    <label className={`${styles.field} ${css.fullField}`}>{t('loyalty.merchant.editor.connectedShop')}<select name="connectionId" required value={selected} onChange={event => {
       const value = event.target.value
       setSelected(value)
       const match = shops.find(([shop]) => String(shop.id) === value)
@@ -189,6 +255,6 @@ function ConnectedShop({ onPlatformChange }) {
     {shopee.error && <LoyaltyResource resource={shopee} />}
     {!tiktok.loading && !shopee.loading && !tiktok.error && !shopee.error && !shops.length &&
       <p>{t('loyalty.merchant.editor.noShopsBefore')}<Link to="/merchant/shops">{t('loyalty.merchant.editor.shopConnectionsLink')}</Link>{t('loyalty.merchant.editor.noShopsAfter')}</p>}
-    {selectedEntry?.[2] === 'shopee' && <p className={styles.note}>{t('loyalty.merchant.editor.shopeeNote')}</p>}
+    {selectedEntry?.[2] === 'shopee' && <details className={css.guide}><summary>{pick('Hướng dẫn Shopee', 'Shopee guide')}</summary><p>{t('loyalty.merchant.editor.shopeeNote')}</p></details>}
   </>
 }
