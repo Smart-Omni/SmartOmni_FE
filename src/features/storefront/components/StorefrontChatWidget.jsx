@@ -135,7 +135,7 @@ export function StorefrontChatWidget({ storeSlug, storeName, accentColor, base =
 
       <form className={styles.composer} onSubmit={event => { event.preventDefault(); ask(draft) }}>
         <label htmlFor="storefront-chat-input" className={styles.srOnly}>{t('storefront.chatWidget.inputLabel')}</label>
-        <textarea id="storefront-chat-input" ref={inputRef} rows={2} value={draft} maxLength={MAX_LENGTH}
+        <textarea id="storefront-chat-input" ref={inputRef} rows={1} value={draft} maxLength={MAX_LENGTH}
           placeholder={t('storefront.chatWidget.placeholder')} onChange={event => setDraft(event.target.value)} onKeyDown={onKeyDown} />
         <button type="submit" className={styles.send} disabled={sending || !draft.trim()} aria-label={t('storefront.chatWidget.send')}><Send size={16} aria-hidden="true" /></button>
       </form>
