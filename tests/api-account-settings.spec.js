@@ -113,11 +113,40 @@ test('legacy store settings URL opens merged store tab and manager cannot reques
 })
 
 for (const [role, route] of [['SUPER_ADMIN', '/admin/profile'], ['CUSTOMER', '/customer/profile']]) {
-  test(`${role} retains the existing independent profile`, async ({ page }) => {
+  test(`${role} uses the shared inline profile design`, async ({ page }) => {
     await setup(page, role)
     await page.goto(route)
-    await expect(page.getByRole('heading', { level: 1, name: 'Alex Nguyen' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Alex Nguyen', exact: true })).toBeVisible()
+    await expect(page.getByLabel('Full name', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Save profile', exact: true })).toBeVisible()
+    const password = page.locator('details').filter({ hasText: 'Change password' })
+    await password.locator('summary').click()
+    await expect(page.getByLabel('Current password', { exact: true })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByLabel('Full name', { exact: true })).toHaveCSS('border-radius', '0px')
     await expect(page.getByRole('tab', { name: 'Store', exact: true })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Profile & store' })).toHaveCount(0)
   })
 }
+
+
+test('customer uses the shared sidebar on desktop and mobile without merchant subscription requests', async ({ page }) => {
+  const calls = await setup(page, 'CUSTOMER')
+  await page.goto('/customer/profile')
+  const sidebar = page.getByRole('complementary')
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(sidebar.getByRole('link', { name: 'Membership & rewards', exact: true })).toBeVisible()
+  await expect(sidebar.getByRole('navigation').getByRole('link')).toHaveCount(2)
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await sidebar.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
+  await expect(sidebar.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+  await sidebar.getByRole('button', { name: 'Expand sidebar', exact: true }).click()
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toBeHidden()
+  await sidebar.getByRole('button', { name: 'Workspace menu', exact: true }).click()
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toBeVisible()
+  await sidebar.getByRole('link', { name: 'Your profile', exact: true }).click()
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toBeHidden()
+  expect(calls.filter(call => call.path.includes('/subscription/'))).toEqual([])
+})

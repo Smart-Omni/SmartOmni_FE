@@ -20,6 +20,61 @@ const err = (route, status, code, message) => route.fulfill({
   body: JSON.stringify({ success: false, code, message }),
 })
 
+test('AI pagination resets with filters and new results, and simulations use the newest snapshot period', async ({ page }) => {
+  const products = Array.from({ length: 25 }, (_, i) => ({
+    skuId: i + 1, skuCode: `REG-${String(i + 1).padStart(2, '0')}`,
+    name: `${i < 15 ? 'Áo' : 'Quần'} kiểm thử ${i + 1}`, status: 'SAFE', marginStatus: 'SAFE',
+    available: 50, onHand: 50, reserved: 0, unitsSold: 7, previousUnits: 7,
+    baselineVelocity: 1, effectiveVelocity: 1, coverDays: 50, leadTimeDays: 7,
+    daysPastLeadTime: 43, suggestedReorderQty: 0, estimatedReorderCost: 0,
+    willStockoutDuringCampaign: false, extraReorderUnits: 0,
+  }))
+  const snapshot = { id: 1, periodDays: 7, includeCalendarUplift: true, products, summary: { totalActiveSkus: 25 }, upcomingEvents: [] }
+  const simulations = []
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname
+    if (!path.startsWith('/api/')) return route.continue()
+    if (path === '/api/v1/auth/login') return ok(route, ownerAuth)
+    if (path.endsWith('/subscription/status')) return ok(route, { isPro: true, planName: 'PRO' })
+    if (path.endsWith('/snapshots/latest')) return ok(route, snapshot)
+    if (path.endsWith('/snapshots')) return ok(route, { ...snapshot, id: 2, periodDays: 30 })
+    if (path.endsWith('/planning-configs')) return ok(route, { tenantDefault: { leadTimeDays: 7, safetyStockDays: 3, moq: 1 }, skuOverrides: [] })
+    if (path.includes('/calendar/')) return ok(route, { events: [] })
+    if (path.endsWith('/margin-check')) return ok(route, { items: products, lossRiskCount: 0, lowMarginCount: 0, missingCostCount: 0 })
+    if (path.endsWith('/what-if')) {
+      const body = route.request().postDataJSON()
+      simulations.push(body)
+      return ok(route, { ...body, items: products, stockoutRiskCount: 0, totalExtraReorderUnits: 0 })
+    }
+    return ok(route, {})
+  })
+  await loginAsOwner(page)
+  await page.goto('/merchant/forecasts')
+  const pagination = page.getByRole('navigation', { name: 'Phân trang bảng', exact: true })
+  const pageButton = number => pagination.getByRole('button', { name: `Trang ${number}`, exact: true })
+  await pageButton(2).click()
+  await expect(pageButton(2)).toHaveAttribute('aria-current', 'page')
+  await page.getByPlaceholder(/Tìm.*SKU/).fill('Áo')
+  await expect(pageButton(1)).toHaveAttribute('aria-current', 'page')
+  await page.getByPlaceholder(/Tìm.*SKU/).fill('')
+  await pageButton(2).click()
+  await page.getByRole('button', { name: /Tạo phân tích mới/ }).click()
+  await expect(pageButton(1)).toHaveAttribute('aria-current', 'page')
+
+  await page.getByRole('tab', { name: /Lợi nhuận/ }).click()
+  await pageButton(2).click()
+  await page.getByPlaceholder(/Tìm.*SKU/).fill('Áo')
+  await expect(pageButton(1)).toHaveAttribute('aria-current', 'page')
+
+  await page.getByRole('tab', { name: /Giả lập chiến dịch/ }).click()
+  await page.getByRole('button', { name: /Chạy mô phỏng/ }).click()
+  await pageButton(2).click()
+  await page.getByRole('button', { name: /Chạy mô phỏng/ }).click()
+  await expect(pageButton(1)).toHaveAttribute('aria-current', 'page')
+  expect(simulations).toHaveLength(2)
+  expect(simulations.every(request => request.periodDays === 30)).toBe(true)
+})
+
 async function loginAsOwner(page) {
   await page.addInitScript(() => localStorage.setItem('smartomni_lang', location.pathname === '/auth/login' ? 'en' : 'vi'))
   await page.goto('/auth/login')

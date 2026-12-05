@@ -3,48 +3,50 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, Clock3,
-  History, Lightbulb, Lock, MessageCircle, Plus, RefreshCw, Search, Send,
+  History, Lightbulb, MessageCircle, Plus, RefreshCw, Search, Send,
   Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TrendingUp, X,
 } from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
 import { productApi } from '@/services/api/operations'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
-import { useI18n } from '@/shared/i18n'
+import { useI18n, getLocale, t as translateLabel } from '@/shared/i18n'
 import styles from './InsightsDemo.module.css'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
+import { WorkspaceState } from '@/shared/ui/workspace-state'
+import { Button } from '@/shared/ui/button'
 import { LoadingState } from '@/shared/ui/loading-state'
 import OmniChatArtwork from './OmniChatArtwork'
 import WorkspaceFilter from './WorkspaceFilter'
 import { Pagination } from '@/shared/ui/pagination'
 
-const number = value => new Intl.NumberFormat('vi-VN').format(Math.round(Number(value || 0)))
-const decimal = value => (value == null ? '—' : Number(value).toFixed(1).replace('.', ','))
-const currency = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
+const number = value => new Intl.NumberFormat(getLocale()).format(Math.round(Number(value || 0)))
+const decimal = value => (value == null ? '—' : new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(value)))
+const currency = value => new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
 
 const CONFIG_SOURCE_LABELS = {
-  SKU: 'Riêng SKU',
-  TENANT_DEFAULT: 'Mặc định shop',
-  SYSTEM_DEFAULT: 'Mặc định hệ thống',
+  SKU: 'advisorText.text4076561f1d',
+  TENANT_DEFAULT: 'advisorText.text5611b0a5b6',
+  SYSTEM_DEFAULT: 'advisorText.text16e1a41aa4',
 }
 
 const DISCOUNT_PRESETS = [0, 5, 10, 15, 20, 30, 50]
 
 function conversationDate(date) {
-  return date ? new Date(date).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' }) : ''
+  return date ? new Date(date).toLocaleDateString(getLocale(), { day: '2-digit', month: '2-digit' }) : ''
 }
 
 function formatContextMeta(meta) {
   if (!meta || typeof meta !== 'object') return ''
   const parts = []
-  if (meta.snapshotPeriodDays) parts.push(`Phân tích ${meta.snapshotPeriodDays} ngày`)
-  if (meta.upcomingEventCount > 0) parts.push(`${meta.upcomingEventCount} sự kiện sắp tới`)
+  if (meta.snapshotPeriodDays) parts.push(translateLabel('advisorText.textb7dd1b3b60', { v0: meta.snapshotPeriodDays }))
+  if (meta.upcomingEventCount > 0) parts.push(translateLabel('advisorText.text8446752bda', { v0: meta.upcomingEventCount }))
   return parts.join(' · ')
 }
 
 function platformLabel(platform) {
   if (platform === 'SHOPEE') return 'Shopee'
   if (platform === 'TIKTOK_SHOP') return 'TikTok Shop'
-  return 'Cả hai sàn'
+  return translateLabel('advisorText.textde956a1e2b')
 }
 
 function daysInclusive(startDate, endDate) {
@@ -56,11 +58,11 @@ function daysInclusive(startDate, endDate) {
 }
 
 function marginStatusMeta(status) {
-  if (status === 'LOSS_RISK') return { label: 'Nguy cơ lỗ', cls: styles.advBadgeDanger, color: '#b91c1c' }
-  if (status === 'LOW_MARGIN') return { label: 'Biên mỏng', cls: styles.advBadgeWarn, color: '#a16207' }
-  if (status === 'SAFE') return { label: 'An toàn', cls: styles.advBadgeSafe, color: '#15803d' }
-  if (status === 'NOT_LISTED') return { label: 'Chưa lên sàn', cls: styles.advBadgeMuted, color: '#64748b' }
-  return { label: 'Chưa nhập giá vốn', cls: styles.advBadgeMuted, color: '#64748b' }
+  if (status === 'LOSS_RISK') return { label: translateLabel('advisorText.text47680e8cac'), cls: styles.advBadgeDanger, color: '#b91c1c' }
+  if (status === 'LOW_MARGIN') return { label: translateLabel('advisorText.text81783eea8b'), cls: styles.advBadgeWarn, color: '#a16207' }
+  if (status === 'SAFE') return { label: translateLabel('advisorText.text77c4a7f54b'), cls: styles.advBadgeSafe, color: '#15803d' }
+  if (status === 'NOT_LISTED') return { label: translateLabel('advisorText.text6aca0a2fd6'), cls: styles.advBadgeMuted, color: '#64748b' }
+  return { label: translateLabel('advisorText.text8bdb4d2543'), cls: styles.advBadgeMuted, color: '#64748b' }
 }
 
 function renderInlineMarkdown(text, keyPrefix) {
@@ -369,43 +371,43 @@ export default function ApiInsights() {
   const nextUpcomingEvent = calendarEvents[0] || snapshot?.upcomingEvents?.[0] || null
 
   const chatPromptGroups = useMemo(() => {
-    const nextEventName = nextUpcomingEvent?.name || 'đợt sale sắp tới'
-    const topSku = priority ? `${priority.skuCode} (${priority.name})` : 'các SKU chủ lực'
+    const nextEventName = nextUpcomingEvent?.name || t('advisorText.texte0b16ae1b6')
+    const topSku = priority ? `${priority.skuCode} (${priority.name})` : t('advisorText.text07d51895ed')
     return [
       {
-        title: 'Quyết định chạy Sale',
+        title: t('advisorText.text087fccd941'),
         icon: CalendarDays,
         prompts: [
-          `Đợt "${nextEventName}" shop có nên tham gia chạy sale không? Nên đẩy SKU nào và giảm tối đa bao nhiêu % trên từng sàn Shopee & TikTok?`,
-          `Nếu mình giảm ${marginDiscount}% toàn shop trong 3 ngày tới, những SKU nào có nguy cơ lỗ hoặc cạn kho giữa chừng?`,
+          t('advisorText.textfbbbff15d3', { v0: nextEventName }),
+          t('advisorText.textc15669755b', { v0: marginDiscount }),
         ],
       },
       {
-        title: 'Tồn kho & Nhập hàng',
+        title: t('advisorText.text26e1fa337f'),
         icon: Boxes,
         prompts: [
-          'Hôm nay cần ưu tiên nhập những SKU nào trước để không bị đứt hàng trên cả Shopee và TikTok?',
-          `Có SKU nào đang tồn kho cao nhưng bán chậm cần xả hàng hoặc ghép combo trong đợt "${nextEventName}" không?`,
+          t('advisorText.textc76c1475c2'),
+          t('advisorText.textbef5af09ed', { v0: nextEventName }),
         ],
       },
       {
-        title: 'Lợi nhuận & Phí sàn',
+        title: t('advisorText.textdfcab711fe'),
         icon: ShieldCheck,
         prompts: [
-          'Phí sàn Shopee hay TikTok đang ăn vào biên lợi nhuận của shop nhiều hơn? Thực nhận 7 ngày qua thế nào?',
-          `Phân tích biên lợi nhuận và tốc độ bán 2 sàn của ${topSku}; voucher đang chạy trên sàn có hiệu quả không?`,
+          t('advisorText.texta14ef48470'),
+          t('advisorText.texte1a1695caa', { v0: topSku }),
         ],
       },
       {
-        title: 'Sức khỏe Shop & Đánh giá',
+        title: t('advisorText.textf3d8570f65'),
         icon: AlertTriangle,
         prompts: [
-          'Sức khỏe gian hàng hiện có cảnh báo SLA hay đơn sắp trễ hạn nào cần xử lý gấp không?',
-          'Khách hay hủy đơn, trả hàng và đánh giá thấp gần đây vì lý do gì? Cần khắc phục gì trước ngày sale?',
+          t('advisorText.text517ceb832c'),
+          t('advisorText.textb700c451e2'),
         ],
       },
     ]
-  }, [nextUpcomingEvent, priority, marginDiscount])
+  }, [nextUpcomingEvent, priority, marginDiscount, t])
   const warningProducts = useMemo(() => products.filter(p => p.suggestedReorderQty > 0), [products])
   const urgentProducts = useMemo(() => products.filter(p => p.daysPastLeadTime != null && p.daysPastLeadTime < 0), [products])
   const drawerSku = useMemo(() => products.find(p => p.skuId === drawerSkuId) || null, [products, drawerSkuId])
@@ -453,10 +455,6 @@ export default function ApiInsights() {
     return whatIfItems.slice(start, start + whatIfPageSize)
   }, [whatIfItems, whatIfPage, whatIfPageSize])
 
-  useEffect(() => { setInventoryPage(1) }, [inventorySearch, inventoryFilter, snapshot?.id])
-  useEffect(() => { setMarginPage(1) }, [marginSearch, marginStatusFilter, marginPlatform])
-  useEffect(() => { setWhatIfPage(1) }, [whatIfResult])
-
   const switchTab = useCallback((nextTab) => {
     setActiveTab(nextTab)
     setSearchParams(prev => {
@@ -470,49 +468,48 @@ export default function ApiInsights() {
     if (chatOpen && (chatMessages.length || sendingChat)) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [chatMessages, chatOpen, sendingChat])
 
-  const loadInitialData = useCallback(async (signal) => {
-    setLoading(true)
-    setLoadError('')
-    try {
-      const now = new Date()
-      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-      const [latest, configs, calThis, calNext] = await Promise.all([
-        insightsApi.advisor.latestSnapshot(signal),
-        insightsApi.advisor.planningConfigs(signal),
-        insightsApi.calendar.month(now.getFullYear(), now.getMonth() + 1, signal).catch(() => null),
-        insightsApi.calendar.month(nextMonth.getFullYear(), nextMonth.getMonth() + 1, signal).catch(() => null),
-      ])
-      setProRequired(false)
-      setPlanningConfigs(configs)
-      if (latest) {
-        setSnapshot(latest)
-        setPeriod(String(latest.periodDays || 7))
-        setIncludeCalendarUplift(Boolean(latest.includeCalendarUplift))
-      } else {
-        setSnapshot(null)
-      }
-      const seenKeys = new Set()
-      const upcomingCal = [...(calThis?.events || []), ...(calNext?.events || [])]
-        .filter(ev => !ev.isPast && ev.source !== 'marketplace_live' && !seenKeys.has(ev.eventKey) && seenKeys.add(ev.eventKey))
-        .sort((a, b) => a.startDate.localeCompare(b.startDate))
-      setCalendarEvents(upcomingCal)
-    } catch (error) {
-      if (isCanceled(error)) return
-      if (isProGateError(error)) {
-        setProRequired(true)
-      } else {
-        setLoadError(error?.message || 'Không thể tải dữ liệu OmniKat.')
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
     const controller = new AbortController()
-    loadInitialData(controller.signal)
+    const { signal } = controller
+    async function loadInitialData() {
+      try {
+        const now = new Date()
+        const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+        const [latest, configs, calThis, calNext] = await Promise.all([
+          insightsApi.advisor.latestSnapshot(signal),
+          insightsApi.advisor.planningConfigs(signal),
+          insightsApi.calendar.month(now.getFullYear(), now.getMonth() + 1, signal).catch(() => null),
+          insightsApi.calendar.month(nextMonth.getFullYear(), nextMonth.getMonth() + 1, signal).catch(() => null),
+        ])
+        if (signal.aborted) return
+        setProRequired(false)
+        setPlanningConfigs(configs)
+        if (latest) {
+          setSnapshot(latest)
+          setPeriod(String(latest.periodDays || 7))
+          setIncludeCalendarUplift(Boolean(latest.includeCalendarUplift))
+        } else {
+          setSnapshot(null)
+        }
+        const seenKeys = new Set()
+        const upcomingCal = [...(calThis?.events || []), ...(calNext?.events || [])]
+          .filter(ev => !ev.isPast && ev.source !== 'marketplace_live' && !seenKeys.has(ev.eventKey) && seenKeys.add(ev.eventKey))
+          .sort((a, b) => a.startDate.localeCompare(b.startDate))
+        setCalendarEvents(upcomingCal)
+      } catch (error) {
+        if (signal.aborted || isCanceled(error)) return
+        if (isProGateError(error)) {
+          setProRequired(true)
+        } else {
+          setLoadError(error?.message || translateLabel('advisorText.text26fe87b924'))
+        }
+      } finally {
+        if (!signal.aborted) setLoading(false)
+      }
+    }
+    void loadInitialData()
     return () => controller.abort()
-  }, [loadInitialData])
+  }, [])
 
   const fetchMarginCheck = useCallback(async (opts = {}) => {
     setMarginLoading(true)
@@ -541,7 +538,7 @@ export default function ApiInsights() {
       }
     } catch (error) {
       if (!isCanceled(error)) {
-        setMarginError(error?.message || 'Không thể kiểm tra biên lợi nhuận.')
+        setMarginError(error?.message || translateLabel('advisorText.text6149ad8ec1'))
       }
     } finally {
       setMarginLoading(false)
@@ -557,25 +554,27 @@ export default function ApiInsights() {
     return () => clearTimeout(timer)
   }, [activeTab, marginDiscount, marginPlatform, marginCustomFee, proRequired, loading, fetchMarginCheck])
 
+  const snapshotPeriodDays = snapshot?.periodDays
   const executeWhatIf = useCallback(async (overrides = {}) => {
     setWhatIfLoading(true)
     setWhatIfError('')
     try {
       const res = await insightsApi.advisor.whatIf({
         skuId: (overrides.skuId ?? whatIfSkuId) ? Number(overrides.skuId ?? whatIfSkuId) : null,
-        periodDays: Number(snapshot?.periodDays || period || 7),
+        periodDays: Number(snapshotPeriodDays || period || 7),
         upliftPct: Number((overrides.upliftPct ?? whatIfUplift) || 0),
         campaignDays: Number((overrides.campaignDays ?? whatIfDays) || 1),
         discountPercent: Number((overrides.discountPercent ?? whatIfDiscount) || 0),
         platform: overrides.platform ?? whatIfPlatform,
       })
       setWhatIfResult(res)
+      setWhatIfPage(1)
     } catch (error) {
-      setWhatIfError(error?.message || 'Không thể chạy giả lập kịch bản sale.')
+      setWhatIfError(error?.message || translateLabel('advisorText.text513351c1dc'))
     } finally {
       setWhatIfLoading(false)
     }
-  }, [whatIfSkuId, snapshot?.periodDays, period, whatIfUplift, whatIfDays, whatIfDiscount, whatIfPlatform])
+  }, [whatIfSkuId, snapshotPeriodDays, period, whatIfUplift, whatIfDays, whatIfDiscount, whatIfPlatform])
 
   const applyCalendarEventToSimulator = useCallback((eventKey, autoRun = false) => {
     setSelectedEventKey(eventKey)
@@ -622,12 +621,13 @@ export default function ApiInsights() {
         })
       } else if (result) {
         setSnapshot(result)
+        if (result.id !== snapshot?.id) setInventoryPage(1)
       }
     } catch (error) {
       if (isProGateError(error)) {
         setProRequired(true)
       } else {
-        setLoadError(error?.message || 'Không thể tạo bản phân tích tồn kho.')
+        setLoadError(error?.message || translateLabel('advisorText.textdd8f2bcb0f'))
       }
     } finally {
       setGenerating(false)
@@ -638,7 +638,7 @@ export default function ApiInsights() {
     const raw = (costDrafts[skuId] ?? '').trim()
     const parsed = raw === '' ? null : Number(raw)
     if (parsed !== null && (Number.isNaN(parsed) || parsed < 0)) {
-      setMarginError('Giá vốn phải là số không âm (hoặc để trống để xóa).')
+      setMarginError(translateLabel('advisorText.text40f366b4a5'))
       return
     }
     const existingItem = marginResult?.items?.find(i => i.skuId === skuId)
@@ -653,7 +653,7 @@ export default function ApiInsights() {
       setTimeout(() => setSavedCostSkuId(curr => (curr === skuId ? null : curr)), 1800)
       await fetchMarginCheck()
     } catch (error) {
-      setMarginError(error?.message || 'Không thể lưu giá vốn SKU.')
+      setMarginError(error?.message || translateLabel('advisorText.text4874101db9'))
     } finally {
       setSavingCostSkuId(null)
     }
@@ -722,9 +722,9 @@ export default function ApiInsights() {
       }
       const refreshed = await insightsApi.advisor.planningConfigs()
       setPlanningConfigs(refreshed)
-      setConfigMessage('Đã lưu tham số. Nhấn “Tạo phân tích mới” để áp dụng vào đề xuất tồn kho.')
+      setConfigMessage(translateLabel('advisorText.text39820b5a82'))
     } catch (error) {
-      setConfigError(error?.message || 'Không thể lưu tham số nhập hàng.')
+      setConfigError(error?.message || translateLabel('advisorText.text8c1e2d41b6'))
     } finally {
       setSavingConfig(false)
     }
@@ -738,7 +738,7 @@ export default function ApiInsights() {
       const detail = await insightsApi.advisor.getConversation(id)
       setChatMessages(detail?.messages || [])
     } catch (error) {
-      setChatError(error?.message || 'Không thể tải lịch sử tin nhắn.')
+      setChatError(error?.message || translateLabel('advisorText.text84377aa237'))
     } finally {
       setLoadingMessages(false)
     }
@@ -768,7 +768,7 @@ export default function ApiInsights() {
         setProRequired(true)
         setChatOpen(false)
       } else {
-        setChatError(error?.message || 'Không thể tải danh sách cuộc trò chuyện.')
+        setChatError(error?.message || translateLabel('advisorText.text317bc48c83'))
       }
     } finally {
       setLoadingConversations(false)
@@ -801,7 +801,7 @@ export default function ApiInsights() {
         setChatDraft('')
       }
     } catch (error) {
-      setChatError(error?.message || 'Không thể tạo cuộc trò chuyện mới.')
+      setChatError(error?.message || translateLabel('advisorText.text29e14c27ac'))
     }
   }
 
@@ -821,7 +821,7 @@ export default function ApiInsights() {
         }
       }
     } catch (error) {
-      setChatError(error?.message || 'Không thể xóa cuộc trò chuyện.')
+      setChatError(error?.message || translateLabel('advisorText.textb9f10c287a'))
     }
   }
 
@@ -849,11 +849,11 @@ export default function ApiInsights() {
       setChatDraft('')
     } catch (error) {
       if (error?.status === 503 || error?.code === 'AI_LLM_NOT_CONFIGURED') {
-        setChatError('OmniKat hiện chưa sẵn sàng trên máy chủ. Vui lòng thử lại sau.')
+        setChatError(translateLabel('advisorText.text5fd8812fb3'))
       } else if (error?.status === 429 || error?.code === 'AI_LLM_RATE_LIMITED') {
-        setChatError('OmniKat đang tạm thời quá tải. Vui lòng chờ ít phút rồi gửi lại.')
+        setChatError(translateLabel('advisorText.text0eea0958a0'))
       } else {
-        setChatError(error?.message || 'Không thể gửi tin nhắn tới OmniKat.')
+        setChatError(error?.message || translateLabel('advisorText.text6d83ef4ffe'))
       }
     } finally {
       setSendingChat(false)
@@ -866,15 +866,11 @@ export default function ApiInsights() {
         <div className={styles.advHeader}>
           <div>
             <h1>{t('portal.nav.items.aiInsights')}</h1>
-            <p>{t('insights.advisor.subtitlePro')}</p>
           </div>
         </div>
-        <section className={styles.advisorProGate} role="region" aria-label={t('insights.advisor.proGateAria')}>
-          <span><Lock size={24} /></span>
-          <h3>{t('insights.advisor.proGateTitle')}</h3>
-          <p>{t('insights.advisor.proGateDesc')}</p>
-          <Link to="/merchant/billing">{t('insights.advisor.proGateCta')} <ArrowUpRight size={16} /></Link>
-        </section>
+        <WorkspaceState kind="upgrade" label={t('insights.advisor.proGateAria')} title={t('insights.advisor.proGateTitle')} description={t('insights.advisor.proGateDesc')}>
+          <Button asChild><Link to="/merchant/billing">{t('insights.advisor.proGateCta')} <ArrowUpRight size={16} aria-hidden="true" /></Link></Button>
+        </WorkspaceState>
       </div>
     )
   }
@@ -935,8 +931,6 @@ export default function ApiInsights() {
         </div>
       )}
 
-      {loading && <LoadingState title={t('insights.common.loadingDots')} />}
-
       {/* Compact KPI Strip */}
       {snapshot && (
         <section className={styles.advKpiGrid} aria-label={t('insights.advisor.kpiStripAria')}>
@@ -978,6 +972,8 @@ export default function ApiInsights() {
         <button
           type="button"
           role="tab"
+          data-liquid-glass-tab=""
+          data-gradient-rim={activeTab === 'inventory' ? '' : undefined}
           aria-selected={activeTab === 'inventory'}
           className={`${styles.advTab} ${activeTab === 'inventory' ? styles.advTabActive : ''}`}
           onClick={() => switchTab('inventory')}
@@ -992,6 +988,8 @@ export default function ApiInsights() {
         <button
           type="button"
           role="tab"
+          data-liquid-glass-tab=""
+          data-gradient-rim={activeTab === 'margin' ? '' : undefined}
           aria-selected={activeTab === 'margin'}
           className={`${styles.advTab} ${activeTab === 'margin' ? styles.advTabActive : ''}`}
           onClick={() => switchTab('margin')}
@@ -1006,6 +1004,8 @@ export default function ApiInsights() {
         <button
           type="button"
           role="tab"
+          data-liquid-glass-tab=""
+          data-gradient-rim={activeTab === 'simulator' ? '' : undefined}
           aria-selected={activeTab === 'simulator'}
           className={`${styles.advTab} ${activeTab === 'simulator' ? styles.advTabActive : ''}`}
           onClick={() => switchTab('simulator')}
@@ -1021,28 +1021,30 @@ export default function ApiInsights() {
         ]} />
       </div>
 
+      {loading && <LoadingState title={t('insights.common.loadingDots')} />}
+
       {/* ==================== TAB 1: INVENTORY & REORDER ==================== */}
       {activeTab === 'inventory' && (
         !loading && !snapshot ? (
           <section className={styles.advisorSnapshotEmpty}>
             <span><Sparkles size={22} /></span>
-            <h3>Chưa có báo cáo tồn kho</h3>
-            <p>Chọn kỳ dữ liệu phía trên rồi tạo phân tích. Báo cáo sẽ được lưu vào cơ sở dữ liệu SmartOmni để bạn xem lại khi quay lại trang.</p>
-            <button type="button" disabled={generating} onClick={generateSnapshot}><Sparkles size={15} /> Tạo phân tích đầu tiên</button>
+            <h3>{translateLabel('advisorText.text3d1e3677a3')}</h3>
+            <p>{translateLabel('advisorText.text7fd59fae1a')}</p>
+            <button type="button" disabled={generating} onClick={generateSnapshot}><Sparkles size={15} />{' '}{translateLabel('advisorText.text9aa249500f')}</button>
           </section>
         ) : snapshot ? (
           <div className={styles.advisorInventoryBody}>
             {(Number(period) !== snapshot.periodDays || includeCalendarUplift !== snapshot.includeCalendarUplift) && (
               <div className={styles.advisorSnapshotNotice}>
                 <Clock3 size={15} />
-                <span>Đang xem bản đã lưu cho {snapshot.periodDays} ngày ({snapshot.includeCalendarUplift ? 'có tính Lịch sale' : 'không tính Lịch sale'}). Nhấn “Tạo phân tích mới” để cập nhật theo bộ lọc hiện tại.</span>
+                <span>{translateLabel('advisorText.text283cf25c1d')}{' '}{snapshot.periodDays}{' '}{translateLabel('advisorText.text795f25ca75')}{snapshot.includeCalendarUplift ? translateLabel('advisorText.textc51739b3e3') : translateLabel('advisorText.text17e8ddd038')}{translateLabel('advisorText.textcc113f936c')}</span>
               </div>
             )}
 
             {snapshot.partialHistory && (
               <div className={styles.advisorSnapshotNotice}>
                 <Clock3 size={15} />
-                <span>Gian hàng có {snapshot.effectiveDays} ngày lịch sử đơn hàng, nên tốc độ bán được tính trên thực tế {snapshot.effectiveDays} ngày.</span>
+                <span>{translateLabel('advisorText.textb3daf7e233')}{' '}{snapshot.effectiveDays}{' '}{translateLabel('advisorText.textaf80727b29')}{' '}{snapshot.effectiveDays}{' '}{translateLabel('advisorText.text94fddc0faa')}</span>
               </div>
             )}
 
@@ -1051,12 +1053,12 @@ export default function ApiInsights() {
                 <div>
                   <CalendarDays size={16} />
                   <span>
-                    <strong>{snapshot.upcomingEvents.length} sự kiện Lịch sale ảnh hưởng chu kỳ nhập hàng:</strong>{' '}
+                    <strong>{snapshot.upcomingEvents.length}{' '}{translateLabel('advisorText.text37c9612998')}</strong>{' '}
                     {snapshot.upcomingEvents.slice(0, 3).map(ev => `${ev.name} (+${decimal(ev.upliftPct)}%)`).join(', ')}
-                    {snapshot.upcomingEvents.length > 3 ? ` và ${snapshot.upcomingEvents.length - 3} sự kiện khác` : ''}.
+                    {snapshot.upcomingEvents.length > 3 ? translateLabel('advisorText.text6ede8903b4', { v0: snapshot.upcomingEvents.length - 3 }) : ''}.
                   </span>
                 </div>
-                <Link to="/merchant/insights/sales-calendar">Mở Lịch sale &amp; sự kiện <ArrowUpRight size={14} /></Link>
+                <Link to="/merchant/insights/sales-calendar">{translateLabel('advisorText.text63e3c2a876')}{' '}<ArrowUpRight size={14} /></Link>
               </div>
             )}
 
@@ -1064,8 +1066,7 @@ export default function ApiInsights() {
               <div className={styles.advisorUnmappedNotice} role="status">
                 <AlertTriangle size={16} />
                 <span>
-                  <strong>{number(snapshot.summary.unmappedUnits)} sản phẩm chưa khớp SKU</strong> · {number(snapshot.summary.unmappedOrderLines)} dòng đơn trong kỳ.
-                </span>
+                  <strong>{number(snapshot.summary.unmappedUnits)}{' '}{translateLabel('advisorText.text48087645f8')}</strong> · {number(snapshot.summary.unmappedOrderLines)}{' '}{translateLabel('advisorText.text6c164b394e')}{' '}</span>
               </div>
             )}
 
@@ -1073,29 +1074,28 @@ export default function ApiInsights() {
               <section className={`${styles.advisorPriority} ${styles.advisorPriorityCompact}`}>
                 <div className={styles.advisorPriorityMain}>
                   <div className={styles.advisorPriorityTop}>
-                    <span className={styles.advisorPriorityLabel}>
+                    <span className={`${styles.advisorPriorityLabel} ${priority.suggestedReorderQty > 0 ? '' : styles.advisorPriorityBestSeller}`}>
                       {priority.suggestedReorderQty > 0 ? (
-                        <><AlertTriangle size={15} /> Ưu tiên nhập hàng</>
+                        <><AlertTriangle size={15} />{' '}{translateLabel('advisorText.textee9e3df7cf')}</>
                       ) : (
-                        <><TrendingUp size={15} /> Bán chạy nhất</>
+                        <><TrendingUp size={15} />{' '}{translateLabel('advisorText.text4be5db61c0')}</>
                       )}
                     </span>
                     <span className={priority.suggestedReorderQty > 0 ? styles.advisorRisk : styles.advisorRiskOk}>
-                      <i /> {priority.suggestedReorderQty > 0 ? 'Cần xem xét nhập' : 'Tồn kho ổn định'}
+                      <i /> {priority.suggestedReorderQty > 0 ? translateLabel('advisorText.text09a4b34748') : translateLabel('advisorText.text30c860f78f')}
                     </span>
                   </div>
                   <h3>{priority.name}</h3>
                   <div className={styles.advisorEvidence}>
                     <span>{priority.skuCode}</span>
-                    <span>Tồn {number(priority.available)} sp</span>
-                    {priority.coverDays != null && <span>Đủ ~{decimal(priority.coverDays)} ngày</span>}
+                    <span>{translateLabel('advisorText.text2565425a8d')}{' '}{number(priority.available)} sp</span>
+                    {priority.coverDays != null && <span>{translateLabel('advisorText.text6e49a38737')}{decimal(priority.coverDays)}{' '}{translateLabel('advisorText.text8ccdd04078')}</span>}
                   </div>
                 </div>
                 <div className={styles.advisorPriorityStat}>
-                  <span>Đề xuất nhập</span>
+                  <span>{translateLabel('advisorText.textfdbc69599c')}</span>
                   <strong className={styles.advisorMetric} data-tone={priority.suggestedReorderQty > 0 ? 'today' : 'success'}>{number(priority.suggestedReorderQty)} <small>sp</small></strong>
-                  <button type="button" style={{ fontSize: 12.5 }} onClick={() => setDrawerSkuId(priority.skuId)}>
-                    Xem chi tiết <ArrowUpRight size={14} />
+                  <button type="button" style={{ fontSize: 12.5 }} onClick={() => setDrawerSkuId(priority.skuId)}>{' '}{translateLabel('advisorText.texte30c937169')}{' '}<ArrowUpRight size={14} />
                   </button>
                 </div>
               </section>
@@ -1104,10 +1104,10 @@ export default function ApiInsights() {
             <section className={styles.advCard}>
               <div className={styles.advCardHead}>
                 <div>
-                  <h3>Tồn kho &amp; nhập hàng <span className={styles.advisorInventoryCount}>({number(filteredInventoryProducts.length)} SKU)</span></h3>
+                  <h3>{translateLabel('advisorText.text722680f054')}{' '}<span className={styles.advisorInventoryCount}>({number(filteredInventoryProducts.length)} SKU)</span></h3>
                   <details className={styles.advisorInventoryGuide}>
                     <summary>{pick('Hướng dẫn', 'Guide')}</summary>
-                    <p>Tồn khả dụng = tồn kho trừ giữ chỗ, dùng chung cho Shopee và TikTok Shop. Chọn một SKU để xem tốc độ bán từng sàn, tác động Lịch sale, công thức và tham số nhập hàng.</p>
+                    <p>{translateLabel('advisorText.text6a0514b78a')}</p>
                   </details>
                 </div>
                 <div className={styles.advisorMarketplaceMarks}>
@@ -1120,24 +1120,24 @@ export default function ApiInsights() {
                 <div className={styles.advSearchBox}>
                   <Search size={15} />
                   <input
-                    aria-label="Tìm SKU hoặc tên sản phẩm"
-                    placeholder="Tìm theo mã SKU hoặc tên sản phẩm..."
+                    aria-label={translateLabel('advisorText.texteebdbc8008')}
+                    placeholder={translateLabel('advisorText.texta18ba0e0c0')}
                     value={inventorySearch}
-                    onChange={e => setInventorySearch(e.target.value)}
+                    onChange={e => { setInventorySearch(e.target.value); setInventoryPage(1) }}
                   />
                 </div>
                 <div className={styles.advPills}>
                   {[
-                    ['ALL', `Tất cả (${products.length})`],
-                    ['URGENT', `Gấp (${urgentProducts.length})`],
-                    ['WARNING', `Cần nhập (${warningProducts.length})`],
-                    ['OK', `Ổn định (${products.length - warningProducts.length})`],
+                    ['ALL', translateLabel('advisorText.texta8f9312756', { v0: products.length })],
+                    ['URGENT', translateLabel('advisorText.text260953d78c', { v0: urgentProducts.length })],
+                    ['WARNING', translateLabel('advisorText.text884378466f', { v0: warningProducts.length })],
+                    ['OK', translateLabel('advisorText.textdb1b1355eb', { v0: products.length - warningProducts.length })],
                   ].map(([key, label]) => (
                     <button
                       key={key}
                       type="button"
                       className={`${styles.advPill} ${inventoryFilter === key ? styles.advPillActive : ''}`}
-                      onClick={() => setInventoryFilter(key)}
+                      onClick={() => { setInventoryFilter(key); setInventoryPage(1) }}
                     >
                       {label}
                     </button>
@@ -1149,13 +1149,13 @@ export default function ApiInsights() {
                 <table className={styles.advTable}>
                   <thead>
                     <tr>
-                      <th>SKU &amp; Sản phẩm</th>
-                      <th className={styles.advNum}>Tồn khả dụng</th>
-                      <th className={styles.advNum}>Bán / ngày</th>
-                      <th className={styles.advNum}>Còn đủ</th>
-                      <th className={styles.advNum}>Điểm đặt lại</th>
-                      <th className={styles.advNum}>Đề xuất nhập</th>
-                      <th>Trạng thái</th>
+                      <th>{translateLabel('advisorText.text6b82bd6916')}</th>
+                      <th className={styles.advNum}>{translateLabel('advisorText.textf180c9a89e')}</th>
+                      <th className={styles.advNum}>{translateLabel('advisorText.text70f048432c')}</th>
+                      <th className={styles.advNum}>{translateLabel('advisorText.textfad002eea6')}</th>
+                      <th className={styles.advNum}>{translateLabel('advisorText.text2fa3b9fc35')}</th>
+                      <th className={styles.advNum}>{translateLabel('advisorText.textfdbc69599c')}</th>
+                      <th>{translateLabel('advisorText.texte03c1401e3')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1172,7 +1172,7 @@ export default function ApiInsights() {
                             <div className={styles.advSkuCell}>
                               <strong>{product.name}</strong>
                               <span>
-                                {product.skuCode} · Đã bán {number(product.unitsSold)} sp (SP {number(product.shopeeUnits)} · TT {number(product.tiktokUnits)})
+                                {product.skuCode}{' '}{translateLabel('advisorText.textb340badfc7')}{' '}{number(product.unitsSold)} sp (SP {number(product.shopeeUnits)} · TT {number(product.tiktokUnits)})
                                 {product.appliedEventNames?.length ? ` · +${decimal((product.eventMultiplier - 1) * 100)}% sale` : ''}
                               </span>
                             </div>
@@ -1180,7 +1180,7 @@ export default function ApiInsights() {
                           <td className={styles.advNum}><strong>{number(product.available)}</strong> sp</td>
                           <td className={styles.advNum}>{decimal(product.effectiveVelocity)} sp</td>
                           <td className={styles.advNum} style={{ color: isUrgent ? '#b91c1c' : undefined, fontWeight: isUrgent ? 700 : 500 }}>
-                            {product.coverDays != null ? `${decimal(product.coverDays)} ngày` : '—'}
+                            {product.coverDays != null ? translateLabel('advisorText.text9037f8ff70', { v0: decimal(product.coverDays) }) : '—'}
                           </td>
                           <td className={styles.advNum}>{number(product.reorderPoint)} sp</td>
                           <td className={styles.advNum}>
@@ -1188,11 +1188,11 @@ export default function ApiInsights() {
                           </td>
                           <td>
                             {isUrgent ? (
-                              <StatusBadge tone="error">Gấp · thiếu {decimal(Math.abs(product.daysPastLeadTime))} ngày</StatusBadge>
+                              <StatusBadge tone="error">{translateLabel('advisorText.text826498ebe1')}{' '}{decimal(Math.abs(product.daysPastLeadTime))}{' '}{translateLabel('advisorText.text8ccdd04078')}</StatusBadge>
                             ) : needsReorder ? (
-                              <StatusBadge tone="warning">Cần nhập</StatusBadge>
+                              <StatusBadge tone="warning">{translateLabel('advisorText.textb4689e6e32')}</StatusBadge>
                             ) : (
-                              <StatusBadge tone="success">Ổn định</StatusBadge>
+                              <StatusBadge tone="success">{translateLabel('advisorText.texta3b55fa01e')}</StatusBadge>
                             )}
                           </td>
                         </tr>
@@ -1200,9 +1200,7 @@ export default function ApiInsights() {
                     })}
                     {!filteredInventoryProducts.length && (
                       <tr>
-                        <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: 'var(--color-muted-foreground)' }}>
-                          Không tìm thấy SKU nào khớp bộ lọc hiện tại.
-                        </td>
+                        <td colSpan={7} style={{ textAlign: 'center', padding: 28, color: 'var(--color-muted-foreground)' }}>{' '}{translateLabel('advisorText.text7595f6b5d1')}{' '}</td>
                       </tr>
                     )}
                   </tbody>
@@ -1225,19 +1223,19 @@ export default function ApiInsights() {
         <section className={`${styles.advCard} ${styles.advMarginCard}`}>
           <div className={styles.advCardHead}>
             <div>
-              <h3>Ước tính lợi nhuận</h3>
+              <h3>{translateLabel('advisorText.text0b137dcf84')}</h3>
               <details className={styles.advisorInventoryGuide}>
                 <summary>{pick('Hướng dẫn', 'Guide')}</summary>
-                <p>Sử dụng giá niêm yết đồng bộ trực tiếp từ Shopee &amp; TikTok Shop, phí sàn thực tế từ lịch sử đối soát và giá vốn (COGS) dùng chung cho mỗi SKU. Bạn có thể gõ trực tiếp giá vốn ngay trên bảng.</p>
+                <p>{translateLabel('advisorText.text782bfe10a9')}</p>
               </details>
             </div>
             <div className={styles.advMarginActions}>
               <WorkspaceFilter
-                label="Sàn bán hàng"
+                label={translateLabel('advisorText.text7b5499f70b')}
                 value={marginPlatform}
-                onChange={setMarginPlatform}
+                onChange={value => { setMarginPlatform(value); setMarginPage(1) }}
                 options={[
-                  { value: 'ALL', label: 'So sánh 2 sàn', icon: <><MarketplaceLogo marketplace="shopee" size={16} decorative /><MarketplaceLogo marketplace="tiktok" size={16} decorative /></> },
+                  { value: 'ALL', label: translateLabel('advisorText.textbc9e055e2a'), icon: <><MarketplaceLogo marketplace="shopee" size={16} decorative /><MarketplaceLogo marketplace="tiktok" size={16} decorative /></> },
                   { value: 'SHOPEE', label: 'Shopee', icon: <MarketplaceLogo marketplace="shopee" size={16} decorative /> },
                   { value: 'TIKTOK_SHOP', label: 'TikTok Shop', icon: <MarketplaceLogo marketplace="tiktok" size={16} decorative /> },
                 ]}
@@ -1245,19 +1243,18 @@ export default function ApiInsights() {
               <button
                 type="button"
                 className={styles.advisorSecondaryBtn}
-                onClick={() => openChat(`Mình định chạy giảm giá ${marginDiscount}% (${platformLabel(marginPlatform)}). Dựa trên giá bán từng sàn, phí sàn thực tế và giá vốn hiện tại, những SKU nào nên chạy và mức giảm an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)}
+                onClick={() => openChat(translateLabel('advisorText.text1d79458600', { v0: marginDiscount, v1: platformLabel(marginPlatform) }))}
               >
-                <MessageCircle size={14} /> Hỏi OmniKat tư vấn mức giảm
-              </button>
+                <MessageCircle size={14} />{' '}{translateLabel('advisorText.text70eeccb499')}{' '}</button>
             </div>
           </div>
 
           <div className={styles.advDiscountPanel}>
             <div className={styles.advDiscountRow}>
               <div className={styles.advSliderWrap}>
-                <span style={{ fontWeight: 700, color: 'var(--color-foreground)', whiteSpace: 'nowrap' }}>Mức giảm giá dự kiến</span>
+                <span style={{ fontWeight: 700, color: 'var(--color-foreground)', whiteSpace: 'nowrap' }}>{translateLabel('advisorText.text5697d24312')}</span>
                 <input
-                  aria-label="Mức giảm giá dự kiến (%)"
+                  aria-label={translateLabel('advisorText.text7e7ece9494')}
                   type="range"
                   min={0}
                   max={70}
@@ -1275,7 +1272,7 @@ export default function ApiInsights() {
                     className={`${styles.advPill} ${marginDiscount === p ? styles.advPillActive : ''}`}
                     onClick={() => setMarginDiscount(p)}
                   >
-                    {p === 0 ? 'Giá gốc' : `-${p}%`}
+                    {p === 0 ? translateLabel('advisorText.text70f6ecdea1') : `-${p}%`}
                   </button>
                 ))}
               </div>
@@ -1283,23 +1280,21 @@ export default function ApiInsights() {
 
             <div className={styles.advFeeStrip}>
               <span className={styles.advFeeChip}>
-                <MarketplaceLogo marketplace="shopee" size={14} decorative />
-                Phí Shopee: {marginResult ? `${decimal(marginResult.shopeeFeeRatePct)}%` : '—'}
-                {marginResult?.shopeeFeeRateSource === 'FINANCE_SNAPSHOTS' ? ' (thực tế)' : ' (mặc định)'}
+                <MarketplaceLogo marketplace="shopee" size={14} decorative />{' '}{translateLabel('advisorText.text4ee22ee37a')}{' '}{marginResult ? `${decimal(marginResult.shopeeFeeRatePct)}%` : '—'}
+                {marginResult?.shopeeFeeRateSource === 'FINANCE_SNAPSHOTS' ? translateLabel('advisorText.text653373b539') : translateLabel('advisorText.textabb648673a')}
               </span>
               <span className={styles.advFeeChip}>
-                <MarketplaceLogo marketplace="tiktok" size={14} decorative />
-                Phí TikTok: {marginResult ? `${decimal(marginResult.tiktokFeeRatePct)}%` : '—'}
-                {marginResult?.tiktokFeeRateSource === 'FINANCE_SNAPSHOTS' ? ' (thực tế)' : ' (mặc định)'}
+                <MarketplaceLogo marketplace="tiktok" size={14} decorative />{' '}{translateLabel('advisorText.textb8c846edef')}{' '}{marginResult ? `${decimal(marginResult.tiktokFeeRatePct)}%` : '—'}
+                {marginResult?.tiktokFeeRateSource === 'FINANCE_SNAPSHOTS' ? translateLabel('advisorText.text653373b539') : translateLabel('advisorText.textabb648673a')}
               </span>
               <label className={styles.advCustomFee}>
-                <span>Giả định phí sàn tùy chỉnh (%):</span>
+                <span>{translateLabel('advisorText.textb5799e16c5')}</span>
                 <input
                   type="number"
                   min={0}
                   max={50}
                   step="0.5"
-                  placeholder="Tự động"
+                  placeholder={translateLabel('advisorText.text31dcad619d')}
                   value={marginCustomFee}
                   onChange={e => setMarginCustomFee(e.target.value)}
                   style={{ width: 88, height: 32, padding: '0 8px', border: '1px solid var(--color-input)', borderRadius: 7, fontSize: 12.5 }}
@@ -1312,22 +1307,22 @@ export default function ApiInsights() {
             <div className={styles.advSearchBox}>
               <Search size={15} />
               <input
-                aria-label="Tìm SKU trong bảng lợi nhuận"
-                placeholder="Tìm mã SKU hoặc tên sản phẩm..."
+                aria-label={translateLabel('advisorText.texta5de526ae2')}
+                placeholder={translateLabel('advisorText.textbd6e3d682e')}
                 value={marginSearch}
-                onChange={e => setMarginSearch(e.target.value)}
+                onChange={e => { setMarginSearch(e.target.value); setMarginPage(1) }}
               />
             </div>
             <WorkspaceFilter
-              label="Đánh giá lợi nhuận"
+              label={translateLabel('advisorText.text0647ad4f37')}
               value={marginStatusFilter}
-              onChange={setMarginStatusFilter}
+              onChange={value => { setMarginStatusFilter(value); setMarginPage(1) }}
               options={[
-                { value: 'ALL', label: `Tất cả đánh giá (${marginResult?.items?.length || 0})` },
-                { value: 'LOSS_RISK', label: `Nguy cơ lỗ (${marginResult?.lossRiskCount || 0})` },
-                { value: 'LOW_MARGIN', label: `Biên mỏng <10% (${marginResult?.lowMarginCount || 0})` },
-                { value: 'SAFE', label: `An toàn (${marginResult?.safeCount || 0})` },
-                { value: 'MISSING_COST_PRICE', label: `Chưa có giá vốn (${marginResult?.missingCostCount || 0})` },
+                { value: 'ALL', label: translateLabel('advisorText.textf57cf309e9', { v0: marginResult?.items?.length || 0 }) },
+                { value: 'LOSS_RISK', label: translateLabel('advisorText.text836dc9fc02', { v0: marginResult?.lossRiskCount || 0 }) },
+                { value: 'LOW_MARGIN', label: translateLabel('advisorText.text2e83c08ca2', { v0: marginResult?.lowMarginCount || 0 }) },
+                { value: 'SAFE', label: translateLabel('advisorText.textc873a178a5', { v0: marginResult?.safeCount || 0 }) },
+                { value: 'MISSING_COST_PRICE', label: translateLabel('advisorText.texta34b487df6', { v0: marginResult?.missingCostCount || 0 }) },
               ]}
             />
           </div>
@@ -1338,8 +1333,8 @@ export default function ApiInsights() {
             <table className={styles.advTable}>
               <thead>
                 <tr>
-                  <th>SKU &amp; Sản phẩm</th>
-                  <th className={styles.advNum}>Giá vốn / sp (gõ để lưu)</th>
+                  <th>{translateLabel('advisorText.text6b82bd6916')}</th>
+                  <th className={styles.advNum}>{translateLabel('advisorText.text178a957a01')}</th>
                   {(marginPlatform === 'ALL' || marginPlatform === 'SHOPEE') && (
                     <th>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
@@ -1354,8 +1349,8 @@ export default function ApiInsights() {
                       </span>
                     </th>
                   )}
-                  <th className={styles.advNum}>Giảm tối đa hòa vốn</th>
-                  <th>Đánh giá</th>
+                  <th className={styles.advNum}>{translateLabel('advisorText.text8ea3a8165c')}</th>
+                  <th>{translateLabel('advisorText.textd0170783fe')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1369,18 +1364,18 @@ export default function ApiInsights() {
                           <strong>{item.name}</strong>
                           <span>
                             {item.skuCode}
-                            {isUnmappedBoth ? ` · Giá tham khảo nội bộ: ${currency(item.basePrice)}` : ''}
+                            {isUnmappedBoth ? translateLabel('advisorText.text1a988ec83c', { v0: currency(item.basePrice) }) : ''}
                           </span>
                         </div>
                       </td>
                       <td className={styles.advNum}>
                         <div className={styles.advInlineCost}>
                           <input
-                            aria-label={`Giá vốn ${item.skuCode}`}
+                            aria-label={translateLabel('advisorText.text0567d48b81', { v0: item.skuCode })}
                             type="number"
                             min={0}
                             step={1000}
-                            placeholder="Nhập giá vốn"
+                            placeholder={translateLabel('advisorText.textafa2bbfa8c')}
                             disabled={savingCostSkuId === item.skuId}
                             value={costDrafts[item.skuId] ?? ''}
                             onChange={e => setCostDrafts(prev => ({ ...prev, [item.skuId]: e.target.value }))}
@@ -1393,8 +1388,7 @@ export default function ApiInsights() {
                       {(marginPlatform === 'ALL' || marginPlatform === 'SHOPEE') && (
                         <td>
                           {isUnmappedBoth && marginPlatform === 'ALL' ? (
-                            <span className={styles.advChannelSub}>
-                              Nội bộ: {currency(item.discountedPrice)} → <strong style={{ color: meta.color }}>{item.netProfitPerUnit != null ? `${currency(item.netProfitPerUnit)} (${decimal(item.netMarginPct)}%)` : '—'}</strong>
+                            <span className={styles.advChannelSub}>{' '}{translateLabel('advisorText.text82458d31cf')}{' '}{currency(item.discountedPrice)} → <strong style={{ color: meta.color }}>{item.netProfitPerUnit != null ? `${currency(item.netProfitPerUnit)} (${decimal(item.netMarginPct)}%)` : '—'}</strong>
                             </span>
                           ) : (
                             <ChannelMarginCell detail={item.shopee} />
@@ -1404,7 +1398,7 @@ export default function ApiInsights() {
                       {(marginPlatform === 'ALL' || marginPlatform === 'TIKTOK_SHOP') && (
                         <td>
                           {isUnmappedBoth && marginPlatform === 'ALL' ? (
-                            <StatusBadge tone="warning">Chưa liên kết</StatusBadge>
+                            <StatusBadge tone="warning">{translateLabel('advisorText.textfc7b0380fd')}</StatusBadge>
                           ) : (
                             <ChannelMarginCell detail={item.tiktok} />
                           )}
@@ -1425,16 +1419,12 @@ export default function ApiInsights() {
                 })}
                 {!marginLoading && !filteredMarginItems.length && (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--color-muted-foreground)' }}>
-                      Không có SKU nào khớp bộ lọc.
-                    </td>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--color-muted-foreground)' }}>{' '}{translateLabel('advisorText.textf99b5d2e5e')}{' '}</td>
                   </tr>
                 )}
                 {marginLoading && !marginResult && (
                   <tr>
-                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--color-muted-foreground)' }}>
-                      Đang tính biên lợi nhuận cho từng sàn...
-                    </td>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--color-muted-foreground)' }}>{' '}{translateLabel('advisorText.text7e04acf114')}{' '}</td>
                   </tr>
                 )}
               </tbody>
@@ -1469,38 +1459,36 @@ export default function ApiInsights() {
           >
             <div className={styles.advScenarioSelects}>
               <div className={styles.advScenarioField}>
-                <span>Sự kiện Lịch sale</span>
-                <WorkspaceFilter label="Sự kiện Lịch sale" value={selectedEventKey || '__CUSTOM__'}
+                <span>{translateLabel('advisorText.text4f365c6298')}</span>
+                <WorkspaceFilter label={translateLabel('advisorText.text4f365c6298')} value={selectedEventKey || '__CUSTOM__'}
                   onChange={value => applyCalendarEventToSimulator(value === '__CUSTOM__' ? '' : value, false)}
                   options={[
-                    { value: '__CUSTOM__', label: 'Kịch bản tùy chỉnh' },
+                    { value: '__CUSTOM__', label: translateLabel('advisorText.text30d9714055') },
                     ...calendarEvents.map(ev => ({ value: ev.eventKey, label: `${ev.name} (${platformLabel(ev.platform)} · +${decimal(ev.effectiveUpliftPct ?? ev.prediction?.predictedUpliftPct)}%)` })),
                   ]} />
               </div>
               <div className={styles.advScenarioField}>
-                <span>Sàn chạy chiến dịch</span>
-                <WorkspaceFilter label="Sàn chạy chiến dịch" value={whatIfPlatform} onChange={setWhatIfPlatform}
+                <span>{translateLabel('advisorText.textb6f96ec204')}</span>
+                <WorkspaceFilter label={translateLabel('advisorText.textb6f96ec204')} value={whatIfPlatform} onChange={setWhatIfPlatform}
                   options={[
-                    { value: 'BOTH', label: 'Cả hai sàn', icon: <><MarketplaceLogo marketplace="shopee" size={16} decorative /><MarketplaceLogo marketplace="tiktok" size={16} decorative /></> },
+                    { value: 'BOTH', label: translateLabel('advisorText.textde956a1e2b'), icon: <><MarketplaceLogo marketplace="shopee" size={16} decorative /><MarketplaceLogo marketplace="tiktok" size={16} decorative /></> },
                     { value: 'SHOPEE', label: 'Shopee', icon: <MarketplaceLogo marketplace="shopee" size={16} decorative /> },
                     { value: 'TIKTOK_SHOP', label: 'TikTok Shop', icon: <MarketplaceLogo marketplace="tiktok" size={16} decorative /> },
                   ]} />
               </div>
               <div className={styles.advScenarioField}>
-                <span>Phạm vi SKU</span>
-                <WorkspaceFilter label="Phạm vi SKU" value={whatIfSkuId || '__TOP__'}
+                <span>{translateLabel('advisorText.text170c983398')}</span>
+                <WorkspaceFilter label={translateLabel('advisorText.text170c983398')} value={whatIfSkuId || '__TOP__'}
                   onChange={value => setWhatIfSkuId(value === '__TOP__' ? '' : value)}
                   options={[
-                    { value: '__TOP__', label: 'Top 15 SKU đang bán' },
+                    { value: '__TOP__', label: translateLabel('advisorText.text481eb16c9a') },
                     ...products.map(product => ({ value: String(product.skuId), label: `${product.skuCode} · ${product.name}` })),
                   ]} />
               </div>
             </div>
 
             <div className={styles.advScenarioNumbers}>
-              <label className={styles.advScenarioField}>
-                Tăng nhu cầu (%)
-                <input
+              <label className={styles.advScenarioField}>{' '}{translateLabel('advisorText.text59a7596aeb')}{' '}<input
                   type="number"
                   min={0}
                   max={500}
@@ -1509,9 +1497,7 @@ export default function ApiInsights() {
                   onChange={e => setWhatIfUplift(e.target.value)}
                 />
               </label>
-              <label className={styles.advScenarioField}>
-                Số ngày sale
-                <input
+              <label className={styles.advScenarioField}>{' '}{translateLabel('advisorText.text861517506a')}{' '}<input
                   type="number"
                   min={1}
                   max={30}
@@ -1519,9 +1505,7 @@ export default function ApiInsights() {
                   onChange={e => setWhatIfDays(e.target.value)}
                 />
               </label>
-              <label className={styles.advScenarioField}>
-                Giảm giá (%)
-                <input
+              <label className={styles.advScenarioField}>{' '}{translateLabel('advisorText.text58daf07d0f')}{' '}<input
                   type="number"
                   min={0}
                   max={100}
@@ -1533,23 +1517,21 @@ export default function ApiInsights() {
             </div>
             <div className={styles.advScenarioActions}>
               <button type="submit" className={styles.advisorGenerateButton} disabled={whatIfLoading}>
-                <Sparkles size={15} /> {whatIfLoading ? 'Đang mô phỏng...' : 'Chạy mô phỏng'}
+                <Sparkles size={15} /> {whatIfLoading ? translateLabel('advisorText.text9545b8724f') : translateLabel('advisorText.text7a74ee1cb2')}
               </button>
               <button
                 type="button"
                 className={styles.advisorSecondaryBtn}
                 onClick={() => openChat(
-                  `Mình đang giả lập chiến dịch ${selectedCalEvent ? `"${selectedCalEvent.name}"` : 'tùy chỉnh'} trên ${platformLabel(whatIfPlatform)} trong ${whatIfDays} ngày với mức tăng nhu cầu +${whatIfUplift}% và giảm giá ${whatIfDiscount}%. Shop có nên chạy kịch bản này không, cần nhập thêm SKU nào trước và nên giữ mức giảm bao nhiêu trên mỗi sàn?`
+                  translateLabel('advisorText.text1528ee18c0', { v0: selectedCalEvent ? `"${selectedCalEvent.name}"` : 'tùy chỉnh', v1: platformLabel(whatIfPlatform), v2: whatIfDays, v3: whatIfUplift, v4: whatIfDiscount })
                 )}
               >
-                <MessageCircle size={14} /> Hỏi OmniKat
-              </button>
+                <MessageCircle size={14} />{' '}{translateLabel('advisorText.text91dd521cc1')}{' '}</button>
             </div>
 
             {selectedCalEvent?.prediction && (
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--color-muted-foreground)' }}>
-                Đang dùng dự báo cho <strong>{selectedCalEvent.name}</strong>: +{decimal(selectedCalEvent.effectiveUpliftPct ?? selectedCalEvent.prediction.predictedUpliftPct)}%
-                {selectedCalEvent.prediction.sampleEventCount > 0 ? ` (từ ${selectedCalEvent.prediction.sampleEventCount} sự kiện lịch sử cùng loại)` : ''}.
+              <p style={{ margin: 0, fontSize: 12, color: 'var(--color-muted-foreground)' }}>{' '}{translateLabel('advisorText.texte3c53a11c4')}{' '}<strong>{selectedCalEvent.name}</strong>: +{decimal(selectedCalEvent.effectiveUpliftPct ?? selectedCalEvent.prediction.predictedUpliftPct)}%
+                {selectedCalEvent.prediction.sampleEventCount > 0 ? translateLabel('advisorText.text7be5eff432', { v0: selectedCalEvent.prediction.sampleEventCount }) : ''}.
               </p>
             )}
           </form>
@@ -1560,24 +1542,24 @@ export default function ApiInsights() {
             <div style={{ display: 'grid', gap: 14 }}>
               <div className={styles.advKpiGrid}>
                 <article className={`${styles.advKpiCard} ${whatIfResult.stockoutRiskCount > 0 ? styles.advKpiWarn : ''}`}>
-                  <span>Nguy cơ cạn kho trong sale</span>
+                  <span>{translateLabel('advisorText.text088e6918c1')}</span>
                   <strong className={styles.advisorMetric} data-tone={whatIfResult.stockoutRiskCount > 0 ? 'error' : 'success'}>{number(whatIfResult.stockoutRiskCount)} SKU</strong>
-                  <small>{platformLabel(whatIfResult.platform)} · {whatIfResult.campaignDays} ngày · +{decimal(whatIfResult.upliftPct)}%</small>
+                  <small>{platformLabel(whatIfResult.platform)} · {whatIfResult.campaignDays}{' '}{translateLabel('advisorText.text6a5106c352')}{decimal(whatIfResult.upliftPct)}%</small>
                 </article>
                 <article className={styles.advKpiCard}>
-                  <span>Cần nhập thêm cho đợt sale</span>
+                  <span>{translateLabel('advisorText.text537e2d8aad')}</span>
                   <strong className={styles.advisorMetric} data-tone="today">+{number(whatIfResult.totalExtraReorderUnits)} sp</strong>
-                  <small>{whatIfResult.estimatedExtraCapital > 0 ? `Vốn thêm ~${currency(whatIfResult.estimatedExtraCapital)}` : 'Nhập giá vốn SKU để ước tính vốn'}</small>
+                  <small>{whatIfResult.estimatedExtraCapital > 0 ? translateLabel('advisorText.text2497591e8f', { v0: currency(whatIfResult.estimatedExtraCapital) }) : translateLabel('advisorText.text245b33f947')}</small>
                 </article>
                 <article className={styles.advKpiCard}>
-                  <span>Phí Shopee áp dụng</span>
+                  <span>{translateLabel('advisorText.textc1bafa96b7')}</span>
                   <strong className={styles.advisorMetric} data-tone="processing">{decimal(whatIfResult.shopeeFeeRatePct)}%</strong>
-                  <small>Giảm giá mô phỏng: -{decimal(whatIfResult.discountPercent)}%</small>
+                  <small>{translateLabel('advisorText.text1e61a2ebf1')}{decimal(whatIfResult.discountPercent)}%</small>
                 </article>
                 <article className={styles.advKpiCard}>
-                  <span>Phí TikTok Shop áp dụng</span>
+                  <span>{translateLabel('advisorText.text7cff9fcd2d')}</span>
                   <strong className={styles.advisorMetric} data-tone="processing">{decimal(whatIfResult.tiktokFeeRatePct)}%</strong>
-                  <small>Tự động phân bổ theo tỷ trọng đơn từng sàn</small>
+                  <small>{translateLabel('advisorText.text6697906152')}</small>
                 </article>
               </div>
 
@@ -1585,12 +1567,12 @@ export default function ApiInsights() {
                 <table className={styles.advTable}>
                   <thead>
                     <tr>
-                      <th>SKU &amp; Sản phẩm</th>
-                      <th className={styles.advNum}>Dự kiến bán</th>
-                      <th className={styles.advNum}>Đủ tồn (trước → sau)</th>
-                      <th className={styles.advNum}>Nhập thêm</th>
-                      <th className={styles.advNum}>Doanh thu / Lãi ròng</th>
-                      <th>Trạng thái</th>
+                      <th>{translateLabel('advisorText.text6b82bd6916')}</th>
+                      <th className={styles.advNum}>{translateLabel('advisorText.text6e12c8c985')}</th>
+                      <th className={styles.advNum}>{translateLabel('advisorText.text2da97e9d22')}</th>
+                      <th className={styles.advNum}>{translateLabel('advisorText.textdc17dde4a2')}</th>
+                      <th className={styles.advNum}>{translateLabel('advisorText.textf53e5f11ee')}</th>
+                      <th>{translateLabel('advisorText.texte03c1401e3')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1599,26 +1581,26 @@ export default function ApiInsights() {
                         <td>
                           <div className={styles.advSkuCell}>
                             <strong>{item.name}</strong>
-                            <span>{item.skuCode} · Tồn hiện tại {number(item.available)} sp ({decimal(item.baselineVelocity)} → {decimal(item.simulatedCampaignVelocity)} sp/ngày)</span>
+                            <span>{item.skuCode}{' '}{translateLabel('advisorText.text60c1f47509')}{' '}{number(item.available)} sp ({decimal(item.baselineVelocity)} → {decimal(item.simulatedCampaignVelocity)}{' '}{translateLabel('advisorText.text86da403c9e')}</span>
                           </div>
                         </td>
                         <td className={styles.advNum}><strong>{number(item.projectedCampaignUnits)}</strong> sp</td>
                         <td className={styles.advNum}>
-                          {decimal(item.baselineCoverDays)} → <strong>{decimal(item.simulatedCoverDays)} ngày</strong>
+                          {decimal(item.baselineCoverDays)} → <strong>{decimal(item.simulatedCoverDays)}{' '}{translateLabel('advisorText.text8ccdd04078')}</strong>
                           {item.projectedStockoutDate && (
-                            <div className={styles.advChannelSub}>Cạn {new Date(`${item.projectedStockoutDate}T00:00:00`).toLocaleDateString('vi-VN')}</div>
+                            <div className={styles.advChannelSub}>{translateLabel('advisorText.textc17fd077de')}{' '}{new Date(`${item.projectedStockoutDate}T00:00:00`).toLocaleDateString('vi-VN')}</div>
                           )}
                         </td>
                         <td className={styles.advNum}><strong>+{number(item.extraReorderUnits)} sp</strong></td>
                         <td className={styles.advNum}>
                           <strong>{currency(item.estimatedCampaignRevenue)}</strong>
                           <div className={styles.advChannelSub} style={{ color: item.estimatedCampaignNetProfit != null && Number(item.estimatedCampaignNetProfit) < 0 ? '#b91c1c' : '#166534' }}>
-                            {item.estimatedCampaignNetProfit != null ? `Lãi ròng ~${currency(item.estimatedCampaignNetProfit)}` : 'Chưa nhập giá vốn'}
+                            {item.estimatedCampaignNetProfit != null ? translateLabel('advisorText.text6f34cde4f6', { v0: currency(item.estimatedCampaignNetProfit) }) : translateLabel('advisorText.text8bdb4d2543')}
                           </div>
                         </td>
                         <td>
                           <StatusBadge tone={item.willStockoutDuringCampaign ? 'error' : 'success'}>
-                            {item.willStockoutDuringCampaign ? 'Hết hàng trong sale' : 'Đủ hàng đợt sale'}
+                            {item.willStockoutDuringCampaign ? translateLabel('advisorText.text8f42300461') : translateLabel('advisorText.text79bdff172a')}
                           </StatusBadge>
                         </td>
                       </tr>
@@ -1646,52 +1628,51 @@ export default function ApiInsights() {
             onCloseAutoFocus={event => { event.preventDefault(); if (!drawerTransitionRef.current) drawerFocusRef.current?.focus() }}>
             <header className={styles.advDrawerHead}>
               <div>
-                <span className={styles.advDrawerEyebrow}>Chi tiết SKU</span>
+                <span className={styles.advDrawerEyebrow}>{translateLabel('advisorText.text8515b64e4e')}</span>
                 <DialogTitle asChild><h2>{drawerSku.name}</h2></DialogTitle>
-                <DialogDescription>{drawerSku.skuCode} · {snapshot?.effectiveDays} ngày phân tích</DialogDescription>
+                <DialogDescription>{drawerSku.skuCode} · {snapshot?.effectiveDays}{' '}{translateLabel('advisorText.text9d34b27c68')}</DialogDescription>
               </div>
-              <button type="button" className={styles.advisorCloseButton} aria-label="Đóng chi tiết SKU" onClick={() => setDrawerSkuId(null)}><X size={18} /></button>
+              <button type="button" className={styles.advisorCloseButton} aria-label={translateLabel('advisorText.texteb3bf0ae69')} onClick={() => setDrawerSkuId(null)}><X size={18} /></button>
             </header>
             <div className={styles.advDrawerBody}>
               <div className={styles.advDrawerGrid}>
                 <div className={styles.advDrawerStat}>
-                  <span>Tồn khả dụng</span>
+                  <span>{translateLabel('advisorText.textf180c9a89e')}</span>
                   <strong className={styles.advisorMetric} data-tone="today">{number(drawerSku.available)} sp</strong>
                 </div>
                 <div className={styles.advDrawerStat}>
-                  <span>Tốc độ bán</span>
-                  <strong className={styles.advisorMetric} data-tone="processing">{decimal(drawerSku.effectiveVelocity)} sp/ngày</strong>
+                  <span>{translateLabel('advisorText.text157f2d07b2')}</span>
+                  <strong className={styles.advisorMetric} data-tone="processing">{decimal(drawerSku.effectiveVelocity)}{' '}{translateLabel('advisorText.textb6a6301966')}</strong>
                 </div>
                 <div className={styles.advDrawerStat}>
-                  <span>Đủ hàng trong</span>
-                  <strong className={styles.advisorMetric} data-tone={drawerSku.coverDays == null ? undefined : drawerSku.coverDays < drawerSku.leadTimeDays ? 'error' : 'success'}>{decimal(drawerSku.coverDays)} ngày</strong>
+                  <span>{translateLabel('advisorText.text9868f824bd')}</span>
+                  <strong className={styles.advisorMetric} data-tone={drawerSku.coverDays == null ? undefined : drawerSku.coverDays < drawerSku.leadTimeDays ? 'error' : 'success'}>{decimal(drawerSku.coverDays)}{' '}{translateLabel('advisorText.text8ccdd04078')}</strong>
                 </div>
                 <div className={styles.advDrawerStat}>
-                  <span>Đề xuất nhập</span>
+                  <span>{translateLabel('advisorText.textfdbc69599c')}</span>
                   <strong className={styles.advisorMetric} data-tone={drawerSku.suggestedReorderQty > 0 ? 'today' : 'success'}>{number(drawerSku.suggestedReorderQty)} sp</strong>
                 </div>
               </div>
 
               <div className={styles.advDrawerSection}>
-                <h3>Cách tính lượng nhập</h3>
+                <h3>{translateLabel('advisorText.text2cd171545b')}</h3>
                 <div className={styles.advFormulaList}>
-                  <div><span>Tồn kho thực tế / Giữ chỗ</span><strong>{number(drawerSku.onHand)} − {number(drawerSku.reserved)} = {number(drawerSku.available)} sp</strong></div>
+                  <div><span>{translateLabel('advisorText.text8f02446da9')}</span><strong>{number(drawerSku.onHand)} − {number(drawerSku.reserved)} = {number(drawerSku.available)} sp</strong></div>
                   <div><span className={styles.advDrawerChannels}><MarketplaceLogo marketplace="shopee" size={14} decorative /> Shopee / <MarketplaceLogo marketplace="tiktok" size={14} decorative /> TikTok</span><strong>{number(drawerSku.shopeeUnits)} sp · {number(drawerSku.tiktokUnits)} sp</strong></div>
-                  <div><span>Hệ số Lịch sale</span><strong>{drawerSku.eventMultiplier > 1.001 ? `${decimal(drawerSku.eventMultiplier)}x (${drawerSku.appliedEventNames?.join(', ')})` : '1,0x (ngày thường)'}</strong></div>
-                  <div><span>Nhu cầu trong thời gian nhập ({drawerSku.leadTimeDays} ngày)</span><strong>{number(Math.ceil(drawerSku.effectiveVelocity * drawerSku.leadTimeDays))} sp</strong></div>
-                  <div><span>Dự trữ an toàn</span><strong>{number(drawerSku.resolvedSafetyUnits)} sp</strong></div>
-                  <div><span>Điểm đặt hàng lại (ROP)</span><strong>{number(drawerSku.reorderPoint)} sp</strong></div>
-                  <div><span>Thiếu hụt trước ROP</span><strong>{number(drawerSku.shortage)} sp</strong></div>
-                  <div><span>Lô nhập tối thiểu (MOQ)</span><strong>{number(drawerSku.moq)} sp</strong></div>
-                  <div><span>Nguồn tham số</span><strong>{CONFIG_SOURCE_LABELS[drawerSku.configSource] || drawerSku.configSource}</strong></div>
+                  <div><span>{translateLabel('advisorText.text52b1b1159b')}</span><strong>{drawerSku.eventMultiplier > 1.001 ? `${decimal(drawerSku.eventMultiplier)}x (${drawerSku.appliedEventNames?.join(', ')})` : translateLabel('advisorText.textc97f2eaa25')}</strong></div>
+                  <div><span>{translateLabel('advisorText.textbfcafdc4e7')}{drawerSku.leadTimeDays}{' '}{translateLabel('advisorText.textf2e5858a8c')}</span><strong>{number(Math.ceil(drawerSku.effectiveVelocity * drawerSku.leadTimeDays))} sp</strong></div>
+                  <div><span>{translateLabel('advisorText.text5306ee2859')}</span><strong>{number(drawerSku.resolvedSafetyUnits)} sp</strong></div>
+                  <div><span>{translateLabel('advisorText.texte925db533e')}</span><strong>{number(drawerSku.reorderPoint)} sp</strong></div>
+                  <div><span>{translateLabel('advisorText.text1c24b74545')}</span><strong>{number(drawerSku.shortage)} sp</strong></div>
+                  <div><span>{' '}{translateLabel('advisorText.text157d3fb474')}{' '}</span><strong>{number(drawerSku.moq)} sp</strong></div>
+                  <div><span>{translateLabel('advisorText.textb76ed6a7aa')}</span><strong>{translateLabel(CONFIG_SOURCE_LABELS[drawerSku.configSource] || drawerSku.configSource)}</strong></div>
                 </div>
               </div>
 
             </div>
             <footer className={styles.advDrawerActions}>
               <button type="button" className={styles.advisorGenerateButton} onClick={() => { const id = drawerSku.skuId; drawerTransitionRef.current = true; setDrawerSkuId(null); openPlanningModal(id) }}>
-                <Settings2 size={14} /> Chỉnh tham số &amp; giá vốn
-              </button>
+                <Settings2 size={14} />{' '}{translateLabel('advisorText.texta4e267e0da')}{' '}</button>
               <button
                 type="button"
                 className={styles.advisorSecondaryBtn}
@@ -1700,11 +1681,10 @@ export default function ApiInsights() {
                   const name = drawerSku.name
                   drawerTransitionRef.current = true
                   setDrawerSkuId(null)
-                  openChat(`Phân tích chi tiết SKU ${code} (${name}): tồn kho hiện tại có đủ cho đợt sale sắp tới không, nên nhập thêm bao nhiêu và mức giảm giá an toàn tối đa trên Shopee vs TikTok là bao nhiêu?`)
+                  openChat(translateLabel('advisorText.text9a9e9edcdf', { v0: code, v1: name }))
                 }}
               >
-                <MessageCircle size={14} /> Hỏi OmniKat
-              </button>
+                <MessageCircle size={14} />{' '}{translateLabel('advisorText.text91dd521cc1')}{' '}</button>
             </footer>
           </DialogContent>
         </Dialog>
@@ -1716,55 +1696,47 @@ export default function ApiInsights() {
           onCloseAutoFocus={event => { event.preventDefault(); (planningFocusRef.current?.isConnected ? planningFocusRef.current : planningLauncherRef.current)?.focus() }}>
           <header className={styles.planningHeader}>
             <div>
-              <DialogTitle asChild><h2>Tham số nhập hàng</h2></DialogTitle>
-              <DialogDescription className="sr-only">Cấu hình thời gian nhập, tồn an toàn, lô nhập tối thiểu và giá vốn.</DialogDescription>
+              <DialogTitle asChild><h2>{translateLabel('advisorText.textd32f851d4e')}</h2></DialogTitle>
+              <DialogDescription className="sr-only">{translateLabel('advisorText.text7c8b235553')}</DialogDescription>
               <details className={styles.advisorInventoryGuide}>
                 <summary>{pick('Hướng dẫn', 'Guide')}</summary>
-                <p>Tham số riêng của SKU được ưu tiên hơn mặc định gian hàng. Để trống tồn an toàn cố định để tính theo số ngày. Giá vốn dùng chung cho Shopee và TikTok Shop.</p>
+                <p>{translateLabel('advisorText.textbda6dbdc8f')}</p>
               </details>
             </div>
-            <button type="button" className={styles.advisorCloseButton} aria-label="Đóng cửa sổ tham số" onClick={() => setPlanningModalOpen(false)}><X size={18} /></button>
+            <button type="button" className={styles.advisorCloseButton} aria-label={translateLabel('advisorText.text4ad86ea14e')} onClick={() => setPlanningModalOpen(false)}><X size={18} /></button>
           </header>
           <form onSubmit={savePlanningConfig} className={styles.planningForm}>
             <div className={styles.planningFields}>
               <div className={styles.planningField}>
-                <span>Áp dụng cho</span>
-                <WorkspaceFilter label="Phạm vi tham số nhập hàng" value={configTarget}
+                <span>{translateLabel('advisorText.texte5c43aff29')}</span>
+                <WorkspaceFilter label={translateLabel('advisorText.text02509cafb3')} value={configTarget}
                   onChange={value => { setConfigTarget(value); setConfigMessage(''); setConfigError(''); hydrateConfigForm(value, planningConfigs) }}
                   options={[
-                    { value: 'default', label: 'Mặc định toàn gian hàng' },
+                    { value: 'default', label: translateLabel('advisorText.texta0e54ad7fb') },
                     ...products.map(product => ({ value: String(product.skuId), label: `${product.skuCode} · ${product.name}` })),
                   ]} />
               </div>
               <div className={styles.planningGrid}>
-                <label className={styles.planningField}>
-                  Thời gian nhập hàng (ngày)
-                  <input type="number" min={0} max={365} required value={configForm.leadTimeDays} onChange={e => setConfigForm(f => ({ ...f, leadTimeDays: e.target.value }))} />
+                <label className={styles.planningField}>{' '}{translateLabel('advisorText.textbabb85bfe4')}{' '}<input type="number" min={0} max={365} required value={configForm.leadTimeDays} onChange={e => setConfigForm(f => ({ ...f, leadTimeDays: e.target.value }))} />
+                </label>
+                <label className={styles.planningField}>{' '}{translateLabel('advisorText.text04f0e06114')}{' '}<input type="number" min={0} max={365} required value={configForm.safetyStockDays} onChange={e => setConfigForm(f => ({ ...f, safetyStockDays: e.target.value }))} />
                 </label>
                 <label className={styles.planningField}>
-                  Số ngày tồn an toàn
-                  <input type="number" min={0} max={365} required value={configForm.safetyStockDays} onChange={e => setConfigForm(f => ({ ...f, safetyStockDays: e.target.value }))} />
+                  <span>{translateLabel('advisorText.textef7f9033e0')}</span>
+                  <input type="number" min={0} placeholder={translateLabel('advisorText.textf1e0f5b4e9')} value={configForm.safetyStockUnits} onChange={e => setConfigForm(f => ({ ...f, safetyStockUnits: e.target.value }))} />
                 </label>
-                <label className={styles.planningField}>
-                  <span>Tồn an toàn cố định (sp)</span>
-                  <input type="number" min={0} placeholder="Tự động theo ngày" value={configForm.safetyStockUnits} onChange={e => setConfigForm(f => ({ ...f, safetyStockUnits: e.target.value }))} />
-                </label>
-                <label className={styles.planningField}>
-                  Lô nhập tối thiểu (MOQ)
-                  <input type="number" min={1} max={100000} required value={configForm.moq} onChange={e => setConfigForm(f => ({ ...f, moq: e.target.value }))} />
+                <label className={styles.planningField}>{' '}{translateLabel('advisorText.text157d3fb474')}{' '}<input type="number" min={1} max={100000} required value={configForm.moq} onChange={e => setConfigForm(f => ({ ...f, moq: e.target.value }))} />
                 </label>
               </div>
               {configTarget !== 'default' && (
-                <label className={styles.planningField}>
-                  Giá vốn SKU (đ/sp)
-                  <input type="number" min={0} step={1000} placeholder="Chưa nhập giá vốn" value={configForm.costPrice} onChange={e => setConfigForm(f => ({ ...f, costPrice: e.target.value }))} />
+                <label className={styles.planningField}>{' '}{translateLabel('advisorText.text8e7a247eee')}{' '}<input type="number" min={0} step={1000} placeholder={translateLabel('advisorText.text8bdb4d2543')} value={configForm.costPrice} onChange={e => setConfigForm(f => ({ ...f, costPrice: e.target.value }))} />
                 </label>
               )}
               {configError && <p className={styles.advisorLookupError} role="alert">{configError}</p>}
               {configMessage && <p className={styles.planningSaved} role="status">{configMessage}</p>}
             </div>
             <footer className={styles.planningActions}>
-              <button type="submit" className={styles.advisorGenerateButton} disabled={savingConfig}>{savingConfig ? 'Đang lưu...' : 'Lưu tham số'}</button>
+              <button type="submit" className={styles.advisorGenerateButton} disabled={savingConfig}>{savingConfig ? translateLabel('advisorText.text063670e1bf') : translateLabel('advisorText.text998ca3e3bc')}</button>
             </footer>
           </form>
         </DialogContent>

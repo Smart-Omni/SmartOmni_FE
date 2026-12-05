@@ -140,9 +140,14 @@ test('409 not connected links to TikTok shop connection', async ({ page }) => {
     if (path === base) { await json(route, { message: 'TikTok Shop is not connected' }, 409); return true }
     return false
   })
-  await openTiktokReturns(page)
-  await expect(page.getByText('TikTok Shop is not connected. Connect your TikTok shop to view its returns.')).toBeVisible()
-  await page.getByRole('button', { name: 'Connect TikTok Shop' }).click()
+  await page.goto('/auth/login')
+  await page.getByLabel('Email address').fill('owner@example.test')
+  await page.getByLabel('Password', { exact: true }).fill('Testing@123')
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page).toHaveURL(/\/merchant\/shops$/)
+  await page.goto('/merchant/manager/returns?source=tiktok')
+  await expect(page.getByRole('region', { name: 'TikTok Shop is not connected', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Connect TikTok Shop', exact: true }).click()
   await expect(page).toHaveURL(/\/merchant\/shops\?marketplace=tiktok-shop$/)
 })
 

@@ -34,7 +34,7 @@ export default function BillingPlanCards({ isPro, loading, canRenewEarly, isChec
         </span>
       </button>
       <div className={styles.cardSwitch} role="group" aria-label={t('billing.cards.choosePreview')}>
-        {['free', 'pro'].map(key => <button key={key} type="button" aria-pressed={plan === key} disabled={loading} onClick={() => setShowPro(key === 'pro')}>{t(`billing.plans.${key}.name`)}</button>)}
+        {['free', 'pro'].map(key => <button key={key} type="button" data-liquid-glass-tab="" data-gradient-rim={plan === key ? '' : undefined} aria-pressed={plan === key} disabled={loading} onClick={() => setShowPro(key === 'pro')}>{t(`billing.plans.${key}.name`)}</button>)}
       </div>
     </div>
     <div className={styles.planBenefits} aria-live="polite">

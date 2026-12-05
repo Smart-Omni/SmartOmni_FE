@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { LanguageSelector } from '@/shared/i18n/LanguageSelector'
 import { Brand } from '@/shared/components/Brand'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -39,7 +40,7 @@ function OwnerSetup({ session }) {
   function logout() { signOutDemo(); navigate('/auth/login?setup=1', { replace: true }) }
   return <OwnerOnboardingContext.Provider value={{ state, dispatch, confirmedShops: confirmedShops(state) }}>
     <main id="main-content" className={styles.page} tabIndex={-1}>
-      <header className={styles.header}><div><Brand /><span className={styles.context}>{t('auth.onboarding.contextHeader', { name: session.name })}</span></div><div><Button variant="ghost" onClick={reset} className={styles.restart}>{t('auth.onboarding.restartPreview')}</Button><Button variant="ghost" onClick={logout}>{t('auth.common.signOut')}</Button></div></header>
+      <header className={styles.header}><div><Brand /><span className={styles.context}>{t('auth.onboarding.contextHeader', { name: session.name })}</span></div><div><LanguageSelector /><Button variant="ghost" onClick={reset} className={styles.restart}>{t('auth.onboarding.restartPreview')}</Button><Button variant="ghost" onClick={logout}>{t('auth.common.signOut')}</Button></div></header>
       <OnboardingStepper current={Math.max(0, current)} allowed={allowed} />
       <div className={styles.content} ref={content}>
         <div className={styles.step} key={`${pathname}-${state.resetKey}`}><Outlet /></div>

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { Boxes, Package, ShoppingBag } from 'lucide-react'
+import { LanguageSelector } from '@/shared/i18n/LanguageSelector'
 import { Brand } from '@/shared/components/Brand'
 import { useI18n } from '@/shared/i18n'
 import styles from './AuthLayout.module.css'
@@ -14,7 +15,7 @@ export function AuthLayout({ children, footer, formCardClassName = '', showInfoC
   const { t } = useI18n()
   const titleId = useId()
   return <main id="main-content" className={`${styles.page} ${compact ? styles.compact : ''}`} tabIndex={-1}>
-    <header className={styles.header}><Brand /></header>
+    <header className={styles.header}><Brand /><LanguageSelector /></header>
     <div className={`${styles.stack} ${showInfoCard ? '' : styles.standalone} ${wide ? styles.wide : ''}`}>
       {showInfoCard && <aside className={styles.infoCard} aria-labelledby={titleId}>
         <p className={styles.eyebrow}>{t('auth.layout.eyebrow')}</p>

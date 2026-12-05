@@ -1420,6 +1420,7 @@
 .advisorInventoryBody { display: grid; gap: 0; min-width: 0; }
 .advPage .advisorPriority.advisorPriorityCompact { gap: 20px; padding-block: 16px; }
 .advisorPriorityCompact .advisorPriorityLabel { font-size: 12px; font-weight: 500; letter-spacing: normal; }
+.advisorPriorityCompact .advisorPriorityBestSeller { color: #2a7856; }
 .advisorPriorityCompact h3 { margin: 8px 0 0; font-size: 18px; line-height: 1.5; font-weight: 600; letter-spacing: normal; }
 .advisorPriorityCompact .advisorEvidence { margin-top: 8px; gap: 8px 16px; }
 .advisorPriorityCompact .advisorEvidence span { font-size: 12px; }
