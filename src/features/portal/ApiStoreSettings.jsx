@@ -88,16 +88,19 @@ function StoreBranding({ color, subdomain }) {
     catch { setCopyResult('copyWebsiteFailed') }
   }
   return <section className={profileStyles.accountDetails}>
+    <div className={`${styles.brandOverview} ${!link ? styles.withoutQr : ''}`}><div>
     <h3>{t('portal.storeSettings.brandHeading')}</h3>
-    <div className={`${styles.brandOverview} ${!link ? styles.withoutQr : ''}`}><dl className={styles.brandSummary}>
+    <dl className={styles.brandSummary}>
       <div><dt>{t('portal.storeSettings.fields.primaryColor')}</dt><dd><span className={styles.colorSwatch} style={{ backgroundColor: /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color) ? color : 'var(--color-muted)' }} aria-hidden="true" />{color || '—'}</dd></div>
       {link && <div><dt>{t('portal.storeSettings.website')}</dt><dd className={styles.websiteRow}>
         <a href={link} title={link} target="_blank" rel="noreferrer">{tenantDisplayHost(subdomain)}</a>
         <Button type="button" variant="ghost" size="icon-sm" aria-label={t('portal.storeSettings.copyWebsite')} title={t('portal.storeSettings.copyWebsite')} disabled={copyResult === 'copying'} onClick={copyWebsite}>{copyResult === 'copiedWebsite' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}</Button>
       </dd></div>}
-    </dl>{link && <StoreQr key={link} link={link} />}</div>
+    </dl></div>{link && <div className={styles.storeAccess}>
+      <StoreQr key={link} link={link} />
+      <Button asChild variant="outline" className={styles.storePreviewLink}><a href={link} target="_blank" rel="noreferrer"><Store size={16} aria-hidden="true" />{t('portal.storeSettings.viewStore')}<ArrowUpRight size={14} aria-hidden="true" /></a></Button>
+    </div>}</div>
     {['copiedWebsite', 'copyWebsiteFailed'].includes(copyResult) && <p className={`${styles.websiteFeedback} ${copyResult === 'copyWebsiteFailed' ? styles.error : ''}`} role={copyResult === 'copyWebsiteFailed' ? 'alert' : 'status'}>{t('portal.storeSettings.' + copyResult)}</p>}
-    {link && <Button asChild variant="outline" className={styles.storePreviewLink}><a href={link} target="_blank" rel="noreferrer"><Store size={16} aria-hidden="true" />{t('portal.storeSettings.viewStore')}<ArrowUpRight size={14} aria-hidden="true" /></a></Button>}
   </section>
 }
 
