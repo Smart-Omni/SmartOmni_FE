@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Copy } from 'lucide-react'
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { Button } from '@/shared/ui/button'
 import { Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import portal from '@/features/portal/OwnerWorkspace.module.css'
@@ -32,7 +33,7 @@ export function LoyaltyProgressPage() {
   </>
 }
 
-export function Progress({ profile, reload }) {
+export function Progress({ profile, reload, compact = false, benefitsOpen, onBenefitsToggle }) {
   const { t, locale } = useI18n()
   const platforms = profile.platforms || []
   const [selected, setSelected] = useState(platforms[0]?.connectionId)
@@ -71,9 +72,10 @@ export function Progress({ profile, reload }) {
           platform: channelLabel(current.platform),
         })
         : t('loyalty.progress.reachedTopTier', { platform: channelLabel(current.platform) })}</p>
+      <details className={styles.benefits} open={compact ? benefitsOpen : true} onToggle={event => onBenefitsToggle?.(event.currentTarget.open)}><summary>{t('loyalty.progress.platformVouchersAria', { platform: channelLabel(current.platform) })}</summary>
       <ul className={styles.rewards} aria-label={t('loyalty.progress.platformVouchersAria', { platform: channelLabel(current.platform) })}>
         {current.milestones.map(milestone => <Reward key={milestone.campaignId} milestone={milestone} platform={current.platform} reload={reload} />)}
-      </ul>
+      </ul></details>
     </div>}
   </div>
 }
@@ -115,11 +117,11 @@ function Reward({ milestone, platform, reload }) {
   if (reward?.status === 'issued') {
     body = <span className={styles.code}><code>{reward.code}</code><Button variant="outline" size="sm" onClick={copy}><Copy size={14} aria-hidden="true" />{copied ? t('loyalty.progress.copied') : t('loyalty.progress.copyCode')}</Button></span>
   } else if (reward?.status === 'pending') {
-    body = <span className={styles.muted}>{t('loyalty.progress.creatingVoucher')}<Button variant="ghost" size="sm" onClick={reload}>{t('loyalty.progress.refresh')}</Button></span>
+    body = <span className={styles.muted}><StatusBadge tone="warning">{t('loyalty.progress.creatingVoucher')}</StatusBadge><Button variant="ghost" size="sm" onClick={reload}>{t('loyalty.progress.refresh')}</Button></span>
   } else if (!milestone.reached) {
-    body = <span className={styles.muted}>{t('loyalty.progress.locked')}</span>
+    body = <StatusBadge tone="neutral">{t('loyalty.progress.locked')}</StatusBadge>
   } else if (milestone.availableQuantity <= 0) {
-    body = <span className={styles.muted}>{t('loyalty.progress.noVouchersLeft')}</span>
+    body = <StatusBadge tone="warning">{t('loyalty.progress.noVouchersLeft')}</StatusBadge>
   } else {
     body = <Button size="sm" disabled={action.busy} onClick={() => action.run(
       () => loyaltyApi.requestReward({ campaignId: milestone.campaignId, idempotencyKey: newIdempotencyKey() }),

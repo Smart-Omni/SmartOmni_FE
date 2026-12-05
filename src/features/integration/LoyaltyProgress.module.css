@@ -32,3 +32,10 @@
   .labels li { position: static; transform: none; justify-items: start; text-align: left; white-space: normal; }
   .reward { flex-direction: column; align-items: stretch; }
 }
+
+.benefits > summary { padding-block: 8px; font-size: 12px; color: var(--color-muted-foreground); cursor: pointer; }
+.benefits .rewards { margin-top: 8px; gap: 0; }
+.benefits .reward { padding: 12px 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; font-size: 12px; }
+.tabs { gap: 20px; }
+.tab, .tabActive { --radius-button: 0px; padding: 8px 0; min-height: 36px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-muted-foreground); }
+.tabActive { border-bottom-color: var(--color-foreground); color: var(--color-foreground); font-weight: 600; }
