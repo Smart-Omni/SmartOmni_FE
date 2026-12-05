@@ -4,7 +4,7 @@ import { readApiSession, saveApiSession } from './session'
 
 const base = '/api/v1/users'
 export function canManageUsers(session) {
-  return ['ADMIN', 'TENANT_ADMIN', 'TENANT_OWNER'].includes((session.backendRole || session.role)?.toUpperCase())
+  return session?.role === 'SUPER_ADMIN' && (!session.backendRole || session.backendRole.toUpperCase() === 'SUPER_ADMIN')
 }
 export const usersApi = {
   me: signal => request(`${base}/me`, { signal }),

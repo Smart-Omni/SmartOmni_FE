@@ -56,36 +56,87 @@
 @media (max-width: 700px) { .teamFilters { grid-template-columns: minmax(0, 1fr); } .teamCounts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .teamCounts > div:nth-child(2) { border-right: 0; } .teamCounts > div:nth-child(-n+2) { border-bottom: 1px solid var(--color-border); } .memberSummary { flex-direction: column; gap: 8px; } .managerDetails > div { grid-template-columns: 96px minmax(0, 1fr); } }
 @media (max-width: 700px) { .panel { padding: 16px; } .heading { flex-wrap: wrap; } .field input, .field textarea, .field select { font-size: 16px; } .actions button { min-height: 44px; } }
 
-.embedded { gap: 0; }
+.embedded { display: block; height: 100%; min-height: 100%; }
 .storeIdentity { display: flex; align-items: center; gap: 14px; padding: 24px; min-width: 0; }
 .storeIdentity > div { flex: 1; min-width: 0; }
 .storeIdentity h2 { margin: 0; font-size: 20px; font-weight: 500; overflow-wrap: anywhere; }
 .storeIdentity p { margin: 6px 0 0; font-size: 12px; overflow-wrap: anywhere; }
 .storeIdentity a { gap: 6px; font-size: 12px; }
 .storeIcon { display: grid; place-items: center; flex: none; width: 64px; height: 64px; background: var(--color-muted); color: var(--color-muted-foreground); }
-.embedded .panel { padding: 0 24px 24px; border: 0; border-radius: 0; }
-.embedded .form { max-width: none; gap: 24px; }
-.settingsGroups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
-.settingsGroup { min-width: 0; margin: 0; padding: 20px 0 0; border: 0; border-top: 1px solid var(--color-border); }
-.settingsGroup legend { float: left; width: 100%; margin-bottom: 20px; font-size: 14px; font-weight: 500; }
+.embedded .panel { padding: 0; border: 0; border-radius: 0; }
+.embedded .form { max-width: none; gap: 20px; }
+.settingsGroups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.settingsGroup { min-width: 0; margin: 0; padding: 0; border: 0; }
+.settingsGroup legend { float: left; width: 100%; margin-bottom: 16px; font-size: 16px; font-weight: 500; }
 .settingsFields { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; }
-.settingsGroup:nth-child(2) .field { grid-column: 1 / -1; }
 .addressField { grid-column: 1 / -1; }
 .embedded .field { font-size: 12px; font-weight: 400; }
-.embedded .field input { min-height: 40px; border-radius: 999px; font-size: 13px; }
-.embedded .field textarea { min-height: 96px; border-radius: 8px; font-size: 13px; }
-.embedded .field :is(input, textarea):focus-visible { outline: 2px solid #bdc6d1; outline-offset: 2px; }
+:root .embedded .field :is(input, textarea) { --radius-input: 0px; min-height: 40px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--color-input); border-radius: 0 !important; background: transparent; box-shadow: none; font-size: 13px; }
+.embedded .field textarea { height: 56px; min-height: 56px; }
+:root .embedded .field :is(input, textarea):focus { border-bottom-color: var(--color-foreground); outline: none; box-shadow: none; }
 .embedded .actions { justify-content: end; gap: 8px; }
 .embedded .actions button { font-size: 12px; }
+.saveNotice { --notice-color: #276749; position: fixed; z-index: 100; top: 50%; left: 50%; translate: -50% -50%; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 16px 20px; border: 1px solid color-mix(in srgb, var(--notice-color) 18%, var(--color-background)); background: var(--color-background); box-shadow: 0 12px 40px rgb(0 0 0 / .14); color: var(--notice-color); font-size: 13px; line-height: 1.6; }
+.saveNotice[data-tone='error'] { --notice-color: var(--color-destructive); }
+.saveNotice > svg { flex: none; }
+.saveNotice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.closeNotice { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.closeNotice:hover { opacity: .7; }
+.closeNotice:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+.colorPicker { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
+.settingsGroup .colorPicker legend { float: none; width: auto; margin: 0 0 12px; font-size: 12px; font-weight: 400; }
+.colorChoices { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+:root .colorOption { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 3px; border: 3px solid var(--color-background); border-radius: 50% !important; background: var(--swatch-color); color: #fff; outline: 1px solid var(--color-border); outline-offset: 0; }
+:root .colorOption[aria-pressed='true'], :root .colorOption:focus-visible { outline: 2px solid var(--color-muted-foreground); outline-offset: 1px; }
+.customColor { position: relative; display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin-left: 4px; border: 1px dashed var(--color-action-border); border-radius: 50%; color: var(--color-muted-foreground); cursor: pointer; }
+:root .embedded .customColor input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+.customColor:focus-within { outline: 2px solid var(--color-muted-foreground); outline-offset: 2px; }
+.colorValue { margin-left: 4px; font-size: 12px; color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; }
+.colorPicker:disabled { opacity: .6; }
+.colorPicker:disabled :is(button, label, input) { cursor: default; }
 .storageNote { padding: 0 24px 24px; color: var(--color-muted-foreground); font-size: 11px; }
 .storageNote summary { width: fit-content; cursor: pointer; }
 .storageNote p { margin: 8px 0 0; max-width: 720px; }
+.embedded .storageNote { padding: 0; }
+.storeDomain { margin: 8px 0 0; font-size: 12px; overflow-wrap: anywhere; }
+.brandOverview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 24px; margin: 0 0 16px; }
+.withoutQr { grid-template-columns: minmax(0, 1fr); }
+.brandSummary { display: grid; gap: 20px; min-width: 0; margin: 20px 0 0; }
+.brandOverview > div { min-width: 0; }
+.storeAccess { display: grid; justify-items: start; gap: 16px; width: 144px; max-width: 100%; min-width: 0; }
+.storeQr { width: 144px; max-width: 100%; margin: 0; }
+.qrImage { display: grid; place-items: center; aspect-ratio: 1; background: #fff; }
+.qrImage img { display: block; width: 100%; height: auto; }
+.qrImage span { padding: 8px; color: var(--color-muted-foreground); font-size: 11px; text-align: center; }
+.storeQr figcaption { margin-top: 4px; color: var(--color-muted-foreground); font-size: 10px; line-height: 1.5; text-align: center; }
+.brandSummary dt { font-size: 11px; }
+.brandSummary dd { display: flex; align-items: center; gap: 8px; margin: 9px 0 0; font-size: 12px; color: var(--color-foreground); }
+.colorSwatch { width: 18px; height: 18px; flex: none; border: 1px solid var(--color-border); }
+:root .brandSummary .colorSwatch { border-radius: 50% !important; }
+.websiteRow { min-width: 0; }
+.websiteRow > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-foreground); text-decoration: none; }
+.websiteRow > a:hover { text-decoration: underline; }
+.websiteRow > button { flex: none; }
+.websiteFeedback { margin: 0 0 16px; font-size: 11px; }
+.storePreviewLink { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: transparent; color: var(--color-foreground); font-size: 13px; font-weight: 500; line-height: 1.5; text-decoration: none; }
+.storePreviewLink > svg { flex: none; }
+.storePreviewLink:hover, .storePreviewLink:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.storePreviewLink:focus-visible { outline: none; }
+@media (min-width: 601px) and (max-height: 800px) { .brandOverview { gap: 16px; } }
+@media (min-width: 601px) and (max-height: 800px) {
+  .embedded .form { gap: 16px; }
+  .settingsGroups { gap: 20px; }
+  .settingsFields { gap: 12px 16px; }
+}
 @media (max-width: 700px) {
+  .brandOverview { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
+  .brandOverview.withoutQr { grid-template-columns: minmax(0, 1fr); }
+  .storeQr { width: 128px; }
   .storeIdentity { flex-wrap: wrap; padding: 20px 16px; }
   .storeIcon { width: 48px; height: 48px; }
   .storeIdentity h2 { font-size: 18px; }
   .storeIdentity > a { margin-left: 62px; }
-  .embedded .panel { padding: 0 16px 20px; }
+  .embedded .panel { padding: 0; }
   .settingsGroups { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .settingsFields { grid-template-columns: minmax(0, 1fr); }
   .storageNote { padding: 0 16px 20px; }

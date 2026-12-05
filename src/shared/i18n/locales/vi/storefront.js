@@ -21,6 +21,7 @@ export default {
     poweredBy: 'Vận hành bởi ',
   },
   header: {
+    backToStore: 'Quay lại cài đặt cửa hàng',
     accountBarAria: 'Tài khoản cửa hàng',
     myWorkspace: 'Không gian làm việc',
     signIn: 'Đăng nhập',
