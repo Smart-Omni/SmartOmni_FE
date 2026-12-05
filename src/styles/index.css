@@ -104,3 +104,9 @@ button { cursor: pointer; }
 .scrollbar-clean::-webkit-scrollbar {
   display: none;
 }
+
+/* Keep Korean words together while allowing long labels to fit narrow screens. */
+html[lang="ko"] :is(h1, h2, h3, h4, p) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { ChartNoAxesCombined, HeartHandshake, Crown, History, Ticket, Award, BadgePercent, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Sparkles, Store, Zap } from 'lucide-react'
+import { LanguageSelector } from '@/shared/i18n/LanguageSelector'
 import { Brand } from '@/shared/components/Brand'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -180,13 +181,13 @@ export default function ApiPortal() {
     {merchant || customer ? <WorkspaceSidebar key={`${session.id}:${session.tenantId}`} groups={customer ? [] : groups} links={customer ? links : null} activePath={activePath} session={session}
       collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} /> : <aside className={styles.sidebar} aria-label={t('portal.shell.workspaceNavigationAria')}>
       <div className={styles.brand}><Brand /></div>
-      <div className={styles.workspace}><span className={styles.storeIcon}><Store size={19} /></span><div><strong>{session.tenantName || 'SmartOmni'}</strong><span>{session.roleLabel}</span></div></div>
+      <div className={styles.workspace}><span className={styles.storeIcon}><Store size={19} /></span><div><strong>{session.tenantName || 'SmartOmni'}</strong><span>{t(`common.roles.${session.role}`)}</span></div></div>
       <p className={styles.navLabel}>{admin ? t('portal.shell.platformUpper') : t('portal.shell.workspaceUpper')}</p>
       <nav>{links.map(([path, labelKey]) => <Link key={path} to={path} aria-current={path === pathname ? 'page' : undefined}>{t(labelKey)}</Link>)}</nav>
       <div className={styles.sidebarBottom}><p>{t('portal.shell.connectedBackend')}<span>{admin ? t('portal.shell.platformAdministration') : t('portal.shell.tenantLabel', { id: session.tenantId || '—' })}</span></p><Button variant="ghost" onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}><LogOut size={16} />{t('portal.shell.signOut')}</Button></div>
     </aside>}
     <div className={`${styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
-      <header className={merchant || customer ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
+      <header className={merchant || customer ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span><LanguageSelector /></header>
       <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
         {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !customer && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
         {content}
@@ -332,7 +333,7 @@ function WorkspaceSidebar({ groups, links, activePath, session, collapsed, setCo
               )}
             </div>
           )}
-          <span>{session.roleLabel}</span>
+          <span>{t(`common.roles.${session.role}`)}</span>
         </div>
         <Button variant="ghost" size="icon" aria-label={t('portal.shell.signOut')} title={t('portal.shell.signOut')}
           onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}>

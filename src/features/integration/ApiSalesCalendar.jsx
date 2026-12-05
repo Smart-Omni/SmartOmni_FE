@@ -55,8 +55,8 @@ function CalendarModal({ children, onClose, fallbackFocus, compact = false }) {
 export default function ApiSalesCalendar() {
   const { t, locale, lang, pick } = useI18n()
   const addEventRef = useRef(null)
-  const months = lang === 'en' ? MONTHS_EN : MONTHS_VI
-  const weekdays = lang === 'en' ? WEEKDAYS_EN : WEEKDAYS_VI
+  const months = lang === 'vi' ? MONTHS_VI : lang === 'en' ? MONTHS_EN : Array.from({ length: 12 }, (_, month) => new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2026, month, 1)))
+  const weekdays = lang === 'vi' ? WEEKDAYS_VI : lang === 'en' ? WEEKDAYS_EN : Array.from({ length: 7 }, (_, day) => new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(2026, 10, 2 + day)))
   const money = value => new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0))
   const number = value => new Intl.NumberFormat(locale).format(Number(value || 0))
   const decimal = value => {

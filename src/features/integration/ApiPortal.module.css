@@ -363,3 +363,7 @@
 @media (min-width: 701px) {
   .shell[data-sidebar-collapsed='true'] .directLink { grid-template-columns: 1fr; justify-items: center; padding: 0; }
 }
+
+.shell .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.shell .topbar > span { min-width: 0; }
+@media (max-width: 550px) { .shell .topbar { flex-wrap: wrap; gap: 8px; } }
