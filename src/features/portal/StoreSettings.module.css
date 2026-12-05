@@ -81,29 +81,11 @@
 .storageNote p { margin: 8px 0 0; max-width: 720px; }
 .embedded .storageNote { padding: 0; }
 .storeDomain { margin: 8px 0 0; font-size: 12px; overflow-wrap: anywhere; }
-.brandAsset { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; }
-.assetPreview { display: grid; place-items: center; width: 40px; height: 40px; overflow: hidden; border: 1px solid var(--color-border); background: var(--color-background); color: var(--color-muted-foreground); }
-.assetPreview img { width: 100%; height: 100%; object-fit: contain; }
-.bannerAsset img { object-fit: cover; }
-.colorField { grid-column: 1 / -1; }
-.colorControl { display: flex; align-items: center; gap: 12px; max-width: 220px; }
-:root .embedded .colorControl input[type='color'] { flex: none; width: 36px; min-height: 32px; height: 32px; padding: 0; border: 0; cursor: pointer; }
-.colorControl input[type='color']::-webkit-color-swatch-wrapper { padding: 2px; }
-.colorControl input[type='color']::-webkit-color-swatch { border: 1px solid var(--color-border); }
-.colorControl input[type='color']::-moz-color-swatch { border: 1px solid var(--color-border); }
-.colorControl input:not([type='color']) { min-width: 0; }
-.storeLinkRow { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 16px 0; padding: 8px 0; border-bottom: 1px solid var(--color-border); }
-.storeLinkRow > svg { flex: none; color: var(--color-muted-foreground); }
-.storeLinkRow > a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-foreground); font-size: 13px; text-decoration: none; }
-.storeLinkRow > a:hover { text-decoration: underline; }
-.storeLinkRow > button { flex: none; }
-.linkFeedback { margin: -4px 0 12px; font-size: 11px; }
+.brandSummary { margin: 20px 0; }
+.brandSummary dt { font-size: 11px; }
+.brandSummary dd { display: flex; align-items: center; gap: 8px; margin: 9px 0 0; font-size: 12px; color: var(--color-foreground); }
+.colorSwatch { width: 18px; height: 18px; flex: none; border: 1px solid var(--color-border); }
 .storePreviewLink { gap: 8px; font-size: 12px; }
-:root .storeQrDialog { width: min(380px, calc(100vw - 32px)); max-width: min(380px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; gap: 12px; border: 1px solid var(--color-border); border-radius: 0; padding: 24px; box-shadow: 0 16px 48px rgb(0 0 0 / .12); transition-property: opacity, transform, translate, scale; }
-.qrFrame { display: grid; place-items: center; width: 256px; min-height: 256px; max-width: 100%; margin: 8px auto; background: #fff; }
-.qrFrame img { display: block; width: 100%; height: auto; }
-.qrFrame p { font-size: 12px; text-align: center; }
-.qrLink { color: var(--color-muted-foreground); font-size: 12px; text-align: center; overflow-wrap: anywhere; }
 @media (min-width: 601px) and (max-height: 800px) {
   .embedded .form { gap: 16px; }
   .settingsGroups { gap: 20px; }

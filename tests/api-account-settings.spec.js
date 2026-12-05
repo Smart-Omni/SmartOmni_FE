@@ -1,5 +1,4 @@
 import { test, expect } from '@playwright/test'
-import jsQR from 'jsqr'
 
 const initialProfile = { id: 7, full_name: 'Alex Nguyen', email: 'alex@example.test', phone: '0901234567', status: 'ACTIVE', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }
 const storefront = { storeName: 'Everyday Studio', supportPhone: '0907654321', address: '123 Nguyen Hue', primaryColor: '#234738', logoUrl: '', bannerUrl: '' }
@@ -87,43 +86,6 @@ test('tenant admin uses one fixed settings workspace, updates profile and store 
   await page.getByRole('button', { name: 'Save profile', exact: true }).scrollIntoViewIfNeeded()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight)).toBe(true)
   await page.screenshot({ path: 'artifacts/account-settings-profile-375.png', fullPage: true })
-})
-
-test('store sharing copies the canonical link and generates a scannable local QR code', async ({ page, context, baseURL }) => {
-  const calls = await setup(page)
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL })
-  await page.goto('/merchant/profile?tab=store')
-  const preview = page.getByRole('complementary', { name: 'Preview storefront', exact: true })
-  const link = await preview.getByRole('link', { name: 'Preview storefront', exact: true }).getAttribute('href')
-  expect(link).toBe(`http://everyday-studio.localhost:${new URL(baseURL).port}/`)
-  await preview.getByRole('button', { name: 'Copy store link', exact: true }).click()
-  await expect(preview.getByRole('status')).toHaveText('Store link copied.')
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
-  await page.getByLabel('Choose brand color', { exact: true }).fill('#ab45ef')
-  await expect(page.getByLabel('Primary color', { exact: true })).toHaveValue('#ab45ef')
-  const qrButton = preview.getByRole('button', { name: 'Show store QR code', exact: true })
-  await qrButton.click()
-  const dialog = page.getByRole('dialog', { name: 'Store QR code', exact: true })
-  const image = dialog.getByRole('img', { name: 'Store QR code', exact: true })
-  await expect(image).toHaveAttribute('src', /^data:image\/png;base64,/)
-  await expect.poll(() => image.evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true)
-  const bitmap = await image.evaluate(node => {
-    const canvas = document.createElement('canvas')
-    canvas.width = node.naturalWidth; canvas.height = node.naturalHeight
-    const ctx = canvas.getContext('2d')
-    ctx.drawImage(node, 0, 0)
-    return { pixels: Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data), width: canvas.width, height: canvas.height }
-  })
-  expect(jsQR(Uint8ClampedArray.from(bitmap.pixels), bitmap.width, bitmap.height)?.data).toBe(link)
-  await page.setViewportSize({ width: 375, height: 812 })
-  const box = await dialog.boundingBox()
-  expect(box.x).toBeGreaterThanOrEqual(0)
-  expect(box.y).toBeGreaterThanOrEqual(0)
-  expect(box.x + box.width).toBeLessThanOrEqual(375)
-  await page.screenshot({ path: 'artifacts/store-share-qr-mobile.png' })
-  await page.keyboard.press('Escape')
-  await expect(qrButton).toBeFocused()
-  expect(calls.some(call => call.path === '/api/v1/tenants/storefront')).toBe(false)
 })
 
 test('inline password change validates confirmation and only submits the password API', async ({ page }) => {
