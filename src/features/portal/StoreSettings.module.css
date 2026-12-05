@@ -91,7 +91,7 @@
 .websiteRow > a:hover { text-decoration: underline; }
 .websiteRow > button { flex: none; }
 .websiteFeedback { margin: 0 0 16px; font-size: 11px; }
-.storePreviewLink { gap: 8px; margin-inline-start: -24px; font-size: 12px; }
+.storePreviewLink { display: flex; width: fit-content; gap: 8px; margin-inline-start: auto; font-size: 12px; }
 @media (min-width: 601px) and (max-height: 800px) {
   .embedded .form { gap: 16px; }
   .settingsGroups { gap: 20px; }
