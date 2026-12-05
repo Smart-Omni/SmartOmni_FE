@@ -13,9 +13,10 @@
 .sidebar a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding-bottom: 20px; border-bottom: 1px solid var(--store-line); }
 .toolbar h2 { margin: 0; font-size: 17px; font-weight: 500; letter-spacing: -.02em; overflow-wrap: anywhere; scroll-margin-top: 24px; }
-.search { display: flex; min-width: 0; margin-top: 16px; border-bottom: 1px solid var(--color-input); }
+.search { display: flex; min-width: 0; margin-top: 16px; padding-inline: 12px 4px; border: 1px solid var(--color-input); border-radius: 999px; background: var(--color-background); }
 :root .search input { flex: 1; width: 100%; min-width: 0; min-height: 40px; padding: 8px 0; border: 0; border-radius: 0 !important; background: transparent; color: inherit; font: inherit; font-size: 12px; box-shadow: none; }
-.search:focus-within { border-bottom-color: var(--color-foreground); }
+.search:focus-within { border-color: var(--color-foreground); }
+.pagination { display: flex; justify-content: center; padding-top: 20px; border-top: 1px solid var(--store-line); }
 .search input:focus-visible { outline: none; }
 .search button { display: grid; place-items: center; flex: none; width: 36px; border: 0; background: transparent; color: inherit; }
 .search button:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }

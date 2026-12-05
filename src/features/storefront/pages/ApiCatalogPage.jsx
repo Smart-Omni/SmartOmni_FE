@@ -1,8 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
-import { ArrowUpRight, ChevronRight, ImageOff, MapPin, Phone, Search } from 'lucide-react'
+import { ArrowUpRight, ImageOff, MapPin, Phone, Search } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
+import { Pagination } from '@/shared/ui/pagination'
 import { useI18n } from '@/shared/i18n'
 import { useApiResource } from '@/features/integration/useApiResource'
 import { channelLabel, productPriceRange, storefrontApi, storefrontImageUrl } from '@/services/api/storefront'
@@ -10,7 +11,7 @@ import { formatPrice } from '../data/catalog'
 import grid from './CatalogPage.module.css'
 import styles from './ApiCatalog.module.css'
 
-const PAGE_SIZE = 20
+const PAGE_SIZE = 15
 
 /** Public catalog of one store (API mode): server-side search and paging, no demo fixtures. */
 export default function ApiCatalogPage() {
@@ -25,28 +26,36 @@ function Catalog({ query }) {
   const { base, storeSlug, profile } = useOutletContext()
   const [params, setParams] = useSearchParams()
   const [draft, setDraft] = useState(query)
-  const [pages, setPages] = useState(1)
+  const requestedPage = Number(params.get('page') || 1)
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
 
   const loader = useCallback(async signal => {
-    const loaded = []
-    let last = null
-    for (let page = 0; page < pages; page++) {
-      last = await storefrontApi.products(storeSlug, { page, size: PAGE_SIZE, ...(query ? { search: query } : {}) }, signal)
-      loaded.push(...(last?.content || []))
-      if (!last || last.last) break
-    }
-    return { products: loaded, total: last?.totalElements ?? loaded.length }
-  }, [storeSlug, query, pages])
+    const result = await storefrontApi.products(storeSlug, { page: page - 1, size: PAGE_SIZE, ...(query ? { search: query } : {}) }, signal)
+    const products = result?.content || []
+    const total = result?.totalElements ?? products.length
+    return { products, total, pageCount: Math.max(1, result?.totalPages ?? Math.ceil(total / PAGE_SIZE)) }
+  }, [storeSlug, query, page])
   const resource = useApiResource(loader)
-  // Keep the products on screen while the next page loads.
-  const [shown, setShown] = useState(null)
-  if (resource.data && resource.data !== shown) setShown(resource.data)
-  const data = resource.data || (resource.loading ? shown : null)
+  const data = resource.data
+  useEffect(() => {
+    if (data && page > data.pageCount) {
+      const next = new URLSearchParams(params)
+      if (data.pageCount === 1) next.delete('page'); else next.set('page', String(data.pageCount))
+      setParams(next, { replace: true })
+    }
+  }, [data, page, params, setParams])
+
+  function changePage(value) {
+    const next = new URLSearchParams(params)
+    if (value === 1) next.delete('page'); else next.set('page', String(value))
+    setParams(next)
+  }
 
   function search(event) {
     event.preventDefault()
     const next = new URLSearchParams(params)
     if (draft.trim()) next.set('q', draft.trim()); else next.delete('q')
+    next.delete('page')
     setParams(next)
   }
 
@@ -89,8 +98,7 @@ function Catalog({ query }) {
       })}
       {!data.products.length && <div className={grid.empty}><h2>{query ? t('storefront.apiCatalog.noMatchingProducts') : t('storefront.apiCatalog.noProductsOnSale')}</h2><p>{query ? t('storefront.apiCatalog.tryAnotherKeyword') : t('storefront.apiCatalog.checkBackSoon')}</p>{query && <Button variant="outline" onClick={() => setParams({})}>{t('storefront.apiCatalog.clearSearch')}</Button>}</div>}
     </div>}
-    {data && data.products.length < data.total && <Button variant="outline" className={grid.discoverMore} disabled={resource.loading} onClick={() => setPages(value => value + 1)}>
-      {resource.loading ? t('storefront.apiCatalog.loading') : t('storefront.apiCatalog.discoverMore')}<ChevronRight size={16} aria-hidden="true" />
-    </Button>}
+    {data && data.total > 0 && <footer className={styles.pagination}><Pagination page={page} pageCount={data.pageCount} disabled={resource.loading} onPageChange={changePage}
+      label={t('orders.common.pagination')} previousLabel={t('orders.common.previousPage')} nextLabel={t('orders.common.nextPage')} pageLabel={value => t('orders.common.pageNumber', { page: value })} /></footer>}
   </section></div>
 }

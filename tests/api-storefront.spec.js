@@ -308,15 +308,25 @@ test('catalog lists real products and searches on the server', async ({ page, ba
 
 test('redesigned storefront keeps pagination, languages and mobile browsing functional', async ({ page, baseURL }) => {
   const images = ['headphone.png', 'tote.png', 'white-sneakers.png', 'mouse.png', 'keyboard.png', 'black-tshirt.png', 'watch-face.png', 'astronomy-watch.png', 'headphone.png']
-  const products = images.map((image, index) => ({ ...shirt, id: 600 + index, name: ['Studio headphones', 'Everyday tote', 'Classic sneakers', 'Wireless mouse', 'Studio keyboard', 'Cotton tee', 'Minimal watch', 'Astronomy watch', 'Wireless headphones'][index], imageUrl: `/images/product/${image}` }))
+  const products = Array.from({ length: 15 }, (_, index) => ({ ...shirt, id: 600 + index, name: ['Studio headphones', 'Everyday tote', 'Classic sneakers', 'Wireless mouse', 'Studio keyboard', 'Cotton tee', 'Minimal watch', 'Astronomy watch', 'Wireless headphones'][index] || `Studio product ${index + 1}`, imageUrl: `/images/product/${images[index % images.length]}` }))
   const store = { ...profile, bannerUrl: '/images/profile-cover.webp', logoUrl: null }
-  await setup(page, route => ok(route, store), (_path, params) => ({ content: params.get('page') === '1' ? [{ ...mug, id: 699 }] : products, totalElements: 10, last: params.get('page') === '1' }))
+  const requests = []
+  await setup(page, route => ok(route, store), (_path, params) => {
+    requests.push(Object.fromEntries(params))
+    expect(params.get('size')).toBe('15')
+    if (params.get('search')) return { content: [mug], totalElements: 1, totalPages: 1, last: true }
+    return { content: params.get('page') === '1' ? [{ ...mug, id: 699 }] : products, totalElements: 16, totalPages: 2, last: params.get('page') === '1' }
+  })
   await page.goto(`${tenantOrigin(baseURL, 'real-store')}/`)
-  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect(page.getByRole('article')).toHaveCount(15)
+  await expect(page.getByRole('button', { name: 'Previous page', exact: true })).toBeDisabled()
   await expect(page.getByRole('heading', { name: 'All products', exact: true })).toBeVisible()
   await page.screenshot({ path: 'artifacts/storefront-redesign-desktop.png', fullPage: true })
-  await page.getByRole('button', { name: 'Discover more', exact: true }).click()
-  await expect(page.getByRole('article')).toHaveCount(10)
+  await page.getByRole('button', { name: 'Page 2', exact: true }).click()
+  await expect(page).toHaveURL(/\?page=2$/)
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
+  expect(requests.map(item => item.page)).toEqual(['0', '1'])
   await expect(page.getByRole('button', { name: 'Discover more', exact: true })).toHaveCount(0)
   for (const width of [768, 375]) {
     await page.setViewportSize({ width, height: 812 })
@@ -328,9 +338,22 @@ test('redesigned storefront keeps pagination, languages and mobile browsing func
     await page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語', exact: true }).click()
     await page.getByRole('option', { name, exact: true }).click()
     await expect(page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語', exact: true })).toContainText(name)
-    await expect(page.getByRole('article')).toHaveCount(10)
+    await expect(page.getByRole('article')).toHaveCount(1)
+    await expect(page).toHaveURL(/\?page=2$/)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }
+  await page.goBack()
+  await expect(page.getByRole('article')).toHaveCount(15)
+  await page.getByRole('button', { name: 'Next page', exact: true }).click()
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await page.getByLabel('Search this store').fill('cốc')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page).toHaveURL(/\?q=/)
+  await expect(page).not.toHaveURL(/page=/)
+  await expect(page.getByRole('heading', { name: 'Results for “cốc”', exact: true })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
+  expect(requests.at(-1)).toMatchObject({ page: '0', size: '15', search: 'cốc' })
 })
 
 test('product detail lets a shopper pick an option and opens the marketplace in a new tab', async ({ page, baseURL }) => {
