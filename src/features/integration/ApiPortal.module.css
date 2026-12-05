@@ -331,3 +331,27 @@
   .shell[data-sidebar-collapsed='true'] .accountInfo { display: none; }
 }
 @media (max-width: 700px) { .sidebar { min-height: 0; } }
+
+/* A shared premium signature for feature access and the active subscription. */
+.sidebar .proBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  width: fit-content;
+  padding: 3px 7px;
+  border: 1px solid #e5d8b7;
+  border-radius: 5px;
+  background: linear-gradient(120deg, #fffdf7, #f5eedc);
+  color: #785b22;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 14px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.sidebar .proBadge svg { flex: none; }
+.sidebar .proBadge span { display: inline; color: inherit; font: inherit; }
+.sidebar .proFeatureBadge { margin-left: 7px; padding: 1px 5px; font-size: 9px; letter-spacing: .06em; }
+.sidebar a.proBadge:hover { border-color: #c8ad74; color: #634819; }
+.sidebar a.proBadge:focus-visible { outline: 2px solid #c8ad74; outline-offset: 3px; }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { ChartNoAxesCombined, HeartHandshake, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Sparkles, Store, Zap } from 'lucide-react'
+import { ChartNoAxesCombined, HeartHandshake, Crown, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Sparkles, Store, Zap } from 'lucide-react'
 import { Brand } from '@/shared/components/Brand'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -276,7 +276,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
                 onClick={() => setMobileOpen(false)}>
                 {t(nameKey)}
                 {path === '/merchant/forecasts' && (
-                  <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, background: '#dbeafe', color: '#1d4ed8', padding: '1px 5px', borderRadius: 4 }}>
+                  <span className={`${menu.proBadge} ${menu.proFeatureBadge}`}>
                     {t('portal.shell.proBadge')}
                   </span>
                 )}
@@ -296,25 +296,10 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
               <Link
                 to="/merchant/billing"
                 title={t('portal.shell.proPlanTitle')}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 3,
-                  background: '#dcfce7',
-                  color: '#15803d',
-                  border: '1px solid #86efac',
-                  fontSize: '9px',
-                  fontWeight: 700,
-                  padding: '1px 5px',
-                  borderRadius: '3px',
-                  textDecoration: 'none',
-                  whiteSpace: 'nowrap',
-                  lineHeight: '12px',
-                  flexShrink: 0,
-                }}
+                className={menu.proBadge}
               >
-                <Sparkles size={9} style={{ flexShrink: 0 }} />
-                <span style={{ display: 'inline', fontSize: '9px', color: 'inherit', fontWeight: 700 }}>{t('portal.shell.proPlan')}</span>
+                <Crown size={12} aria-hidden="true" />
+                <span>{t('portal.shell.proPlan')}</span>
               </Link>
               {canRenewEarly && (
                 <Link
