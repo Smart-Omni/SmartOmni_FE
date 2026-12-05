@@ -33,6 +33,11 @@
 }
 .loginForm .input[aria-invalid='true'] { border-bottom-color: var(--color-destructive); }
 .loginForm .input[aria-invalid='true']:focus-visible { box-shadow: 0 1px 0 var(--color-destructive); }
+.loginForm .input:is(:autofill, :-webkit-autofill) {
+  -webkit-text-fill-color: var(--color-foreground);
+  caret-color: var(--color-foreground);
+  box-shadow: 0 0 0 1000px var(--color-background) inset !important;
+}
 .loginForm .field:has(input[autocomplete='current-password']) { margin-bottom: 0; }
 .loginForm .error:empty { display: none; }
 .forgot { height: 44px; min-height: 44px; padding: 0; color: var(--color-muted-foreground); font-size: 12px; font-weight: 500; }
