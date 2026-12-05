@@ -453,10 +453,6 @@ export default function ApiInsights() {
     return whatIfItems.slice(start, start + whatIfPageSize)
   }, [whatIfItems, whatIfPage, whatIfPageSize])
 
-  useEffect(() => { setInventoryPage(1) }, [inventorySearch, inventoryFilter, snapshot?.id])
-  useEffect(() => { setMarginPage(1) }, [marginSearch, marginStatusFilter, marginPlatform])
-  useEffect(() => { setWhatIfPage(1) }, [whatIfResult])
-
   const switchTab = useCallback((nextTab) => {
     setActiveTab(nextTab)
     setSearchParams(prev => {
@@ -470,49 +466,48 @@ export default function ApiInsights() {
     if (chatOpen && (chatMessages.length || sendingChat)) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
   }, [chatMessages, chatOpen, sendingChat])
 
-  const loadInitialData = useCallback(async (signal) => {
-    setLoading(true)
-    setLoadError('')
-    try {
-      const now = new Date()
-      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-      const [latest, configs, calThis, calNext] = await Promise.all([
-        insightsApi.advisor.latestSnapshot(signal),
-        insightsApi.advisor.planningConfigs(signal),
-        insightsApi.calendar.month(now.getFullYear(), now.getMonth() + 1, signal).catch(() => null),
-        insightsApi.calendar.month(nextMonth.getFullYear(), nextMonth.getMonth() + 1, signal).catch(() => null),
-      ])
-      setProRequired(false)
-      setPlanningConfigs(configs)
-      if (latest) {
-        setSnapshot(latest)
-        setPeriod(String(latest.periodDays || 7))
-        setIncludeCalendarUplift(Boolean(latest.includeCalendarUplift))
-      } else {
-        setSnapshot(null)
-      }
-      const seenKeys = new Set()
-      const upcomingCal = [...(calThis?.events || []), ...(calNext?.events || [])]
-        .filter(ev => !ev.isPast && ev.source !== 'marketplace_live' && !seenKeys.has(ev.eventKey) && seenKeys.add(ev.eventKey))
-        .sort((a, b) => a.startDate.localeCompare(b.startDate))
-      setCalendarEvents(upcomingCal)
-    } catch (error) {
-      if (isCanceled(error)) return
-      if (isProGateError(error)) {
-        setProRequired(true)
-      } else {
-        setLoadError(error?.message || 'Không thể tải dữ liệu OmniKat.')
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
     const controller = new AbortController()
-    loadInitialData(controller.signal)
+    const { signal } = controller
+    async function loadInitialData() {
+      try {
+        const now = new Date()
+        const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+        const [latest, configs, calThis, calNext] = await Promise.all([
+          insightsApi.advisor.latestSnapshot(signal),
+          insightsApi.advisor.planningConfigs(signal),
+          insightsApi.calendar.month(now.getFullYear(), now.getMonth() + 1, signal).catch(() => null),
+          insightsApi.calendar.month(nextMonth.getFullYear(), nextMonth.getMonth() + 1, signal).catch(() => null),
+        ])
+        if (signal.aborted) return
+        setProRequired(false)
+        setPlanningConfigs(configs)
+        if (latest) {
+          setSnapshot(latest)
+          setPeriod(String(latest.periodDays || 7))
+          setIncludeCalendarUplift(Boolean(latest.includeCalendarUplift))
+        } else {
+          setSnapshot(null)
+        }
+        const seenKeys = new Set()
+        const upcomingCal = [...(calThis?.events || []), ...(calNext?.events || [])]
+          .filter(ev => !ev.isPast && ev.source !== 'marketplace_live' && !seenKeys.has(ev.eventKey) && seenKeys.add(ev.eventKey))
+          .sort((a, b) => a.startDate.localeCompare(b.startDate))
+        setCalendarEvents(upcomingCal)
+      } catch (error) {
+        if (signal.aborted || isCanceled(error)) return
+        if (isProGateError(error)) {
+          setProRequired(true)
+        } else {
+          setLoadError(error?.message || 'Không thể tải dữ liệu OmniKat.')
+        }
+      } finally {
+        if (!signal.aborted) setLoading(false)
+      }
+    }
+    void loadInitialData()
     return () => controller.abort()
-  }, [loadInitialData])
+  }, [])
 
   const fetchMarginCheck = useCallback(async (opts = {}) => {
     setMarginLoading(true)
@@ -557,25 +552,27 @@ export default function ApiInsights() {
     return () => clearTimeout(timer)
   }, [activeTab, marginDiscount, marginPlatform, marginCustomFee, proRequired, loading, fetchMarginCheck])
 
+  const snapshotPeriodDays = snapshot?.periodDays
   const executeWhatIf = useCallback(async (overrides = {}) => {
     setWhatIfLoading(true)
     setWhatIfError('')
     try {
       const res = await insightsApi.advisor.whatIf({
         skuId: (overrides.skuId ?? whatIfSkuId) ? Number(overrides.skuId ?? whatIfSkuId) : null,
-        periodDays: Number(snapshot?.periodDays || period || 7),
+        periodDays: Number(snapshotPeriodDays || period || 7),
         upliftPct: Number((overrides.upliftPct ?? whatIfUplift) || 0),
         campaignDays: Number((overrides.campaignDays ?? whatIfDays) || 1),
         discountPercent: Number((overrides.discountPercent ?? whatIfDiscount) || 0),
         platform: overrides.platform ?? whatIfPlatform,
       })
       setWhatIfResult(res)
+      setWhatIfPage(1)
     } catch (error) {
       setWhatIfError(error?.message || 'Không thể chạy giả lập kịch bản sale.')
     } finally {
       setWhatIfLoading(false)
     }
-  }, [whatIfSkuId, snapshot?.periodDays, period, whatIfUplift, whatIfDays, whatIfDiscount, whatIfPlatform])
+  }, [whatIfSkuId, snapshotPeriodDays, period, whatIfUplift, whatIfDays, whatIfDiscount, whatIfPlatform])
 
   const applyCalendarEventToSimulator = useCallback((eventKey, autoRun = false) => {
     setSelectedEventKey(eventKey)
@@ -622,6 +619,7 @@ export default function ApiInsights() {
         })
       } else if (result) {
         setSnapshot(result)
+        if (result.id !== snapshot?.id) setInventoryPage(1)
       }
     } catch (error) {
       if (isProGateError(error)) {
@@ -1129,7 +1127,7 @@ export default function ApiInsights() {
                     aria-label="Tìm SKU hoặc tên sản phẩm"
                     placeholder="Tìm theo mã SKU hoặc tên sản phẩm..."
                     value={inventorySearch}
-                    onChange={e => setInventorySearch(e.target.value)}
+                    onChange={e => { setInventorySearch(e.target.value); setInventoryPage(1) }}
                   />
                 </div>
                 <div className={styles.advPills}>
@@ -1143,7 +1141,7 @@ export default function ApiInsights() {
                       key={key}
                       type="button"
                       className={`${styles.advPill} ${inventoryFilter === key ? styles.advPillActive : ''}`}
-                      onClick={() => setInventoryFilter(key)}
+                      onClick={() => { setInventoryFilter(key); setInventoryPage(1) }}
                     >
                       {label}
                     </button>
@@ -1241,7 +1239,7 @@ export default function ApiInsights() {
               <WorkspaceFilter
                 label="Sàn bán hàng"
                 value={marginPlatform}
-                onChange={setMarginPlatform}
+                onChange={value => { setMarginPlatform(value); setMarginPage(1) }}
                 options={[
                   { value: 'ALL', label: 'So sánh 2 sàn', icon: <><MarketplaceLogo marketplace="shopee" size={16} decorative /><MarketplaceLogo marketplace="tiktok" size={16} decorative /></> },
                   { value: 'SHOPEE', label: 'Shopee', icon: <MarketplaceLogo marketplace="shopee" size={16} decorative /> },
@@ -1321,13 +1319,13 @@ export default function ApiInsights() {
                 aria-label="Tìm SKU trong bảng lợi nhuận"
                 placeholder="Tìm mã SKU hoặc tên sản phẩm..."
                 value={marginSearch}
-                onChange={e => setMarginSearch(e.target.value)}
+                onChange={e => { setMarginSearch(e.target.value); setMarginPage(1) }}
               />
             </div>
             <WorkspaceFilter
               label="Đánh giá lợi nhuận"
               value={marginStatusFilter}
-              onChange={setMarginStatusFilter}
+              onChange={value => { setMarginStatusFilter(value); setMarginPage(1) }}
               options={[
                 { value: 'ALL', label: `Tất cả đánh giá (${marginResult?.items?.length || 0})` },
                 { value: 'LOSS_RISK', label: `Nguy cơ lỗ (${marginResult?.lossRiskCount || 0})` },
