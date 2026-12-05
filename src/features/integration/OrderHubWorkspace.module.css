@@ -13,8 +13,8 @@
 .metric:first-child { padding-left: 0; }
 .metric:last-child { border: 0; }
 .metricLabel { min-height: 28px; padding: 3px 8px; margin-left: -8px; border: 1px solid transparent; background: transparent; font-size: 12px; color: #626262; text-align: left; cursor: pointer; }
-.metricLabel:hover { background: var(--color-muted); }
-.metricLabel[aria-pressed='true'] { background: var(--color-secondary); border-color: var(--color-border); color: var(--color-foreground); }
+.metricLabel:hover:not([data-liquid-glass-tab]) { background: var(--color-muted); }
+.metricLabel[aria-pressed='true'] { color: var(--color-foreground); }
 .metricLabel:disabled { cursor: default; }
 .metricValue { font-size: 22px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
 .metricValue[data-tone='error'] { color: #b42332; }
