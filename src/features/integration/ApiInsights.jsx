@@ -1077,7 +1077,7 @@ export default function ApiInsights() {
               <section className={`${styles.advisorPriority} ${styles.advisorPriorityCompact}`}>
                 <div className={styles.advisorPriorityMain}>
                   <div className={styles.advisorPriorityTop}>
-                    <span className={styles.advisorPriorityLabel}>
+                    <span className={`${styles.advisorPriorityLabel} ${priority.suggestedReorderQty > 0 ? '' : styles.advisorPriorityBestSeller}`}>
                       {priority.suggestedReorderQty > 0 ? (
                         <><AlertTriangle size={15} /> Ưu tiên nhập hàng</>
                       ) : (
