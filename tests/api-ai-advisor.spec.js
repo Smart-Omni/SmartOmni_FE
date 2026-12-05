@@ -340,7 +340,7 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
   await expect(page.getByText(/Tồn khả dụng = tồn kho trừ giữ chỗ/)).toBeVisible()
   await page.getByText('Hướng dẫn', { exact: true }).click()
 
-  // SKU detail uses the shared dialog with responsive content and keyboard dismissal.
+  // Keep the drawer pinned to the viewport edge in dev and production CSS.
   const skuDetailsButton = page.getByRole('button', { name: 'Xem chi tiết', exact: true })
   await skuDetailsButton.click()
   const skuDialog = page.getByRole('dialog', { name: 'Túi tote Everyday', exact: true })
@@ -348,8 +348,10 @@ test('AI Advisor PRO flow: generates snapshot, edits planning config, chats with
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 900 })
     const box = await skuDialog.boundingBox()
-    expect(box.x).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width).toBeLessThanOrEqual(width + 1)
+    expect(Math.abs(box.x + box.width - width)).toBeLessThanOrEqual(1)
+    expect(Math.abs(box.y)).toBeLessThanOrEqual(1)
+    expect(Math.abs(box.height - 900)).toBeLessThanOrEqual(1)
+    await expect(skuDialog.getByRole('heading', { name: 'Túi tote Everyday', exact: true })).toBeInViewport()
     await expect(skuDialog.getByRole('button', { name: 'Hỏi OmniKat', exact: true })).toBeVisible()
     await page.screenshot({ path: `artifacts/ai-sku-detail-${width}.png` })
   }

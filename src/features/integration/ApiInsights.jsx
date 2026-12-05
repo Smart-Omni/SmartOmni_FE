@@ -1623,7 +1623,7 @@ export default function ApiInsights() {
       {/* ==================== RIGHT-SIDE SKU DETAIL DRAWER ==================== */}
       {drawerSku && (
         <Dialog open onOpenChange={open => { if (!open) setDrawerSkuId(null) }}>
-          <DialogContent className={styles.advDrawer} showCloseButton={false}
+          <DialogContent className={`${styles.advDrawer} top-0 right-0 left-auto translate-x-0 translate-y-0`} showCloseButton={false}
             onOpenAutoFocus={() => { drawerFocusRef.current = document.activeElement; drawerTransitionRef.current = false }}
             onCloseAutoFocus={event => { event.preventDefault(); if (!drawerTransitionRef.current) drawerFocusRef.current?.focus() }}>
             <header className={styles.advDrawerHead}>
