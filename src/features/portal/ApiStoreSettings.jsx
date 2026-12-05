@@ -1,13 +1,14 @@
 import { useState } from 'react'
-import { ArrowUpRight, Store } from 'lucide-react'
+import { ArrowUpRight, MapPin, Phone, Store } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
-import { storefrontApi, storefrontUrl, tenantDisplayHost } from '@/services/api/storefront'
+import { storefrontApi, storefrontImageUrl, storefrontUrl, tenantDisplayHost } from '@/services/api/storefront'
 import { useApiResource } from '@/features/integration/useApiResource'
 import { ResourceState } from '@/features/integration/ShopeeShared'
 import { useApiAction } from '@/features/integration/apiHelpers'
 import workspace from './OwnerWorkspace.module.css'
 import styles from './StoreSettings.module.css'
+import profileStyles from '@/features/integration/ApiProfile.module.css'
 
 const fields = [
   ['storeName', 'portal.storeSettings.fields.storeName', 'text', 100],
@@ -23,15 +24,7 @@ export default function ApiStoreSettings({ embedded = false }) {
   const resource = useApiResource(storefrontApi.currentTenant)
   if (embedded) return <div className={`${styles.page} ${styles.embedded}`}>
     <ResourceState resource={resource} />
-    {resource.data && <>
-      <header className={styles.storeIdentity}>
-        <span className={styles.storeIcon}><Store size={22} aria-hidden="true" /></span>
-        <div><h2>{resource.data.storefront?.storeName || resource.data.companyName}</h2><p>{tenantDisplayHost(resource.data.subdomain)}</p></div>
-        {resource.data.subdomain && <Button asChild variant="outline"><a href={storefrontUrl(resource.data.subdomain)} target="_blank" rel="noreferrer">{t('portal.storeSettings.previewStorefront')}<ArrowUpRight size={14} aria-hidden="true" /></a></Button>}
-      </header>
-      <ApiSettingsForm key={JSON.stringify(resource.data.storefront)} tenant={resource.data} embedded />
-    </>}
-    <details className={styles.storageNote}><summary>{t('portal.storeSettings.note')}</summary><p>{t('portal.storeSettings.memoryNotice')}</p></details>
+    {resource.data && <ApiSettingsForm key={JSON.stringify(resource.data.storefront)} tenant={resource.data} embedded />}
   </div>
   return <div className={styles.page}><div className={styles.heading}><div><h1>{t('portal.storeSettings.title')}</h1><p>{t('portal.storeSettings.subtitle')}</p></div>{resource.data?.subdomain && <Button asChild variant="outline"><a href={storefrontUrl(resource.data.subdomain)} target="_blank" rel="noreferrer">{t('portal.storeSettings.previewStorefront')}</a></Button>}</div><ResourceState resource={resource} />{resource.data && <ApiSettingsForm key={JSON.stringify(resource.data.storefront)} tenant={resource.data} />}<p className={styles.notice}>{t('portal.storeSettings.memoryNotice')}</p></div>
 }
@@ -50,7 +43,7 @@ function ApiSettingsForm({ tenant, embedded }) {
   const renderField = ([name, labelKey, type, maxLength]) => <label className={`${styles.field} ${name === 'address' ? styles.addressField : ''}`} key={name}>{t(labelKey)}{type === 'textarea'
     ? <textarea name={name} value={draft[name]} maxLength={maxLength} disabled={action.busy} onChange={event => setDraft({ ...draft, [name]: event.target.value })} />
     : <input name={name} type={type} value={draft[name]} required={name === 'storeName'} maxLength={maxLength} pattern={name === 'primaryColor' ? '#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})' : undefined} placeholder={name === 'primaryColor' ? '#234738' : undefined} disabled={action.busy} onChange={event => setDraft({ ...draft, [name]: event.target.value })} />}</label>
-  return <section className={styles.panel}>
+  const content = <section className={styles.panel}>
     {!embedded && <><h2>{t('portal.storeSettings.panelTitle')}</h2><p>{t('portal.storeSettings.storeAddressLine', { subdomain: tenantDisplayHost(tenant.subdomain) })}</p></>}
     <form className={styles.form} onSubmit={submit}>
       {embedded ? <div className={styles.settingsGroups}>
@@ -64,6 +57,33 @@ function ApiSettingsForm({ tenant, embedded }) {
         <Button type="submit" disabled={action.busy}>{action.busy ? t('portal.storeSettings.saving') : t('portal.storeSettings.saveChanges')}</Button>
       </div>
       {action.feedback && <p role={action.feedback.error ? 'alert' : 'status'} className={`${styles.notice} ${action.feedback.error ? styles.error : ''}`}>{action.feedback.message}</p>}
+      {embedded && <details className={styles.storageNote}><summary>{t('portal.storeSettings.note')}</summary><p>{t('portal.storeSettings.memoryNotice')}</p></details>}
     </form>
   </section>
+  return embedded ? <div className={profileStyles.merchantProfile}>
+    <aside className={profileStyles.profileSummary} aria-label={t('portal.storeSettings.previewStorefront')}>
+      <div className={profileStyles.profileBanner} aria-hidden="true"><StoreArtwork key={draft.bannerUrl} value={draft.bannerUrl} banner /></div>
+      <div className={profileStyles.summaryIdentity}>
+        <span className={profileStyles.avatar} aria-hidden="true"><StoreArtwork key={draft.logoUrl} value={draft.logoUrl} /></span>
+        <div><h2>{draft.storeName || tenant.companyName}</h2><p className={styles.storeDomain}>{tenantDisplayHost(tenant.subdomain)}</p></div>
+      </div>
+      <dl className={profileStyles.summaryContact}>
+        <div><dt><Phone size={14} aria-hidden="true" />{t('portal.storeSettings.fields.supportPhone')}</dt><dd>{draft.supportPhone || '—'}</dd></div>
+        <div><dt><MapPin size={14} aria-hidden="true" />{t('portal.storeSettings.fields.address')}</dt><dd>{draft.address || '—'}</dd></div>
+      </dl>
+      <section className={profileStyles.accountDetails}>
+        <h3>{t('portal.storeSettings.brandHeading')}</h3>
+        <dl className={styles.brandSummary}><div><dt>{t('portal.storeSettings.fields.primaryColor')}</dt><dd><span className={styles.colorSwatch} style={{ backgroundColor: /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(draft.primaryColor) ? draft.primaryColor : 'var(--color-muted)' }} aria-hidden="true" />{draft.primaryColor || '—'}</dd></div></dl>
+        {tenant.subdomain && <Button asChild variant="outline" className={styles.storePreviewLink}><a href={storefrontUrl(tenant.subdomain)} target="_blank" rel="noreferrer">{t('portal.storeSettings.previewStorefront')}<ArrowUpRight size={14} aria-hidden="true" /></a></Button>}
+      </section>
+    </aside>
+    <div className={profileStyles.profileContent}>{content}</div>
+  </div> : content
+}
+
+function StoreArtwork({ value, banner = false }) {
+  const [failed, setFailed] = useState(false)
+  const image = storefrontImageUrl(value)
+  if (image && !failed) return <img src={image} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+  return banner ? <img src="/images/profile-cover.webp" alt="" /> : <Store size={25} aria-hidden="true" />
 }
