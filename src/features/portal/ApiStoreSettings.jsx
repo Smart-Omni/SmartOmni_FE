@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowUpRight, Check, Copy, MapPin, Phone, Store } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
+import { urlToQrDataUrl } from '@/shared/lib/qr-code'
 import { storefrontApi, storefrontImageUrl, storefrontUrl, tenantDisplayHost } from '@/services/api/storefront'
 import { useApiResource } from '@/features/integration/useApiResource'
 import { ResourceState } from '@/features/integration/ShopeeShared'
@@ -88,16 +89,32 @@ function StoreBranding({ color, subdomain }) {
   }
   return <section className={profileStyles.accountDetails}>
     <h3>{t('portal.storeSettings.brandHeading')}</h3>
-    <dl className={styles.brandSummary}>
+    <div className={`${styles.brandOverview} ${!link ? styles.withoutQr : ''}`}><dl className={styles.brandSummary}>
       <div><dt>{t('portal.storeSettings.fields.primaryColor')}</dt><dd><span className={styles.colorSwatch} style={{ backgroundColor: /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color) ? color : 'var(--color-muted)' }} aria-hidden="true" />{color || '—'}</dd></div>
       {link && <div><dt>{t('portal.storeSettings.website')}</dt><dd className={styles.websiteRow}>
         <a href={link} title={link} target="_blank" rel="noreferrer">{tenantDisplayHost(subdomain)}</a>
         <Button type="button" variant="ghost" size="icon-sm" aria-label={t('portal.storeSettings.copyWebsite')} title={t('portal.storeSettings.copyWebsite')} disabled={copyResult === 'copying'} onClick={copyWebsite}>{copyResult === 'copiedWebsite' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}</Button>
       </dd></div>}
-    </dl>
+    </dl>{link && <StoreQr key={link} link={link} />}</div>
     {['copiedWebsite', 'copyWebsiteFailed'].includes(copyResult) && <p className={`${styles.websiteFeedback} ${copyResult === 'copyWebsiteFailed' ? styles.error : ''}`} role={copyResult === 'copyWebsiteFailed' ? 'alert' : 'status'}>{t('portal.storeSettings.' + copyResult)}</p>}
     {link && <Button asChild variant="outline" className={styles.storePreviewLink}><a href={link} target="_blank" rel="noreferrer"><Store size={16} aria-hidden="true" />{t('portal.storeSettings.viewStore')}<ArrowUpRight size={14} aria-hidden="true" /></a></Button>}
   </section>
+}
+
+function StoreQr({ link }) {
+  const { t } = useI18n()
+  const [image, setImage] = useState('')
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    urlToQrDataUrl(link).then(value => { if (active) setImage(value) })
+      .catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [link])
+  return <figure className={styles.storeQr}>
+    <div className={styles.qrImage}>{image ? <img src={image} width="256" height="256" alt={t('portal.storeSettings.qrAlt')} /> : <span role={failed ? 'alert' : 'status'}>{t(failed ? 'portal.storeSettings.qrError' : 'common.loadingPage')}</span>}</div>
+    {image && <figcaption>{t('portal.storeSettings.qrHint')}</figcaption>}
+  </figure>
 }
 
 function StoreArtwork({ value, banner = false }) {

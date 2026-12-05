@@ -97,6 +97,9 @@ export default {
     copiedWebsite: 'Đã sao chép địa chỉ trang web.',
     copyWebsiteFailed: 'Không thể sao chép. Hãy chọn địa chỉ trang web để sao chép thủ công.',
     viewStore: 'Xem cửa hàng',
+    qrAlt: 'Mã QR mở cửa hàng',
+    qrHint: 'Quét để mở cửa hàng',
+    qrError: 'Không thể tạo mã QR.',
 
     title: 'Cài đặt cửa hàng',
     subtitle: 'Quản lý thông tin cửa hàng hiển thị trên trang bán hàng của bạn.',

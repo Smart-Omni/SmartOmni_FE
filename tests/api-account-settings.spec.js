@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import jsQR from 'jsqr'
+import { urlToQrDataUrl } from '../src/shared/lib/qr-code.js'
 
 const initialProfile = { id: 7, full_name: 'Alex Nguyen', email: 'alex@example.test', phone: '0901234567', status: 'ACTIVE', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z' }
 const storefront = { storeName: 'Everyday Studio', supportPhone: '0907654321', address: '123 Nguyen Hue', primaryColor: '#234738', logoUrl: '', bannerUrl: '' }
@@ -97,6 +99,21 @@ test('store brand summary copies its website while keeping the existing editor',
   const link = preview.getByRole('link', { name: 'View store', exact: true })
   const website = `http://everyday-studio.localhost:${new URL(baseURL).port}/`
   await expect(link).toHaveAttribute('href', website)
+  const qr = preview.getByRole('img', { name: 'QR code to open the store', exact: true })
+  await expect(qr).toHaveAttribute('src', /^data:image\/png;base64,/)
+  await expect.poll(() => qr.evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true)
+  const bitmap = await qr.evaluate(node => {
+    const canvas = document.createElement('canvas')
+    canvas.width = node.naturalWidth; canvas.height = node.naturalHeight
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(node, 0, 0)
+    return { pixels: Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data), width: canvas.width, height: canvas.height }
+  })
+  expect(jsQR(Uint8ClampedArray.from(bitmap.pixels), bitmap.width, bitmap.height)?.data).toBe(website)
+  const qrBox = await qr.boundingBox()
+  const buttonBox = await link.boundingBox()
+  expect(qrBox.y + qrBox.height).toBeLessThanOrEqual(buttonBox.y)
+  expect(Math.abs(qrBox.x + qrBox.width - buttonBox.x - buttonBox.width)).toBeLessThanOrEqual(1)
   await preview.getByRole('button', { name: 'Copy website address', exact: true }).click()
   await expect(preview.getByRole('status')).toHaveText('Website address copied.')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(website)
@@ -104,6 +121,12 @@ test('store brand summary copies its website while keeping the existing editor',
   await expect(page.getByLabel('Logo URL', { exact: true })).toHaveValue('')
   await expect(page.locator('input[type="color"]')).toHaveCount(0)
   expect(calls.some(call => call.path === '/api/v1/tenants/storefront')).toBe(false)
+})
+
+test('website QR helper rejects invalid or non-web addresses', async () => {
+  for (const address of ['not a URL', 'javascript:alert(1)', 'data:text/plain,hello', 'file:///tmp/store']) {
+    await expect(urlToQrDataUrl(address)).rejects.toThrow()
+  }
 })
 
 test('inline password change validates confirmation and only submits the password API', async ({ page }) => {
