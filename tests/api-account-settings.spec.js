@@ -88,6 +88,24 @@ test('tenant admin uses one fixed settings workspace, updates profile and store 
   await page.screenshot({ path: 'artifacts/account-settings-profile-375.png', fullPage: true })
 })
 
+test('store brand summary copies its website while keeping the existing editor', async ({ page, context, baseURL }) => {
+  const calls = await setup(page)
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL })
+  await page.goto('/merchant/profile?tab=store')
+  const preview = page.getByRole('complementary', { name: 'Preview storefront', exact: true })
+  await expect(preview.getByText('#234738', { exact: true }).locator('span')).toHaveCSS('border-radius', '50%')
+  const link = preview.getByRole('link', { name: 'View store', exact: true })
+  const website = `http://everyday-studio.localhost:${new URL(baseURL).port}/`
+  await expect(link).toHaveAttribute('href', website)
+  await preview.getByRole('button', { name: 'Copy website address', exact: true }).click()
+  await expect(preview.getByRole('status')).toHaveText('Website address copied.')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(website)
+  await expect(page.getByLabel('Primary color', { exact: true })).toHaveValue('#234738')
+  await expect(page.getByLabel('Logo URL', { exact: true })).toHaveValue('')
+  await expect(page.locator('input[type="color"]')).toHaveCount(0)
+  expect(calls.some(call => call.path === '/api/v1/tenants/storefront')).toBe(false)
+})
+
 test('inline password change validates confirmation and only submits the password API', async ({ page }) => {
   const calls = await setup(page)
   await page.goto('/merchant/profile')

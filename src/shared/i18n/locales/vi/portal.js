@@ -92,6 +92,11 @@ export default {
     note: 'Lưu ý',
     contactHeading: 'Thông tin cửa hàng',
     brandHeading: 'Nhận diện thương hiệu',
+    website: 'Địa chỉ trang web',
+    copyWebsite: 'Sao chép địa chỉ trang web',
+    copiedWebsite: 'Đã sao chép địa chỉ trang web.',
+    copyWebsiteFailed: 'Không thể sao chép. Hãy chọn địa chỉ trang web để sao chép thủ công.',
+    viewStore: 'Xem cửa hàng',
 
     title: 'Cài đặt cửa hàng',
     subtitle: 'Quản lý thông tin cửa hàng hiển thị trên trang bán hàng của bạn.',

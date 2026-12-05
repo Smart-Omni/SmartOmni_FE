@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowUpRight, MapPin, Phone, Store } from 'lucide-react'
+import { ArrowUpRight, Check, Copy, MapPin, Phone, Store } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { storefrontApi, storefrontImageUrl, storefrontUrl, tenantDisplayHost } from '@/services/api/storefront'
@@ -71,14 +71,33 @@ function ApiSettingsForm({ tenant, embedded }) {
         <div><dt><Phone size={14} aria-hidden="true" />{t('portal.storeSettings.fields.supportPhone')}</dt><dd>{draft.supportPhone || '—'}</dd></div>
         <div><dt><MapPin size={14} aria-hidden="true" />{t('portal.storeSettings.fields.address')}</dt><dd>{draft.address || '—'}</dd></div>
       </dl>
-      <section className={profileStyles.accountDetails}>
-        <h3>{t('portal.storeSettings.brandHeading')}</h3>
-        <dl className={styles.brandSummary}><div><dt>{t('portal.storeSettings.fields.primaryColor')}</dt><dd><span className={styles.colorSwatch} style={{ backgroundColor: /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(draft.primaryColor) ? draft.primaryColor : 'var(--color-muted)' }} aria-hidden="true" />{draft.primaryColor || '—'}</dd></div></dl>
-        {tenant.subdomain && <Button asChild variant="outline" className={styles.storePreviewLink}><a href={storefrontUrl(tenant.subdomain)} target="_blank" rel="noreferrer">{t('portal.storeSettings.previewStorefront')}<ArrowUpRight size={14} aria-hidden="true" /></a></Button>}
-      </section>
+      <StoreBranding color={draft.primaryColor} subdomain={tenant.subdomain} />
     </aside>
     <div className={profileStyles.profileContent}>{content}</div>
   </div> : content
+}
+
+function StoreBranding({ color, subdomain }) {
+  const { t } = useI18n()
+  const [copyResult, setCopyResult] = useState('')
+  const link = subdomain ? storefrontUrl(subdomain) : ''
+  async function copyWebsite() {
+    setCopyResult('copying')
+    try { await navigator.clipboard.writeText(link); setCopyResult('copiedWebsite') }
+    catch { setCopyResult('copyWebsiteFailed') }
+  }
+  return <section className={profileStyles.accountDetails}>
+    <h3>{t('portal.storeSettings.brandHeading')}</h3>
+    <dl className={styles.brandSummary}>
+      <div><dt>{t('portal.storeSettings.fields.primaryColor')}</dt><dd><span className={styles.colorSwatch} style={{ backgroundColor: /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color) ? color : 'var(--color-muted)' }} aria-hidden="true" />{color || '—'}</dd></div>
+      {link && <div><dt>{t('portal.storeSettings.website')}</dt><dd className={styles.websiteRow}>
+        <a href={link} title={link} target="_blank" rel="noreferrer">{tenantDisplayHost(subdomain)}</a>
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={t('portal.storeSettings.copyWebsite')} title={t('portal.storeSettings.copyWebsite')} disabled={copyResult === 'copying'} onClick={copyWebsite}>{copyResult === 'copiedWebsite' ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}</Button>
+      </dd></div>}
+    </dl>
+    {['copiedWebsite', 'copyWebsiteFailed'].includes(copyResult) && <p className={`${styles.websiteFeedback} ${copyResult === 'copyWebsiteFailed' ? styles.error : ''}`} role={copyResult === 'copyWebsiteFailed' ? 'alert' : 'status'}>{t('portal.storeSettings.' + copyResult)}</p>}
+    {link && <Button asChild variant="outline" className={styles.storePreviewLink}><a href={link} target="_blank" rel="noreferrer"><Store size={16} aria-hidden="true" />{t('portal.storeSettings.viewStore')}<ArrowUpRight size={14} aria-hidden="true" /></a></Button>}
+  </section>
 }
 
 function StoreArtwork({ value, banner = false }) {

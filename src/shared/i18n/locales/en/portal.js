@@ -92,6 +92,11 @@ export default {
     note: 'Note',
     contactHeading: 'Store information',
     brandHeading: 'Brand identity',
+    website: 'Website address',
+    copyWebsite: 'Copy website address',
+    copiedWebsite: 'Website address copied.',
+    copyWebsiteFailed: 'Could not copy. Select the website address to copy it manually.',
+    viewStore: 'View store',
 
     title: 'Store settings',
     subtitle: 'Manage the store information shown on your storefront.',
