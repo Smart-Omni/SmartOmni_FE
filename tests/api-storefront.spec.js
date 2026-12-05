@@ -53,7 +53,6 @@ test('loads the public storefront on its subdomain without JWT or fixture produc
     return ok(route, profile)
   })
   const storeOrigin = tenantOrigin(baseURL, 'real-store')
-  const rootOrigin = apexOrigin(baseURL)
   await page.goto(`${storeOrigin}/`)
   await expect(page).toHaveURL(`${storeOrigin}/`)
   await expect(page.getByRole('heading', { name: 'Real Store', exact: true })).toBeVisible()
@@ -64,8 +63,11 @@ test('loads the public storefront on its subdomain without JWT or fixture produc
   await expect(page.getByRole('img', { name: 'Real Store banner' })).toHaveAttribute('src', profile.bannerUrl)
   await expect(page.getByRole('heading', { name: 'This store has no products on sale yet.' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/auth/register/customer')
-  await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('href', `${rootOrigin}/`)
-  await expect(page.getByRole('link', { name: 'Stores', exact: true })).toHaveAttribute('href', `${rootOrigin}/stores`)
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Stores', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Back to store settings', exact: true })).toHaveCount(0)
+  await expect(page.locator('a[href*="/stores"]')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Ask product assistant|Saved products/ })).toHaveCount(0)
   await expect(page.getByText('Everyday Studio', { exact: true })).toHaveCount(0)
 })
@@ -100,7 +102,7 @@ test('tenant host opens its storefront at root and registers customer against th
   await expect(page.getByRole('heading', { name: 'Account security', exact: true })).toBeVisible()
   await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
   await page.getByLabel('Password', { exact: true }).fill('Secret123')
-  await page.getByLabel('Confirm password').fill('Secret123')
+  await page.getByLabel('Confirm password', { exact: true }).fill('Secret123')
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Review details', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
@@ -173,18 +175,32 @@ test('does not send tenant credentials while opening a different tenant storefro
   await expect(page.getByRole('heading', { name: 'Storefront unavailable.' })).toBeVisible()
 })
 
-test('store lookup validates and normalizes subdomain and opens canonical subdomain URL', async ({ page, baseURL }) => {
+test('removed store lookup redirects to the current site home', async ({ page, baseURL }) => {
   await setup(page, (route, path) => { expect(path).toBe(publicPath + 'real-store'); return ok(route, profile) })
-  await page.goto('/stores')
-  await expect(page.getByRole('heading', { name: 'Find a storefront.' })).toBeVisible()
-  await page.getByLabel('Store subdomain').fill('invalid.store')
-  await page.getByRole('button', { name: 'Open storefront' }).click()
-  await expect(page.getByRole('alert')).toContainText('3–30')
-  await page.getByLabel('Store subdomain').fill(' REAL-STORE ')
-  await page.getByRole('button', { name: 'Open storefront' }).click()
+  await page.goto(`${apexOrigin(baseURL)}/stores`)
+  await expect(page).toHaveURL(`${apexOrigin(baseURL)}/`)
+  await expect(page.getByRole('heading', { name: 'Find a storefront.' })).toHaveCount(0)
+  await page.goto(`${tenantOrigin(baseURL, 'real-store')}/stores`)
   await expect(page).toHaveURL(`${tenantOrigin(baseURL, 'real-store')}/`)
   await expect(page.getByRole('heading', { name: 'Real Store' })).toBeVisible()
 })
+
+for (const role of ['TENANT_OWNER', 'TENANT_MANAGER', 'CUSTOMER', 'SUPER_ADMIN']) {
+  test(`store return icon is restricted to tenant roles: ${role}`, async ({ page, baseURL }) => {
+    await setup(page, route => ok(route, profile))
+    await page.addInitScript(role => {
+      sessionStorage.setItem('smartomni.api-session.v1', JSON.stringify({ accessToken: 'role-test', refreshToken: 'refresh-test', account: { id: 7, role, backendRole: role === 'TENANT_OWNER' ? 'TENANT_ADMIN' : role === 'TENANT_MANAGER' ? 'MANAGER' : role, tenantId: 42, tenantDomain: 'real-store', source: 'api' } }))
+    }, role)
+    await page.goto(`${tenantOrigin(baseURL, 'real-store')}/`)
+    await expect(page.getByRole('heading', { name: 'Real Store', exact: true })).toBeVisible()
+    const icon = page.getByRole('link', { name: 'Back to store settings', exact: true })
+    if (role.startsWith('TENANT_')) {
+      await expect(icon).toBeVisible()
+      await expect(icon).toHaveAttribute('href', role === 'TENANT_OWNER' ? '/merchant/profile?tab=store' : '/merchant/shops')
+    } else await expect(icon).toHaveCount(0)
+    await expect(page.locator('a[href*="/stores"]')).toHaveCount(0)
+  })
+}
 
 test('flash-sale and assistant routes cannot render mock catalog in API mode', async ({ page, baseURL }) => {
   await setup(page, route => ok(route, profile))
@@ -196,6 +212,20 @@ test('flash-sale and assistant routes cannot render mock catalog in API mode', a
     await expect(page.getByRole('button', { name: /Send question|Send message/ })).toHaveCount(0)
   }
 })
+
+for (const role of ['CUSTOMER', 'TENANT_OWNER']) {
+  test(`tenant preview rejects another store or role before fetching: ${role}`, async ({ page }) => {
+    let reads = 0
+    await setup(page, (route, path) => {
+      if (path.startsWith(publicPath)) reads++
+      return ok(route, null)
+    })
+    await page.addInitScript(role => sessionStorage.setItem('smartomni.api-session.v1', JSON.stringify({ accessToken: 'test', refreshToken: 'refresh', account: { id: 7, role, tenantId: 42, tenantDomain: 'real-store', source: 'api' } })), role)
+    await page.goto('/merchant/store-preview/another-store')
+    await expect(page).toHaveURL(role === 'CUSTOMER' ? /\/customer\/profile$/ : /\/merchant\/shops$/)
+    expect(reads).toBe(0)
+  })
+}
 
 test('owner saves all supported storefront fields through API and sees them on subdomain preview', async ({ page, baseURL }) => {
   let current = { ...profile }
@@ -276,8 +306,58 @@ test('catalog lists real products and searches on the server', async ({ page, ba
   expect(searches).toEqual([null, 'cốc'])
 })
 
+test('redesigned storefront keeps pagination, languages and mobile browsing functional', async ({ page, baseURL }) => {
+  const images = ['headphone.png', 'tote.png', 'white-sneakers.png', 'mouse.png', 'keyboard.png', 'black-tshirt.png', 'watch-face.png', 'astronomy-watch.png', 'headphone.png']
+  const products = Array.from({ length: 15 }, (_, index) => ({ ...shirt, id: 600 + index, name: ['Studio headphones', 'Everyday tote', 'Classic sneakers', 'Wireless mouse', 'Studio keyboard', 'Cotton tee', 'Minimal watch', 'Astronomy watch', 'Wireless headphones'][index] || `Studio product ${index + 1}`, imageUrl: `/images/product/${images[index % images.length]}` }))
+  const store = { ...profile, bannerUrl: '/images/profile-cover.webp', logoUrl: null }
+  const requests = []
+  await setup(page, route => ok(route, store), (_path, params) => {
+    requests.push(Object.fromEntries(params))
+    expect(params.get('size')).toBe('15')
+    if (params.get('search')) return { content: [mug], totalElements: 1, totalPages: 1, last: true }
+    return { content: params.get('page') === '1' ? [{ ...mug, id: 699 }] : products, totalElements: 16, totalPages: 2, last: params.get('page') === '1' }
+  })
+  await page.goto(`${tenantOrigin(baseURL, 'real-store')}/`)
+  await expect(page.getByRole('article')).toHaveCount(15)
+  await expect(page.getByRole('button', { name: 'Previous page', exact: true })).toBeDisabled()
+  await expect(page.getByRole('heading', { name: 'All products', exact: true })).toBeVisible()
+  await page.screenshot({ path: 'artifacts/storefront-redesign-desktop.png', fullPage: true })
+  await page.getByRole('button', { name: 'Page 2', exact: true }).click()
+  await expect(page).toHaveURL(/\?page=2$/)
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
+  expect(requests.map(item => item.page)).toEqual(['0', '1'])
+  await expect(page.getByRole('button', { name: 'Discover more', exact: true })).toHaveCount(0)
+  for (const width of [768, 375]) {
+    await page.setViewportSize({ width, height: 812 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.getByLabel('Search this store')).toBeVisible()
+    await page.screenshot({ path: `artifacts/storefront-redesign-${width}.png`, fullPage: true })
+  }
+  for (const name of ['Tiếng Việt', '한국어', '日本語', 'English']) {
+    await page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語', exact: true }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+    await expect(page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語', exact: true })).toContainText(name)
+    await expect(page.getByRole('article')).toHaveCount(1)
+    await expect(page).toHaveURL(/\?page=2$/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+  await page.goBack()
+  await expect(page.getByRole('article')).toHaveCount(15)
+  await page.getByRole('button', { name: 'Next page', exact: true }).click()
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await page.getByLabel('Search this store').fill('cốc')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page).toHaveURL(/\?q=/)
+  await expect(page).not.toHaveURL(/page=/)
+  await expect(page.getByRole('heading', { name: 'Results for “cốc”', exact: true })).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
+  expect(requests.at(-1)).toMatchObject({ page: '0', size: '15', search: 'cốc' })
+})
+
 test('product detail lets a shopper pick an option and opens the marketplace in a new tab', async ({ page, baseURL }) => {
-  await setup(page, route => ok(route, profile), path => path === catalogPath + 'real-store/501' ? shirt
+  await setup(page, route => ok(route, profile), path => path === catalogPath + 'real-store/501' ? { ...shirt, imageUrl: '/images/product/black-tshirt.png' }
     : path === catalogPath + 'real-store' ? { content: [shirt], totalElements: 1, last: true } : null)
   const storeOrigin = tenantOrigin(baseURL, 'real-store')
   await page.goto(`${storeOrigin}/`)
@@ -289,6 +369,7 @@ test('product detail lets a shopper pick an option and opens the marketplace in 
   await expect(tiktok).toHaveAttribute('target', '_blank')
   await expect(tiktok).toHaveAttribute('rel', 'noopener noreferrer')
   await expect(page.getByRole('link', { name: /Buy on Shopee/ })).toHaveAttribute('href', 'https://shopee.example.test/product/88')
+  await page.screenshot({ path: 'artifacts/product-detail-redesign-desktop.png', fullPage: true })
   await page.getByRole('button', { name: 'Đen / M' }).click()
   await expect(page.getByRole('button', { name: 'Đen / M' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('link', { name: /Buy on/ })).toHaveCount(0)
@@ -298,10 +379,53 @@ test('product detail lets a shopper pick an option and opens the marketplace in 
   await expect(page.getByRole('heading', { name: 'Product not found.' })).toBeVisible()
 })
 
+test('shop assistant opens on the right, sends product context and restores focus on close', async ({ page, baseURL }) => {
+  const questions = []
+  await setup(page, (route, path) => {
+    if (path === '/api/v1/ai/public/storefront/real-store/chat') {
+      expect(route.request().headers().authorization).toBeUndefined()
+      questions.push(route.request().postDataJSON())
+      return ok(route, { reply: 'This cotton shirt is available in two options.', inScope: true })
+    }
+    return ok(route, profile)
+  }, path => path.endsWith('/501') ? shirt : emptyPage)
+  await page.goto(`${tenantOrigin(baseURL, 'real-store')}/products/501?option=11`)
+  const launcher = page.getByRole('button', { name: 'Open shop assistant', exact: true })
+  await expect(launcher).toHaveCSS('background-color', 'rgb(35, 71, 56)')
+  await launcher.click()
+  const dialog = page.getByRole('dialog', { name: 'Real Store assistant', exact: true })
+  const question = dialog.getByRole('textbox', { name: 'Your question', exact: true })
+  await expect(question).toBeFocused()
+  await expect(dialog.getByText('OMNIKAT AI', { exact: true })).toBeVisible()
+  await page.screenshot({ path: 'artifacts/store-chat-desktop.png', animations: 'disabled' })
+  await question.fill('What options are available?')
+  await question.press('Enter')
+  await expect(dialog.getByText('This cotton shirt is available in two options.', { exact: true })).toBeVisible()
+  expect(questions).toEqual([{ message: 'What options are available?', productId: 501, variantId: 11 }])
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(launcher).toBeFocused()
+  await launcher.click()
+  await expect(dialog.getByText('This cotton shirt is available in two options.', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Clear conversation', exact: true }).click()
+  await expect(dialog.getByText('This cotton shirt is available in two options.', { exact: true })).toHaveCount(0)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(question).toBeVisible()
+  await expect.poll(async () => Math.round((await dialog.boundingBox()).width)).toBe(375)
+  const box = await dialog.boundingBox()
+  expect(Math.round(box.x + box.width)).toBe(375)
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  await page.screenshot({ path: 'artifacts/store-chat-mobile.png', animations: 'disabled' })
+  await dialog.getByRole('button', { name: 'Close assistant', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+})
+
 test('product page fits a phone-sized screen', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 375, height: 812 })
-  await setup(page, route => ok(route, profile), path => path.endsWith('/501') ? shirt : { content: [shirt, mug], totalElements: 2, last: true })
+  await setup(page, route => ok(route, profile), path => path.endsWith('/501') ? { ...shirt, imageUrl: '/images/product/black-tshirt.png' } : { content: [shirt, mug], totalElements: 2, last: true })
   await page.goto(`${tenantOrigin(baseURL, 'real-store')}/products/501`)
   await expect(page.getByRole('link', { name: /Buy on TikTok Shop/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.screenshot({ path: 'artifacts/product-detail-redesign-mobile.png', fullPage: true })
 })

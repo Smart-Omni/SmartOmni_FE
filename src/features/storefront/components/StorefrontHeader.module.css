@@ -49,3 +49,19 @@
 @media (max-width: 540px) { .breadcrumb { width: calc(100% - 32px); } .accountBar { gap: 12px; } .accountBar a, .accountBar button { min-height: 44px; } .accountBar a > span { max-width: 64px; } }
 .assistantLink { margin-left: auto; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; min-height: 40px; display: inline-flex; align-items: center; }
 .assistantLink { gap: 7px; }
+.liveHeader { background: var(--color-background); color: var(--color-foreground); border-bottom: 1px solid var(--store-line); }
+.liveHeader .inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; max-width: var(--store-container-width, 1160px); padding-block: 22px; }
+.liveHeader .utility { grid-column: 2; grid-row: 1; min-height: 0; }
+.liveHeader .accountBar { color: var(--color-muted-foreground); gap: 16px; }
+.liveHeader .mainRow { display: contents; }
+.liveHeader .brand { grid-column: 1; grid-row: 1; padding: 0; align-items: start; color: inherit; }
+.liveHeader .brand > span { color: inherit; }
+.liveHeader .brand small { color: var(--color-muted-foreground); }
+.liveNavigation { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 24px; font-size: 12px; }
+.liveNavigation a { padding-block: 8px; }
+.liveNavigation a:hover { text-decoration: underline; text-underline-offset: 6px; }
+.liveTools { grid-column: 2; grid-row: 2; display: flex; align-items: center; justify-content: end; gap: 12px; }
+.liveTools .saved { width: 36px; min-height: 36px; color: inherit; }
+.liveTools .saved:hover { background: var(--store-surface); border-radius: 50%; }
+@media (min-width: 1000px) { .liveHeader .inner { grid-template-columns: 220px minmax(0, 1fr) auto; gap: 24px; padding-block: 24px; } .liveHeader .utility { grid-column: 3; grid-row: 1; } .liveNavigation { grid-column: 2; grid-row: 1; justify-content: center; } .liveTools { grid-column: 3; grid-row: 2; } .liveHeader .brand { grid-row: 1 / 3; } .liveNavigation { grid-row: 1 / 3; } }
+@media (max-width: 540px) { .liveHeader .inner { padding-block: 12px; } .liveHeader .brand > span { font-size: 18px; } .liveHeader .brand small { font-size: 7px; } .liveNavigation { gap: 14px; font-size: 11px; } .liveTools { gap: 4px; } .liveTools > :first-child { min-width: 0; max-width: 146px; } }

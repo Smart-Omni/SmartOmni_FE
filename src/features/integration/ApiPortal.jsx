@@ -34,7 +34,6 @@ import { subscriptionApi } from '@/services/api/subscription'
 import SepayVietQrModal from '@/features/portal/components/SepayVietQrModal'
 import ApiCustomerLoyalty from './ApiCustomerLoyalty'
 import ApiMerchantLoyalty from './ApiMerchantLoyalty'
-import { canManageUsers } from '@/services/api/users'
 import styles from '@/features/portal/PortalPage.module.css'
 import workspace from '@/features/portal/OwnerWorkspace.module.css'
 import menu from './ApiPortal.module.css'
@@ -69,12 +68,12 @@ const merchantNavigation = [
   ]],
   ['portal.nav.groups.settings', CircleUserRound, [
     ['/merchant/profile', 'portal.nav.items.accountSettings'],
-    ['/merchant/users', 'portal.nav.items.userAccounts'],
     ['/merchant/invitations', 'portal.nav.items.managerInvitations'],
   ]],
 ]
 const adminNavigation = [
   ['/admin/tenants', 'portal.nav.items.tenants'],
+  ['/admin/users', 'portal.nav.items.userAccounts'],
   ['/admin/security', 'Security Audit'],
   ['/admin/tickets', 'Support Tickets'],
   ['/admin/plans', 'Subscription Plans'],
@@ -105,7 +104,6 @@ export default function ApiPortal() {
   const groups = merchantNavigation.map(([labelKey, Icon, items]) => [
     labelKey, Icon, items.filter(([path]) => (
       (!['/merchant/settings/profile', '/merchant/manager/settlements', '/merchant/billing'].includes(path) || session.role === 'TENANT_OWNER')
-      && (path !== '/merchant/users' || canManageUsers(session))
       && (path !== '/merchant/invitations' || canViewInvitations)
       && (session.role !== 'TENANT_MANAGER' || session.tenantId || ['/merchant/invitations', '/merchant/profile'].includes(path))
     )),
@@ -122,7 +120,7 @@ export default function ApiPortal() {
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
   const accountSettings = merchant && pathname === '/merchant/profile'
-  const fullHeightWorkspace = connections || catalog || accountSettings
+  const fullHeightWorkspace = connections || catalog || accountSettings || pathname === '/merchant/invitations'
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
   const marketplacePage = marketplacePages.has(pathname)
   let content
@@ -135,7 +133,7 @@ export default function ApiPortal() {
     if (['/customer/claim', '/customer/loyalty', '/customer/vouchers', '/customer/history'].includes(pathname)) return <Navigate to={pathname === '/customer/history' ? '/customer?tab=history' : '/customer'} replace />
     if (!current) return <Navigate to="/customer/profile" replace />
     content = <ApiCustomerLoyalty key={`${session.tenantId}:${session.id}`} screen={pathname} />
-  } else if (pathname === '/merchant/users') {
+  } else if (admin && pathname === '/admin/users') {
     content = <ApiUsers session={session} />
   } else if (pathname === '/merchant/invitations' && canViewInvitations) {
     content = <ApiInvitations key={managesInvitations ? 'sent' : 'received'} manage={managesInvitations} />

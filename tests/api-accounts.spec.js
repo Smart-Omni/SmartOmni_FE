@@ -183,8 +183,9 @@ test('user list sends filters and reads snake_case pagination', async ({ page })
   await setup(page, async (route, path) => {
     if (path === '/api/v1/users') { queries.push(Object.fromEntries(new URL(route.request().url()).searchParams)); await ok(route, { content: [user], total_pages: 2, total_elements: 11 }); return true }
     return false
-  })
-  await login(page); await openWorkspacePage(page, 'Settings', 'User accounts')
+  }, 'SUPER_ADMIN')
+  await login(page); await page.getByRole('link', { name: 'User accounts', exact: true }).click()
+  await expect(page).toHaveURL(/\/admin\/users$/)
   await expect(page.getByText('Page 1 of 2 · 11 users')).toBeVisible()
   await page.getByRole('button', { name: 'Next page' }).click()
   await expect.poll(() => queries.some(query => query.page === '1')).toBe(true)
@@ -195,14 +196,14 @@ test('user list sends filters and reads snake_case pagination', async ({ page })
   await expect.poll(() => queries.at(-1)).toMatchObject({ keyword: 'manager', status: 'ACTIVE', role: 'MANAGER', page: '0', size: '10', sortBy: 'createdAt', sortDir: 'desc' })
 })
 
-test('Tenant Admin can create, edit, change status and assign roles in Accounts', async ({ page }) => {
+test('Super Admin can create, edit, change status and assign roles in Accounts', async ({ page }) => {
   const calls = []
   await setup(page, async (route, path) => {
     if (path === '/api/v1/users' && route.request().method() === 'GET') { await ok(route, { content: [user], total_pages: 1, total_elements: 1 }); return true }
     if (path.startsWith('/api/v1/users') && route.request().method() !== 'GET') { calls.push({ path, method: route.request().method(), body: route.request().postDataJSON() }); await ok(route, user); return true }
     return false
-  }, 'TENANT_ADMIN')
-  await login(page); await openWorkspacePage(page, 'Settings', 'User accounts')
+  }, 'SUPER_ADMIN')
+  await login(page); await page.getByRole('link', { name: 'User accounts', exact: true }).click()
   await page.getByRole('button', { name: 'Create user', exact: true }).click()
   let dialog = page.getByRole('dialog')
   await dialog.getByLabel('Email address').fill('new@example.test')
@@ -231,13 +232,17 @@ test('Tenant Admin can create, edit, change status and assign roles in Accounts'
   expect(calls[3]).toEqual({ path: '/api/v1/users/9/roles', method: 'PUT', body: { roles: ['TENANT_ADMIN'] } })
 })
 
-for (const role of ['MANAGER', 'CUSTOMER', 'SUPER_ADMIN']) {
+for (const role of ['ADMIN', 'TENANT_ADMIN', 'MANAGER', 'CUSTOMER']) {
   test(`${role} cannot fetch user management by opening a URL`, async ({ page }) => {
     let requests = 0
     await setup(page, async (route, path) => { if (path === '/api/v1/users') { requests++; await fail(route, 'Forbidden', 403); return true } return false }, role)
-    await login(page); await page.goto('/merchant/users')
-    await expect(page.getByRole('heading', { name: 'User accounts', exact: true })).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'User accounts', exact: true })).toHaveCount(0)
+    await login(page)
+    for (const path of ['/merchant/users', '/admin/users']) {
+      await page.goto(path)
+      await expect(page).not.toHaveURL(new RegExp(path + '$'))
+      await expect(page.getByRole('heading', { name: 'User accounts', exact: true })).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'User accounts', exact: true })).toHaveCount(0)
+    }
     expect(requests).toBe(0)
   })
 }
@@ -254,22 +259,14 @@ test('reset password sends confirmation and accepts six-character passwords', as
 })
 
 for (const width of [375, 1440]) {
-  test(`account pages fit at ${width}px`, async ({ page }) => {
+  test(`Super Admin user accounts fit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 })
-    await setup(page, async (route, path) => { if (path === '/api/v1/users') { await ok(route, { content: [user], total_pages: 1, total_elements: 1 }); return true } return false })
+    await setup(page, async (route, path) => { if (path === '/api/v1/users') { await ok(route, { content: [user], total_pages: 1, total_elements: 1 }); return true } return false }, 'SUPER_ADMIN')
     await login(page)
-    for (const path of ['/merchant/profile', '/merchant/users']) {
-      await page.goto(path)
-      await expect(page.getByRole('heading', { name: path.endsWith('profile') ? 'Personal information' : 'User accounts', exact: true, level: 2 })).toBeVisible()
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-      await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0)
-      await page.screenshot({ path: `test-results/account-${path.endsWith('profile') ? 'profile' : 'users'}-${width}.png`, fullPage: true })
-      if (path.endsWith('profile')) {
-        await page.getByRole('button', { name: 'Edit profile', exact: true }).click()
-        await expect(page.getByRole('dialog')).toBeVisible()
-        await expect.poll(() => page.getByRole('dialog').evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true)
-      }
-    }
+    await page.goto('/admin/users')
+    await expect(page.getByRole('heading', { name: 'User accounts', exact: true, level: 2 })).toBeVisible()
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.getByText('Loading…', { exact: true })).toHaveCount(0)
     await page.screenshot({ path: `test-results/account-users-${width}.png`, fullPage: true })
   })
 }

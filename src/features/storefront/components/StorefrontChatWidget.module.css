@@ -1,46 +1,53 @@
-.root { --chat-accent: var(--color-primary); position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; color: var(--color-foreground); }
-.launcher { width: 56px; height: 56px; border-radius: 999px; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--chat-accent); color: #fff; box-shadow: 0 8px 24px rgb(0 0 0 / .18); transition: transform .15s ease; }
-.launcher:hover { transform: translateY(-2px); }
-.launcher:focus-visible, .iconButton:focus-visible, .send:focus-visible, .suggestions button:focus-visible { outline: 2px solid var(--color-ring, var(--chat-accent)); outline-offset: 2px; }
-
-.panel { width: 360px; height: min(520px, calc(100vh - 120px)); display: flex; flex-direction: column; background: var(--color-background); border: 1px solid var(--color-border); border-radius: 14px; box-shadow: 0 16px 40px rgb(0 0 0 / .16); overflow: hidden; }
-.header { display: flex; align-items: center; gap: 4px; padding: 14px 12px 14px 16px; border-bottom: 1px solid var(--color-border); border-top: 3px solid var(--chat-accent); }
-.header > div { display: grid; gap: 2px; margin-right: auto; min-width: 0; }
-.header strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.header span { font-size: 12px; color: var(--color-muted-foreground); }
-.iconButton { width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--color-muted-foreground); display: grid; place-items: center; cursor: pointer; }
-.iconButton:hover { background: var(--color-muted); color: var(--color-foreground); }
-
-.log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
-.welcome p { margin: 0; font-size: 14px; line-height: 1.6; }
-.suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.suggestions button { border: 1px solid var(--color-border); background: var(--color-background); color: inherit; border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; text-align: left; }
-.suggestions button:hover { border-color: var(--chat-accent); }
-.userRow, .botRow { display: flex; flex-direction: column; gap: 4px; }
-.userRow { align-items: flex-end; }
-.botRow { align-items: flex-start; }
-.user, .bot { margin: 0; max-width: 85%; padding: 10px 12px; border-radius: 12px; font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.user { background: var(--chat-accent); color: #fff; border-bottom-right-radius: 4px; }
-.bot { background: var(--color-muted); border-bottom-left-radius: 4px; }
+.root { --chat-accent: var(--color-primary); position: fixed; right: 24px; bottom: 24px; z-index: 50; color: var(--color-foreground); }
+.launcher { width: 56px; height: 56px; border-radius: 999px; border: 0; display: grid; place-items: center; cursor: pointer; background: var(--chat-accent); color: #fff; }
+.launcher:hover { opacity: .85; }
+.launcher[aria-expanded='true'] { visibility: hidden; pointer-events: none; }
+.launcher:focus-visible, .iconButton:focus-visible, .send:focus-visible, .suggestions button:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: 2px; }
+:root .panel { position: fixed; inset: 0 0 0 auto; translate: none; transform: none; width: min(480px, 100vw); max-width: min(480px, 100vw); height: 100dvh; max-height: 100dvh; min-height: 0; display: flex; flex-direction: column; gap: 0; padding: 0; border: 0; border-left: 1px solid var(--color-border); border-radius: 0 !important; background: var(--color-background); color: var(--color-foreground); box-shadow: -12px 0 40px rgb(0 0 0 / .08); }
+:root .panel.panel :is(button:not([role='combobox']), textarea) { border-radius: 0 !important; }
+.panel[data-state='open'] { animation: shop-chat-in .2s ease-out; }
+.panel[data-state='closed'] { animation: shop-chat-out .15s ease-in; }
+@keyframes shop-chat-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes shop-chat-out { from { transform: translateX(0); } to { transform: translateX(100%); } }
+.header { display: flex; align-items: center; gap: 12px; flex: none; padding: 20px; border-bottom: 1px solid var(--color-border); }
+.header > svg { flex: none; }
+.header > div { display: grid; gap: 4px; margin-right: auto; min-width: 0; }
+.header strong { font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.header span { font-size: 12px; color: var(--color-muted-foreground); line-height: 1.5; }
+.iconButton { width: 32px; height: 32px; flex: none; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); display: grid; place-items: center; cursor: pointer; }
+.iconButton:hover { background: transparent; color: var(--color-foreground); }
+.log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px; display: flex; flex-direction: column; gap: 24px; scrollbar-width: thin; }
+.welcome { margin-block: auto; }
+.hero { display: grid; justify-items: center; gap: 16px; margin-bottom: 20px; }
+.hero > span { color: var(--color-muted-foreground); font-size: 10px; font-weight: 500; letter-spacing: .18em; }
+.artwork { display: block; width: 160px; height: 170px; object-fit: contain; }
+.welcome p { margin: 0; font-size: 14px; line-height: 1.75; text-align: center; }
+.suggestions { display: grid; gap: 10px; margin-top: 24px; }
+.suggestions button { border: 1px solid var(--color-border); background: var(--color-background); color: inherit; min-height: 44px; padding: 10px 14px; font-size: 12px; line-height: 1.6; cursor: pointer; text-align: left; }
+:root .panel.panel .suggestions button:not([role='combobox']) { border-radius: 999px !important; }
+.suggestions button:hover { background: var(--color-muted); }
+.userRow, .botRow { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; width: fit-content; max-width: 85%; flex-shrink: 0; }
+.userRow { align-self: flex-end; padding: 14px 16px; border-radius: 16px; background: transparent; }
+.userRow .messageLabel, .userRow .aboutTag { text-align: right; }
+.botRow { align-self: flex-start; padding: 14px 16px; border: 1px solid var(--color-border); border-radius: 16px; }
+.messageLabel { color: var(--color-muted-foreground); font-size: 11px; font-weight: 500; }
+.user, .bot { margin: 0; font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .refused { font-style: italic; color: var(--color-muted-foreground); }
 .error { color: var(--color-destructive); }
-.typing { color: var(--color-muted-foreground); }
-.aboutTag { font-size: 11px; color: var(--color-muted-foreground); }
-
-.context { display: flex; align-items: center; gap: 8px; margin: 0 12px 8px; padding: 6px 8px 6px 12px; border-radius: 999px; background: var(--color-muted); font-size: 12px; }
-.context span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }
-.context button { border: 0; background: transparent; color: var(--color-muted-foreground); cursor: pointer; display: grid; place-items: center; padding: 2px; border-radius: 999px; }
-
-.composer { display: flex; align-items: flex-end; gap: 8px; padding: 12px; border-top: 1px solid var(--color-border); }
-.composer textarea { flex: 1; resize: none; border: 1px solid var(--color-input); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; max-height: 120px; background: var(--color-background); color: inherit; }
+.typing, .aboutTag { color: var(--color-muted-foreground); }
+.aboutTag { font-size: 11px; }
+.context { display: flex; align-items: center; gap: 8px; margin: 0 20px 12px; padding: 10px 12px; background: var(--color-muted); font-size: 12px; }
+.context span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }
+.context button { flex: none; border: 0; background: transparent; color: var(--color-muted-foreground); cursor: pointer; display: grid; place-items: center; padding: 4px; }
+.composer { display: flex; align-items: center; gap: 8px; flex: none; margin: 0 20px; padding: 6px 8px 6px 14px; border: 1px solid var(--color-input); border-radius: 999px; }
+.composer:focus-within { border-color: var(--color-input); }
+.composer textarea { flex: 1; min-width: 0; resize: none; min-height: 24px; height: 24px; border: 0; padding: 0; font: inherit; font-size: 14px; line-height: 24px; background: transparent; color: inherit; box-shadow: none; }
+.composer textarea:focus-visible { outline: none; }
 .composer textarea::placeholder { color: var(--color-muted-foreground); opacity: 1; }
-.send { width: 38px; height: 38px; flex: none; border: 0; border-radius: 10px; background: var(--chat-accent); color: #fff; display: grid; place-items: center; cursor: pointer; }
-.send:disabled { opacity: .45; cursor: not-allowed; }
-.notice { margin: 0; padding: 0 12px 10px; font-size: 11px; color: var(--color-muted-foreground); }
+.send { width: 36px; height: 36px; flex: none; padding: 0; border: 0; background: var(--color-foreground); color: var(--color-background); display: grid; place-items: center; cursor: pointer; }
+:root .panel.panel .composer .send:not([role='combobox']) { border-radius: 50% !important; }
+.send:disabled { background: var(--color-muted); color: var(--color-muted-foreground); cursor: not-allowed; }
+.notice { flex: none; margin: 0; padding: 12px 20px max(16px, env(safe-area-inset-bottom)); font-size: 10px; line-height: 1.6; color: var(--color-muted-foreground); }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-@media (max-width: 600px) {
-  .root { right: 12px; bottom: 12px; }
-  .panel { position: fixed; inset: auto 8px 80px 8px; width: auto; height: min(560px, calc(100dvh - 100px)); }
-  .composer textarea { font-size: 16px; }
-}
+@media (max-width: 600px) { .root { right: 16px; bottom: 16px; } .header { padding: 16px; gap: 8px; } .log { padding: 20px 16px; } .composer { margin-inline: 16px; } .composer textarea { font-size: 16px; } .context { margin-inline: 16px; } .artwork { width: 130px; height: 140px; } .notice { padding-inline: 16px; } }
+@media (prefers-reduced-motion: reduce) { .panel[data-state] { animation: none; } }

@@ -1,16 +1,11 @@
 import { useEffect } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { NotFoundPage } from '@/app/NotFoundPage'
-import { currentShopSubdomain, rootAppUrl, storefrontUrl, tenantSubdomainFromHost } from '@/services/api/storefront'
+import { currentShopSubdomain, storefrontUrl, tenantSubdomainFromHost } from '@/services/api/storefront'
 
 function ExternalRedirect({ to }) {
   useEffect(() => { window.location.replace(to) }, [to])
   return null
-}
-
-export function ApexStoresRedirect() {
-  const { search, hash } = useLocation()
-  return <ExternalRedirect to={rootAppUrl(`/stores${search}${hash}`)} />
 }
 
 export function LegacyStoreRedirect() {

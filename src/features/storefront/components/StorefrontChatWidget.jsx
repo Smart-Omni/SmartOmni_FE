@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { MessageCircle, Send, Trash2, X } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
+import OmniChatArtwork from '@/features/integration/OmniChatArtwork'
 import { storefrontApi } from '@/services/api/storefront'
 import { useStorefrontChat } from './storefrontChatContext'
 import styles from './StorefrontChatWidget.module.css'
@@ -17,7 +19,7 @@ function readHistory(key) {
 }
 
 /**
- * Floating shop assistant for the public storefront (bottom-right). Each question is answered on its own by the
+ * Right-side shop assistant for the public storefront. Each question is answered on its own by the
  * backend, grounded on this shop's public data only; on a product page the product id (never its text) is sent.
  * History lives in sessionStorage for display only. Answers are rendered as plain text.
  */
@@ -42,6 +44,7 @@ export function StorefrontChatWidget({ storeSlug, storeName, accentColor, base =
   const [params] = useSearchParams()
   const logRef = useRef(null)
   const inputRef = useRef(null)
+  const launcherRef = useRef(null)
   const abortRef = useRef(null)
 
   const routeProductId = productIdFromPath(pathname, base)
@@ -99,13 +102,13 @@ export function StorefrontChatWidget({ storeSlug, storeName, accentColor, base =
   const suggestions = productId
     ? [t('storefront.chatWidget.suggestProductPrice'), t('storefront.chatWidget.suggestProductStock'), t('storefront.chatWidget.suggestProductWhere')]
     : [t('storefront.chatWidget.suggestCatalog'), t('storefront.chatWidget.suggestContact')]
-  const style = accentColor ? { '--chat-accent': accentColor } : undefined
-
-  return <div className={styles.root} style={style}>
-    {open && <section className={styles.panel} role="dialog" aria-label={t('storefront.chatWidget.title', { storeName })}
-      onKeyDown={event => { if (event.key === 'Escape') setOpen(false) }}>
+  return <div className={styles.root} style={accentColor ? { '--chat-accent': accentColor } : undefined}>
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className={styles.panel} showCloseButton={false}
+      onOpenAutoFocus={event => { event.preventDefault(); inputRef.current?.focus() }}
+      onCloseAutoFocus={event => { event.preventDefault(); launcherRef.current?.focus() }}>
       <header className={styles.header}>
-        <div><strong>{t('storefront.chatWidget.title', { storeName })}</strong><span>{t('storefront.chatWidget.subtitle')}</span></div>
+        <MessageCircle size={21} aria-hidden="true" />
+        <div><DialogTitle asChild><strong>{t('storefront.chatWidget.title', { storeName })}</strong></DialogTitle><DialogDescription asChild><span>{t('storefront.chatWidget.subtitle')}</span></DialogDescription></div>
         {messages.length > 0 && <button type="button" className={styles.iconButton} onClick={() => setMessages([])}
           aria-label={t('storefront.chatWidget.clear')} title={t('storefront.chatWidget.clear')}><Trash2 size={16} aria-hidden="true" /></button>}
         <button type="button" className={styles.iconButton} onClick={() => setOpen(false)} aria-label={t('storefront.chatWidget.close')}><X size={18} aria-hidden="true" /></button>
@@ -113,10 +116,12 @@ export function StorefrontChatWidget({ storeSlug, storeName, accentColor, base =
 
       <div className={styles.log} ref={logRef} aria-live="polite">
         {messages.length === 0 && <div className={styles.welcome}>
+          <div className={styles.hero}><span>OMNIKAT AI</span><OmniChatArtwork className={styles.artwork} /></div>
           <p>{t('storefront.chatWidget.welcome', { storeName })}</p>
           <div className={styles.suggestions}>{suggestions.map(s => <button type="button" key={s} onClick={() => ask(s)} disabled={sending}>{s}</button>)}</div>
         </div>}
         {messages.map((m, i) => <div key={i} className={m.role === 'user' ? styles.userRow : styles.botRow}>
+          <span className={styles.messageLabel}>{m.role === 'user' ? t('insights.advisor.chatUserLabel') : 'OmniKat AI'}</span>
           {m.role === 'user' && m.product && <span className={styles.aboutTag}>{t('storefront.chatWidget.askingAbout', { name: m.product })}</span>}
           <p className={`${m.role === 'user' ? styles.user : styles.bot} ${m.error ? styles.error : ''} ${m.refused ? styles.refused : ''}`}>{m.text}</p>
         </div>)}
@@ -130,14 +135,14 @@ export function StorefrontChatWidget({ storeSlug, storeName, accentColor, base =
 
       <form className={styles.composer} onSubmit={event => { event.preventDefault(); ask(draft) }}>
         <label htmlFor="storefront-chat-input" className={styles.srOnly}>{t('storefront.chatWidget.inputLabel')}</label>
-        <textarea id="storefront-chat-input" ref={inputRef} rows={2} value={draft} maxLength={MAX_LENGTH}
+        <textarea id="storefront-chat-input" ref={inputRef} rows={1} value={draft} maxLength={MAX_LENGTH}
           placeholder={t('storefront.chatWidget.placeholder')} onChange={event => setDraft(event.target.value)} onKeyDown={onKeyDown} />
         <button type="submit" className={styles.send} disabled={sending || !draft.trim()} aria-label={t('storefront.chatWidget.send')}><Send size={16} aria-hidden="true" /></button>
       </form>
       <p className={styles.notice}>{t('storefront.chatWidget.notice')}</p>
-    </section>}
+    </DialogContent></Dialog>
 
-    <button type="button" className={styles.launcher} onClick={() => setOpen(value => !value)} aria-expanded={open}
+    <button type="button" ref={launcherRef} className={styles.launcher} onClick={() => setOpen(value => !value)} aria-expanded={open}
       aria-label={open ? t('storefront.chatWidget.close') : t('storefront.chatWidget.open')}>
       {open ? <X size={24} aria-hidden="true" /> : <MessageCircle size={24} aria-hidden="true" />}
     </button>

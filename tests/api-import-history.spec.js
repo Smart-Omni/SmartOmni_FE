@@ -66,6 +66,28 @@ test('history filters, provider switching and report dialog use one flat workspa
   await expect(page.getByRole('combobox', { name: 'Import status filter' })).toHaveText('All statuses')
 })
 
+test('Korean import history and report use meaningful labels without overflowing', async ({ page }) => {
+  await setup(page, { language: 'ko' })
+  const table = page.getByRole('table', { name: '상품 가져오기 기록' })
+  await expect(table).toContainText('완료')
+  await expect(table).toContainText('조회 30개 · 신규 0개 · 업데이트 30개')
+  await expect(table).toContainText('신규 0개 · 연결 0개 · 미연결 0개')
+  await page.getByRole('button', { name: '가져오기 #104 세부 정보', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: '가져오기 #104', exact: true })).toBeVisible()
+  for (const label of ['시작 시간', '완료 시간', '조회한 상품', '신규 생성', '업데이트', 'SKU 연결']) {
+    await expect(dialog.getByText(label, { exact: true })).toBeVisible()
+  }
+  await expect(dialog.getByText('보고된 상품 오류가 없습니다.', { exact: true })).toBeVisible()
+  await expect(dialog).not.toContainText('을 읽다')
+  for (const width of [1280, 375]) {
+    await page.setViewportSize({ width, height: 812 })
+    expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/import-history/ko-report-${width}.png`, animations: 'disabled' })
+  }
+})
+
 test('history action menu preserves import, warehouse and price endpoints for each provider', async ({ page }) => {
   const { writes } = await setup(page)
   await expect(page.getByRole('table')).toBeVisible()
