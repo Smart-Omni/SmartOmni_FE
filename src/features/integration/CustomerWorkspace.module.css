@@ -49,8 +49,8 @@
   .panel { flex: 1; min-height: 0; overflow-y: auto; align-content: start; padding-top: 14px; }
   .collection { flex: none; padding: 14px 24px 18px; }
   .collection h2 { margin-bottom: 12px; font-size: 14px; }
-  .cards { grid-template-columns: repeat(3, minmax(0, clamp(160px, 26svh, 240px))); justify-content: start; gap: 16px; }
-  .cards .memberCard { aspect-ratio: 1.65; height: auto; max-height: none; padding: 12px 16px; gap: 6px; }
-  .cards .memberCard > strong { font-size: 20px; }
-  .cards .cardBrand svg { width: 18px; height: 18px; }
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .cards .memberCard { aspect-ratio: 1.65; height: auto; max-height: none; padding: 20px; gap: 12px; }
+  .cards .memberCard > strong { font-size: 24px; }
+  .cards .cardBrand svg { width: 24px; height: 24px; }
 }
