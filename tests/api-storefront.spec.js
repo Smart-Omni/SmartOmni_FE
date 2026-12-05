@@ -357,7 +357,7 @@ test('redesigned storefront keeps pagination, languages and mobile browsing func
 })
 
 test('product detail lets a shopper pick an option and opens the marketplace in a new tab', async ({ page, baseURL }) => {
-  await setup(page, route => ok(route, profile), path => path === catalogPath + 'real-store/501' ? shirt
+  await setup(page, route => ok(route, profile), path => path === catalogPath + 'real-store/501' ? { ...shirt, imageUrl: '/images/product/black-tshirt.png' }
     : path === catalogPath + 'real-store' ? { content: [shirt], totalElements: 1, last: true } : null)
   const storeOrigin = tenantOrigin(baseURL, 'real-store')
   await page.goto(`${storeOrigin}/`)
@@ -369,6 +369,7 @@ test('product detail lets a shopper pick an option and opens the marketplace in 
   await expect(tiktok).toHaveAttribute('target', '_blank')
   await expect(tiktok).toHaveAttribute('rel', 'noopener noreferrer')
   await expect(page.getByRole('link', { name: /Buy on Shopee/ })).toHaveAttribute('href', 'https://shopee.example.test/product/88')
+  await page.screenshot({ path: 'artifacts/product-detail-redesign-desktop.png', fullPage: true })
   await page.getByRole('button', { name: 'Đen / M' }).click()
   await expect(page.getByRole('button', { name: 'Đen / M' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('link', { name: /Buy on/ })).toHaveCount(0)
@@ -422,8 +423,9 @@ test('shop assistant opens on the right, sends product context and restores focu
 
 test('product page fits a phone-sized screen', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 375, height: 812 })
-  await setup(page, route => ok(route, profile), path => path.endsWith('/501') ? shirt : { content: [shirt, mug], totalElements: 2, last: true })
+  await setup(page, route => ok(route, profile), path => path.endsWith('/501') ? { ...shirt, imageUrl: '/images/product/black-tshirt.png' } : { content: [shirt, mug], totalElements: 2, last: true })
   await page.goto(`${tenantOrigin(baseURL, 'real-store')}/products/501`)
   await expect(page.getByRole('link', { name: /Buy on TikTok Shop/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.screenshot({ path: 'artifacts/product-detail-redesign-mobile.png', fullPage: true })
 })

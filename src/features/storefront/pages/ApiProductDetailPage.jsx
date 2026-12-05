@@ -2,9 +2,11 @@ import { useCallback, useEffect } from 'react'
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, ImageOff } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
+import { StatusBadge } from '@/shared/ui/status-badge'
 import { useI18n } from '@/shared/i18n'
 import { useApiResource } from '@/features/integration/useApiResource'
-import { channelLabel, storefrontApi, storefrontImageUrl, tenantWebsiteUrl } from '@/services/api/storefront'
+import { channelLabel, productPriceRange, storefrontApi, storefrontImageUrl, tenantWebsiteUrl } from '@/services/api/storefront'
 import { formatPrice } from '../data/catalog'
 import { useStorefrontChat } from '../components/storefrontChatContext'
 import styles from './ApiCatalog.module.css'
@@ -15,7 +17,7 @@ import styles from './ApiCatalog.module.css'
  */
 export default function ApiProductDetailPage() {
   const { t } = useI18n()
-  const { base, storeSlug } = useOutletContext()
+  const { base, storeSlug, storeName } = useOutletContext()
   const { productId } = useParams()
   const [params, setParams] = useSearchParams()
   const loader = useCallback(signal => storefrontApi.product(storeSlug, productId, signal), [storeSlug, productId])
@@ -40,6 +42,7 @@ export default function ApiProductDetailPage() {
   </section>
 
   const selected = product.variants.find(variant => String(variant.id) === params.get('option')) || product.variants[0]
+  const { min, soldOut } = productPriceRange({ variants: selected ? [selected] : [] })
   const image = storefrontImageUrl(product.imageUrl)
   const description = plainText(product.description)
   function choose(variant) {
@@ -53,20 +56,22 @@ export default function ApiProductDetailPage() {
     <div className={styles.detailLayout}>
       <div className={styles.media}>{image ? <img src={image} alt={product.name} /> : <span className={styles.placeholder}><ImageOff size={40} aria-hidden="true" /><span>{t('storefront.apiProductDetail.noImage')}</span></span>}</div>
       <div className={styles.info}>
-        <h1 id="product-heading">{product.name}</h1>
+        <header className={styles.productHeading}><span>{storeName}</span><h1 id="product-heading">{product.name}</h1>
+          {min != null && <p className={styles.detailPrice}><small>{t('storefront.apiCatalog.from')}</small>{formatPrice(min)}<StatusBadge tone={soldOut ? 'warning' : 'success'}>{t(soldOut ? 'storefront.apiProductDetail.soldOut' : 'storefront.apiProductDetail.inStock')}</StatusBadge></p>}
+        </header>
         {product.variants.length > 1 && <fieldset className={styles.options}>
           <legend>{t('storefront.apiProductDetail.optionLegend')}</legend>
-          <div>{product.variants.map(variant => <button type="button" key={variant.id} aria-pressed={variant.id === selected.id}
+          <div>{product.variants.map(variant => <button type="button" key={variant.id} aria-pressed={variant.id === selected?.id}
             className={variant.id === selected.id ? styles.optionActive : styles.option} onClick={() => choose(variant)}>{variant.variantName}</button>)}</div>
         </fieldset>}
         {product.variants.length === 1 && selected.variantName !== 'Standard' && <p className={styles.single}>{t('storefront.apiProductDetail.singleOption', { name: selected.variantName })}</p>}
-        <ul className={styles.offers} aria-label={t('storefront.apiProductDetail.whereToBuyAria', { variant: selected.variantName })}>
-          {selected.offers.map(offer => {
+        <ul className={styles.offers} aria-label={t('storefront.apiProductDetail.whereToBuyAria', { variant: selected?.variantName || product.name })}>
+          {(selected?.offers || []).map(offer => {
             const url = tenantWebsiteUrl(offer.url)
             const label = t('storefront.apiProductDetail.buyOn', { platform: channelLabel(offer.platform) })
             return <li key={offer.platform} className={styles.offer}>
-              <div><strong>{channelLabel(offer.platform)}</strong><span className={styles.offerPrice}>{formatPrice(Number(offer.price))}</span>
-                <span className={offer.available ? styles.inStock : styles.outOfStock}>{offer.available ? t('storefront.apiProductDetail.inStock') : t('storefront.apiProductDetail.soldOut')}</span></div>
+              <div className={styles.offerChannel}><MarketplaceLogo marketplace={offer.platform === 'shopee' ? 'shopee' : 'tiktok'} size={24} decorative /><div><strong>{channelLabel(offer.platform)}</strong><span className={offer.available ? styles.inStock : styles.outOfStock}>{offer.available ? t('storefront.apiProductDetail.inStock') : t('storefront.apiProductDetail.soldOut')}</span></div></div>
+              <span className={styles.offerPrice}>{formatPrice(Number(offer.price))}</span>
               {offer.available && url
                 ? <Button asChild><a href={url} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight size={16} aria-hidden="true" /><span className="sr-only">{t('storefront.apiProductDetail.opensNewTab')}</span></a></Button>
                 : <Button disabled>{offer.available ? t('storefront.apiProductDetail.linkUnavailable') : t('storefront.apiProductDetail.soldOut')}</Button>}
@@ -74,8 +79,8 @@ export default function ApiProductDetailPage() {
           })}
         </ul>
         <p className={styles.hint}>{t('storefront.apiProductDetail.loyaltyHintBefore')}<Link to="/customer/loyalty">{t('storefront.apiProductDetail.loyaltyPointsLink')}</Link>{t('storefront.apiProductDetail.loyaltyHintAfter')}</p>
-        {description && <div className={styles.description}><h2>{t('storefront.apiProductDetail.descriptionHeading')}</h2><p>{description}</p></div>}
       </div>
+      {description && <section className={styles.description}><h2>{t('storefront.apiProductDetail.descriptionHeading')}</h2><p>{description}</p></section>}
     </div>
   </section>
 }
