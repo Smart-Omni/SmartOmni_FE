@@ -113,10 +113,17 @@ test('legacy store settings URL opens merged store tab and manager cannot reques
 })
 
 for (const [role, route] of [['SUPER_ADMIN', '/admin/profile'], ['CUSTOMER', '/customer/profile']]) {
-  test(`${role} retains the existing independent profile`, async ({ page }) => {
+  test(`${role} uses the shared inline profile design`, async ({ page }) => {
     await setup(page, role)
     await page.goto(route)
-    await expect(page.getByRole('heading', { level: 1, name: 'Alex Nguyen' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Alex Nguyen', exact: true })).toBeVisible()
+    await expect(page.getByLabel('Full name', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Save profile', exact: true })).toBeVisible()
+    const password = page.locator('details').filter({ hasText: 'Change password' })
+    await password.locator('summary').click()
+    await expect(page.getByLabel('Current password', { exact: true })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByLabel('Full name', { exact: true })).toHaveCSS('border-radius', '0px')
     await expect(page.getByRole('tab', { name: 'Store', exact: true })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Profile & store' })).toHaveCount(0)
   })
