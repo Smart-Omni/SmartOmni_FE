@@ -66,7 +66,6 @@ export default function ApiStorefront({ preview = false }) {
       {supportedPage
         ? <Outlet context={{ base, storeSlug, storeName, profile }} />
         : <section className={styles.empty} aria-labelledby="catalog-heading"><h2 id="catalog-heading">{t('storefront.apiStorefront.pageUnavailableTitle')}</h2><p>{t('storefront.apiStorefront.pageUnavailableDesc')}</p><Button asChild variant="outline"><Link to={baseHref}>{t('storefront.apiStorefront.backToStorefront')}</Link></Button></section>}
-      {home && canPreview && session.role === 'TENANT_OWNER' && <div className={styles.actions}><Button asChild variant="outline"><Link to="/merchant/settings/profile">{t('storefront.apiStorefront.editStoreInfo')}</Link></Button></div>}
     </main><footer className={styles.footer}><div className={styles.footerInner}><div><strong>{storeName}</strong>{!home && profile.address && <p className={styles.address}>{profile.address}</p>}{!home && profile.supportPhone && <p>{phone ? <a href={`tel:${phone}`}>{profile.supportPhone}</a> : profile.supportPhone}</p>}</div><nav aria-label={t('storefront.header.stores')}><Link to={baseHref}>{t('storefront.apiCatalog.allProducts')}</Link><Link to="/customer/loyalty">{t('storefront.apiStorefront.loyaltyPoints')}</Link></nav><span className={styles.powered}>{t('storefront.layout.poweredBy')}<Brand /></span></div></footer>
     <StorefrontChatWidget storeSlug={storeSlug} storeName={storeName} accentColor={color} base={base} />
   </div></StorefrontChatContext.Provider>
