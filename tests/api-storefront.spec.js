@@ -378,6 +378,48 @@ test('product detail lets a shopper pick an option and opens the marketplace in 
   await expect(page.getByRole('heading', { name: 'Product not found.' })).toBeVisible()
 })
 
+test('shop assistant opens on the right, sends product context and restores focus on close', async ({ page, baseURL }) => {
+  const questions = []
+  await setup(page, (route, path) => {
+    if (path === '/api/v1/ai/public/storefront/real-store/chat') {
+      expect(route.request().headers().authorization).toBeUndefined()
+      questions.push(route.request().postDataJSON())
+      return ok(route, { reply: 'This cotton shirt is available in two options.', inScope: true })
+    }
+    return ok(route, profile)
+  }, path => path.endsWith('/501') ? shirt : emptyPage)
+  await page.goto(`${tenantOrigin(baseURL, 'real-store')}/products/501?option=11`)
+  const launcher = page.getByRole('button', { name: 'Open shop assistant', exact: true })
+  await expect(launcher).toHaveCSS('background-color', 'rgb(35, 71, 56)')
+  await launcher.click()
+  const dialog = page.getByRole('dialog', { name: 'Real Store assistant', exact: true })
+  const question = dialog.getByRole('textbox', { name: 'Your question', exact: true })
+  await expect(question).toBeFocused()
+  await expect(dialog.getByText('OMNIKAT AI', { exact: true })).toBeVisible()
+  await page.screenshot({ path: 'artifacts/store-chat-desktop.png', animations: 'disabled' })
+  await question.fill('What options are available?')
+  await question.press('Enter')
+  await expect(dialog.getByText('This cotton shirt is available in two options.', { exact: true })).toBeVisible()
+  expect(questions).toEqual([{ message: 'What options are available?', productId: 501, variantId: 11 }])
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(launcher).toBeFocused()
+  await launcher.click()
+  await expect(dialog.getByText('This cotton shirt is available in two options.', { exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Clear conversation', exact: true }).click()
+  await expect(dialog.getByText('This cotton shirt is available in two options.', { exact: true })).toHaveCount(0)
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(question).toBeVisible()
+  await expect.poll(async () => Math.round((await dialog.boundingBox()).width)).toBe(375)
+  const box = await dialog.boundingBox()
+  expect(Math.round(box.x + box.width)).toBe(375)
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  await page.screenshot({ path: 'artifacts/store-chat-mobile.png', animations: 'disabled' })
+  await dialog.getByRole('button', { name: 'Close assistant', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+})
+
 test('product page fits a phone-sized screen', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 375, height: 812 })
   await setup(page, route => ok(route, profile), path => path.endsWith('/501') ? shirt : { content: [shirt, mug], totalElements: 2, last: true })
