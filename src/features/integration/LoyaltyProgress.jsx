@@ -32,7 +32,7 @@ export function LoyaltyProgressPage() {
   </>
 }
 
-function Progress({ profile, reload }) {
+export function Progress({ profile, reload }) {
   const { t, locale } = useI18n()
   const platforms = profile.platforms || []
   const [selected, setSelected] = useState(platforms[0]?.connectionId)

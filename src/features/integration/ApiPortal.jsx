@@ -80,12 +80,7 @@ const adminNavigation = [
   ['/admin/ai-models', 'AI Models'],
   ['/admin/profile', 'portal.nav.items.yourProfile'],
 ]
-const customerNavigation = [
-  ['/customer', 'portal.nav.items.myMembership'],
-  ['/customer/loyalty', 'portal.nav.items.loyaltyPoints'],
-  ['/customer/history', 'portal.nav.items.claimHistory'],
-  ['/customer/vouchers', 'portal.nav.items.loyaltyVouchers'],
-]
+const customerNavigation = [['/customer', 'portal.nav.items.memberRewards']]
 const customerIcons = { '/customer': Award, '/customer/loyalty': BadgePercent, '/customer/history': History, '/customer/vouchers': Ticket, '/customer/profile': CircleUserRound }
 const marketplacePages = new Set(['/merchant/shops', '/merchant/manager/orders', '/merchant/manager/returns'])
 
@@ -136,7 +131,7 @@ export default function ApiPortal() {
   } else if (profile) {
     content = <ApiProfile key={session.id} session={session} />
   } else if (customer) {
-    if (pathname === '/customer/claim') return <Navigate to="/customer/loyalty" replace />
+    if (['/customer/claim', '/customer/loyalty', '/customer/vouchers', '/customer/history'].includes(pathname)) return <Navigate to={pathname === '/customer/history' ? '/customer?tab=history' : '/customer'} replace />
     if (!current) return <Navigate to="/customer/profile" replace />
     content = <ApiCustomerLoyalty key={`${session.tenantId}:${session.id}`} screen={pathname} />
   } else if (pathname === '/merchant/users') {
@@ -193,7 +188,7 @@ export default function ApiPortal() {
     <div className={`${customer && pathname === '/customer' ? `${styles.main} ${menu.square}` : styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
       <header className={merchant || customer ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
       <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
-        {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
+        {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !customer && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
         {content}
       </div></main>
     </div>

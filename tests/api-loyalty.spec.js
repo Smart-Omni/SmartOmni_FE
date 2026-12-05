@@ -59,13 +59,19 @@ test('customer claims an order, reads the updated membership and requests a vouc
   })
   await page.goto('/customer')
   await expect(page.getByText('BRONZE')).toBeVisible()
-  await page.getByRole('navigation').getByRole('link', { name: 'Loyalty points' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Membership & rewards' })).toBeVisible()
+  await page.screenshot({ path: 'artifacts/customer-membership-merged-1440.png', fullPage: true })
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: 'artifacts/customer-membership-merged-375.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.locator('summary').click()
   await page.getByLabel('Order number').fill(' ' + orderId + ' ')
   await page.getByRole('button', { name: 'Claim points' }).click()
   await expect(page.getByText('You earned 150 points.')).toBeVisible()
-  await page.getByRole('navigation').getByRole('link', { name: 'Claim history' }).click()
+  await page.getByRole('tab', { name: 'Points history', exact: true }).click()
   await expect(page.getByRole('rowheader', { name: '901' })).toBeVisible()
-  await page.getByRole('link', { name: 'Loyalty vouchers' }).click()
+  await page.getByRole('tab', { name: 'Vouchers & rewards', exact: true }).click()
   await expect(page.getByText('Available loyalty points: 150')).toBeVisible()
   await page.getByRole('button', { name: 'Request voucher' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
@@ -151,6 +157,8 @@ test('customer sees tier progress per marketplace and gets a voucher for a reach
   let reward = null
   await prepare(page, 'CUSTOMER', {
     ['GET ' + base + '/me']: route => ok(route, progressProfile(620, reward)),
+    ['GET ' + base + '/campaigns']: route => ok(route, []),
+    ['GET ' + base + '/me/vouchers']: route => ok(route, []),
     ['POST ' + base + '/me/reward-requests']: route => {
       expect(route.request().postDataJSON()).toEqual({ campaignId: 31, idempotencyKey: expect.any(String) })
       reward = { requestId: 7, status: 'issued', code: 'GOLD10' }
@@ -160,7 +168,7 @@ test('customer sees tier progress per marketplace and gets a voucher for a reach
       message: 'Order has not reached the 15-day eligibility date yet (eligible from 2026-12-09)' } }),
   })
   await page.goto('/customer/loyalty')
-  await expect(page.getByText('620', { exact: true })).toBeVisible()
+  await expect(page.getByText('620', { exact: true }).first()).toBeVisible()
   const bar = page.getByRole('progressbar')
   await expect(bar).toHaveAttribute('aria-valuenow', '620')
   await expect(bar).toHaveAttribute('aria-valuemax', '1500')
@@ -172,6 +180,7 @@ test('customer sees tier progress per marketplace and gets a voucher for a reach
   await expect(page.getByRole('tab', { name: 'Shopee' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '800')
   await expect(page.getByText('Locked')).toBeVisible()
+  await page.locator('summary').click()
   await page.getByLabel('Order number').fill('5760000000000000001')
   await page.getByRole('combobox', { name: /^Marketplace/ }).selectOption('tiktok_shop')
   await page.getByRole('button', { name: 'Claim points' }).click()

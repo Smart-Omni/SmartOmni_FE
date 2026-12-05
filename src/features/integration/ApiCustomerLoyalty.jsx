@@ -1,39 +1,54 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import { Award } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
-import { DataTable, Feedback, OwnerPanel, SummaryMetrics } from '@/features/portal/components/OwnerWorkspaceUI'
-import styles from '@/features/portal/OwnerWorkspace.module.css'
+import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import { loyaltyApi } from '@/services/api/loyalty'
 import { useI18n } from '@/shared/i18n'
 import { dateTime, money, newIdempotencyKey } from './apiHelpers'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { LoyaltyResource, LoyaltyResults } from './LoyaltyResults'
 import { useApiResource } from './useApiResource'
-import { LoyaltyProgressPage } from './LoyaltyProgress'
+import { Progress, ClaimOrderForm } from './LoyaltyProgress'
+import layout from './CustomerWorkspace.module.css'
 
-export default function ApiCustomerLoyalty({ screen }) {
-  if (screen === '/customer/loyalty') return <LoyaltyProgressPage />
-  if (screen === '/customer/history') return <ClaimHistory />
-  if (screen === '/customer/vouchers') return <CustomerRewards />
-  return <Membership />
-}
-
-function Membership() {
-  const { t } = useI18n()
+export default function ApiCustomerLoyalty() {
+  const { t, pick } = useI18n()
+  const [params, setParams] = useSearchParams()
   const profile = useApiResource(loyaltyApi.profile)
-  return <OwnerPanel title={t('loyalty.customer.balanceTitle')}>
-    <LoyaltyResource resource={profile}>{data => <>
-      <SummaryMetrics items={[
-        [t('loyalty.customer.totalPoints'), data.totalPoints],
-        [t('loyalty.customer.currentTier'), data.tier],
-        ...(data.nextTier ? [[t('loyalty.customer.pointsToNextTier', { tier: data.nextTier }), data.pointsToNextTier]] : []),
-      ]} />
-      <div className={styles.actions}>
-        <Button asChild><Link to="/customer/loyalty">{t('loyalty.customer.claimOrderPoints')}</Link></Button>
-        <Button asChild variant="outline"><Link to="/customer/history">{t('loyalty.customer.viewClaimHistory')}</Link></Button>
-      </div>
-    </>}</LoyaltyResource>
-  </OwnerPanel>
+  const tab = params.get('tab') === 'history' ? 'history' : 'vouchers'
+  const tabs = [['vouchers', pick('Voucher & ưu đãi', 'Vouchers & rewards')], ['history', pick('Lịch sử tích điểm', 'Points history')]]
+  function select(value) {
+    setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next })
+  }
+  return <div className={layout.workspace}>
+    <header className={layout.heading}><h1>{t('portal.nav.items.memberRewards')}</h1></header>
+    <LoyaltyResource resource={profile}>{data => <div className={layout.overview}>
+      <section className={layout.memberCard} aria-label={t('loyalty.customer.currentTier')}>
+        <span className={layout.cardBrand}>SMARTOMNI <Award size={22} aria-hidden="true" /></span>
+        <strong>{data.tier || pick('Thành viên', 'Member')}</strong>
+        <span>{t('loyalty.customer.totalPoints')} <b>{new Intl.NumberFormat().format(data.totalPoints || 0)}</b></span>
+      </section>
+      <section className={layout.progress} aria-label={t('loyalty.progress.pointsTitle')}>
+        <Progress profile={data} reload={profile.reload} />
+      </section>
+    </div>}</LoyaltyResource>
+    <details className={layout.claim}><summary>{t('loyalty.progress.earnTitle')}</summary><ClaimOrderForm claimed={profile.reload} /></details>
+    <div className={layout.tabs} role="tablist" aria-label={t('portal.nav.items.memberRewards')}>
+      {tabs.map(([key, label]) => <button key={key} type="button" role="tab" id={`rewards-${key}-tab`}
+        aria-selected={tab === key} aria-controls="rewards-panel" tabIndex={tab === key ? 0 : -1}
+        onClick={() => select(key)} onKeyDown={event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+          event.preventDefault()
+          const next = event.key === 'Home' ? 'vouchers' : event.key === 'End' ? 'history' : tab === 'vouchers' ? 'history' : 'vouchers'
+          select(next)
+          document.getElementById(`rewards-${next}-tab`)?.focus()
+        }}>{label}</button>)}
+    </div>
+    <div id="rewards-panel" role="tabpanel" aria-labelledby={`rewards-${tab}-tab`} className={layout.panel}>
+      {tab === 'history' ? <ClaimHistory /> : <CustomerRewards profile={profile} />}
+    </div>
+  </div>
 }
 
 function ClaimHistory() {
@@ -55,9 +70,8 @@ function ClaimHistory() {
   </OwnerPanel>
 }
 
-function CustomerRewards() {
+function CustomerRewards({ profile }) {
   const { t } = useI18n()
-  const profile = useApiResource(loyaltyApi.profile)
   const campaigns = useApiResource(loyaltyApi.campaigns)
   const vouchers = useApiResource(loyaltyApi.myVouchers)
   const [draft, setDraft] = useState(null)
