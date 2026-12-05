@@ -121,3 +121,25 @@ for (const [role, route] of [['SUPER_ADMIN', '/admin/profile'], ['CUSTOMER', '/c
     await expect(page.getByRole('heading', { name: 'Profile & store' })).toHaveCount(0)
   })
 }
+
+
+test('customer uses the shared sidebar on desktop and mobile without merchant subscription requests', async ({ page }) => {
+  const calls = await setup(page, 'CUSTOMER')
+  await page.goto('/customer/profile')
+  const sidebar = page.getByRole('complementary')
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toHaveAttribute('aria-current', 'page')
+  await expect(sidebar.getByRole('link', { name: 'My membership', exact: true })).toBeVisible()
+  await expect(sidebar.getByRole('link', { name: 'Loyalty vouchers', exact: true })).toBeVisible()
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await sidebar.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
+  await expect(sidebar.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+  await sidebar.getByRole('button', { name: 'Expand sidebar', exact: true }).click()
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toBeVisible()
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toBeHidden()
+  await sidebar.getByRole('button', { name: 'Workspace menu', exact: true }).click()
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toBeVisible()
+  await sidebar.getByRole('link', { name: 'Your profile', exact: true }).click()
+  await expect(sidebar.getByRole('link', { name: 'Your profile', exact: true })).toBeHidden()
+  expect(calls.filter(call => call.path.includes('/subscription/'))).toEqual([])
+})

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { ChartNoAxesCombined, HeartHandshake, Crown, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Sparkles, Store, Zap } from 'lucide-react'
+import { ChartNoAxesCombined, HeartHandshake, Crown, History, Ticket, Award, BadgePercent, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Sparkles, Store, Zap } from 'lucide-react'
 import { Brand } from '@/shared/components/Brand'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -86,6 +86,7 @@ const customerNavigation = [
   ['/customer/history', 'portal.nav.items.claimHistory'],
   ['/customer/vouchers', 'portal.nav.items.loyaltyVouchers'],
 ]
+const customerIcons = { '/customer': Award, '/customer/loyalty': BadgePercent, '/customer/history': History, '/customer/vouchers': Ticket, '/customer/profile': CircleUserRound }
 const marketplacePages = new Set(['/merchant/shops', '/merchant/manager/orders', '/merchant/manager/returns'])
 
 export default function ApiPortal() {
@@ -179,9 +180,9 @@ export default function ApiPortal() {
     content = pages[pathname]
     if (!content) return <Navigate to={admin ? '/admin/tenants' : '/merchant/shops'} replace />
   }
-  return <div className={merchant ? `${styles.shell} ${styles.merchantShell} ${menu.shell} ${accountSettings ? menu.accountShell : ''}` : styles.shell}
-    data-sidebar-collapsed={merchant && sidebarCollapsed}>
-    {merchant ? <MerchantSidebar key={`${session.id}:${session.tenantId}`} groups={groups} activePath={activePath} session={session}
+  return <div className={merchant || customer ? `${styles.shell} ${styles.merchantShell} ${menu.shell} ${accountSettings ? menu.accountShell : ''}` : styles.shell}
+    data-sidebar-collapsed={(merchant || customer) && sidebarCollapsed}>
+    {merchant || customer ? <WorkspaceSidebar key={`${session.id}:${session.tenantId}`} groups={customer ? [] : groups} links={customer ? links : null} activePath={activePath} session={session}
       collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} /> : <aside className={styles.sidebar} aria-label={t('portal.shell.workspaceNavigationAria')}>
       <div className={styles.brand}><Brand /></div>
       <div className={styles.workspace}><span className={styles.storeIcon}><Store size={19} /></span><div><strong>{session.tenantName || 'SmartOmni'}</strong><span>{session.roleLabel}</span></div></div>
@@ -190,7 +191,7 @@ export default function ApiPortal() {
       <div className={styles.sidebarBottom}><p>{t('portal.shell.connectedBackend')}<span>{admin ? t('portal.shell.platformAdministration') : t('portal.shell.tenantLabel', { id: session.tenantId || '—' })}</span></p><Button variant="ghost" onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}><LogOut size={16} />{t('portal.shell.signOut')}</Button></div>
     </aside>}
     <div className={`${customer && pathname === '/customer' ? `${styles.main} ${menu.square}` : styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
-      <header className={merchant ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
+      <header className={merchant || customer ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
       <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
         {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
         {content}
@@ -199,7 +200,7 @@ export default function ApiPortal() {
   </div>
 }
 
-function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed }) {
+function WorkspaceSidebar({ groups, links, activePath, session, collapsed, setCollapsed }) {
   const { t } = useI18n()
   const activeGroup = groups.find(([, , items]) => items.some(([path]) => path === activePath))?.[0]
   const [groupSelection, setGroupSelection] = useState(null)
@@ -212,7 +213,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
     let active = true
     let requestId = 0
     const refresh = () => {
-      if (!session.tenantId) return
+      if (!session.tenantId || session.role === 'CUSTOMER') return
       const id = ++requestId
       subscriptionApi.getSummary().then(res => {
         if (!active || id !== requestId) return
@@ -232,7 +233,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
       window.removeEventListener('focus', refresh)
       window.removeEventListener('subscription-activated', activated)
     }
-  }, [session.tenantId])
+  }, [session.tenantId, session.role])
 
   const canRenewEarly = Boolean(
     summary?.canRenewEarly || (isPro && summary?.daysRemaining !== undefined && summary.daysRemaining <= 5)
@@ -256,6 +257,14 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
     </div>
     <div className={menu.body} id="merchant-navigation">
       <nav aria-label={t('portal.shell.workspaceFeaturesAria')} className={menu.navigation}>
+        {links?.map(([path, labelKey]) => {
+          const Icon = customerIcons[path] || CircleUserRound
+          return <Link key={path} to={path} className={menu.directLink}
+            title={t(labelKey)} aria-current={path === activePath ? 'page' : undefined}
+            onClick={() => setMobileOpen(false)}>
+            <Icon size={18} aria-hidden="true" /><span className={menu.groupLabel}>{t(labelKey)}</span>
+          </Link>
+        })}
         {groups.map(([labelKey, Icon, items], index) => {
           const label = t(labelKey)
           const open = openGroup === labelKey && (!collapsed || mobileOpen)
@@ -290,7 +299,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
       )}
       <div className={menu.account}>
         <div className={menu.accountInfo}>
-          <strong>{session.tenantName || 'SmartOmni'}</strong>
+          <strong>{session.role === 'CUSTOMER' ? session.name : session.tenantName || 'SmartOmni'}</strong>
           {isPro && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap', marginTop: 2, marginBottom: 2 }}>
               <Link
