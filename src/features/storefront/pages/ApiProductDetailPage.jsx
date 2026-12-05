@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { Link, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, ImageOff } from 'lucide-react'
+import { ArrowUpRight, ImageOff } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -32,7 +32,7 @@ export default function ApiProductDetailPage() {
     setChatProduct({ id: chatProductId, name: chatProductName })
     return () => setChatProduct(null)
   }, [chatProductId, chatProductName, setChatProduct])
-  const back = <Link className={styles.back} to={base || '/'} aria-label={t('storefront.apiProductDetail.backToAll')} title={t('storefront.apiProductDetail.backToAll')}><ArrowLeft size={20} strokeWidth={1.5} aria-hidden="true" /></Link>
+  const back = <nav className={styles.productBreadcrumb} aria-label={t('storefront.header.breadcrumbAria')}><Link to={base || '/'}>{t('storefront.header.home')}</Link>{product && <><span aria-hidden="true">|</span><span aria-current="page">{product.name}</span></>}</nav>
 
   if (resource.loading) return <section className={styles.detail} aria-busy="true">{back}<p role="status">{t('storefront.apiProductDetail.loadingProduct')}</p></section>
   if (resource.error || !product) return <section className={styles.detail}>{back}
@@ -52,10 +52,11 @@ export default function ApiProductDetailPage() {
   }
 
   return <section className={styles.detail} aria-labelledby="product-heading">
+    {back}
     <div className={styles.detailLayout}>
       <div className={styles.media}>{image ? <img src={image} alt={product.name} /> : <span className={styles.placeholder}><ImageOff size={40} aria-hidden="true" /><span>{t('storefront.apiProductDetail.noImage')}</span></span>}</div>
       <div className={styles.info}>
-        <header className={styles.productHeading}><div className={styles.productHeadingTop}><span>{storeName}</span>{back}</div><h1 id="product-heading">{product.name}</h1>
+        <header className={styles.productHeading}><span>{storeName}</span><h1 id="product-heading">{product.name}</h1>
           {min != null && <p className={styles.detailPrice}><small>{t('storefront.apiCatalog.from')}</small>{formatPrice(min)}<StatusBadge tone={soldOut ? 'warning' : 'success'}>{t(soldOut ? 'storefront.apiProductDetail.soldOut' : 'storefront.apiProductDetail.inStock')}</StatusBadge></p>}
         </header>
         {product.variants.length > 1 && <fieldset className={styles.options}>
