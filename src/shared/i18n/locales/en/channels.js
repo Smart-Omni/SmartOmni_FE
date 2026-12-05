@@ -3,6 +3,14 @@ export default {
     marketplaceLabel: 'Marketplace',
   },
   resourceState: {
+      syncInProgress: 'This shop is syncing data. Please retry when synchronization finishes.',
+      accessDenied: 'You do not have permission to access this data. Please check your account permissions.',
+      notConnectedTitle: '{name} is not connected',
+      connectPrompt: 'Connect your {name} shop to view data and use this feature.',
+      connectAction: 'Connect {name}',
+      loadFailed: 'Could not load data',
+      serverError: 'The server could not process this request. Please try again later.',
+
     loading: 'Loading…',
     tryAgain: 'Try again',
     connectTiktokPrompt: 'Connect a TikTok Shop to use this feature.',

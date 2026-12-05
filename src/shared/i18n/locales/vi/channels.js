@@ -3,6 +3,14 @@ export default {
     marketplaceLabel: 'Sàn TMĐT',
   },
   resourceState: {
+      syncInProgress: 'Gian hàng đang đồng bộ dữ liệu. Vui lòng thử lại sau khi đồng bộ hoàn tất.',
+      accessDenied: 'Bạn chưa có quyền truy cập dữ liệu này. Vui lòng kiểm tra quyền tài khoản.',
+      notConnectedTitle: 'Chưa kết nối gian hàng {name}',
+      connectPrompt: 'Kết nối gian hàng {name} để xem dữ liệu và sử dụng tính năng này.',
+      connectAction: 'Kết nối {name}',
+      loadFailed: 'Không thể tải dữ liệu',
+      serverError: 'Hệ thống chưa thể xử lý yêu cầu. Vui lòng thử lại sau.',
+
     loading: 'Đang tải…',
     tryAgain: 'Thử lại',
     connectTiktokPrompt: 'Kết nối gian hàng TikTok Shop để sử dụng tính năng này.',

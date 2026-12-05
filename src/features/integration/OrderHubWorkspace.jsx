@@ -1,4 +1,4 @@
-import { LoadingState } from '@/shared/ui/loading-state'
+import { ResourceState } from './ShopeeShared'
 import { useRef, useState } from 'react'
 import { ArrowLeft, ChevronDown, Clock, Package, Printer, RefreshCw, Search, Truck, X } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
@@ -40,7 +40,7 @@ function OrderActionsMenu({ actions, onAction, order, busy, tiktokTools }) {
 export default function OrderHubWorkspace({ resource, channel, setChannel, orders, loadedCount, activeOrder, selectOrder,
   stage, setStage, stageCounts, slaFilter, setSlaFilter, metrics, sortBy, setSortBy, query, setQuery,
   selectedIds, toggleSelect, selectedCount, clearSelection, selectUrgent, pickingCount, onPicking, onBatch,
-  onSync, onAction, busy, notices, disconnected, onConnect, page, nextPage, previousPage, hasNext, totalCount }) {
+  onSync, onAction, busy, notices, page, nextPage, previousPage, hasNext, totalCount }) {
   const { t } = useI18n()
   const [mobileDetail, setMobileDetail] = useState(false)
   const heading = useRef(null)
@@ -128,10 +128,7 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
     </div>}
     <div className={css.feedback}>{notices}</div>
 
-    {resource.loading ? <LoadingState title={t('channels.resourceState.loading')} /> : resource.error ? <div className={css.empty}>
-      <Package size={26} /><h2>{t('orders.workspace.loadError')}</h2><p role="alert">{resource.error}</p>
-      <Button variant="outline" onClick={disconnected ? onConnect : resource.reload}>{t(disconnected ? 'orders.hub.actions.connectTiktok' : 'channels.resourceState.tryAgain')}</Button>
-    </div> : !orders.length ? <div className={css.empty}><Package size={26} /><h2>{t('orders.common.noOrdersMatch')}</h2>
+    {resource.loading || resource.error ? <ResourceState resource={resource} marketplace={channel === 'shopee' ? 'shopee' : 'tiktok-shop'} /> : !orders.length ? <div className={css.empty}><Package size={26} /><h2>{t('orders.common.noOrdersMatch')}</h2>
       <Button variant="outline" onClick={() => { setQuery(''); setSlaFilter('ALL'); setStage('all') }}>{t('orders.workspace.resetFilters')}</Button>
     </div> : <div className={css.split} data-detail-open={mobileDetail}>
       <div ref={listElement} className={css.list} role="list" aria-label={t('orders.workspace.orderList')}>

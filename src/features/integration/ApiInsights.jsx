@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertTriangle, ArrowUpRight, Boxes, CalendarDays, Check, ChevronDown, Clock3,
-  History, Lightbulb, Lock, MessageCircle, Plus, RefreshCw, Search, Send,
+  History, Lightbulb, MessageCircle, Plus, RefreshCw, Search, Send,
   Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TrendingUp, X,
 } from 'lucide-react'
 import { insightsApi } from '@/services/api/insights'
@@ -12,6 +12,8 @@ import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { useI18n } from '@/shared/i18n'
 import styles from './InsightsDemo.module.css'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
+import { WorkspaceState } from '@/shared/ui/workspace-state'
+import { Button } from '@/shared/ui/button'
 import { LoadingState } from '@/shared/ui/loading-state'
 import OmniChatArtwork from './OmniChatArtwork'
 import WorkspaceFilter from './WorkspaceFilter'
@@ -864,15 +866,11 @@ export default function ApiInsights() {
         <div className={styles.advHeader}>
           <div>
             <h1>{t('portal.nav.items.aiInsights')}</h1>
-            <p>{t('insights.advisor.subtitlePro')}</p>
           </div>
         </div>
-        <section className={styles.advisorProGate} role="region" aria-label={t('insights.advisor.proGateAria')}>
-          <span><Lock size={24} /></span>
-          <h3>{t('insights.advisor.proGateTitle')}</h3>
-          <p>{t('insights.advisor.proGateDesc')}</p>
-          <Link to="/merchant/billing">{t('insights.advisor.proGateCta')} <ArrowUpRight size={16} /></Link>
-        </section>
+        <WorkspaceState kind="upgrade" label={t('insights.advisor.proGateAria')} title={t('insights.advisor.proGateTitle')} description={t('insights.advisor.proGateDesc')}>
+          <Button asChild><Link to="/merchant/billing">{t('insights.advisor.proGateCta')} <ArrowUpRight size={16} aria-hidden="true" /></Link></Button>
+        </WorkspaceState>
       </div>
     )
   }
