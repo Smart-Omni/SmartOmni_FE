@@ -1,5 +1,8 @@
 .page { display: grid; gap: 48px; padding-top: 0; padding-bottom: 24px; }
 .page.shopPage { width: calc(100% - 64px); max-width: 1160px; margin-inline: auto; gap: 32px; }
+.productStore { --store-container-width: 928px; }
+.productStore .page { max-width: var(--store-container-width); padding-block: 24px; }
+.productStore .footer { margin-top: 0; }
 .hero { display: grid; background: var(--store-surface); min-width: 0; }
 .banner { display: block; width: 100%; height: clamp(160px, 17vw, 220px); object-fit: cover; }
 .identity { display: grid; justify-items: center; gap: 12px; padding: 28px 24px 24px; min-width: 0; text-align: center; }
@@ -12,7 +15,7 @@
 .identity .collectionLink { display: inline-flex; gap: 12px; align-items: center; min-height: 36px; font-size: 12px; text-decoration: none; border-bottom: 1px solid var(--shop-accent, var(--color-foreground)); }
 .collectionLink:hover { color: var(--shop-accent, var(--color-foreground)); }
 .footer { margin-top: 56px; background: var(--store-surface); }
-.footerInner { width: calc(100% - 64px); max-width: 1160px; margin: auto; padding-block: 40px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; font-size: 12px; }
+.footerInner { width: calc(100% - 64px); max-width: var(--store-container-width, 1160px); margin: auto; padding-block: 40px 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; font-size: 12px; }
 .footerInner strong { font-size: 17px; font-weight: 500; }
 .footerInner p { margin: 10px 0 0; line-height: 1.7; color: var(--color-muted-foreground); }
 .footerInner nav { grid-column: 1; grid-row: 2; display: flex; flex-wrap: wrap; justify-content: start; align-content: start; gap: 12px 24px; }

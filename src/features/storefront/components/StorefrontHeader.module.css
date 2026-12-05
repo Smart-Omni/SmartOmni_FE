@@ -50,7 +50,7 @@
 .assistantLink { margin-left: auto; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; min-height: 40px; display: inline-flex; align-items: center; }
 .assistantLink { gap: 7px; }
 .liveHeader { background: var(--color-background); color: var(--color-foreground); border-bottom: 1px solid var(--store-line); }
-.liveHeader .inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; padding-block: 22px; }
+.liveHeader .inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; max-width: var(--store-container-width, 1160px); padding-block: 22px; }
 .liveHeader .utility { grid-column: 2; grid-row: 1; min-height: 0; }
 .liveHeader .accountBar { color: var(--color-muted-foreground); gap: 16px; }
 .liveHeader .mainRow { display: contents; }

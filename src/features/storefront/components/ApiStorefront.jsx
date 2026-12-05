@@ -52,7 +52,7 @@ export default function ApiStorefront({ preview = false }) {
   const supportedPage = home || new RegExp(`^${base}/products/[^/]+$`).test(path)
   const phone = profile.supportPhone?.replace(/[^\d+]/g, '')
   const storeName = profile.storeName || profile.subdomain
-  return <StorefrontChatContext.Provider value={chatContext}><div className={shared.store}><StorefrontHeader base={base} live storeSlug={storeSlug} />
+  return <StorefrontChatContext.Provider value={chatContext}><div className={`${shared.store} ${home ? '' : styles.productStore}`}><StorefrontHeader base={base} live storeSlug={storeSlug} />
     <main id="main-content" tabIndex={-1} className={`${shared.main} ${styles.page} ${home ? styles.shopPage : ''}`}>
       {resource.data.ownerPreview && <p className={styles.notice} role="status">{t('storefront.apiStorefront.ownerPreviewNotice')}</p>}
       {home && <section className={styles.hero} style={{ '--shop-accent': color }} aria-label={t('storefront.apiStorefront.storeInfoAria')}>
