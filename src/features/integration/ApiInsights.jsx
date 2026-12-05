@@ -933,8 +933,6 @@ export default function ApiInsights() {
         </div>
       )}
 
-      {loading && <LoadingState title={t('insights.common.loadingDots')} />}
-
       {/* Compact KPI Strip */}
       {snapshot && (
         <section className={styles.advKpiGrid} aria-label={t('insights.advisor.kpiStripAria')}>
@@ -1024,6 +1022,8 @@ export default function ApiInsights() {
           { value: 'simulator', label: t('insights.advisor.tabSimulator') },
         ]} />
       </div>
+
+      {loading && <LoadingState title={t('insights.common.loadingDots')} />}
 
       {/* ==================== TAB 1: INVENTORY & REORDER ==================== */}
       {activeTab === 'inventory' && (
