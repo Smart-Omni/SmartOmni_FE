@@ -99,6 +99,9 @@ test('store brand summary copies its website while keeping the existing editor',
   const link = preview.getByRole('link', { name: 'View store', exact: true })
   const website = `http://everyday-studio.localhost:${new URL(baseURL).port}/`
   await expect(link).toHaveAttribute('href', website)
+  await expect(link).toHaveText('View store')
+  await expect(link).not.toHaveAttribute('data-slot', 'button')
+  await expect(link).toHaveCSS('border-top-width', '0px')
   const qr = preview.getByRole('img', { name: 'QR code to open the store', exact: true })
   await expect(qr).toHaveAttribute('src', /^data:image\/png;base64,/)
   await expect.poll(() => qr.evaluate(node => node.complete && node.naturalWidth > 0)).toBe(true)
@@ -117,7 +120,7 @@ test('store brand summary copies its website while keeping the existing editor',
   const headingBox = await preview.getByRole('heading', { name: 'Brand identity', exact: true }).boundingBox()
   expect(Math.abs(qrBox.y - headingBox.y)).toBeLessThanOrEqual(1)
   expect(Math.abs(qrBox.x - addressBox.x)).toBeLessThanOrEqual(1)
-  expect(Math.abs(qrBox.x + qrBox.width / 2 - buttonBox.x - buttonBox.width / 2)).toBeLessThanOrEqual(1)
+  expect(Math.abs(buttonBox.x - headingBox.x)).toBeLessThanOrEqual(1)
   await preview.getByRole('button', { name: 'Copy website address', exact: true }).click()
   await expect(preview.getByRole('status')).toHaveText('Website address copied.')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(website)

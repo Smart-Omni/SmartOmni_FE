@@ -100,7 +100,10 @@
 .websiteRow > a:hover { text-decoration: underline; }
 .websiteRow > button { flex: none; }
 .websiteFeedback { margin: 0 0 16px; font-size: 11px; }
-.storePreviewLink { display: flex; justify-self: center; width: fit-content; max-width: 100%; gap: 8px; font-size: 12px; }
+.storePreviewLink { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: transparent; color: var(--color-foreground); font-size: 13px; font-weight: 500; line-height: 1.5; text-decoration: none; }
+.storePreviewLink > svg { flex: none; }
+.storePreviewLink:hover, .storePreviewLink:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.storePreviewLink:focus-visible { outline: none; }
 @media (min-width: 601px) and (max-height: 800px) { .brandOverview { gap: 16px; } }
 @media (min-width: 601px) and (max-height: 800px) {
   .embedded .form { gap: 16px; }
@@ -111,7 +114,6 @@
   .brandOverview { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; }
   .brandOverview.withoutQr { grid-template-columns: minmax(0, 1fr); }
   .storeQr { width: 128px; }
-  .storePreviewLink { padding-inline: 8px; gap: 5px; font-size: 11px; }
   .storeIdentity { flex-wrap: wrap; padding: 20px 16px; }
   .storeIcon { width: 48px; height: 48px; }
   .storeIdentity h2 { font-size: 18px; }

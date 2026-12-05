@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight, Check, Copy, MapPin, Phone, Store } from 'lucide-react'
+import { Check, Copy, MapPin, Phone, Store } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { urlToQrDataUrl } from '@/shared/lib/qr-code'
@@ -98,8 +98,8 @@ function StoreBranding({ color, subdomain }) {
       </dd></div>}
     </dl></div>{link && <div className={styles.storeAccess}>
       <StoreQr key={link} link={link} />
-      <Button asChild variant="outline" className={styles.storePreviewLink}><a href={link} target="_blank" rel="noreferrer"><Store size={16} aria-hidden="true" />{t('portal.storeSettings.viewStore')}<ArrowUpRight size={14} aria-hidden="true" /></a></Button>
     </div>}</div>
+    {link && <a className={styles.storePreviewLink} href={link} title={link} target="_blank" rel="noreferrer"><Store size={16} aria-hidden="true" /><span>{t('portal.storeSettings.viewStore')}</span></a>}
     {['copiedWebsite', 'copyWebsiteFailed'].includes(copyResult) && <p className={`${styles.websiteFeedback} ${copyResult === 'copyWebsiteFailed' ? styles.error : ''}`} role={copyResult === 'copyWebsiteFailed' ? 'alert' : 'status'}>{t('portal.storeSettings.' + copyResult)}</p>}
   </section>
 }
