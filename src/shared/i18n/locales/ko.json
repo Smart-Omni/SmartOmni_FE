@@ -2909,6 +2909,7 @@
       "confirmAction": "{action}에 대해"
     },
     "invitations": {
+      "statuses": { "PENDING": "응답 대기 중", "ACCEPTED": "참여 완료", "CANCELLED": "초대 취소됨", "REVOKED": "초대 취소됨", "DECLINED": "거절됨", "EXPIRED": "만료됨" },
       "sentTitle": "매니저 초대",
       "receivedTitle": "Workspace 초대",
       "invitationSent": "초대 전송.",

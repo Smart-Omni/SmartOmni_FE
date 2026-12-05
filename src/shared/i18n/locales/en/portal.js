@@ -218,6 +218,7 @@ export default {
     confirmAction: 'Confirm {action}',
   },
   invitations: {
+    statuses: { PENDING: 'Awaiting response', ACCEPTED: 'Joined', CANCELLED: 'Revoked', REVOKED: 'Revoked', DECLINED: 'Declined', EXPIRED: 'Expired' },
     sentTitle: 'Manager invitations',
     receivedTitle: 'Workspace invitations',
     invitationSent: 'Invitation sent.',

@@ -218,6 +218,7 @@ export default {
     confirmAction: 'Xác nhận {action}',
   },
   invitations: {
+    statuses: { PENDING: 'Chờ phản hồi', ACCEPTED: 'Đã tham gia', CANCELLED: 'Đã thu hồi', REVOKED: 'Đã thu hồi', DECLINED: 'Đã từ chối', EXPIRED: 'Đã hết hạn' },
     sentTitle: 'Lời mời quản lý',
     receivedTitle: 'Lời mời tham gia cửa hàng',
     invitationSent: 'Đã gửi lời mời.',

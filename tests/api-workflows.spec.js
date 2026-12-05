@@ -6,6 +6,7 @@ const auth = (user, token = 'access-test') => ({ access_token: token, refresh_to
 const ok = (route, data) => route.fulfill({ json: { success: true, data } })
 
 async function signIn(page, handle, user = owner) {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   await page.route('**/api/**', async route => {
     const url = new URL(route.request().url())
     if (!url.pathname.startsWith('/api/')) return route.continue()
@@ -39,9 +40,10 @@ test('owner sends and revokes an invitation for an existing MANAGER account', as
   await page.goto('/merchant/invitations')
   await page.getByLabel('Manager email address').fill(manager.email)
   await page.getByRole('button', { name: 'Send invitation' }).click()
+  await expect(page.getByRole('cell', { name: 'Awaiting response', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Revoke invitation' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
-  await expect(page.getByRole('cell', { name: 'CANCELLED' })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Revoked', exact: true })).toBeVisible()
 })
 
 test('unassigned manager accepts an invitation and uses the new tenant token', async ({ page }) => {

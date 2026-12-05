@@ -2909,6 +2909,7 @@
       "confirmAction": "{action} を入力"
     },
     "invitations": {
+      "statuses": { "PENDING": "返信待ち", "ACCEPTED": "参加済み", "CANCELLED": "招待取消済み", "REVOKED": "招待取消済み", "DECLINED": "辞退済み", "EXPIRED": "期限切れ" },
       "sentTitle": "マネージャー招待",
       "receivedTitle": "ワークスペースの招待状",
       "invitationSent": "招待状をお送りしました。",

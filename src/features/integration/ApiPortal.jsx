@@ -122,7 +122,7 @@ export default function ApiPortal() {
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
   const accountSettings = merchant && pathname === '/merchant/profile'
-  const fullHeightWorkspace = connections || catalog || accountSettings
+  const fullHeightWorkspace = connections || catalog || accountSettings || pathname === '/merchant/invitations'
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
   const marketplacePage = marketplacePages.has(pathname)
   let content
