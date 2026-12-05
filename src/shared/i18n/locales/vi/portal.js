@@ -97,6 +97,8 @@ export default {
     copiedWebsite: 'Đã sao chép địa chỉ trang web.',
     copyWebsiteFailed: 'Không thể sao chép. Hãy chọn địa chỉ trang web để sao chép thủ công.',
     viewStore: 'Xem cửa hàng',
+    pickColor: 'Chọn màu {color}',
+    customColor: 'Chọn màu tùy chỉnh',
     qrAlt: 'Mã QR mở cửa hàng',
     qrHint: 'Quét để mở cửa hàng',
     qrError: 'Không thể tạo mã QR.',

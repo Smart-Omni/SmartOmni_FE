@@ -2789,6 +2789,8 @@
       "copiedWebsite": "웹사이트 주소를 복사했습니다.",
       "copyWebsiteFailed": "복사할 수 없습니다. 웹사이트 주소를 선택하여 직접 복사해 주세요.",
       "viewStore": "스토어 보기",
+      "pickColor": "색상 {color} 선택",
+      "customColor": "사용자 지정 색상 선택",
       "qrAlt": "스토어를 여는 QR 코드",
       "qrHint": "스캔하여 스토어 열기",
       "qrError": "QR 코드를 생성할 수 없습니다.",

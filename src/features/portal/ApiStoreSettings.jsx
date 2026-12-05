@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, MapPin, Phone, Store } from 'lucide-react'
+import { Check, Copy, MapPin, Phone, Pipette, Store } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { urlToQrDataUrl } from '@/shared/lib/qr-code'
@@ -19,6 +19,8 @@ const fields = [
   ['supportPhone', 'portal.storeSettings.fields.supportPhone', 'tel', 40],
   ['address', 'portal.storeSettings.fields.address', 'textarea', 1000],
 ]
+
+const brandColors = ['#234738', '#171717', '#2563eb', '#7c3aed', '#db2777', '#ea580c']
 
 export default function ApiStoreSettings({ embedded = false }) {
   const { t } = useI18n()
@@ -41,7 +43,9 @@ function ApiSettingsForm({ tenant, embedded }) {
     const submitted = { ...draft, storeName: draft.storeName.trim() }
     action.run(() => storefrontApi.update(submitted), t('portal.storeSettings.savedMessage'), () => setSaved(submitted))
   }
-  const renderField = ([name, labelKey, type, maxLength]) => <label className={`${styles.field} ${name === 'address' ? styles.addressField : ''}`} key={name}>{t(labelKey)}{type === 'textarea'
+  const renderField = ([name, labelKey, type, maxLength]) => embedded && name === 'primaryColor'
+    ? <BrandColorPicker key={name} value={draft.primaryColor} disabled={action.busy} onChange={value => setDraft({ ...draft, primaryColor: value })} />
+    : <label className={`${styles.field} ${name === 'address' ? styles.addressField : ''}`} key={name}>{t(labelKey)}{type === 'textarea'
     ? <textarea name={name} value={draft[name]} maxLength={maxLength} disabled={action.busy} onChange={event => setDraft({ ...draft, [name]: event.target.value })} />
     : <input name={name} type={type} value={draft[name]} required={name === 'storeName'} maxLength={maxLength} pattern={name === 'primaryColor' ? '#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})' : undefined} placeholder={name === 'primaryColor' ? '#234738' : undefined} disabled={action.busy} onChange={event => setDraft({ ...draft, [name]: event.target.value })} />}</label>
   const content = <section className={styles.panel}>
@@ -76,6 +80,20 @@ function ApiSettingsForm({ tenant, embedded }) {
     </aside>
     <div className={profileStyles.profileContent}>{content}</div>
   </div> : content
+}
+
+function BrandColorPicker({ value, disabled, onChange }) {
+  const { t } = useI18n()
+  const color = /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value) ? value.toLowerCase() : '#171717'
+  const pickerColor = color.length === 4 ? '#' + [...color.slice(1)].map(char => char + char).join('') : color
+  return <fieldset className={styles.colorPicker} disabled={disabled}>
+    <legend>{t('portal.storeSettings.fields.primaryColor')}</legend>
+    <div className={styles.colorChoices}>
+      {brandColors.map(option => <button key={option} type="button" className={styles.colorOption} style={{ '--swatch-color': option }} aria-label={t('portal.storeSettings.pickColor', { color: option })} aria-pressed={Boolean(value) && pickerColor === option} onClick={() => onChange(option)}>{value && pickerColor === option && <Check size={12} aria-hidden="true" />}</button>)}
+      <label className={styles.customColor} title={t('portal.storeSettings.customColor')}><Pipette size={14} aria-hidden="true" /><input type="color" value={pickerColor} aria-label={t('portal.storeSettings.customColor')} onChange={event => onChange(event.target.value)} /></label>
+      <output className={styles.colorValue} aria-live="polite">{value || '—'}</output>
+    </div>
+  </fieldset>
 }
 
 function StoreBranding({ color, subdomain }) {

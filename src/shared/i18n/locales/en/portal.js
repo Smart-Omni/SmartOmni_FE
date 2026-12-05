@@ -97,6 +97,8 @@ export default {
     copiedWebsite: 'Website address copied.',
     copyWebsiteFailed: 'Could not copy. Select the website address to copy it manually.',
     viewStore: 'View store',
+    pickColor: 'Select color {color}',
+    customColor: 'Choose a custom color',
     qrAlt: 'QR code to open the store',
     qrHint: 'Scan to open the store',
     qrError: 'Could not generate the QR code.',
