@@ -100,7 +100,7 @@ test('tenant host opens its storefront at root and registers customer against th
   await expect(page.getByRole('heading', { name: 'Account security', exact: true })).toBeVisible()
   await expect(page.getByLabel('Store subdomain')).toHaveCount(0)
   await page.getByLabel('Password', { exact: true }).fill('Secret123')
-  await page.getByLabel('Confirm password').fill('Secret123')
+  await page.getByLabel('Confirm password', { exact: true }).fill('Secret123')
   await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Review details', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
@@ -274,6 +274,33 @@ test('catalog lists real products and searches on the server', async ({ page, ba
   await expect(page.getByRole('heading', { name: 'Results for “cốc”' })).toBeVisible()
   await expect(page.getByRole('article')).toHaveCount(1)
   expect(searches).toEqual([null, 'cốc'])
+})
+
+test('redesigned storefront keeps pagination, languages and mobile browsing functional', async ({ page, baseURL }) => {
+  const images = ['headphone.png', 'tote.png', 'white-sneakers.png', 'mouse.png', 'keyboard.png', 'black-tshirt.png', 'watch-face.png', 'astronomy-watch.png', 'headphone.png']
+  const products = images.map((image, index) => ({ ...shirt, id: 600 + index, name: ['Studio headphones', 'Everyday tote', 'Classic sneakers', 'Wireless mouse', 'Studio keyboard', 'Cotton tee', 'Minimal watch', 'Astronomy watch', 'Wireless headphones'][index], imageUrl: `/images/product/${image}` }))
+  const store = { ...profile, bannerUrl: '/images/profile-cover.webp', logoUrl: null }
+  await setup(page, route => ok(route, store), (_path, params) => ({ content: params.get('page') === '1' ? [{ ...mug, id: 699 }] : products, totalElements: 10, last: params.get('page') === '1' }))
+  await page.goto(`${tenantOrigin(baseURL, 'real-store')}/`)
+  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect(page.getByRole('heading', { name: 'All products', exact: true })).toBeVisible()
+  await page.screenshot({ path: 'artifacts/storefront-redesign-desktop.png', fullPage: true })
+  await page.getByRole('button', { name: 'Discover more', exact: true }).click()
+  await expect(page.getByRole('article')).toHaveCount(10)
+  await expect(page.getByRole('button', { name: 'Discover more', exact: true })).toHaveCount(0)
+  for (const width of [768, 375]) {
+    await page.setViewportSize({ width, height: 812 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.getByLabel('Search this store')).toBeVisible()
+    await page.screenshot({ path: `artifacts/storefront-redesign-${width}.png`, fullPage: true })
+  }
+  for (const name of ['Tiếng Việt', '한국어', '日本語', 'English']) {
+    await page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語', exact: true }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+    await expect(page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語', exact: true })).toContainText(name)
+    await expect(page.getByRole('article')).toHaveCount(10)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
 })
 
 test('product detail lets a shopper pick an option and opens the marketplace in a new tab', async ({ page, baseURL }) => {

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { Brand } from '@/shared/components/Brand'
 import { Button } from '@/shared/ui/button'
-import { useI18n } from '@/shared/i18n'
+import { t as translate, useI18n } from '@/shared/i18n'
 import { useDemoSession } from '@/features/auth/hooks/useDemoSession'
 import { currentShopSubdomain, rootAppUrl, storefrontApi, storefrontImageUrl, tenantDisplayHost, validSubdomain } from '@/services/api/storefront'
 import { ApiError } from '@/services/api/client'
@@ -26,7 +26,7 @@ export default function ApiStorefront() {
   const storesHref = rootAppUrl('/stores')
   const canPreview = Boolean(session && session.tenantDomain === storeSlug)
   const loader = useCallback(async signal => {
-    if (!validSubdomain(storeSlug)) throw new ApiError(t('storefront.apiStorefront.invalidAddress'), 404)
+    if (!validSubdomain(storeSlug)) throw new ApiError(translate('storefront.apiStorefront.invalidAddress'), 404)
     try {
       const profile = await storefrontApi.publicProfile(storeSlug, signal)
       return { profile, ownerPreview: false }
@@ -35,7 +35,7 @@ export default function ApiStorefront() {
       if (error.status === 404 && canPreview) return { profile: await storefrontApi.publicProfile(storeSlug, signal, true), ownerPreview: true }
       throw error
     }
-  }, [storeSlug, canPreview, t])
+  }, [storeSlug, canPreview])
   const resource = useApiResource(loader)
   const [chatProduct, setChatProduct] = useState(null)
   const chatContext = useMemo(() => ({ product: chatProduct, setProduct: setChatProduct }), [chatProduct])
@@ -54,19 +54,21 @@ export default function ApiStorefront() {
   const phone = profile.supportPhone?.replace(/[^\d+]/g, '')
   const storeName = profile.storeName || profile.subdomain
   return <StorefrontChatContext.Provider value={chatContext}><div className={shared.store}><StorefrontHeader base={base} live storeSlug={storeSlug} />
-    <div className={shared.storeIdentityBar}><div><strong>{storeName}</strong><span>{tenantDisplayHost(profile.subdomain)}</span></div>{onSubdomain ? <a href={storesHref}>{t('storefront.apiStorefront.findAnotherStore')}</a> : <Link to="/stores">{t('storefront.apiStorefront.findAnotherStore')}</Link>}</div>
     <main id="main-content" tabIndex={-1} className={`${shared.main} ${styles.page}`}>
       {resource.data.ownerPreview && <p className={styles.notice} role="status">{t('storefront.apiStorefront.ownerPreviewNotice')}</p>}
-      {home && banner && <img className={styles.banner} src={banner} alt={t('storefront.apiStorefront.bannerAlt', { storeName })} />}
-      {home && <section className={styles.identity} style={{ borderTopColor: color }} aria-label={t('storefront.apiStorefront.storeInfoAria')}>
-        {logo && <img className={styles.logo} src={logo} alt={t('storefront.apiStorefront.logoAlt', { storeName })} />}
-        <div><h1>{storeName}</h1>{profile.address && <p className={styles.address}>{profile.address}</p>}{profile.supportPhone && <p>{phone ? <a href={`tel:${phone}`}>{profile.supportPhone}</a> : profile.supportPhone}</p>}</div>
+      {home && <section className={styles.hero} style={{ '--shop-accent': color }} aria-label={t('storefront.apiStorefront.storeInfoAria')}>
+        <div className={styles.identity}>
+          {logo && <img className={styles.logo} src={logo} alt={t('storefront.apiStorefront.logoAlt', { storeName })} />}
+          <span className={styles.domain}>{tenantDisplayHost(profile.subdomain)}</span><h1>{storeName}</h1>
+          <a href="#catalog-heading" className={styles.collectionLink}>{t('storefront.layout.exploreCollection')}<span aria-hidden="true">↗</span></a>
+        </div>
+        {banner && <img className={styles.banner} src={banner} alt={t('storefront.apiStorefront.bannerAlt', { storeName })} />}
       </section>}
       {supportedPage
-        ? <Outlet context={{ base, storeSlug, storeName }} />
+        ? <Outlet context={{ base, storeSlug, storeName, profile }} />
         : <section className={styles.empty} aria-labelledby="catalog-heading"><h2 id="catalog-heading">{t('storefront.apiStorefront.pageUnavailableTitle')}</h2><p>{t('storefront.apiStorefront.pageUnavailableDesc')}</p><Button asChild variant="outline"><Link to={baseHref}>{t('storefront.apiStorefront.backToStorefront')}</Link></Button></section>}
-      {home && <div className={styles.actions}><Button asChild variant="outline"><Link to="/customer/loyalty">{t('storefront.apiStorefront.loyaltyPoints')}</Link></Button>{canPreview && session.role === 'TENANT_OWNER' && <Button asChild variant="outline"><Link to="/merchant/settings/profile">{t('storefront.apiStorefront.editStoreInfo')}</Link></Button>}</div>}
-    </main><footer className={shared.footer}><div className={shared.footerBottom}><span>{t('storefront.layout.poweredBy')}<Brand /></span></div></footer>
+      {home && canPreview && session.role === 'TENANT_OWNER' && <div className={styles.actions}><Button asChild variant="outline"><Link to="/merchant/settings/profile">{t('storefront.apiStorefront.editStoreInfo')}</Link></Button></div>}
+    </main><footer className={styles.footer}><div className={styles.footerInner}><div><strong>{storeName}</strong>{!home && profile.address && <p className={styles.address}>{profile.address}</p>}{!home && profile.supportPhone && <p>{phone ? <a href={`tel:${phone}`}>{profile.supportPhone}</a> : profile.supportPhone}</p>}</div><nav aria-label={t('storefront.header.stores')}><Link to={baseHref}>{t('storefront.apiCatalog.allProducts')}</Link><Link to="/customer/loyalty">{t('storefront.apiStorefront.loyaltyPoints')}</Link>{onSubdomain ? <a href={storesHref}>{t('storefront.apiStorefront.findAnotherStore')}</a> : <Link to="/stores">{t('storefront.apiStorefront.findAnotherStore')}</Link>}</nav><span className={styles.powered}>{t('storefront.layout.poweredBy')}<Brand /></span></div></footer>
     <StorefrontChatWidget storeSlug={storeSlug} storeName={storeName} accentColor={color} base={base} />
   </div></StorefrontChatContext.Provider>
 }
