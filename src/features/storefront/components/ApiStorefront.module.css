@@ -1,4 +1,5 @@
 .page { display: grid; gap: 48px; padding-top: 0; padding-bottom: 24px; }
+.page.shopPage { width: calc(100% - 64px); max-width: 1160px; margin-inline: auto; gap: 32px; }
 .hero { display: grid; background: var(--store-surface); min-width: 0; }
 .banner { display: block; width: 100%; height: clamp(160px, 17vw, 220px); object-fit: cover; }
 .identity { display: grid; justify-items: center; gap: 12px; padding: 28px 24px 24px; min-width: 0; text-align: center; }
@@ -25,5 +26,5 @@
 .empty p { margin-bottom: 16px; }
 .notice { margin: 0; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-@media (max-width: 800px) { .footerInner { width: calc(100% - 40px); } }
-@media (max-width: 540px) { .page { gap: 32px; } .identity { padding: 28px 16px 24px; } .footerInner { width: calc(100% - 32px); grid-template-columns: 1fr; } .footerInner nav { justify-content: start; gap: 8px 20px; } }
+@media (max-width: 800px) { .footerInner, .page.shopPage { width: calc(100% - 40px); } }
+@media (max-width: 540px) { .page { gap: 32px; } .page.shopPage { width: calc(100% - 32px); } .identity { padding: 28px 16px 24px; } .footerInner { width: calc(100% - 32px); grid-template-columns: 1fr; } .footerInner nav { justify-content: start; gap: 8px 20px; } }
