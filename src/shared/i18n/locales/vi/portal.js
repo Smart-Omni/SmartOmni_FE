@@ -10,6 +10,7 @@ export default {
       settings: 'Cài đặt',
     },
     items: {
+      memberRewards: 'Thành viên & ưu đãi',
       accountSettings: 'Hồ sơ & cửa hàng',
       shopConnections: 'Kết nối gian hàng',
       shopeeVouchers: 'Voucher Shopee',

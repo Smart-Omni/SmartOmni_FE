@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, ArrowUpRight } from 'lucide-react'
+import { LanguageSelector } from '@/shared/i18n/LanguageSelector'
 import { Brand } from '@/shared/components/Brand'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -109,7 +110,7 @@ export function Header() {
       <nav className={styles.glassNav} ref={navRef} data-gradient-rim="" aria-label={t('landing.nav.mainAria')}>
         {navigation.map(({ labelKey, href }) => <a key={href} href={href} aria-current={activeSection === href ? 'location' : undefined}>{t(labelKey)}</a>)}
       </nav>
-      <div className={styles.auth}><Link to="/auth/login" className={styles.signIn}>{t('landing.actions.signIn')}</Link><TrialButton compact /></div>
+      <div className={styles.auth}><LanguageSelector compact /><Link to="/auth/login" className={styles.signIn}>{t('landing.actions.signIn')}</Link><TrialButton compact /></div>
       <Link to="/auth/login" className={styles.mobileTopSignIn}>{t('landing.actions.signIn')}</Link>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild><Button variant="ghost" size="icon" className={styles.menuTrigger} aria-label={t('landing.nav.openMenu')}><Menu size={22} /></Button></DialogTrigger>
@@ -119,7 +120,7 @@ export function Header() {
           <nav className={styles.mobileNav} aria-label={t('landing.nav.mobileAria')}>
             {navigation.map(({ labelKey, href }) => <a key={href} href={href} aria-current={activeSection === href ? 'location' : undefined} onClick={() => setOpen(false)}>{t(labelKey)}<ArrowUpRight size={18} aria-hidden="true" /></a>)}
           </nav>
-          <div className={styles.mobileAuth}><TrialButton onClick={() => setOpen(false)} /><Link to="/auth/login" onClick={() => setOpen(false)} className={styles.mobileSignIn}>{t('landing.actions.signIn')}</Link></div>
+          <div className={styles.mobileAuth}><LanguageSelector /><TrialButton onClick={() => setOpen(false)} /><Link to="/auth/login" onClick={() => setOpen(false)} className={styles.mobileSignIn}>{t('landing.actions.signIn')}</Link></div>
         </DialogContent>
       </Dialog>
     </div>

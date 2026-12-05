@@ -9,7 +9,7 @@ import demo from './ReturnHubDemo.module.css'
 export function KpiGrid({ cards }) {
   return <div className={`${css.metrics} ${demo.metrics}`}>
     {cards.map(({ label, value, hint, tone, active, onClick }) => <div className={css.metric} key={label}>
-      <button type="button" className={css.metricLabel} aria-pressed={Boolean(active)} onClick={onClick}>{label}</button>
+      <button type="button" className={css.metricLabel} data-liquid-glass-tab="" data-gradient-rim={active ? '' : undefined} aria-pressed={Boolean(active)} onClick={onClick}>{label}</button>
       <strong className={css.metricValue} data-tone={{ kpiAction: 'error', kpiUrgent: 'warning', kpiWarehouse: 'today', kpiDispute: 'processing' }[tone]}>{value}</strong>
       <span>{hint}</span>
     </div>)}

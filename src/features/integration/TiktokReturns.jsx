@@ -1,14 +1,12 @@
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, PackageCheck, PackageOpen, RefreshCw, Scale, ShieldAlert, Truck } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
 import { Button } from '@/shared/ui/button'
 import { tiktokApi } from '@/services/api/tiktok'
 import { useI18n } from '@/shared/i18n'
 import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
-import { isTiktokShopDisconnected } from './marketplaces'
 import { dateTime, money } from './apiHelpers'
 import { KpiGrid, ReturnToolbar } from './ReturnHubParts'
 import { Pagination } from '@/shared/ui/pagination'
@@ -34,7 +32,6 @@ const statusCode = item => typeof item === 'string' ? item : item?.code ?? item?
 
 export default function TiktokReturns({ sourceSelect }) {
   const { t } = useI18n()
-  const navigate = useNavigate()
   const stageTabs = useMemo(() => STAGE_TAB_DEFS.map(tab => ({ id: tab.id, label: t(tab.labelKey) })), [t])
   const [status, setStatus] = useState('')
   const [orderId, setOrderId] = useState('')
@@ -139,7 +136,6 @@ export default function TiktokReturns({ sourceSelect }) {
     setSelected({ id, intent })
   }
 
-  const disconnected = isTiktokShopDisconnected(resource)
   const toggle = (nextStage, nextFocus) => () => focus === nextFocus ? showStage('all') : showStage(nextStage, nextFocus)
 
   return (
@@ -180,12 +176,7 @@ export default function TiktokReturns({ sourceSelect }) {
             <Button size="sm" variant="outline" onClick={warehouse.reload}>{t('returns.common.retryInspections')}</Button>
           </>
         )}
-        {disconnected ? (
-          <>
-            <Feedback value={{ error: true, message: t('returns.tiktok.disconnected') }} />
-            <Button variant="outline" onClick={() => navigate('/merchant/shops?marketplace=tiktok-shop')}>{t('returns.tiktok.connectShop')}</Button>
-          </>
-        ) : <ResourceState resource={resource} />}
+        <ResourceState resource={resource} marketplace="tiktok-shop" />
 
         {!resource.loading && !resource.error && (visible.length ? (
           <ReturnSplitView rows={visible} activeId={activeReturnId} onSelect={setActiveReturnId}

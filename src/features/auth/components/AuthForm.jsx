@@ -30,9 +30,11 @@ export function AuthForm() {
     return account.role === 'CUSTOMER' ? '/store/everyday-studio' : account.role === 'SUPER_ADMIN' ? '/admin' : account.role === 'TENANT_OWNER' && params.get('setup') === '1' ? '/merchant/setup/plan' : '/merchant/dashboard'
   }
   const [values, setValues] = useState({ email: location.state?.email || '', password: '' })
-  const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
+  const errors = Object.fromEntries(Object.entries(values).map(([name, value]) => [name,
+    touched[name] || submitted ? validateField(name, value, values) : '',
+  ]))
   const [notice, setNotice] = useState('')
   const [needsVerification, setNeedsVerification] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -48,13 +50,11 @@ export function AuthForm() {
     setValues(current => ({ ...current, [name]: value }))
     setNotice('')
     setNeedsVerification(false)
-    if (touched[name] || submitted) setErrors(current => ({ ...current, [name]: validateField(name, value) }))
   }
 
   function blur(event) {
-    const { name, value } = event.target
+    const { name } = event.target
     setTouched(current => ({ ...current, [name]: true }))
-    setErrors(current => ({ ...current, [name]: validateField(name, value) }))
   }
 
   async function submit(event) {
@@ -62,7 +62,6 @@ export function AuthForm() {
     if (busy) return
     const nextErrors = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, validateField(name, value)]))
     setSubmitted(true)
-    setErrors(nextErrors)
     setNotice('')
     const invalidField = Object.keys(nextErrors).find(name => nextErrors[name])
     if (invalidField) {

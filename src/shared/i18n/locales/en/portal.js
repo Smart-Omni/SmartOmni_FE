@@ -10,6 +10,7 @@ export default {
       settings: 'Settings',
     },
     items: {
+      memberRewards: 'Membership & rewards',
       accountSettings: 'Profile & store',
       shopConnections: 'Shop connections',
       shopeeVouchers: 'Shopee vouchers',

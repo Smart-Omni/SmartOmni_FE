@@ -20,7 +20,11 @@ export default function ApiProfile({ session, compact = false }) {
   const { t } = useI18n()
   const resource = useApiResource(usersApi.me)
   if (!resource.data) return <OwnerPanel title={t('portal.profile.title')}><ResourceState resource={resource} /></OwnerPanel>
-  return <ProfileView initialProfile={resource.data} session={session} compact={compact} />
+  const content = <ProfileView initialProfile={resource.data} session={session} compact />
+  return compact ? content : <section className={styles.standaloneProfile}>
+    <header className={styles.profileHeading}><h1>{t('portal.profile.title')}</h1></header>
+    {content}
+  </section>
 }
 
 function ProfileView({ initialProfile, session, compact }) {
@@ -83,7 +87,7 @@ function MerchantProfileView({ profile, session, name, image, overview, onSaved 
   const { t, pick } = useI18n()
   const action = useApiAction()
   const domain = session.tenantDomain || profile.subdomain
-  const role = session.roleLabel || t(`common.roles.${session.role}`)
+  const role = t(`common.roles.${session.role}`)
   return <div className={styles.merchantProfile}>
     <aside className={styles.profileSummary} aria-label={t('portal.profile.accountOverview')}>
       <div className={styles.profileBanner} aria-hidden="true"><img src="/images/profile-cover.webp" alt="" /></div>

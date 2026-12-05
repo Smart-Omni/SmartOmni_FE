@@ -5,6 +5,8 @@ export {
   STORAGE_KEY,
   dictionaries,
   getLang,
+  isLanguageLoaded,
+  loadLanguage,
   getLocale,
   setLang,
   subscribeLang,
