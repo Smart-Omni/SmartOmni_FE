@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Award } from 'lucide-react'
+import { Award, Sparkles, Diamond } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import { loyaltyApi } from '@/services/api/loyalty'
@@ -9,32 +9,38 @@ import { dateTime, money, newIdempotencyKey } from './apiHelpers'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { LoyaltyResource, LoyaltyResults } from './LoyaltyResults'
 import { useApiResource } from './useApiResource'
-import { Progress, ClaimOrderForm } from './LoyaltyProgress'
+import { Progress, TierRewards, ClaimOrderForm } from './LoyaltyProgress'
+import WorkspaceFilter from './WorkspaceFilter'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
+import { channelLabel } from '@/services/api/storefront'
 import layout from './CustomerWorkspace.module.css'
 
 export default function ApiCustomerLoyalty() {
   const { t, pick } = useI18n()
   const [params, setParams] = useSearchParams()
-  const [benefitsOpen, setBenefitsOpen] = useState(false)
+  const [platformId, setPlatformId] = useState('')
   const profile = useApiResource(loyaltyApi.profile)
+  const platforms = profile.data?.platforms || []
+  const current = platforms.find(item => String(item.connectionId) === platformId) || platforms[0]
   const tab = ['history', 'wallet'].includes(params.get('tab')) ? params.get('tab') : 'vouchers'
   const tabs = [['vouchers', pick('Voucher & ưu đãi', 'Vouchers & rewards')], ['wallet', pick('Voucher của tôi', 'My vouchers')], ['history', pick('Lịch sử tích điểm', 'Points history')]]
   function select(value) {
     setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', value); return next })
   }
   return <div className={layout.workspace}>
-    <header className={layout.heading}><h1>{t('portal.nav.items.memberRewards')}</h1></header>
-    <LoyaltyResource resource={profile}>{data => <div className={layout.overview}>
-      <section className={layout.memberCard} aria-label={t('loyalty.customer.currentTier')}>
-        <span className={layout.cardBrand}>SMARTOMNI <Award size={22} aria-hidden="true" /></span>
-        <strong>{data.tier || pick('Thành viên', 'Member')}</strong>
-        <span>{t('loyalty.customer.totalPoints')} <b>{new Intl.NumberFormat().format(data.totalPoints || 0)}</b></span>
-      </section>
-      <section className={layout.progress} aria-label={t('loyalty.progress.pointsTitle')}>
-        <Progress profile={data} reload={profile.reload} compact benefitsOpen={benefitsOpen} onBenefitsToggle={setBenefitsOpen} />
-      </section>
-    </div>}</LoyaltyResource>
-    <details className={layout.claim}><summary>{t('loyalty.progress.earnTitle')}</summary><ClaimOrderForm claimed={profile.reload} /></details>
+    <header className={layout.heading}><h1>{t('portal.nav.items.memberRewards')}</h1>
+      {platforms.length > 0 && <WorkspaceFilter label={t('loyalty.progress.chooseMarketplace')} value={String(current.connectionId)} onChange={setPlatformId}
+        options={platforms.map(item => ({ value: String(item.connectionId), label: [channelLabel(item.platform), platforms.filter(p => p.platform === item.platform).length > 1 ? item.shopName : ''].filter(Boolean).join(' · '), icon: <MarketplaceLogo marketplace={item.platform === 'shopee' ? 'shopee' : 'tiktok'} size={16} decorative /> }))} />}
+    </header>
+    <div className={layout.dashboard}>
+      <aside className={layout.memberSummary}>
+        <LoyaltyResource resource={profile}>{data => <>
+          <MemberCard tier={current ? current.currentTier || current.tier : data.tier} current />
+          <Progress profile={data} reload={profile.reload} platformId={current?.connectionId} summaryOnly />
+        </>}</LoyaltyResource>
+      </aside>
+      <div className={layout.mainColumn}>
+        <section className={layout.claimBox} aria-labelledby="claim-heading"><h2 id="claim-heading">{t('loyalty.progress.earnTitle')}</h2><ClaimOrderForm claimed={profile.reload} compact platform={current?.platform} /></section>
     <div className={layout.tabs} role="tablist" aria-label={t('portal.nav.items.memberRewards')}>
       {tabs.map(([key, label]) => <button key={key} type="button" role="tab" id={`rewards-${key}-tab`}
         aria-selected={tab === key} aria-controls="rewards-panel" tabIndex={tab === key ? 0 : -1}
@@ -48,8 +54,27 @@ export default function ApiCustomerLoyalty() {
         }}>{label}</button>)}
     </div>
     <div id="rewards-panel" role="tabpanel" aria-labelledby={`rewards-${tab}-tab`} className={layout.panel}>
-      {tab === 'history' ? <ClaimHistory /> : <CustomerRewards profile={profile} wallet={tab === 'wallet'} />}
+      {tab === 'history' ? <ClaimHistory /> : <>
+        {tab === 'vouchers' && current && <section><h2>{pick('Quyền lợi theo hạng', 'Tier benefits')}</h2><TierRewards platform={current} reload={profile.reload} /></section>}
+        <CustomerRewards profile={profile} wallet={tab === 'wallet'} platform={current} />
+      </>}
     </div>
+      </div>
+    </div>
+    <section className={layout.collection}><h2>{pick('Bộ sưu tập thẻ thành viên', 'Membership card collection')}</h2>
+      <div className={layout.cards}>{['Gold', 'Platinum', 'Diamond'].map(tier => <MemberCard key={tier} tier={tier} />)}</div>
+    </section>
+  </div>
+}
+
+function MemberCard({ tier, current = false }) {
+  const { pick } = useI18n()
+  const name = tier || pick('Thành viên', 'Member')
+  const style = ['gold', 'platinum', 'diamond'].includes(String(name).toLowerCase()) ? String(name).toLowerCase() : 'gold'
+  const Icon = style === 'diamond' ? Diamond : style === 'platinum' ? Sparkles : Award
+  return <div className={`${layout.memberCard} ${layout[style]}`} aria-label={`${name} ${pick('thẻ thành viên', 'membership card')}`}>
+    <span className={layout.cardBrand}>SMARTOMNI <Icon size={24} aria-hidden="true" /></span>
+    <strong>{name}</strong><span>{current ? pick('HẠNG HIỆN TẠI', 'CURRENT TIER') : pick('THẺ THÀNH VIÊN', 'MEMBERSHIP CARD')}</span>
   </div>
 }
 
@@ -72,7 +97,7 @@ function ClaimHistory() {
   </OwnerPanel>
 }
 
-function CustomerRewards({ profile, wallet }) {
+function CustomerRewards({ profile, wallet, platform }) {
   const { t } = useI18n()
   const [, setParams] = useSearchParams()
   const selectWallet = () => setParams(previous => { const next = new URLSearchParams(previous); next.set('tab', 'wallet'); return next })
@@ -86,11 +111,14 @@ function CustomerRewards({ profile, wallet }) {
     setDraft({ campaign, idempotencyKey: newIdempotencyKey() })
   }
 
+  const tierIds = new Set((platform?.milestones || []).map(item => item.campaignId))
+  const visibleCampaigns = campaigns.data?.filter(item => !tierIds.has(item.id) && (!platform || !item.platform || item.platform === platform.platform))
+  const hasTierBenefits = Boolean(platform?.milestones?.length)
   return <>
-    {!wallet && <OwnerPanel title={t('loyalty.customer.availableCampaignsTitle')}>
+    {!wallet && (!hasTierBenefits || campaigns.loading || campaigns.error || visibleCampaigns?.length > 0) && <OwnerPanel title={t('loyalty.customer.availableCampaignsTitle')}>
       <Feedback value={feedback} />
       <LoyaltyResource resource={profile}>{data => <p>{t('loyalty.customer.availablePoints', { points: data.totalPoints })}</p>}</LoyaltyResource>
-      <LoyaltyResource resource={campaigns}>{items => items.length ?
+      <LoyaltyResource resource={{ ...campaigns, data: visibleCampaigns }}>{items => items.length ?
         <DataTable label={t('loyalty.customer.availableTableLabel')} headings={[
           t('loyalty.customer.availableHeadings.campaign'),
           t('loyalty.customer.availableHeadings.discount'),

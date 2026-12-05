@@ -121,7 +121,9 @@ export default function ApiPortal() {
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
   const accountSettings = merchant && pathname === '/merchant/profile'
-  const fullHeightWorkspace = connections || catalog || accountSettings
+  const customerMembership = customer && pathname === '/customer'
+  const fixedAccountWorkspace = accountSettings || customerMembership
+  const fullHeightWorkspace = connections || catalog || fixedAccountWorkspace
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
   const marketplacePage = marketplacePages.has(pathname)
   let content
@@ -175,7 +177,7 @@ export default function ApiPortal() {
     content = pages[pathname]
     if (!content) return <Navigate to={admin ? '/admin/tenants' : '/merchant/shops'} replace />
   }
-  return <div className={merchant || customer ? `${styles.shell} ${styles.merchantShell} ${menu.shell} ${accountSettings ? menu.accountShell : ''}` : styles.shell}
+  return <div className={merchant || customer ? `${styles.shell} ${styles.merchantShell} ${menu.shell} ${fixedAccountWorkspace ? menu.accountShell : ''} ${customerMembership ? menu.customerShell : ''}` : styles.shell}
     data-sidebar-collapsed={(merchant || customer) && sidebarCollapsed}>
     {merchant || customer ? <WorkspaceSidebar key={`${session.id}:${session.tenantId}`} groups={customer ? [] : groups} links={customer ? links : null} activePath={activePath} session={session}
       collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} /> : <aside className={styles.sidebar} aria-label={t('portal.shell.workspaceNavigationAria')}>
@@ -185,7 +187,7 @@ export default function ApiPortal() {
       <nav>{links.map(([path, labelKey]) => <Link key={path} to={path} aria-current={path === pathname ? 'page' : undefined}>{t(labelKey)}</Link>)}</nav>
       <div className={styles.sidebarBottom}><p>{t('portal.shell.connectedBackend')}<span>{admin ? t('portal.shell.platformAdministration') : t('portal.shell.tenantLabel', { id: session.tenantId || '—' })}</span></p><Button variant="ghost" onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}><LogOut size={16} />{t('portal.shell.signOut')}</Button></div>
     </aside>}
-    <div className={`${styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
+    <div className={`${styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''} ${fixedAccountWorkspace ? menu.accountMain : ''}`}>
       <header className={merchant || customer ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span></header>
       <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
         {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !customer && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}

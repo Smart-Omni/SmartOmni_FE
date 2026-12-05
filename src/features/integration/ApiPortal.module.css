@@ -373,3 +373,9 @@
 @media (min-width: 701px) {
   .shell[data-sidebar-collapsed='true'] .directLink { grid-template-columns: 1fr; justify-items: center; padding: 0; }
 }
+
+@media (max-width: 800px) {
+  .customerShell.customerShell { height: auto; min-height: 100svh; overflow: visible; }
+  .customerShell .accountMain { height: auto; overflow: visible; }
+  .customerShell .connectionsContent { overflow: visible; }
+}

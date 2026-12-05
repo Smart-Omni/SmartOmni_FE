@@ -39,3 +39,32 @@
 .tabs { gap: 20px; }
 .tab, .tabActive { --radius-button: 0px; padding: 8px 0; min-height: 36px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-muted-foreground); }
 .tabActive { border-bottom-color: var(--color-foreground); color: var(--color-foreground); font-weight: 600; }
+
+.visibleRewards { gap: 0; }
+.visibleRewards .reward { padding: 16px 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; font-size: 12px; }
+.visibleRewards .code { flex-wrap: wrap; gap: 10px; }
+.visibleRewards .code code { border-color: var(--color-border); font-size: 13px; }
+.visibleRewards .reward button { min-height: 36px; }
+.compactClaim { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(140px, 1fr) auto; gap: 14px; align-items: end; }
+.compactClaim > label { font-size: 12px; }
+.compactClaim > label input { --radius-input: 0px; border: 0; border-bottom: 1px solid var(--color-input); border-radius: 0 !important; background: transparent; padding-inline: 0; }
+.compactClaim > div { margin: 0; }
+.compactClaim > p { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+@media (max-width: 1100px) { .compactClaim { grid-template-columns: minmax(0, 1fr) minmax(130px, 1fr); } .compactClaim > div { grid-column: 1 / -1; justify-content: end; } .compactClaim > p { grid-row: auto; } }
+@media (max-width: 500px) { .compactClaim { grid-template-columns: minmax(0, 1fr); } }
+
+.summaryProgress .labels { display: none; }
+.summaryProgress .total { display: grid; gap: 8px; }
+.summaryProgress .total strong { color: #7652a5; font-size: 36px; }
+.summaryProgress .bar { height: 5px; }
+.summaryProgress .fill { background: #a78bc7; }
+.summaryProgress .mark, .summaryProgress .markReached { width: 10px; height: 10px; border-width: 2px; }
+.summaryProgress .next { font-size: 12px; line-height: 1.6; }
+
+.compactClaim { grid-template-columns: minmax(0, 1fr) auto; }
+.compactClaim > div { grid-column: 2; }
+.compactClaim > p { grid-column: 1 / -1; }
+@media (max-width: 500px) { .compactClaim { grid-template-columns: minmax(0, 1fr); } .compactClaim > div { grid-column: 1; } }
+
+:root .copyButton { width: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--color-muted-foreground); }
+:root .copyButton:hover { color: var(--color-foreground); background: transparent; }

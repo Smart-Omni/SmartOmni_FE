@@ -33,11 +33,11 @@ export function LoyaltyProgressPage() {
   </>
 }
 
-export function Progress({ profile, reload, compact = false, benefitsOpen, onBenefitsToggle }) {
+export function Progress({ profile, reload, compact = false, benefitsOpen, onBenefitsToggle, platformId, summaryOnly = false }) {
   const { t, locale } = useI18n()
   const platforms = profile.platforms || []
   const [selected, setSelected] = useState(platforms[0]?.connectionId)
-  const current = platforms.find(item => item.connectionId === selected) || platforms[0]
+  const current = platforms.find(item => String(item.connectionId) === String(platformId ?? selected)) || platforms[0]
   const hasPending = platforms.some(p => (p.milestones || []).some(m => m.reward?.status === 'pending'))
   const pollCount = useRef(0)
 
@@ -53,17 +53,17 @@ export function Progress({ profile, reload, compact = false, benefitsOpen, onBen
     }, 1500)
     return () => clearTimeout(timer)
   }, [hasPending, profile, reload])
-  return <div className={styles.progress}>
+  return <div className={`${styles.progress} ${summaryOnly ? styles.summaryProgress : ''}`}>
     <p className={styles.total}><span>{t('loyalty.progress.yourPoints')}</span><strong>{formatNumber(profile.totalPoints, locale)}</strong></p>
     {!platforms.length && <p className={portal.note}>{t('loyalty.progress.noTiersNote')}</p>}
-    {platforms.length > 1 && <div role="tablist" aria-label={t('loyalty.progress.chooseMarketplace')} className={styles.tabs}>
+    {!summaryOnly && platforms.length > 1 && <div role="tablist" aria-label={t('loyalty.progress.chooseMarketplace')} className={styles.tabs}>
       {platforms.map(item => <button key={item.connectionId} type="button" role="tab" id={`tier-tab-${item.connectionId}`}
         aria-selected={item.connectionId === current.connectionId} aria-controls="tier-panel"
         className={item.connectionId === current.connectionId ? styles.tabActive : styles.tab}
         onClick={() => setSelected(item.connectionId)}>{channelLabel(item.platform)}</button>)}
     </div>}
-    {current && <div id="tier-panel" role={platforms.length > 1 ? 'tabpanel' : undefined}
-      aria-labelledby={platforms.length > 1 ? `tier-tab-${current.connectionId}` : undefined}>
+    {current && <div id="tier-panel" role={!summaryOnly && platforms.length > 1 ? 'tabpanel' : undefined}
+      aria-labelledby={!summaryOnly && platforms.length > 1 ? `tier-tab-${current.connectionId}` : undefined}>
       <TierBar points={profile.totalPoints} platform={current} />
       <p className={styles.next} role="status">{current.nextTier
         ? t('loyalty.progress.morePointsToTier', {
@@ -72,12 +72,20 @@ export function Progress({ profile, reload, compact = false, benefitsOpen, onBen
           platform: channelLabel(current.platform),
         })
         : t('loyalty.progress.reachedTopTier', { platform: channelLabel(current.platform) })}</p>
-      <details className={styles.benefits} open={compact ? benefitsOpen : true} onToggle={event => onBenefitsToggle?.(event.currentTarget.open)}><summary>{t('loyalty.progress.platformVouchersAria', { platform: channelLabel(current.platform) })}</summary>
+      {!summaryOnly && <details className={styles.benefits} open={compact ? benefitsOpen : true} onToggle={event => onBenefitsToggle?.(event.currentTarget.open)}><summary>{t('loyalty.progress.platformVouchersAria', { platform: channelLabel(current.platform) })}</summary>
       <ul className={styles.rewards} aria-label={t('loyalty.progress.platformVouchersAria', { platform: channelLabel(current.platform) })}>
         {current.milestones.map(milestone => <Reward key={milestone.campaignId} milestone={milestone} platform={current.platform} reload={reload} />)}
-      </ul></details>
+      </ul></details>}
     </div>}
   </div>
+}
+
+export function TierRewards({ platform, reload }) {
+  const { t } = useI18n()
+  if (!platform) return null
+  return <ul className={`${styles.rewards} ${styles.visibleRewards}`} aria-label={t('loyalty.progress.platformVouchersAria', { platform: channelLabel(platform.platform) })}>
+    {(platform.milestones || []).map(milestone => <Reward key={`${platform.connectionId}:${milestone.campaignId}`} milestone={milestone} platform={platform.platform} reload={reload} />)}
+  </ul>
 }
 
 function TierBar({ points, platform }) {
@@ -115,11 +123,11 @@ function Reward({ milestone, platform, reload }) {
   }
   let body
   if (reward?.status === 'issued') {
-    body = <span className={styles.code}><code>{reward.code}</code><Button variant="outline" size="sm" onClick={copy}><Copy size={14} aria-hidden="true" />{copied ? t('loyalty.progress.copied') : t('loyalty.progress.copyCode')}</Button></span>
+    body = <span className={styles.code}><code>{reward.code}</code><Button variant="ghost" size="icon" className={styles.copyButton} onClick={copy} aria-label={t(copied ? 'loyalty.progress.copied' : 'loyalty.progress.copyCode')} title={t(copied ? 'loyalty.progress.copied' : 'loyalty.progress.copyCode')}>{copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}</Button></span>
   } else if (reward?.status === 'pending') {
     body = <span className={styles.muted}><StatusBadge tone="warning">{t('loyalty.progress.creatingVoucher')}</StatusBadge><Button variant="ghost" size="sm" onClick={reload}>{t('loyalty.progress.refresh')}</Button></span>
   } else if (!milestone.reached) {
-    body = <StatusBadge tone="neutral">{t('loyalty.progress.locked')}</StatusBadge>
+    body = <StatusBadge tone="processing">{t('loyalty.progress.locked')}</StatusBadge>
   } else if (milestone.availableQuantity <= 0) {
     body = <StatusBadge tone="warning">{t('loyalty.progress.noVouchersLeft')}</StatusBadge>
   } else {
@@ -158,7 +166,7 @@ function claimMessage(error, t) {
 }
 
 /** Claim with the order number shown on Shopee or TikTok Shop. Who placed the order is not checked. */
-export function ClaimOrderForm({ claimed }) {
+export function ClaimOrderForm({ claimed, compact = false, platform = '' }) {
   const { t, locale } = useI18n()
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(null)
@@ -176,10 +184,10 @@ export function ClaimOrderForm({ claimed }) {
       setFeedback({ error: true, message: claimMessage(error, t) })
     } finally { setBusy(false) }
   }
-  return <form className={portal.form} onSubmit={submit}>
-    <p className={portal.note}>{t('loyalty.progress.claimForm.note')}</p>
+  return <form className={`${portal.form} ${compact ? styles.compactClaim : ''}`} onSubmit={submit}>
+    {!compact && <p className={portal.note}>{t('loyalty.progress.claimForm.note')}</p>}
     <label className={portal.field}>{t('loyalty.progress.claimForm.orderNumber')}<input name="platformOrderId" required maxLength={64} autoComplete="off" inputMode="text" /></label>
-    <label className={portal.field}>{t('loyalty.progress.claimForm.marketplace')}<select name="platform" defaultValue=""><option value="">{t('loyalty.progress.claimForm.detectAutomatically')}</option><option value="tiktok_shop">TikTok Shop</option><option value="shopee">Shopee</option></select></label>
+    {compact ? <input type="hidden" name="platform" value={platform} /> : <label className={portal.field}>{t('loyalty.progress.claimForm.marketplace')}<select name="platform" defaultValue=""><option value="">{t('loyalty.progress.claimForm.detectAutomatically')}</option><option value="tiktok_shop">TikTok Shop</option><option value="shopee">Shopee</option></select></label>}
     <Feedback value={feedback} />
     <div className={portal.actions}><Button type="submit" disabled={busy}>{busy ? t('loyalty.progress.claimForm.checking') : t('loyalty.progress.claimForm.claimPoints')}</Button></div>
   </form>
