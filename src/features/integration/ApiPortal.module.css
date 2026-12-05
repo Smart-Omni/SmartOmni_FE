@@ -1,9 +1,8 @@
 .sidebar {
-  position: sticky;
-  top: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
-  height: 100svh;
+  min-height: 100svh;
   min-width: 0;
   background: var(--color-background);
 }
@@ -66,11 +65,13 @@
 
 .group:hover,
 .children a:hover {
-  background: var(--color-muted);
+  background: transparent;
+  color: var(--color-foreground);
 }
 
 .group[data-active='true'] {
-  background: var(--color-secondary);
+  background: transparent;
+  font-weight: 700;
 }
 
 .chevron {
@@ -99,7 +100,7 @@
 
 .children a[aria-current='page'] {
   color: var(--color-foreground);
-  background: var(--color-secondary);
+  background: transparent;
   font-weight: 650;
 }
 
@@ -320,3 +321,13 @@
   .accountShell > aside { flex: none; }
   .accountMain.accountMain { height: auto; flex: 1; }
 }
+
+.accountInfo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.account { flex-shrink: 0; }
+@media (min-width: 701px) {
+  .header { position: sticky; top: 0; background: var(--color-background); z-index: 2; }
+  .body { position: sticky; top: 72px; flex: none; height: calc(100svh - 72px); }
+  .navigation { flex-shrink: 1; }
+  .shell[data-sidebar-collapsed='true'] .accountInfo { display: none; }
+}
+@media (max-width: 700px) { .sidebar { min-height: 0; } }

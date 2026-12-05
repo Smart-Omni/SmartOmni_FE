@@ -66,6 +66,7 @@ export default function ApiBilling() {
   }
 
   const handlePaymentSuccess = () => {
+    window.dispatchEvent(new Event('subscription-activated'))
     setFeedback({ message: t('billing.feedback.paymentSuccess') })
     setRevision(value => value + 1)
   }

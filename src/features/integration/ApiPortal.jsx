@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Sparkles, Store, Zap } from 'lucide-react'
+import { ChartNoAxesCombined, HeartHandshake, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Sparkles, Store, Zap } from 'lucide-react'
 import { Brand } from '@/shared/components/Brand'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -54,13 +54,13 @@ const merchantNavigation = [
     ['/merchant/billing', 'portal.nav.items.subscriptionBilling'],
     ['/merchant/manager/settlements', 'portal.nav.items.tiktokSettlements'],
   ]],
-  ['portal.nav.groups.loyalty', Sparkles, [
+  ['portal.nav.groups.loyalty', HeartHandshake, [
     ['/merchant/manager/shopee-vouchers', 'portal.nav.items.shopeeVouchers'],
     ['/merchant/manager/tiktok-vouchers', 'portal.nav.items.tiktokVouchers'],
     ['/merchant/vouchers', 'portal.nav.items.voucherCampaigns'],
     ['/merchant/voucher-results', 'portal.nav.items.voucherRequests'],
   ]],
-  ['portal.nav.groups.analytics', Sparkles, [
+  ['portal.nav.groups.analytics', ChartNoAxesCombined, [
     ['/merchant/insights/sales', 'portal.nav.items.salesRevenue'],
     ['/merchant/insights/health', 'portal.nav.items.shopHealth'],
     ['/merchant/forecasts', 'portal.nav.items.aiInsights'],
@@ -181,7 +181,7 @@ export default function ApiPortal() {
   }
   return <div className={merchant ? `${styles.shell} ${styles.merchantShell} ${menu.shell} ${accountSettings ? menu.accountShell : ''}` : styles.shell}
     data-sidebar-collapsed={merchant && sidebarCollapsed}>
-    {merchant ? <MerchantSidebar key={pathname} groups={groups} activePath={activePath} session={session}
+    {merchant ? <MerchantSidebar key={`${session.id}:${session.tenantId}`} groups={groups} activePath={activePath} session={session}
       collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} /> : <aside className={styles.sidebar} aria-label={t('portal.shell.workspaceNavigationAria')}>
       <div className={styles.brand}><Brand /></div>
       <div className={styles.workspace}><span className={styles.storeIcon}><Store size={19} /></span><div><strong>{session.tenantName || 'SmartOmni'}</strong><span>{session.roleLabel}</span></div></div>
@@ -202,29 +202,36 @@ export default function ApiPortal() {
 function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed }) {
   const { t } = useI18n()
   const activeGroup = groups.find(([, , items]) => items.some(([path]) => path === activePath))?.[0]
-  const [openGroup, setOpenGroup] = useState(activeGroup)
+  const [groupSelection, setGroupSelection] = useState(null)
+  const openGroup = groupSelection?.path === activePath ? groupSelection.group : activeGroup
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [isPro, setIsPro] = useState(false)
+  const [isPro, setIsPro] = useState(null)
   const [summary, setSummary] = useState(null)
 
-  const checkProStatus = () => {
-    subscriptionApi.getSummary()
-      .then(res => {
-        setSummary(res)
-        setIsPro(Boolean(res?.isPro || res?.pro || res?.planName === 'PRO'))
-      })
-      .catch(() => {
-        subscriptionApi.getInvoices().then(list => {
-          if (Array.isArray(list) && list.some(item => item.status?.toUpperCase() === 'PAID')) {
-            setIsPro(true)
-          }
-        }).catch(() => {})
-      })
-  }
-
   useEffect(() => {
-    // A manager who has not joined a shop yet is blocked with MANAGER_NO_TENANT on subscription endpoints.
-    if (session.tenantId) checkProStatus()
+    let active = true
+    let requestId = 0
+    const refresh = () => {
+      if (!session.tenantId) return
+      const id = ++requestId
+      subscriptionApi.getSummary().then(res => {
+        if (!active || id !== requestId) return
+        setSummary(res)
+        setIsPro(Boolean(res?.isPro ?? res?.pro ?? (res?.planName === 'PRO')))
+      }).catch(() => { /* Keep the last confirmed plan; unknown is not Free. */ })
+    }
+    const activated = () => {
+      ++requestId
+      setIsPro(true)
+    }
+    refresh()
+    window.addEventListener('focus', refresh)
+    window.addEventListener('subscription-activated', activated)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener('subscription-activated', activated)
+    }
   }, [session.tenantId])
 
   const canRenewEarly = Boolean(
@@ -258,7 +265,7 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
               data-active={activeGroup === labelKey} title={label} onClick={() => {
                 const iconOnly = collapsed && window.matchMedia('(min-width: 701px)').matches
                 if (iconOnly) setCollapsed(false)
-                setOpenGroup(iconOnly || !open ? labelKey : null)
+                setGroupSelection({ path: activePath, group: iconOnly || !open ? labelKey : null })
               }}>
               <Icon size={18} aria-hidden="true" />
               <span className={menu.groupLabel}>{label}</span>
@@ -278,11 +285,11 @@ function MerchantSidebar({ groups, activePath, session, collapsed, setCollapsed 
           </div>
         })}
       </nav>
-      {session.role === 'TENANT_OWNER' && session.tenantId && (
+      {session.role === 'TENANT_OWNER' && session.tenantId && isPro !== null && (
         <UpgradeCard isPro={isPro} onProActivated={() => setIsPro(true)} />
       )}
       <div className={menu.account}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+        <div className={menu.accountInfo}>
           <strong>{session.tenantName || 'SmartOmni'}</strong>
           {isPro && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap', marginTop: 2, marginBottom: 2 }}>
