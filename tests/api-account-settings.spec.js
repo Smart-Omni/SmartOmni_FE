@@ -90,6 +90,23 @@ test('tenant admin uses one fixed settings workspace, updates profile and store 
   await page.screenshot({ path: 'artifacts/account-settings-profile-375.png', fullPage: true })
 })
 
+test('view store preserves the tenant session and returns to the store editor', async ({ page, baseURL }) => {
+  await setup(page)
+  await page.route('**/api/v1/tenants/public/by-subdomain/everyday-studio', route => route.fulfill({ json: { success: true, data: { ...storefront, subdomain: 'everyday-studio', status: 'ACTIVE' } } }))
+  await page.route('**/api/v1/products/public/by-subdomain/everyday-studio?*', route => {
+    expect(route.request().headers().authorization).toBeUndefined()
+    return route.fulfill({ json: { success: true, data: { content: [], totalElements: 0, last: true } } })
+  })
+  await page.goto('/merchant/profile?tab=store')
+  await page.getByRole('link', { name: 'View store', exact: true }).click()
+  await expect(page).toHaveURL(`${baseURL}/merchant/store-preview/everyday-studio`)
+  await expect(page.getByRole('heading', { name: 'Everyday Studio', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'This store has no products on sale yet.', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to store settings', exact: true }).click()
+  await expect(page).toHaveURL(`${baseURL}/merchant/profile?tab=store`)
+  await expect(page.getByLabel('Store name', { exact: true })).toHaveValue('Everyday Studio')
+})
+
 test('store brand summary copies its website while keeping the existing editor', async ({ page, context, baseURL }) => {
   const calls = await setup(page)
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL })
@@ -98,7 +115,7 @@ test('store brand summary copies its website while keeping the existing editor',
   await expect(preview.getByText('#234738', { exact: true }).locator('span')).toHaveCSS('border-radius', '50%')
   const link = preview.getByRole('link', { name: 'View store', exact: true })
   const website = `http://everyday-studio.localhost:${new URL(baseURL).port}/`
-  await expect(link).toHaveAttribute('href', website)
+  await expect(link).toHaveAttribute('href', '/merchant/store-preview/everyday-studio')
   await expect(link).toHaveText('View store')
   await expect(link).not.toHaveAttribute('data-slot', 'button')
   await expect(link).toHaveCSS('border-top-width', '0px')

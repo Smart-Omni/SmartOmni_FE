@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { Check, CircleAlert, CircleCheck, Copy, MapPin, Phone, Pipette, Store, X } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
@@ -30,7 +31,7 @@ export default function ApiStoreSettings({ embedded = false }) {
     <ResourceState resource={resource} />
     {resource.data && <ApiSettingsForm key={JSON.stringify(resource.data.storefront)} tenant={resource.data} embedded />}
   </div>
-  return <div className={styles.page}><div className={styles.heading}><div><h1>{t('portal.storeSettings.title')}</h1><p>{t('portal.storeSettings.subtitle')}</p></div>{resource.data?.subdomain && <Button asChild variant="outline"><a href={storefrontUrl(resource.data.subdomain)} target="_blank" rel="noreferrer">{t('portal.storeSettings.previewStorefront')}</a></Button>}</div><ResourceState resource={resource} />{resource.data && <ApiSettingsForm key={JSON.stringify(resource.data.storefront)} tenant={resource.data} />}<p className={styles.notice}>{t('portal.storeSettings.memoryNotice')}</p></div>
+  return <div className={styles.page}><div className={styles.heading}><div><h1>{t('portal.storeSettings.title')}</h1><p>{t('portal.storeSettings.subtitle')}</p></div>{resource.data?.subdomain && <Button asChild variant="outline"><Link to={`/merchant/store-preview/${encodeURIComponent(resource.data.subdomain)}`}>{t('portal.storeSettings.previewStorefront')}</Link></Button>}</div><ResourceState resource={resource} />{resource.data && <ApiSettingsForm key={JSON.stringify(resource.data.storefront)} tenant={resource.data} />}<p className={styles.notice}>{t('portal.storeSettings.memoryNotice')}</p></div>
 }
 
 function ApiSettingsForm({ tenant, embedded }) {
@@ -135,7 +136,7 @@ function StoreBranding({ color, subdomain }) {
     </dl></div>{link && <div className={styles.storeAccess}>
       <StoreQr key={link} link={link} />
     </div>}</div>
-    {link && <a className={styles.storePreviewLink} href={link} title={link} target="_blank" rel="noreferrer"><Store size={16} aria-hidden="true" /><span>{t('portal.storeSettings.viewStore')}</span></a>}
+    {link && <Link className={styles.storePreviewLink} to={`/merchant/store-preview/${encodeURIComponent(subdomain)}`}><Store size={16} aria-hidden="true" /><span>{t('portal.storeSettings.viewStore')}</span></Link>}
     {['copiedWebsite', 'copyWebsiteFailed'].includes(copyResult) && <p className={`${styles.websiteFeedback} ${copyResult === 'copyWebsiteFailed' ? styles.error : ''}`} role={copyResult === 'copyWebsiteFailed' ? 'alert' : 'status'}>{t('portal.storeSettings.' + copyResult)}</p>}
   </section>
 }

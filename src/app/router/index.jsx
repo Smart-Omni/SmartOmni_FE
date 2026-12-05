@@ -54,6 +54,7 @@ export const router = createBrowserRouter([
         lazy: async () => ({ Component: apiMode ? (await import('@/features/integration/ApiPortal')).default : (await import('@/features/customer/CustomerWorkspace')).CustomerWorkspace }),
       })),
       { path: '/merchant/*', lazy: async () => ({ Component: (await import('@/features/portal/PortalPage')).PortalPage }) },
+      { path: '/merchant/store-preview/:storeSlug', lazy: async () => ({ Component: (await import('@/features/storefront/components/TenantStorePreview')).default }), children: storefrontChildren },
       { path: '/admin/*', lazy: async () => ({ Component: (await import('@/features/portal/PortalPage')).PortalPage }) },
       apiMode
         ? { path: '/store/:storeSlug/*', element: <LegacyStoreRedirect /> }

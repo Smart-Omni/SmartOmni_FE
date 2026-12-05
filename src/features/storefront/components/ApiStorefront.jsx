@@ -13,15 +13,15 @@ import { StorefrontChatContext } from './storefrontChatContext'
 import shared from '../Storefront.module.css'
 import styles from './ApiStorefront.module.css'
 
-export default function ApiStorefront() {
+export default function ApiStorefront({ preview = false }) {
   const { t } = useI18n()
   const hostSlug = currentShopSubdomain()
   const { storeSlug: paramSlug } = useParams()
-  const storeSlug = hostSlug || paramSlug
+  const storeSlug = preview ? paramSlug : hostSlug || paramSlug
   const onSubdomain = Boolean(hostSlug)
   const session = useDemoSession()
   const { pathname } = useLocation()
-  const base = onSubdomain ? '' : `/store/${storeSlug}`
+  const base = preview ? `/merchant/store-preview/${storeSlug}` : onSubdomain ? '' : `/store/${storeSlug}`
   const baseHref = base || '/'
   const canPreview = Boolean(session && session.tenantDomain === storeSlug)
   const loader = useCallback(async signal => {

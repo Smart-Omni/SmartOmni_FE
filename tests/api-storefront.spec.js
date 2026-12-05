@@ -213,6 +213,20 @@ test('flash-sale and assistant routes cannot render mock catalog in API mode', a
   }
 })
 
+for (const role of ['CUSTOMER', 'TENANT_OWNER']) {
+  test(`tenant preview rejects another store or role before fetching: ${role}`, async ({ page }) => {
+    let reads = 0
+    await setup(page, (route, path) => {
+      if (path.startsWith(publicPath)) reads++
+      return ok(route, null)
+    })
+    await page.addInitScript(role => sessionStorage.setItem('smartomni.api-session.v1', JSON.stringify({ accessToken: 'test', refreshToken: 'refresh', account: { id: 7, role, tenantId: 42, tenantDomain: 'real-store', source: 'api' } })), role)
+    await page.goto('/merchant/store-preview/another-store')
+    await expect(page).toHaveURL(role === 'CUSTOMER' ? /\/customer\/profile$/ : /\/merchant\/shops$/)
+    expect(reads).toBe(0)
+  })
+}
+
 test('owner saves all supported storefront fields through API and sees them on subdomain preview', async ({ page, baseURL }) => {
   let current = { ...profile }
   let submitted
