@@ -3326,6 +3326,7 @@
       "poweredBy": "에 의해 구동"
     },
     "header": {
+      "backToStore": "스토어 설정으로 돌아가기",
       "accountBarAria": "회사연혁",
       "myWorkspace": "내 작업 공간",
       "signIn": "로그인",

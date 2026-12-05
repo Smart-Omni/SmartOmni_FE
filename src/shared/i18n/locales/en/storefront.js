@@ -21,6 +21,7 @@ export default {
     poweredBy: 'Powered by ',
   },
   header: {
+    backToStore: 'Back to store settings',
     accountBarAria: 'Store account',
     myWorkspace: 'My workspace',
     signIn: 'Sign in',

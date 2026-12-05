@@ -53,7 +53,6 @@ test('loads the public storefront on its subdomain without JWT or fixture produc
     return ok(route, profile)
   })
   const storeOrigin = tenantOrigin(baseURL, 'real-store')
-  const rootOrigin = apexOrigin(baseURL)
   await page.goto(`${storeOrigin}/`)
   await expect(page).toHaveURL(`${storeOrigin}/`)
   await expect(page.getByRole('heading', { name: 'Real Store', exact: true })).toBeVisible()
@@ -64,8 +63,11 @@ test('loads the public storefront on its subdomain without JWT or fixture produc
   await expect(page.getByRole('img', { name: 'Real Store banner' })).toHaveAttribute('src', profile.bannerUrl)
   await expect(page.getByRole('heading', { name: 'This store has no products on sale yet.' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/auth/register/customer')
-  await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('href', `${rootOrigin}/`)
-  await expect(page.getByRole('link', { name: 'Stores', exact: true })).toHaveAttribute('href', `${rootOrigin}/stores`)
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Home', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Stores', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Back to store settings', exact: true })).toHaveCount(0)
+  await expect(page.locator('a[href*="/stores"]')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Ask product assistant|Saved products/ })).toHaveCount(0)
   await expect(page.getByText('Everyday Studio', { exact: true })).toHaveCount(0)
 })
@@ -173,18 +175,32 @@ test('does not send tenant credentials while opening a different tenant storefro
   await expect(page.getByRole('heading', { name: 'Storefront unavailable.' })).toBeVisible()
 })
 
-test('store lookup validates and normalizes subdomain and opens canonical subdomain URL', async ({ page, baseURL }) => {
+test('removed store lookup redirects to the current site home', async ({ page, baseURL }) => {
   await setup(page, (route, path) => { expect(path).toBe(publicPath + 'real-store'); return ok(route, profile) })
-  await page.goto('/stores')
-  await expect(page.getByRole('heading', { name: 'Find a storefront.' })).toBeVisible()
-  await page.getByLabel('Store subdomain').fill('invalid.store')
-  await page.getByRole('button', { name: 'Open storefront' }).click()
-  await expect(page.getByRole('alert')).toContainText('3–30')
-  await page.getByLabel('Store subdomain').fill(' REAL-STORE ')
-  await page.getByRole('button', { name: 'Open storefront' }).click()
+  await page.goto(`${apexOrigin(baseURL)}/stores`)
+  await expect(page).toHaveURL(`${apexOrigin(baseURL)}/`)
+  await expect(page.getByRole('heading', { name: 'Find a storefront.' })).toHaveCount(0)
+  await page.goto(`${tenantOrigin(baseURL, 'real-store')}/stores`)
   await expect(page).toHaveURL(`${tenantOrigin(baseURL, 'real-store')}/`)
   await expect(page.getByRole('heading', { name: 'Real Store' })).toBeVisible()
 })
+
+for (const role of ['TENANT_OWNER', 'TENANT_MANAGER', 'CUSTOMER', 'SUPER_ADMIN']) {
+  test(`store return icon is restricted to tenant roles: ${role}`, async ({ page, baseURL }) => {
+    await setup(page, route => ok(route, profile))
+    await page.addInitScript(role => {
+      sessionStorage.setItem('smartomni.api-session.v1', JSON.stringify({ accessToken: 'role-test', refreshToken: 'refresh-test', account: { id: 7, role, backendRole: role === 'TENANT_OWNER' ? 'TENANT_ADMIN' : role === 'TENANT_MANAGER' ? 'MANAGER' : role, tenantId: 42, tenantDomain: 'real-store', source: 'api' } }))
+    }, role)
+    await page.goto(`${tenantOrigin(baseURL, 'real-store')}/`)
+    await expect(page.getByRole('heading', { name: 'Real Store', exact: true })).toBeVisible()
+    const icon = page.getByRole('link', { name: 'Back to store settings', exact: true })
+    if (role.startsWith('TENANT_')) {
+      await expect(icon).toBeVisible()
+      await expect(icon).toHaveAttribute('href', role === 'TENANT_OWNER' ? '/merchant/profile?tab=store' : '/merchant/shops')
+    } else await expect(icon).toHaveCount(0)
+    await expect(page.locator('a[href*="/stores"]')).toHaveCount(0)
+  })
+}
 
 test('flash-sale and assistant routes cannot render mock catalog in API mode', async ({ page, baseURL }) => {
   await setup(page, route => ok(route, profile))

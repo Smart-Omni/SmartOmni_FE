@@ -3326,6 +3326,7 @@
       "poweredBy": "スタッフ紹介"
     },
     "header": {
+      "backToStore": "ストア設定に戻る",
       "accountBarAria": "ストアアカウント",
       "myWorkspace": "私のワークスペース",
       "signIn": "ログイン",
