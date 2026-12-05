@@ -92,7 +92,9 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
     <section className={css.slaOverview} aria-label={t('orders.workspace.slaTitle')}>
       <div className={css.slaHeading}><h2><Clock size={16} />{t('orders.workspace.slaTitle')}</h2></div>
       <div className={css.metrics}>{slaCards.map(id => <div className={css.metric} key={id}>
-        <button type="button" className={css.metricLabel} aria-pressed={id === 'STUCK' ? stage === 'stuck' : stage === 'to_prepare' && slaFilter === id}
+        <button type="button" className={css.metricLabel} data-liquid-glass-tab=""
+          data-gradient-rim={(id === 'STUCK' ? stage === 'stuck' : stage === 'to_prepare' && slaFilter === id) ? '' : undefined}
+          aria-pressed={id === 'STUCK' ? stage === 'stuck' : stage === 'to_prepare' && slaFilter === id}
           disabled={unavailable || (['OVERDUE', 'CRITICAL', 'TODAY'].includes(id) && metrics.ALL > 0 && metrics.UNKNOWN === metrics.ALL)} onClick={() => selectSla(id)}>{t('orders.workspace.sla.' + id)}</button>
         <strong className={css.metricValue} data-tone={{ OVERDUE: 'error', CRITICAL: 'warning', TODAY: 'today', STUCK: 'processing' }[id]}>{unavailable || (['OVERDUE', 'CRITICAL', 'TODAY'].includes(id) && metrics.ALL > 0 && metrics.UNKNOWN === metrics.ALL) ? '—' : metrics[id]}</strong>
         <span>{t('orders.workspace.slaHints.' + id)}</span>
