@@ -76,6 +76,13 @@
 :root .embedded .field :is(input, textarea):focus { border-bottom-color: var(--color-foreground); outline: none; box-shadow: none; }
 .embedded .actions { justify-content: end; gap: 8px; }
 .embedded .actions button { font-size: 12px; }
+.saveNotice { --notice-color: #276749; position: fixed; z-index: 100; top: 50%; left: 50%; translate: -50% -50%; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 16px 20px; border: 1px solid color-mix(in srgb, var(--notice-color) 18%, var(--color-background)); background: var(--color-background); box-shadow: 0 12px 40px rgb(0 0 0 / .14); color: var(--notice-color); font-size: 13px; line-height: 1.6; }
+.saveNotice[data-tone='error'] { --notice-color: var(--color-destructive); }
+.saveNotice > svg { flex: none; }
+.saveNotice > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.closeNotice { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.closeNotice:hover { opacity: .7; }
+.closeNotice:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 .colorPicker { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
 .settingsGroup .colorPicker legend { float: none; width: auto; margin: 0 0 12px; font-size: 12px; font-weight: 400; }
 .colorChoices { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

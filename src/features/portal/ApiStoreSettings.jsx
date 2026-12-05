@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, MapPin, Phone, Pipette, Store } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Check, CircleAlert, CircleCheck, Copy, MapPin, Phone, Pipette, Store, X } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { urlToQrDataUrl } from '@/shared/lib/qr-code'
@@ -61,7 +62,7 @@ function ApiSettingsForm({ tenant, embedded }) {
         <Button type="button" variant="ghost" disabled={action.busy} onClick={() => setDraft(saved)}>{t('portal.storeSettings.discardChanges')}</Button>
         <Button type="submit" disabled={action.busy}>{action.busy ? t('portal.storeSettings.saving') : t('portal.storeSettings.saveChanges')}</Button>
       </div>
-      {action.feedback && <p role={action.feedback.error ? 'alert' : 'status'} className={`${styles.notice} ${action.feedback.error ? styles.error : ''}`}>{action.feedback.message}</p>}
+      {action.feedback && <StoreSaveNotice feedback={action.feedback} />}
       {embedded && <details className={styles.storageNote}><summary>{t('portal.storeSettings.note')}</summary><p>{t('portal.storeSettings.memoryNotice')}</p></details>}
     </form>
   </section>
@@ -80,6 +81,23 @@ function ApiSettingsForm({ tenant, embedded }) {
     </aside>
     <div className={profileStyles.profileContent}>{content}</div>
   </div> : content
+}
+
+function StoreSaveNotice({ feedback }) {
+  const { t } = useI18n()
+  const [dismissed, setDismissed] = useState(null)
+  useEffect(() => {
+    if (feedback.error) return
+    const timer = setTimeout(() => setDismissed(feedback), 4000)
+    return () => clearTimeout(timer)
+  }, [feedback])
+  if (dismissed === feedback) return null
+  const Icon = feedback.error ? CircleAlert : CircleCheck
+  return createPortal(<div className={styles.saveNotice} data-tone={feedback.error ? 'error' : 'success'} role={feedback.error ? 'alert' : 'status'}>
+    <Icon size={17} aria-hidden="true" />
+    <span>{feedback.error ? feedback.message : t('portal.storeSettings.savedMessage')}</span>
+    <button type="button" className={styles.closeNotice} aria-label={t('common.actions.close')} onClick={() => setDismissed(feedback)}><X size={14} aria-hidden="true" /></button>
+  </div>, document.body)
 }
 
 function BrandColorPicker({ value, disabled, onChange }) {

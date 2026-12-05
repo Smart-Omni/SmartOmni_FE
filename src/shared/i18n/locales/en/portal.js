@@ -109,7 +109,7 @@ export default {
     memoryNotice: 'The current backend keeps appearance and contact settings in service memory. These fields may reset when the backend restarts.',
     panelTitle: 'Store profile & appearance',
     storeAddressLine: 'Store address: {subdomain}',
-    savedMessage: 'Store information saved to the backend.',
+    savedMessage: 'Store information saved.',
     saving: 'Saving…',
     saveChanges: 'Save changes',
     discardChanges: 'Discard changes',

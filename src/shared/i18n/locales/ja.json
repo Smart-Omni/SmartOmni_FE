@@ -2800,7 +2800,7 @@
       "memoryNotice": "現在のバックエンドは、サービスメモリの外観と連絡先の設定を保持します。 これらのフィールドは、バックエンドが再起動したときにリセットすることができます。",
       "panelTitle": "店のプロフィール及び出現",
       "storeAddressLine": "ストアアドレス: {subdomain}",
-      "savedMessage": "バックエンドに保存された情報を保存します。",
+      "savedMessage": "ストア情報を保存しました。",
       "saving": "保存中…",
       "saveChanges": "変更を保存",
       "discardChanges": "変更を破棄する",

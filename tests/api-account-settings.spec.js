@@ -150,6 +150,47 @@ test('brand color palette and custom picker update the preview and save through 
   await expect(palette.locator('output')).toHaveText('#abcdef')
 })
 
+test('store save notice is centered, follows language changes, closes and automatically disappears', async ({ page }) => {
+  await setup(page)
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/merchant/profile?tab=store')
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click()
+  const englishNotice = page.getByRole('status').filter({ hasText: 'Store information saved.' })
+  await expect(englishNotice).toBeVisible()
+  const box = await englishNotice.boundingBox()
+  expect(Math.abs(box.x + box.width / 2 - 720)).toBeLessThanOrEqual(1)
+  expect(Math.abs(box.y + box.height / 2 - 450)).toBeLessThanOrEqual(1)
+  await page.screenshot({ path: 'artifacts/store-save-notice-centered.png' })
+  const changeLanguage = async name => {
+    await page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語', exact: true }).click()
+    await page.getByRole('option', { name, exact: true }).click()
+  }
+  await changeLanguage('한국어')
+  await expect(page.getByRole('status').filter({ hasText: '스토어 정보를 저장했습니다.' })).toBeVisible()
+  await changeLanguage('日本語')
+  await expect(page.getByRole('status').filter({ hasText: 'ストア情報を保存しました。' })).toBeVisible()
+  await changeLanguage('Tiếng Việt')
+  const notice = page.getByRole('status').filter({ hasText: 'Đã lưu thông tin cửa hàng.' })
+  await expect(notice).toBeVisible()
+  await notice.getByRole('button', { name: 'Đóng', exact: true }).click()
+  await expect(notice).toHaveCount(0)
+  await page.getByRole('button', { name: 'Lưu thay đổi', exact: true }).click()
+  await expect(notice).toBeVisible()
+  await expect(notice).toHaveCount(0, { timeout: 6000 })
+})
+
+test('store save errors show a centered error notice without claiming success', async ({ page }) => {
+  await setup(page)
+  await page.route('**/api/v1/tenants/storefront', route => route.fulfill({ status: 500, json: { success: false, message: 'Store service temporarily unavailable.' } }))
+  await page.goto('/merchant/profile?tab=store')
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click()
+  const notice = page.getByRole('alert').filter({ hasText: 'Store service temporarily unavailable.' })
+  await expect(notice).toBeVisible()
+  await expect(page.getByText('Store information saved.', { exact: true })).toHaveCount(0)
+  await notice.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(notice).toHaveCount(0)
+})
+
 test('website QR helper rejects invalid or non-web addresses', async () => {
   for (const address of ['not a URL', 'javascript:alert(1)', 'data:text/plain,hello', 'file:///tmp/store']) {
     await expect(urlToQrDataUrl(address)).rejects.toThrow()

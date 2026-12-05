@@ -109,7 +109,7 @@ export default {
     memoryNotice: 'Máy chủ hiện tại lưu cài đặt giao diện và liên hệ trong bộ nhớ dịch vụ. Các trường này có thể được đặt lại khi máy chủ khởi động lại.',
     panelTitle: 'Hồ sơ & giao diện cửa hàng',
     storeAddressLine: 'Địa chỉ cửa hàng: {subdomain}',
-    savedMessage: 'Đã lưu thông tin cửa hàng lên hệ thống.',
+    savedMessage: 'Đã lưu thông tin cửa hàng.',
     saving: 'Đang lưu…',
     saveChanges: 'Lưu thay đổi',
     discardChanges: 'Hủy thay đổi',
