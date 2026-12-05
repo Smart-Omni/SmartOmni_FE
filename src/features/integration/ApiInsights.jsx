@@ -978,6 +978,8 @@ export default function ApiInsights() {
         <button
           type="button"
           role="tab"
+          data-liquid-glass-tab=""
+          data-gradient-rim={activeTab === 'inventory' ? '' : undefined}
           aria-selected={activeTab === 'inventory'}
           className={`${styles.advTab} ${activeTab === 'inventory' ? styles.advTabActive : ''}`}
           onClick={() => switchTab('inventory')}
@@ -992,6 +994,8 @@ export default function ApiInsights() {
         <button
           type="button"
           role="tab"
+          data-liquid-glass-tab=""
+          data-gradient-rim={activeTab === 'margin' ? '' : undefined}
           aria-selected={activeTab === 'margin'}
           className={`${styles.advTab} ${activeTab === 'margin' ? styles.advTabActive : ''}`}
           onClick={() => switchTab('margin')}
@@ -1006,6 +1010,8 @@ export default function ApiInsights() {
         <button
           type="button"
           role="tab"
+          data-liquid-glass-tab=""
+          data-gradient-rim={activeTab === 'simulator' ? '' : undefined}
           aria-selected={activeTab === 'simulator'}
           className={`${styles.advTab} ${activeTab === 'simulator' ? styles.advTabActive : ''}`}
           onClick={() => switchTab('simulator')}

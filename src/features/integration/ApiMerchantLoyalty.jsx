@@ -73,8 +73,8 @@ function MerchantCampaigns() {
       ].map(([label, value, tone]) => <div key={label}><span>{label}</span><strong data-tone={tone}>{unavailable ? '—' : count(value)}</strong></div>)}
     </div>
     <nav className={css.tabs} role="tablist" aria-label={pick('Quản lý voucher', 'Voucher management')}>
-      <button type="button" role="tab" aria-selected={tab === 'campaigns'} onClick={() => setTab('campaigns')}><Ticket size={16} />{pick('Chiến dịch', 'Campaigns')}</button>
-      <button type="button" role="tab" aria-selected={tab === 'tiers'} onClick={() => setTab('tiers')}><Users size={16} />{pick('Hạng thành viên', 'Loyalty tiers')}</button>
+      <button type="button" role="tab" data-liquid-glass-tab="" data-gradient-rim={tab === 'campaigns' ? '' : undefined} aria-selected={tab === 'campaigns'} onClick={() => setTab('campaigns')}><Ticket size={16} />{pick('Chiến dịch', 'Campaigns')}</button>
+      <button type="button" role="tab" data-liquid-glass-tab="" data-gradient-rim={tab === 'tiers' ? '' : undefined} aria-selected={tab === 'tiers'} onClick={() => setTab('tiers')}><Users size={16} />{pick('Hạng thành viên', 'Loyalty tiers')}</button>
     </nav>
     <div className={css.feedback}><Feedback value={feedback} /></div>
     {tab === 'tiers' ? <div className={css.tierSetup}><LoyaltyTierSetup compact saved={campaigns.reload} /></div> : <>

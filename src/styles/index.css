@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../shared/ui/liquid-glass-tab.css";
 
 @theme inline {
   --color-background: #fff;
