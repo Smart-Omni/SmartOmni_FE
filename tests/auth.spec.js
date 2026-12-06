@@ -120,6 +120,7 @@ test('auth navigation returns to landing and clears credentials between forms', 
 })
 
 test('mobile short viewport and reduced motion keep the form usable', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
   await page.setViewportSize({ width: 375, height: 360 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/auth/register/manager')
@@ -127,8 +128,10 @@ test('mobile short viewport and reduced motion keep the form usable', async ({ p
   expect(animation).toBe('none')
   await page.getByLabel('Full name').fill('Sample Manager')
   await page.getByLabel('Email address').fill('manager@example.com')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.getByLabel('Password', { exact: true }).fill('sample')
   await page.getByLabel('Confirm password', { exact: true }).fill('sample')
+  await page.getByRole('button', { name: 'Continue', exact: true }).click()
   await page.getByRole('button', { name: 'Create account', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your next step: Join a workspace.')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= 375)).toBe(true)

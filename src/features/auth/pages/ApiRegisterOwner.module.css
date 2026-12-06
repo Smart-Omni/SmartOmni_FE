@@ -198,7 +198,7 @@
 }
 
 .fields input[autocomplete='new-password'] {
-  padding-inline-end: 42px;
+  padding-inline-end: 42px !important;
 }
 
 .fields button[aria-controls] {
@@ -217,7 +217,7 @@
 }
 
 .subdomainInput input {
-  padding-inline-end: 38px;
+  padding-inline-end: 38px !important;
 }
 
 .availableIcon {
@@ -296,7 +296,7 @@
   min-width: 0;
   max-width: 100%;
   margin-inline-start: auto;
-  border-radius: 12px;
+  border-radius: 999px;
   white-space: normal;
 }
 

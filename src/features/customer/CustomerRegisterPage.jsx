@@ -10,6 +10,7 @@ import { useValidatedForm } from '@/features/auth/hooks/useValidatedForm'
 import { useDemoSession } from '@/features/auth/hooks/useDemoSession'
 import { createChallenge, registerCustomer } from './customerStore'
 import styles from '@/features/auth/components/AuthForm.module.css'
+import underline from '@/shared/ui/underline-fields.module.css'
 import pageStyles from '@/features/auth/pages/ManagerRegisterPage.module.css'
 
 export function CustomerRegisterPage() {
@@ -32,7 +33,7 @@ export function CustomerRegisterPage() {
   return <AuthLayout compact showInfoCard={false} footer={<>Already have an account? <Link to="/auth/login?account=customer">Sign in</Link></>}>
     <div className={`${styles.container} ${pageStyles.container}`}>
       <div className={`${styles.intro} ${pageStyles.intro}`}><p className={styles.eyebrow}>CUSTOMER</p><h1>Create your customer account.</h1><p className={styles.subtitle}>Shop your everyday favourites and collect loyalty points.</p></div>
-      <form noValidate onSubmit={submit} aria-label="Customer registration">
+      <form className={`${underline.fields} ${styles.registrationForm}`} noValidate onSubmit={submit} aria-label="Customer registration">
         <FormField name="fullName" label="Full name" autoComplete="name" placeholder="Your full name" value={form.values.fullName} error={form.errors.fullName} onChange={form.change} onBlur={form.blur} />
         <FormField name="email" label="Email address" type="email" autoComplete="email" placeholder="you@example.com" value={form.values.email} error={form.errors.email} onChange={form.change} onBlur={form.blur} />
         <PasswordField id={`${id}-password`} value={form.values.password} error={form.errors.password} onChange={form.change} onBlur={form.blur} />
