@@ -222,3 +222,26 @@ test('compact outcomes show active reasons and keep zero-count rows available on
   const returns = page.getByRole('table', { name: 'Why did buyers request returns / refunds?', exact: true })
   await expect(returns.getByRole('row')).toHaveCount(5)
 })
+
+
+test('known cancellation reason labels translate from API Vietnamese in all four languages', async ({ page }) => {
+  await setupRoutes(page, availableHealth, days => ({ ...makeOutcomes(days), cancelReasons: [
+    { label: 'Người mua đổi ý', shopee: 4, tiktok: 0 },
+    { label: 'Shop hết hàng', shopee: 1, tiktok: 0 },
+    { label: 'Không liên hệ được người mua', shopee: 1, tiktok: 0 },
+    { label: 'Vận chuyển / nền tảng hủy', shopee: 1, tiktok: 0 },
+    { label: 'Khác / chưa xác định', shopee: 1, tiktok: 0 },
+  ] }))
+  await loginAndOpenHealth(page)
+  const cases = [
+    ['Tiếng Việt', ['Người mua đổi ý', 'Shop hết hàng', 'Không liên hệ được người mua', 'Vận chuyển / nền tảng hủy', 'Khác / chưa xác định']],
+    ['English', ['Buyer changed mind', 'Out of stock', 'Could not reach buyer', 'Carrier cancellation', 'Other']],
+    ['한국어', ['구매자 변심', '품절', '구매자 연락 불가', '배송사 또는 판매 채널 취소', '기타 / 미확인']],
+    ['日本語', ['購入者の都合', '在庫切れ', '購入者と連絡が取れない', '配送業者・販売チャネルによるキャンセル', 'その他・未確認']],
+  ]
+  for (const [language, labels] of cases) {
+    await page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語' }).click()
+    await page.getByRole('option', { name: language, exact: true }).click()
+    for (const label of labels) await expect(page.getByRole('rowheader', { name: label, exact: true })).toBeVisible()
+  }
+})

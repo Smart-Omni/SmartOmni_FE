@@ -29,7 +29,7 @@ export default function TiktokVouchers() {
     { label: t('channels.tiktokVouchers.headings.redeemed'), value: resource.loading ? '—' : rows.reduce((sum, row) => sum + Number(row.redeemedCount || 0), 0) },
   ]}>
     <VoucherToolbar table={table} label={pick('Tìm tên hoặc mã voucher...', 'Search voucher name or code...')}>
-      <WorkspaceFilter label={pick('Trạng thái voucher TikTok', 'TikTok voucher status')} value={status} onChange={value => { setStatus(value); table.setPage(1) }} options={[{ value: 'all', label: pick('Tất cả trạng thái', 'All statuses') }, ...statuses.map(value => ({ value, label: voucherStatusLabel(value, pick) }))]} />
+      <WorkspaceFilter label={pick('Trạng thái voucher TikTok', 'TikTok voucher status')} value={status} onChange={value => { setStatus(value); table.setPage(1) }} options={[{ value: 'all', label: pick('Tất cả trạng thái', 'All statuses') }, ...statuses.map(value => ({ value, label: voucherStatusLabel(value, t) }))]} />
     </VoucherToolbar>
     <div className={css.resource}><Feedback value={action.feedback} /><TiktokResourceState resource={resource} /></div>
     {resource.data && !resource.loading && !resource.error && <>
@@ -39,7 +39,7 @@ export default function TiktokVouchers() {
           <th scope="row">{row.title}<p><code>{row.voucherCode || '—'}</code></p></th>
           <td>{row.discountType === 'PERCENT_OFF' ? `${row.discountValue}%` : money(row.discountValue)}</td>
           <td>{row.redeemedCount ?? 0}{row.usageLimit != null && ` / ${row.usageLimit}`}</td>
-          <td>{dateTime(row.endTime)}</td><td><StatusBadge status={row.status}>{voucherStatusLabel(row.status, pick)}</StatusBadge></td>
+          <td>{dateTime(row.endTime)}</td><td><StatusBadge status={row.status}>{voucherStatusLabel(row.status, t)}</StatusBadge></td>
         </tr>)}
         {!table.visible.length && <tr><td colSpan={5} className={css.empty}>{rows.length ? pick('Không có voucher phù hợp.', 'No matching vouchers.') : t('channels.tiktokVouchers.empty')}</td></tr>}
         </tbody>

@@ -1,4 +1,16 @@
 export default {
+  "reasonLabels": {
+  "buyerChangedMind": "Người mua đổi ý",
+  "outOfStock": "Shop hết hàng",
+  "buyerUnreachable": "Không liên hệ được người mua",
+  "carrierCancelled": "Vận chuyển / nền tảng hủy",
+  "other": "Khác / chưa xác định",
+  "damaged": "Sản phẩm lỗi / hư hỏng",
+  "notAsDescribed": "Không đúng mô tả",
+  "wrongProduct": "Giao sai sản phẩm",
+  "missingItems": "Thiếu sản phẩm",
+  "wrongOrMissing": "Giao sai / thiếu sản phẩm"
+},
   hint: {
     ariaLabel: 'Giải thích chỉ số: {title}',
     definition: 'Ý nghĩa:',

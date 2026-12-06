@@ -675,3 +675,27 @@ test('Korean campaign statuses and labels remain localized when switching langua
   await expect(page.getByText('Active campaigns', { exact: true })).toBeVisible()
   await expect(page.getByRole('cell', { name: 'Active', exact: true })).toBeVisible()
 })
+
+
+test('voucher, request and profile statuses follow all four languages without changing API values', async ({ page }) => {
+  await prepare(page, 'TENANT_MANAGER', {
+    'GET /api/v1/tiktok/vouchers': route => ok(route, [{ id: 1, title: 'Reward voucher', voucherCode: 'CODE1', status: 'ONGOING', discountType: 'PERCENT_OFF', discountValue: 10, endTime: '2027-01-01T00:00:00Z' }]),
+    ['GET ' + base + '/reward-requests']: route => ok(route, [{ id: 2, campaignName: 'Reward request', platform: 'shopee', customerId: 11, status: 'ISSUED', requestedAt: date }]),
+    'GET /api/v1/users/me': route => ok(route, { id: 12, full_name: 'Test manager', email: 'manager@example.test', role: 'MANAGER', status: 'ACTIVE', created_at: date }),
+  })
+  const languages = [['vi', 'Tiếng Việt'], ['en', 'English'], ['ko', '한국어'], ['ja', '日本語']]
+  const cases = [
+    ['/merchant/manager/tiktok-vouchers', ['Đang diễn ra', 'Ongoing', '진행 중', '実施中']],
+    ['/merchant/voucher-results', ['Đã cấp', 'Issued', '발급됨', '発行済み']],
+    ['/merchant/profile', ['Hoạt động', 'Active', '활성', '有効']],
+  ]
+  for (const [route, labels] of cases) {
+    await page.goto(route)
+    for (const [index, [, language]] of languages.entries()) {
+      await page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語' }).click()
+      await page.getByRole('option', { name: language, exact: true }).click()
+      const status = route.endsWith('/profile') ? page.getByRole('main').locator('aside').getByText(labels[index], { exact: true }) : page.getByRole('cell', { name: labels[index], exact: true })
+      await expect(status).toBeVisible()
+    }
+  }
+})

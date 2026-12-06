@@ -1,3 +1,4 @@
+import underline from '@/shared/ui/underline-fields.module.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Popover } from 'radix-ui'
@@ -37,7 +38,7 @@ function dateKey(date) {
 function CalendarModal({ children, onClose, fallbackFocus, compact = false }) {
   const previousFocus = useRef(null)
   return <Dialog open onOpenChange={open => { if (!open) onClose() }}>
-    <DialogContent className={`${styles.salesCalendarModal} ${styles.calendarDialog} ${compact ? styles.calendarEventDialog : ''}`} showCloseButton={false} aria-describedby={undefined} data-calendar-dialog
+    <DialogContent className={`${styles.salesCalendarModal} ${styles.calendarDialog} ${underline.fields} ${compact ? styles.calendarEventDialog : ''}`} showCloseButton={false} aria-describedby={undefined} data-calendar-dialog
       onOpenAutoFocus={() => { previousFocus.current = document.activeElement }}
       onCloseAutoFocus={event => {
         event.preventDefault()

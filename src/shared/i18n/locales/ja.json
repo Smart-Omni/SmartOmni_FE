@@ -177,7 +177,7 @@
         "TH": "タイ国",
         "US": "アメリカ合衆国",
         "GB": "イギリス",
-        "JP": "ジャパン・ジャパン",
+        "JP": "日本",
         "KR": "韓国"
       },
       "title": "お客様アカウントを作成",
@@ -885,6 +885,21 @@
     }
   },
   "channels": {
+    "voucherStatuses": {
+      "ONGOING": "実施中",
+      "ACTIVE": "有効",
+      "UPCOMING": "開始予定",
+      "EXPIRED": "期限切れ",
+      "INACTIVE": "無効",
+      "PENDING": "保留中",
+      "PROCESSING": "処理中",
+      "ISSUED": "発行済み",
+      "SUCCESS": "成功",
+      "FULFILLED": "完了",
+      "FAILED": "失敗",
+      "REJECTED": "却下",
+      "CLOSED": "終了"
+    },
     "workspace": {
       "marketplaceLabel": "販売チャネル"
     },
@@ -1283,6 +1298,18 @@
     }
   },
   "insights": {
+    "reasonLabels": {
+      "buyerChangedMind": "購入者の都合",
+      "outOfStock": "在庫切れ",
+      "buyerUnreachable": "購入者と連絡が取れない",
+      "carrierCancelled": "配送業者・販売チャネルによるキャンセル",
+      "other": "その他・未確認",
+      "damaged": "商品不良・破損",
+      "notAsDescribed": "商品説明と異なる",
+      "wrongProduct": "誤配送",
+      "missingItems": "商品不足",
+      "wrongOrMissing": "誤配送・商品不足"
+    },
     "hint": {
       "ariaLabel": "メトリックの説明: {title}",
       "definition": "意味:",

@@ -13,7 +13,11 @@ export function useVoucherTable(rows, searchText) {
     visible: filtered.slice((safePage - 1) * pageSize, safePage * pageSize) }
 }
 
-export function voucherStatusLabel(status, pick) {
-  const labels = { ONGOING: ['Đang diễn ra', 'Ongoing'], ACTIVE: ['Đang hoạt động', 'Active'], UPCOMING: ['Sắp diễn ra', 'Upcoming'], EXPIRED: ['Đã hết hạn', 'Expired'], INACTIVE: ['Chưa hoạt động', 'Inactive'], PENDING: ['Đang chờ', 'Pending'], PROCESSING: ['Đang xử lý', 'Processing'], ISSUED: ['Đã cấp', 'Issued'], SUCCESS: ['Thành công', 'Success'], FULFILLED: ['Đã hoàn tất', 'Fulfilled'], FAILED: ['Thất bại', 'Failed'], REJECTED: ['Đã từ chối', 'Rejected'], CLOSED: ['Đã kết thúc', 'Closed'] }
-  return labels[String(status).toUpperCase()] ? pick(...labels[String(status).toUpperCase()]) : status || '—'
+export function voucherStatusLabel(status, t) {
+  const key = `channels.voucherStatuses.${String(status || '').trim().toUpperCase()}`
+  const label = t(key)
+  if (label !== key) return label
+  const commonKey = `common.statuses.${String(status || '').trim().toUpperCase()}`
+  const commonLabel = t(commonKey)
+  return commonLabel === commonKey ? status || '—' : commonLabel
 }

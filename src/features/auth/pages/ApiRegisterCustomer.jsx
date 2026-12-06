@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { Select } from 'radix-ui'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { authApi } from '@/services/api/auth'
@@ -14,6 +14,8 @@ import { useApiAction } from '@/features/integration/apiHelpers'
 import styles from '../components/AuthForm.module.css'
 import wizard from './ApiRegisterOwner.module.css'
 import pageStyles from './ApiRegisterCustomer.module.css'
+import { CountryFlag } from '@/shared/components/CountryFlag'
+import underline from '@/shared/ui/underline-fields.module.css'
 
 const stepKeys = ['personal', 'security', 'review']
 const countries = [
@@ -104,7 +106,7 @@ export default function ApiRegisterCustomer() {
           </ol>
         </nav>
       </aside>
-      <form className={wizard.form} onSubmit={submit} aria-label={t('auth.apiRegisterCustomer.title')}>
+      <form className={`${wizard.form} ${underline.fields}`} onSubmit={submit} aria-label={t('auth.apiRegisterCustomer.title')}>
         <h1 ref={heading} tabIndex={-1}>{t('auth.apiRegisterCustomer.steps.' + stepKeys[step])}</h1>
         <fieldset className={wizard.fields} disabled={action.busy}>
           {step === 0 && <>
@@ -115,12 +117,13 @@ export default function ApiRegisterCustomer() {
               <div className={pageStyles.phoneControl}>
                 <Select.Root value={countryCode} onValueChange={setCountryCode} disabled={action.busy}>
                   <Select.Trigger className={pageStyles.countryTrigger} aria-label={t('auth.apiRegisterCustomer.countryCode')}>
-                    <span>{country.dial}</span><ChevronDown size={14} aria-hidden="true" />
+                    <CountryFlag code={country.code} className={pageStyles.flag} /><span>{country.dial}</span><ChevronDown size={14} aria-hidden="true" />
                   </Select.Trigger>
                   <Select.Portal>
                     <Select.Content className={pageStyles.countryPopup} position="popper" sideOffset={6} align="start" collisionPadding={16}>
                       <Select.Viewport>
                         {countries.map(item => <Select.Item className={pageStyles.countryOption} value={item.code} key={item.code}>
+                          <CountryFlag code={item.code} className={pageStyles.flag} />
                           <Select.ItemText>{t('auth.apiRegisterCustomer.countries.' + item.code)}</Select.ItemText>
                           <span className={pageStyles.dialCode}>{item.dial}</span>
                           <Select.ItemIndicator className={pageStyles.selectedCountry}><Check size={14} /></Select.ItemIndicator>
@@ -149,8 +152,8 @@ export default function ApiRegisterCustomer() {
         {error && <p className={styles.error} role="alert">{error}</p>}
         {step === 2 && <><Feedback value={action.feedback} />{emailTaken && <p className={styles.hint}><Link to={loginLink} state={{ email: draft.email.trim().toLowerCase() }}>{t('auth.apiRegisterCustomer.signInInstead')}</Link></p>}</>}
         <div className={wizard.actions}>
-          {step === 0 ? <Link className={wizard.back} to="/auth/register"><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.backToAccountType')}</Link>
-            : <button className={wizard.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.back')}</button>}
+          {step === 0 ? <Link className={wizard.back} to="/auth/register">{t('auth.common.backToAccountType')}</Link>
+            : <button className={wizard.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}>{t('auth.common.back')}</button>}
           <Button type="submit" disabled={action.busy}>{action.busy ? t('auth.common.creating') : t(step === 2 ? 'auth.common.createAccount' : 'auth.common.continue')}</Button>
         </div>
       </form>

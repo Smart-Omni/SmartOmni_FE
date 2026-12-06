@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, Badge, Check } from 'lucide-react'
+import { Badge, Check } from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
 import { useDemoSession } from '../hooks/useDemoSession'
 import { tenantApi } from '@/services/api/tenant'
@@ -12,6 +12,7 @@ import { Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiAction } from '@/features/integration/apiHelpers'
 import styles from '../components/AuthForm.module.css'
 import pageStyles from './ApiRegisterOwner.module.css'
+import underline from '@/shared/ui/underline-fields.module.css'
 
 const stepKeys = ['owner', 'store', 'review']
 const emptyDraft = { adminFullName: '', adminEmail: '', adminPassword: '', confirmPassword: '', companyName: '', subdomain: '' }
@@ -171,7 +172,7 @@ export default function ApiRegisterOwner() {
           </ol>
         </nav>
       </aside>
-      <form onSubmit={submit} className={pageStyles.form} aria-label={t('auth.apiRegisterOwner.formAria')}>
+      <form onSubmit={submit} className={`${pageStyles.form} ${underline.fields}`} aria-label={t('auth.apiRegisterOwner.formAria')}>
         <h1 ref={heading} tabIndex={-1}>{t(`auth.apiRegisterOwner.steps.${stepKeys[step]}`)}</h1>
         <fieldset disabled={action.busy} className={pageStyles.fields}>
           {step === 0 && <>
@@ -204,8 +205,8 @@ export default function ApiRegisterOwner() {
         {stepError && <p role="alert" className={styles.error}>{stepError}</p>}
         {step === 2 && <Feedback value={action.feedback} />}
         <div className={pageStyles.actions}>
-          {step === 0 ? <Link className={pageStyles.back} to="/auth/register"><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.backToAccountType')}</Link>
-            : <button className={pageStyles.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.back')}</button>}
+          {step === 0 ? <Link className={pageStyles.back} to="/auth/register">{t('auth.common.backToAccountType')}</Link>
+            : <button className={pageStyles.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}>{t('auth.common.back')}</button>}
           <Button type="submit" disabled={action.busy || (step === 1 && (!currentCheck || unavailable))}>
             {step === 2 ? (action.busy ? t('auth.common.creating') : t('auth.common.createAccount'))
               : step === 1 && currentCheck?.error ? t('auth.common.tryAgain') : t('auth.common.continue')}

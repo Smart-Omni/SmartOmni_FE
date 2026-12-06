@@ -6,6 +6,7 @@ import { useI18n } from '@/shared/i18n'
 import { MembershipCard } from './MembershipCard'
 import { CARD_NAMES, CARD_COLORS, CARD_ICONS, CARD_ICON_COMPONENTS, cardIds } from './membershipDesigns'
 import css from './MembershipCardCollection.module.css'
+import underline from '@/shared/ui/underline-fields.module.css'
 
 export function MembershipCardCollection({ designs, onSave }) {
   const { pick } = useI18n()
@@ -79,7 +80,7 @@ export function MembershipCardCollection({ designs, onSave }) {
         <DialogTitle className={css.title}>{creating ? pick('Tạo thẻ mới', 'Create a card') : pick('Tùy chỉnh thẻ', 'Customize card')}</DialogTitle>
         <DialogDescription className={css.description}>{pick('Thiết kế được lưu trên trình duyệt này.', 'Designs are saved in this browser.')}</DialogDescription>
         <div className={css.preview} aria-live="polite"><MembershipCard name={creating ? 'Member' : editing} appearance={draft} /></div>
-        <form onSubmit={submit} className={css.form}>
+        <form onSubmit={submit} className={`${css.form} ${underline.fields}`}>
           <label className={css.nameField}>{pick('Tên hiển thị trên thẻ', 'Card display name')}<input value={draft.label} maxLength={32} required onChange={event => setDraft(current => ({ ...current, label: event.target.value }))} /></label>
           <fieldset className={css.palette}><legend>{pick('Màu thẻ', 'Card color')}</legend><div>{CARD_COLORS.map(color => <label key={color.id} className={css.swatch} style={{ '--swatch': color.start }} title={pick(...color.label)}>
             <input type="radio" name="card-color" aria-label={pick(...color.label)} value={color.id} checked={draft.color === color.id} onChange={() => setDraft(current => ({ ...current, color: color.id }))} />

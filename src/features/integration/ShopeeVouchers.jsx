@@ -1,3 +1,4 @@
+import underline from '@/shared/ui/underline-fields.module.css'
 import { Plus, RefreshCw, Square, X } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/shared/ui/dialog'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -118,7 +119,7 @@ export default function ShopeeVouchers() {
               </td>
               <td>{row.currentUsage ?? 0} / {row.usageQuantity ?? 1}</td>
               <td>{dateTime(row.endTime)}</td>
-              <td><StatusBadge status={row.status}>{voucherStatusLabel(row.status, pick)}</StatusBadge></td>
+              <td><StatusBadge status={row.status}>{voucherStatusLabel(row.status, t)}</StatusBadge></td>
               <td className={styles.actionCell}>
                 {row.status === 'ONGOING' ? (
                   <Button className={styles.endAction} variant="ghost" size="icon-sm" aria-label={t('channels.shopeeVouchers.endAction')} title={t('channels.shopeeVouchers.endAction')} disabled={action.busy}
@@ -136,7 +137,7 @@ export default function ShopeeVouchers() {
         <VoucherFooter table={table} label={pick('Phân trang voucher Shopee', 'Shopee voucher pagination')} />
       </>}
     </VoucherWorkspace>
-    <Dialog open={creating} onOpenChange={open => { if (!action.busy) setCreating(open) }}><DialogContent className={styles.editor} showCloseButton={false}>
+    <Dialog open={creating} onOpenChange={open => { if (!action.busy) setCreating(open) }}><DialogContent className={`${styles.editor} ${underline.fields}`} showCloseButton={false}>
       <header className={styles.editorHeader}><DialogTitle asChild><h2>{t('channels.shopeeVouchers.createTitle')}</h2></DialogTitle><Button className={styles.close} type="button" variant="ghost" size="icon-sm" disabled={action.busy} aria-label={pick('Đóng form voucher', 'Close voucher form')} onClick={() => setCreating(false)}><X size={18} aria-hidden="true" /></Button><DialogDescription className="sr-only">{t('channels.shopeeVouchers.title')}</DialogDescription></header>
         <form className={styles.form} onSubmit={handleCreate}>
           <label>{t('channels.shopeeVouchers.voucherNameLabel')}<input name="voucherName" maxLength={100} required placeholder={t('channels.shopeeVouchers.voucherNamePlaceholder')} /></label>
