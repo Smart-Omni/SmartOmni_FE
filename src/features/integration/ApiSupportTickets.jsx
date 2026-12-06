@@ -1,4 +1,4 @@
-import { Search, RotateCcw, RefreshCw, UserRoundPlus, PencilLine } from 'lucide-react'
+import { RotateCcw, RefreshCw, UserRoundPlus, PencilLine } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
 import { t as adminT, useI18n } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
@@ -95,7 +95,7 @@ function SupportTicketDirectory() {
   return <>
     <OwnerPanel>
       <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
-        <label className={styles.field}><Search size={18} className={adminStyles.filterSearchIcon} aria-hidden="true" /><span className="sr-only">{adminT('admin.text.status')}</span><select
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.status')}</span><select
             value={filters.status}
             onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
           >

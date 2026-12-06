@@ -1,4 +1,4 @@
-import { Search, RotateCcw, RefreshCw, ShieldCheck, LockKeyholeOpen, LockKeyhole } from 'lucide-react'
+import { ShieldAlert, Search, RotateCcw, RefreshCw, ShieldCheck, LockKeyholeOpen, LockKeyhole } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
 import { t as adminT, useI18n, getLocale } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
@@ -234,7 +234,7 @@ function TenantAccessDialog({ tenant, unlock, close, reload }) {
   }
 
   return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-    <DialogContent className={`${styles.dialog} ${adminStyles.dialog}`}>
+    <DialogContent className={`${styles.dialog} ${adminStyles.dialog} ${adminStyles.formDialog}`}>
       <DialogTitle>{adminT(unlock ? 'portal.tenants.unlockDialogTitle' : 'portal.tenants.lockDialogTitle', { name: displayName })}</DialogTitle>
       <DialogDescription>
         {unlock
@@ -242,19 +242,10 @@ function TenantAccessDialog({ tenant, unlock, close, reload }) {
           : adminT('admin.text.locking_this_store_suspends_its_operations_enter_a_reason_to_confirm')}
       </DialogDescription>
       {!unlock && (
-        <div
-          role="alert"
-          style={{
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            borderRadius: 0,
-            padding: '12px 14px',
-            color: '#991b1b',
-            fontSize: 13,
-            lineHeight: 1.5,
-          }}
-        >
-          <strong>{adminT('admin.text.session_revocation_warning_token_revoked')}</strong>{adminT('admin.text.locking_this_store_revokes_all_active_sessions')}<code>{adminT('admin.text.token_revoked')}</code>{adminT('admin.text.for_every_user_in_this_store')}{' '}<strong>{displayName}</strong>{adminT('admin.text.and_signs_them_out_immediately')}</div>
+        <div role="alert" className={adminStyles.lockWarning}>
+          <ShieldAlert size={20} aria-hidden="true" />
+          <div><strong>{adminT('admin.text.lock_warning')}</strong><p>{adminT('admin.messages.lockWarning', { name: displayName })}</p></div>
+        </div>
       )}
       <form className={styles.form} onSubmit={submit}>
         <fieldset disabled={action.busy} className={styles.form} style={{ border: 0, padding: 0, margin: 0 }}>
@@ -269,8 +260,8 @@ function TenantAccessDialog({ tenant, unlock, close, reload }) {
             </label>
           )}
           <Feedback value={action.feedback} />
-          <div className={styles.actions}>
-            <Button type="button" variant="secondary" onClick={close}>{adminT('admin.text.cancel')}</Button>
+          <div className={adminStyles.dialogActions}>
+
             <Button type="submit" variant={unlock ? 'default' : 'destructive'}>
               {action.busy ? adminT('admin.text.saving') : unlock ? adminT('admin.text.confirm_unlock') : adminT('admin.text.confirm_lock')}
             </Button>

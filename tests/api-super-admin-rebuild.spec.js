@@ -40,6 +40,12 @@ test('Super Admin groups pages into tabs and translates all six sections in four
     await page.goto('/admin/' + route)
     await expect(page.getByRole('heading', { name: en.groups[group], level: 1 })).toBeVisible()
     await expect(page.getByRole('table')).toBeVisible()
+    const field = page.getByRole('main').locator('input, select').first()
+    if (await field.count()) {
+      await field.focus()
+      await expect(field).toHaveCSS('outline-style', 'none')
+      await expect(field).toHaveCSS('box-shadow', 'none')
+    }
     const pagination = page.getByRole('main').locator('footer > nav')
     if (await pagination.count()) {
       const footerBox = await pagination.locator('..').boundingBox()
@@ -92,6 +98,7 @@ test('translated admin controls preserve status, lock and review API contracts',
   await page.goto('/admin/tenants')
   await page.getByRole('button', { name: 'Lock tenant', exact: true }).click()
   const dialog = page.getByRole('dialog')
+  await dialog.screenshot({ path: 'artifacts/super-admin-lock-form.png' })
   await dialog.getByLabel('Lock reason', { exact: true }).fill('Security check')
   await dialog.getByRole('button', { name: 'Confirm lock', exact: true }).click()
   await expect(dialog).toHaveCount(0)

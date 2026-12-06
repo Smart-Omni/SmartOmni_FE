@@ -4146,6 +4146,7 @@
       "aiModels": "AIモデル"
     },
     "messages": {
+    "lockWarning": "{name}のすべてのユーザーは直ちにログアウトされます。ストアのロックを解除するとアクセスを復元できます。",
       "statusChecked": "{name}: {status}.",
       "reviewSaved": "監査ログ#{id}を「{status}」に更新しました。",
       "assigned": "依頼#{id}を担当に設定しました。",
@@ -4159,6 +4160,7 @@
       "pagination": "{page} / {pages}ページ · {count}件"
     },
     "text": {
+    "lock_warning": "アクセスが停止されます",
     "filters": "絞り込み",
       "tenant_directory": "ストア一覧",
       "search_tenants": "テナント検索",

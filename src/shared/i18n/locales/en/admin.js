@@ -11,6 +11,7 @@ export default {
     "aiModels": "AI models"
   },
   "messages": {
+    "lockWarning": "All users of {name} will be signed out immediately. Access can be restored by unlocking the store.",
     "statusChecked": "{name}: {status}.",
     "reviewSaved": "Security log #{id} marked as {status}.",
     "assigned": "Ticket #{id} assigned to you.",
@@ -24,6 +25,7 @@ export default {
     "pagination": "Page {page} / {pages} · {count} results"
   },
   "text": {
+    "lock_warning": "Access will be suspended",
     "filters": "Filters",
     "tenant_directory": "Tenant directory",
     "search_tenants": "Search tenants",

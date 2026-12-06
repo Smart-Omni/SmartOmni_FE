@@ -4146,6 +4146,7 @@
       "aiModels": "AI 모델"
     },
     "messages": {
+    "lockWarning": "{name}의 모든 사용자가 즉시 로그아웃됩니다. 스토어 잠금을 해제하면 접근 권한을 복구할 수 있습니다.",
       "statusChecked": "{name}: {status}.",
       "reviewSaved": "보안 로그 #{id} 상태: {status}.",
       "assigned": "요청 #{id}을 맡았습니다.",
@@ -4159,6 +4160,7 @@
       "pagination": "{page} / {pages} 페이지 · 결과 {count}개"
     },
     "text": {
+    "lock_warning": "접근이 중지됩니다",
     "filters": "필터",
       "tenant_directory": "스토어 목록",
       "search_tenants": "검색 결과",

@@ -11,6 +11,7 @@ export default {
     "aiModels": "Mô hình AI"
   },
   "messages": {
+    "lockWarning": "Tất cả người dùng của {name} sẽ bị đăng xuất ngay. Có thể khôi phục quyền truy cập bằng cách mở khóa cửa hàng.",
     "statusChecked": "{name}: {status}.",
     "reviewSaved": "Đã cập nhật nhật ký #{id}: {status}.",
     "assigned": "Đã nhận xử lý phiếu #{id}.",
@@ -24,6 +25,7 @@ export default {
     "pagination": "Trang {page} / {pages} · {count} kết quả"
   },
   "text": {
+    "lock_warning": "Tạm ngừng truy cập",
     "filters": "Bộ lọc",
     "tenant_directory": "Danh sách cửa hàng",
     "search_tenants": "Tìm kiếm cửa hàng",

@@ -207,6 +207,7 @@ test('Super Admin can create, edit, change status and assign roles in Accounts',
   await login(page); await page.getByRole('main').getByRole('link', { name: 'User accounts', exact: true }).click()
   await page.getByRole('button', { name: 'Create user', exact: true }).click()
   let dialog = page.getByRole('dialog')
+  await dialog.screenshot({ path: 'artifacts/super-admin-user-form.png' })
   await dialog.getByLabel('Email address').fill('new@example.test')
   await dialog.getByLabel('Initial password').fill('Start@123')
   await dialog.getByLabel('Full name').fill('New Tenant Admin')
