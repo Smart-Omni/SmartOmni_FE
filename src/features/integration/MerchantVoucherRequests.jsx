@@ -33,7 +33,7 @@ export default function MerchantVoucherRequests() {
     { label: pick('Đã cấp voucher', 'Vouchers issued'), value: resource.loading ? '—' : rows.filter(row => ['ISSUED', 'SUCCESS', 'FULFILLED'].includes(code(row))).length },
   ]}>
     <VoucherToolbar table={table} label={pick('Tìm chiến dịch, khách hàng hoặc gian hàng...', 'Search campaign, customer or shop...')}>
-      <WorkspaceFilter label={pick('Trạng thái yêu cầu', 'Request status')} value={status} onChange={value => { setStatus(value); table.setPage(1) }} options={[{ value: 'all', label: pick('Tất cả trạng thái', 'All statuses') }, ...statuses.map(value => ({ value, label: voucherStatusLabel(value, pick) }))]} />
+      <WorkspaceFilter label={pick('Trạng thái yêu cầu', 'Request status')} value={status} onChange={value => { setStatus(value); table.setPage(1) }} options={[{ value: 'all', label: pick('Tất cả trạng thái', 'All statuses') }, ...statuses.map(value => ({ value, label: voucherStatusLabel(value, t) }))]} />
       <WorkspaceFilter label={pick('Sàn yêu cầu voucher', 'Request marketplace')} value={platform} onChange={value => { setPlatform(value); table.setPage(1) }} options={[{ value: 'all', label: pick('Tất cả sàn', 'All marketplaces') }, ...platforms.map(value => ({ value, label: channelLabel(value), icon: logo(value) }))]} />
     </VoucherToolbar>
     <div className={css.resource}><ResourceState resource={resource} /></div>
@@ -43,7 +43,7 @@ export default function MerchantVoucherRequests() {
         <tbody>{table.visible.map(row => <tr key={row.id}>
           <th scope="row">{row.campaignName}{(row.platform || row.shopName) && <p><span className={css.channel}>{logo(row.platform)}{[row.platform ? channelLabel(row.platform) : '', row.shopName].filter(Boolean).join(' · ')}</span></p>}</th>
           <td>{row.customerId ?? '—'}</td><td>{dateTime(row.requestedAt)}</td>
-          <td><StatusBadge status={row.status} tone={['ISSUED', 'SUCCESS', 'FULFILLED'].includes(code(row)) ? 'success' : undefined}>{voucherStatusLabel(row.status, pick)}</StatusBadge></td>
+          <td><StatusBadge status={row.status} tone={['ISSUED', 'SUCCESS', 'FULFILLED'].includes(code(row)) ? 'success' : undefined}>{voucherStatusLabel(row.status, t)}</StatusBadge></td>
           <td className={css.reason}>{row.failureReason || '—'}</td>
         </tr>)}
         {!table.visible.length && <tr><td colSpan={5} className={css.empty}>{rows.length ? pick('Không có yêu cầu phù hợp.', 'No matching requests.') : t('loyalty.results.empty')}</td></tr>}

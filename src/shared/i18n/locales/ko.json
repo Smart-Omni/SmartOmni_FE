@@ -885,6 +885,21 @@
     }
   },
   "channels": {
+    "voucherStatuses": {
+      "ONGOING": "진행 중",
+      "ACTIVE": "활성",
+      "UPCOMING": "시작 예정",
+      "EXPIRED": "만료됨",
+      "INACTIVE": "비활성",
+      "PENDING": "대기 중",
+      "PROCESSING": "처리 중",
+      "ISSUED": "발급됨",
+      "SUCCESS": "성공",
+      "FULFILLED": "완료",
+      "FAILED": "실패",
+      "REJECTED": "거절됨",
+      "CLOSED": "종료"
+    },
     "workspace": {
       "marketplaceLabel": "판매 채널"
     },
@@ -1114,11 +1129,11 @@
       "newVoucher": "새로운 Shopee 바우처",
       "tableLabel": "Shopee 바우처",
       "headings": {
-        "voucher": "옵션 정보",
+        "voucher": "바우처",
         "type": "제품정보",
         "discountLimits": "할인 및 제한",
         "usage": "제품 정보",
-        "expires": "퀵메뉴",
+        "expires": "만료일",
         "status": "상태",
         "action": "작업"
       },
@@ -1163,15 +1178,15 @@
       }
     },
     "tiktokVouchers": {
-      "title": "TikTok Shop 상품권",
+      "title": "TikTok Shop 바우처",
       "syncVouchers": "바우처 동기화",
-      "syncedFeedback": "{count} 쿠폰 동기화.",
+      "syncedFeedback": "바우처 {count}개를 동기화했습니다.",
       "tableLabel": "TikTok 바우처",
       "headings": {
-        "voucher": "옵션 정보",
+        "voucher": "바우처",
         "discount": "할인",
-        "redeemed": "뚱 베어",
-        "expires": "퀵메뉴",
+        "redeemed": "사용 횟수",
+        "expires": "만료일",
         "status": "상태"
       },
       "empty": "상품이 없습니다."
@@ -1283,6 +1298,18 @@
     }
   },
   "insights": {
+    "reasonLabels": {
+      "buyerChangedMind": "구매자 변심",
+      "outOfStock": "품절",
+      "buyerUnreachable": "구매자 연락 불가",
+      "carrierCancelled": "배송사 또는 판매 채널 취소",
+      "other": "기타 / 미확인",
+      "damaged": "상품 불량 / 파손",
+      "notAsDescribed": "상품 설명과 다름",
+      "wrongProduct": "다른 상품 배송",
+      "missingItems": "상품 누락",
+      "wrongOrMissing": "다른 상품 배송 / 상품 누락"
+    },
     "hint": {
       "ariaLabel": "미터 설명: {title}",
       "definition": "의미 :",
@@ -2922,7 +2949,7 @@
         "email": "의 의 의",
         "workspace": "작업 공간",
         "status": "상태",
-        "expires": "퀵메뉴",
+        "expires": "만료일",
         "actions": "팟캐스트"
       },
       "verbs": {
@@ -3840,9 +3867,9 @@
     "Close campaign form": "캠페인 양식 닫기",
     "Shopee guide": "Shopee 안내",
     "Cancellation and return details": "취소 및 반환 세부 사항",
-    "Cancelled orders": "자주 묻는 질문",
+    "Cancelled orders": "취소된 주문",
     "Returns & refunds": "반품 및 환불",
-    "Reason": "레아슨",
+    "Reason": "사유",
     "No cases in this period.": "이 기간에는 어떠한 경우도 없습니다.",
     "Show fewer reasons": "몇 가지 이유를 표시",
     "Show all reasons ({inline0})": "모든 이유보기 ({inline0})",
@@ -3918,7 +3945,7 @@
     "Save design": "디자인 저장",
     "Personal profile": "개인 프로필",
     "Store": "스토어",
-    "Listed requests": "자주 묻는 질문",
+    "Listed requests": "전체 요청",
     "Pending / processing": "대기 / 처리 중",
     "Vouchers issued": "발급된 바우처",
     "Search campaign, customer or shop...": "검색 캠페인, 고객 또는 상점...",
@@ -3939,7 +3966,7 @@
     "sales sections": "매출 항목",
     "{inline0} previous section": "{inline0} 이전 섹션",
     "{inline0} next section": "{inline0} 다음 섹션",
-    "Listed vouchers": "상품권",
+    "Listed vouchers": "전체 바우처",
     "Total uses": "총 사용",
     "Search voucher name or code...": "검색 바우처 이름 또는 코드 ...",
     "No matching vouchers.": "매칭 바우처 없음.",

@@ -118,7 +118,7 @@ export default function ShopeeVouchers() {
               </td>
               <td>{row.currentUsage ?? 0} / {row.usageQuantity ?? 1}</td>
               <td>{dateTime(row.endTime)}</td>
-              <td><StatusBadge status={row.status}>{voucherStatusLabel(row.status, pick)}</StatusBadge></td>
+              <td><StatusBadge status={row.status}>{voucherStatusLabel(row.status, t)}</StatusBadge></td>
               <td className={styles.actionCell}>
                 {row.status === 'ONGOING' ? (
                   <Button className={styles.endAction} variant="ghost" size="icon-sm" aria-label={t('channels.shopeeVouchers.endAction')} title={t('channels.shopeeVouchers.endAction')} disabled={action.busy}

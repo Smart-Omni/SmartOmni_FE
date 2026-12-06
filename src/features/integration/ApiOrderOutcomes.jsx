@@ -6,6 +6,7 @@ import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import MetricInfoHint from './MetricInfoHint'
 import { LoadingState } from '@/shared/ui/loading-state'
 import styles from './InsightsWorkspace.module.css'
+import { outcomeReasonLabel } from './outcomeReasonLabel'
 
 const PERIOD_OPTIONS = [
   { days: 7, key: 'insights.common.days7' },
@@ -87,7 +88,7 @@ export default function ApiOrderOutcomes({ embedded = false }) {
               <OutcomeMetric icon={PackageX} label={t('insights.outcomes.cancelledOrders')} value={number(data.cancelled.total)} detail={t('insights.outcomes.cancelledDetail', { pct: formatPct(data.cancelled.ratePct) })} />
               <OutcomeMetric icon={RotateCcw} label={t('insights.outcomes.returnRequests')} value={number(data.aftersales.total)} detail={t('insights.outcomes.returnDetail', { pct: formatPct(data.aftersales.ratePct) })} />
               <OutcomeMetric icon={TrendingDown} label={t('insights.outcomes.recordedRefunds')} value={money(data.aftersales.refunds)} detail={t('insights.outcomes.recordedRefundsDetail')} />
-              <OutcomeMetric icon={AlertTriangle} label={t('insights.outcomes.topCancelReason')} value={data.cancelled.topReason} detail={t('insights.outcomes.topCancelReasonDetail')} compact />
+              <OutcomeMetric icon={AlertTriangle} label={t('insights.outcomes.topCancelReason')} value={outcomeReasonLabel(data.cancelled.topReason, t)} detail={t('insights.outcomes.topCancelReasonDetail')} compact />
             </div>
           )}
 
@@ -138,7 +139,7 @@ function OutcomeMetric({ icon: Icon, label, value, detail, compact = false }) {
 }
 
 function ReasonPanel({ title, rows }) {
-  const { pick, locale } = useI18n()
+  const { t, pick, locale } = useI18n()
   const [showAll, setShowAll] = useState(false)
   const activeRows = rows.filter(row => row.shopee == null || row.tiktok == null || Number(row.shopee) > 0 || Number(row.tiktok) > 0)
   const visible = showAll ? rows : activeRows
@@ -146,7 +147,7 @@ function ReasonPanel({ title, rows }) {
   return <section className={styles.card}>
     <table className={styles.reasonTable} aria-label={title}>
       <thead><tr><th scope="col">{pick('Lý do', 'Reason')}</th><th scope="col"><span className={styles.reasonMarketplace}><MarketplaceLogo marketplace="shopee" size={16} decorative />Shopee</span></th><th scope="col"><span className={styles.reasonMarketplace}><MarketplaceLogo marketplace="tiktok" size={16} decorative />TikTok Shop</span></th></tr></thead>
-      <tbody>{!visible.length && <tr><td colSpan={3} className={styles.reasonEmpty}>{pick('Không phát sinh trong kỳ.', 'No cases in this period.')}</td></tr>}{visible.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td data-zero={row.shopee === 0}>{count(row.shopee)}</td><td data-zero={row.tiktok === 0}>{count(row.tiktok)}</td></tr>)}</tbody>
+      <tbody>{!visible.length && <tr><td colSpan={3} className={styles.reasonEmpty}>{pick('Không phát sinh trong kỳ.', 'No cases in this period.')}</td></tr>}{visible.map(row => <tr key={row.label}><th scope="row">{outcomeReasonLabel(row.label, t)}</th><td data-zero={row.shopee === 0}>{count(row.shopee)}</td><td data-zero={row.tiktok === 0}>{count(row.tiktok)}</td></tr>)}</tbody>
     </table>
     {activeRows.length < rows.length && <button className={styles.reasonToggle} type="button" aria-expanded={showAll} onClick={() => setShowAll(value => !value)}>{showAll ? pick('Thu gọn', 'Show fewer reasons') : pick(`Xem tất cả lý do (${rows.length})`, `Show all reasons (${rows.length})`)}</button>}
   </section>
