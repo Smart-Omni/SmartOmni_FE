@@ -4159,6 +4159,7 @@
       "pagination": "{page} / {pages}ページ · {count}件"
     },
     "text": {
+    "filters": "絞り込み",
       "tenant_directory": "ストア一覧",
       "search_tenants": "テナント検索",
       "tenant_name_or_subdomain": "テナント名またはサブドメイン",

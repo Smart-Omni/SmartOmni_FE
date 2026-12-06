@@ -24,6 +24,7 @@ export default {
     "pagination": "Trang {page} / {pages} · {count} kết quả"
   },
   "text": {
+    "filters": "Bộ lọc",
     "tenant_directory": "Danh sách cửa hàng",
     "search_tenants": "Tìm kiếm cửa hàng",
     "tenant_name_or_subdomain": "Tên cửa hàng hoặc tên miền phụ",

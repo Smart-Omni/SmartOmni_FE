@@ -1,10 +1,10 @@
-import { Search, RotateCcw, RefreshCw } from 'lucide-react'
+import { RotateCcw, RefreshCw, UserRoundPlus, PencilLine } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
 import { t as adminT, useI18n } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
 import adminStyles from './AdminWorkspace.module.css'
 import { StatusBadge } from '@/shared/ui/status-badge'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { supportTicketsApi } from '@/services/api/supportTickets'
@@ -57,6 +57,11 @@ function SupportTicketDirectory() {
   const [filters, setFilters] = useState(initialFilters)
   const [query, setQuery] = useState(initialFilters)
   const [page, setPage] = useState(0)
+  useEffect(() => {
+    if (Object.keys(filters).every(key => filters[key] === query[key])) return
+    const timer = setTimeout(() => { setQuery(filters); setPage(0) }, 350)
+    return () => clearTimeout(timer)
+  }, [filters, query])
   const [selected, setSelected] = useState(null)
   const action = useApiAction()
 
@@ -88,7 +93,7 @@ function SupportTicketDirectory() {
   }
 
   return <>
-    <OwnerPanel title={adminT('admin.text.support_tickets')}>
+    <OwnerPanel>
       <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
         <label className={styles.field}>{adminT('admin.text.status')}<select
             value={filters.status}
@@ -132,8 +137,6 @@ function SupportTicketDirectory() {
           </select>
         </label>
         <div className={adminStyles.filterActions}>
-
-          <Button type="submit" className={adminStyles.iconAction} aria-label={adminT('admin.text.search')} title={adminT('admin.text.search')}><Search size={17} aria-hidden="true" /></Button>
         <Button type="button" variant="secondary" onClick={handleReset} className={adminStyles.iconAction} aria-label={adminT('admin.text.reset')} title={adminT('admin.text.reset')}><RotateCcw size={17} aria-hidden="true" /></Button>
         <Button type="button" variant="outline" onClick={resource.reload} className={adminStyles.iconAction} aria-label={adminT('admin.text.refresh_tickets')} title={adminT('admin.text.refresh_tickets')}><RefreshCw size={17} aria-hidden="true" /></Button>
 
@@ -211,18 +214,18 @@ function SupportTicketDirectory() {
                     adminT('admin.messages.assigned', { id: ticket.id }),
                     () => resource.reload(),
                   )}
-                >{adminT('admin.text.assign_to_me')}</Button>
+                 className={adminStyles.iconAction} aria-label={adminT('admin.text.assign_to_me')} title={adminT('admin.text.assign_to_me')}><UserRoundPlus size={17} aria-hidden="true" /></Button>
                 <Button
                   variant="outline"
                   disabled={action.busy}
                   onClick={() => setSelected(ticket)}
-                >{adminT('admin.text.update_status')}</Button>
+                 className={adminStyles.iconAction} aria-label={adminT('admin.text.update_status')} title={adminT('admin.text.update_status')}><PencilLine size={17} aria-hidden="true" /></Button>
               </div>
             </td>
           </tr>)}
         </DataTable>
 
-        {!rows.length && <p>{adminT('admin.text.no_support_tickets_match_your_filters')}</p>}
+        {!rows.length && <p className={adminStyles.empty} role="status">{adminT('admin.text.no_support_tickets_match_your_filters')}</p>}
 
         <footer className={adminStyles.pagination}><span>{adminT('admin.messages.pagination', { page: page + 1, pages: Math.max(1, totalPages), count: totalElements })}</span><Pagination page={page + 1} pageCount={Math.max(1, totalPages)} onPageChange={value => setPage(value - 1)} label={adminT('orders.common.pagination')} previousLabel={adminT('orders.common.previousPage')} nextLabel={adminT('orders.common.nextPage')} pageLabel={value => adminT('orders.common.pageNumber', { page: value })} /></footer>
       </>}

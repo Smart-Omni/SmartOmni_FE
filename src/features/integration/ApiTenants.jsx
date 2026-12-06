@@ -1,10 +1,10 @@
-import { Search, RotateCcw, RefreshCw } from 'lucide-react'
+import { RotateCcw, RefreshCw, ShieldCheck, LockKeyholeOpen, LockKeyhole } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
 import { t as adminT, useI18n, getLocale } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
 import adminStyles from './AdminWorkspace.module.css'
 import { StatusBadge } from '@/shared/ui/status-badge'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { tenantApi } from '@/services/api/tenant'
@@ -48,6 +48,11 @@ function TenantDirectory() {
   const [filters, setFilters] = useState(initialFilters)
   const [query, setQuery] = useState(initialFilters)
   const [page, setPage] = useState(0)
+  useEffect(() => {
+    if (Object.keys(filters).every(key => filters[key] === query[key])) return
+    const timer = setTimeout(() => { setQuery(filters); setPage(0) }, 350)
+    return () => clearTimeout(timer)
+  }, [filters, query])
   const [pending, setPending] = useState(null)
   const action = useApiAction()
 
@@ -78,7 +83,7 @@ function TenantDirectory() {
   }
 
   return <>
-    <OwnerPanel title={adminT('admin.text.tenant_directory')}>
+    <OwnerPanel>
       <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
         <label className={styles.field}>{adminT('admin.text.search_tenants')}<input
             type="search"
@@ -117,8 +122,6 @@ function TenantDirectory() {
           </select>
         </label>
         <div className={adminStyles.filterActions}>
-
-          <Button type="submit" className={adminStyles.iconAction} aria-label={adminT('admin.text.search')} title={adminT('admin.text.search')}><Search size={17} aria-hidden="true" /></Button>
         <Button type="button" variant="secondary" onClick={handleReset} className={adminStyles.iconAction} aria-label={adminT('admin.text.reset')} title={adminT('admin.text.reset')}><RotateCcw size={17} aria-hidden="true" /></Button>
         <Button type="button" variant="outline" onClick={resource.reload} className={adminStyles.iconAction} aria-label={adminT('admin.text.refresh_tenants')} title={adminT('admin.text.refresh_tenants')}><RefreshCw size={17} aria-hidden="true" /></Button>
 
@@ -180,17 +183,17 @@ function TenantDirectory() {
                       },
                       active => adminT('admin.messages.statusChecked', { name, status: adminCode(active ? 'ACTIVE' : 'INACTIVE') }),
                     )}
-                  >{adminT('admin.text.check_status')}</Button>
+                   className={adminStyles.iconAction} aria-label={adminT('admin.text.check_status')} title={adminT('admin.text.check_status')}><ShieldCheck size={17} aria-hidden="true" /></Button>
                   {isLocked
-                    ? <Button variant="outline" onClick={() => setPending({ tenant, unlock: true })}>{adminT('admin.text.unlock_tenant')}</Button>
-                    : <Button variant="destructive" onClick={() => setPending({ tenant, unlock: false })}>{adminT('admin.text.lock_tenant')}</Button>}
+                    ? <Button variant="outline" onClick={() => setPending({ tenant, unlock: true })} className={adminStyles.iconAction} aria-label={adminT('admin.text.unlock_tenant')} title={adminT('admin.text.unlock_tenant')}><LockKeyholeOpen size={17} aria-hidden="true" /></Button>
+                    : <Button variant="destructive" onClick={() => setPending({ tenant, unlock: false })} className={adminStyles.iconAction} aria-label={adminT('admin.text.lock_tenant')} title={adminT('admin.text.lock_tenant')}><LockKeyhole size={17} aria-hidden="true" /></Button>}
                 </div>
               </td>
             </tr>
           })}
         </DataTable>
 
-        {!rows.length && <p>{adminT('admin.text.no_tenants_match_your_search')}</p>}
+        {!rows.length && <p className={adminStyles.empty} role="status">{adminT('admin.text.no_tenants_match_your_search')}</p>}
 
         <footer className={adminStyles.pagination}><span>{adminT('admin.messages.pagination', { page: page + 1, pages: Math.max(1, totalPages), count: totalElements })}</span><Pagination page={page + 1} pageCount={Math.max(1, totalPages)} onPageChange={value => setPage(value - 1)} label={adminT('orders.common.pagination')} previousLabel={adminT('orders.common.previousPage')} nextLabel={adminT('orders.common.nextPage')} pageLabel={value => adminT('orders.common.pageNumber', { page: value })} /></footer>
       </>}

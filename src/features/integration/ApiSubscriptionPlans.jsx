@@ -1,4 +1,4 @@
-import { RefreshCw } from 'lucide-react'
+import { RefreshCw, Pencil, CirclePause } from 'lucide-react'
 import { t as adminT, useI18n, getLocale } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
 import adminStyles from './AdminWorkspace.module.css'
@@ -92,7 +92,7 @@ function SubscriptionPlansDirectory() {
   }
 
   return <>
-    <OwnerPanel title={adminT('admin.text.subscription_plans_feature_flags')}>
+    <OwnerPanel>
       <div className={styles.actions} style={{ marginBottom: 16 }}>
         <Button onClick={() => openDialog({ type: 'create' })}>{adminT('admin.text.create_plan')}</Button>
         <Button variant="outline" onClick={resource.reload} className={adminStyles.iconAction} aria-label={adminT('admin.text.refresh_plans')} title={adminT('admin.text.refresh_plans')}><RefreshCw size={17} aria-hidden="true" /></Button>
@@ -146,19 +146,19 @@ function SubscriptionPlansDirectory() {
               <td style={{ whiteSpace: 'nowrap' }}>{dateTime(plan.updatedAt)}</td>
               <td>
                 <div className={styles.actions}>
-                  <Button variant="outline" onClick={() => openDialog({ type: 'edit', plan })}>{adminT('admin.text.edit')}</Button>
+                  <Button variant="outline" onClick={() => openDialog({ type: 'edit', plan })} className={adminStyles.iconAction} aria-label={adminT('admin.text.edit')} title={adminT('admin.text.edit')}><Pencil size={17} aria-hidden="true" /></Button>
                   <Button
                     variant="destructive"
                     disabled={!plan.isActive}
                     onClick={() => openDialog({ type: 'deactivate', plan })}
-                  >{adminT('admin.text.deactivate')}</Button>
+                   className={adminStyles.iconAction} aria-label={adminT('admin.text.deactivate')} title={adminT('admin.text.deactivate')}><CirclePause size={17} aria-hidden="true" /></Button>
                 </div>
               </td>
             </tr>
           })}
         </DataTable>
 
-        {!plans.length && <p>{adminT('admin.text.no_subscription_plans_configured_yet')}</p>}
+        {!plans.length && <p className={adminStyles.empty} role="status">{adminT('admin.text.no_subscription_plans_configured_yet')}</p>}
       </>}
     </OwnerPanel>
 

@@ -4159,6 +4159,7 @@
       "pagination": "{page} / {pages} 페이지 · 결과 {count}개"
     },
     "text": {
+    "filters": "필터",
       "tenant_directory": "스토어 목록",
       "search_tenants": "검색 결과",
       "tenant_name_or_subdomain": "Tenant 이름 또는 하위 도메인",

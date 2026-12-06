@@ -24,6 +24,7 @@ export default {
     "pagination": "Page {page} / {pages} · {count} results"
   },
   "text": {
+    "filters": "Filters",
     "tenant_directory": "Tenant directory",
     "search_tenants": "Search tenants",
     "tenant_name_or_subdomain": "Tenant name or subdomain",

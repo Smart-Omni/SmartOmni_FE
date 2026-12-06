@@ -36,7 +36,7 @@ async function setup(page) {
 test('Super Admin groups pages into tabs and translates all six sections in four languages', async ({ page }) => {
   await setup(page)
   const cases = [['tenants', 'accounts', 'tenant_directory'], ['users', 'accounts', null], ['tickets', 'operations', 'support_tickets'], ['security', 'operations', 'security_rls_audit_logs'], ['plans', 'configuration', 'subscription_plans_feature_flags'], ['ai-models', 'configuration', 'ai_model_versions']]
-  for (const [route, group, heading] of cases) {
+  for (const [route, group] of cases) {
     await page.goto('/admin/' + route)
     await expect(page.getByRole('heading', { name: en.groups[group], level: 1 })).toBeVisible()
     await expect(page.getByRole('table')).toBeVisible()
@@ -50,7 +50,7 @@ test('Super Admin groups pages into tabs and translates all six sections in four
       await page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語' }).click()
       await page.getByRole('option', { name: label, exact: true }).click()
       await expect(page.getByRole('heading', { name: dictionaries[lang].groups[group], level: 1 })).toBeVisible()
-      if (heading) await expect(page.getByRole('heading', { name: dictionaries[lang].text[heading], exact: true })).toBeVisible()
+      await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(0)
       await expect(page.locator('main')).not.toContainText(/admin\.(?:text|codes|messages)\./)
     }
   }
@@ -74,6 +74,17 @@ test('Super Admin sidebar collapses and opens on mobile without overflowing', as
   await expect(page).toHaveURL(/\/admin\/plans$/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await page.screenshot({ path: 'artifacts/super-admin-mobile.png', fullPage: true })
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.route('**/api/v1/users?**', route => route.fulfill({ json: { success: true, data: { content: [], totalPages: 1, totalElements: 0 } } }))
+  await page.goto('/admin/users')
+  const empty = page.getByRole('status', { name: '' }).filter({ hasText: 'No users match' })
+  await expect(empty).toBeVisible()
+  await expect(empty).toHaveCSS('text-align', 'center')
+  const footer = page.getByRole('main').locator('footer')
+  const footerBox = await footer.boundingBox()
+  const panelBox = await footer.locator('..').boundingBox()
+  expect(Math.abs(footerBox.y + footerBox.height - panelBox.y - panelBox.height)).toBeLessThan(2)
+  await page.screenshot({ path: 'artifacts/super-admin-empty.png', fullPage: true })
 })
 
 test('translated admin controls preserve status, lock and review API contracts', async ({ page }) => {
