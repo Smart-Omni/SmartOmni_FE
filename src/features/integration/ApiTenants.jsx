@@ -1,3 +1,7 @@
+import { Pagination } from '@/shared/ui/pagination'
+import { t as adminT, useI18n, getLocale } from '@/shared/i18n'
+import { adminCode } from './adminLabels'
+import adminStyles from './AdminWorkspace.module.css'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { Button } from '@/shared/ui/button'
@@ -17,27 +21,29 @@ const initialFilters = {
   sort: 'createdAt,desc',
 }
 
-const numberFormat = new Intl.NumberFormat('vi-VN')
+
 
 function formatCount(value) {
-  return value === null || value === undefined ? '—' : numberFormat.format(Number(value))
+  return value === null || value === undefined ? '—' : new Intl.NumberFormat(getLocale()).format(Number(value))
 }
 
 function formatStorageMb(value) {
   if (value === null || value === undefined) return '—'
   const amount = Number(value)
   if (Number.isNaN(amount)) return '—'
-  return `${amount.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} MB`
+  return `${amount.toLocaleString(getLocale(), { maximumFractionDigits: 2 })} MB`
 }
 
 export default function ApiTenants({ session }) {
+  useI18n()
   // Keep hooks inside the authorized component, so opening a URL never fetches privileged data.
   return session?.role === 'SUPER_ADMIN'
     ? <TenantDirectory />
-    : <OwnerPanel title="Super Admin access required"><p>Your account does not have permission to manage tenants.</p></OwnerPanel>
+    : <OwnerPanel title={adminT('admin.text.super_admin_access_required')}><p>{adminT('admin.text.your_account_does_not_have_permission_to_manage_tenants')}</p></OwnerPanel>
 }
 
 function TenantDirectory() {
+  useI18n()
   const [filters, setFilters] = useState(initialFilters)
   const [query, setQuery] = useState(initialFilters)
   const [page, setPage] = useState(0)
@@ -71,63 +77,55 @@ function TenantDirectory() {
   }
 
   return <>
-    <OwnerPanel title="Tenant directory">
+    <OwnerPanel title={adminT('admin.text.tenant_directory')}>
       <form className={styles.filters} onSubmit={handleSearch}>
-        <label className={styles.field}>
-          Search tenants
-          <input
+        <label className={styles.field}>{adminT('admin.text.search_tenants')}<input
             type="search"
             value={filters.keyword}
             onChange={event => setFilters(current => ({ ...current, keyword: event.target.value }))}
-            placeholder="Tenant name or subdomain"
+            placeholder={adminT('admin.text.tenant_name_or_subdomain')}
           />
         </label>
-        <label className={styles.field}>
-          Status
-          <select
+        <label className={styles.field}>{adminT('admin.text.status')}<select
             value={filters.status}
             onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
           >
-            <option value="">All statuses</option>
-            <option value="ACTIVE">ACTIVE</option>
-            <option value="LOCKED">LOCKED</option>
+            <option value="">{adminT('admin.text.all_statuses')}</option>
+            <option value="ACTIVE">{adminCode("ACTIVE")}</option>
+            <option value="LOCKED">{adminCode("LOCKED")}</option>
           </select>
         </label>
-        <label className={styles.field}>
-          Plan ID
-          <input
+        <label className={styles.field}>{adminT('admin.text.plan_id')}<input
             type="number"
             min="1"
             step="1"
             value={filters.planId}
             onChange={event => setFilters(current => ({ ...current, planId: event.target.value }))}
-            placeholder="All plans"
+            placeholder={adminT('admin.text.all_plans')}
           />
         </label>
-        <label className={styles.field}>
-          Sort
-          <select
+        <label className={styles.field}>{adminT('admin.text.sort')}<select
             value={filters.sort}
             onChange={event => setFilters(current => ({ ...current, sort: event.target.value }))}
           >
-            <option value="createdAt,desc">Created date (newest)</option>
-            <option value="createdAt,asc">Created date (oldest)</option>
-            <option value="name,asc">Name (A–Z)</option>
-            <option value="name,desc">Name (Z–A)</option>
-            <option value="status,asc">Status</option>
+            <option value="createdAt,desc">{adminT('admin.text.created_date_newest')}</option>
+            <option value="createdAt,asc">{adminT('admin.text.created_date_oldest')}</option>
+            <option value="name,asc">{adminT('admin.text.name_a_z')}</option>
+            <option value="name,desc">{adminT('admin.text.name_z_a')}</option>
+            <option value="status,asc">{adminT('admin.text.status')}</option>
           </select>
         </label>
-        <Button type="submit">Search</Button>
-        <Button type="button" variant="secondary" onClick={handleReset}>Reset</Button>
-        <Button type="button" variant="outline" onClick={resource.reload}>Refresh tenants</Button>
+        <Button type="submit">{adminT('admin.text.search')}</Button>
+        <Button type="button" variant="secondary" onClick={handleReset}>{adminT('admin.text.reset')}</Button>
+        <Button type="button" variant="outline" onClick={resource.reload}>{adminT('admin.text.refresh_tenants')}</Button>
       </form>
 
       <ResourceState resource={resource} />
 
       {resource.data && <>
         <DataTable
-          label="Tenant directory"
-          headings={['Tenant', 'Subdomain & Plan', 'Usage', 'Status & Lock info', 'Created at', 'Actions']}
+          label={adminT('admin.text.tenant_directory')}
+          headings={[adminT('admin.text.tenant'), adminT('admin.text.subdomain_plan'), adminT('admin.text.usage'), adminT('admin.text.status_lock_info'), adminT('admin.text.created_at'), adminT('admin.text.actions')]}
         >
           {rows.map(tenant => {
             const name = tenant.name || tenant.companyName || '—'
@@ -144,24 +142,23 @@ function TenantDirectory() {
             return <tr key={tenant.id}>
               <td>
                 <strong>{name}</strong>
-                <p className={styles.note}>ID: {tenant.id}</p>
+                <p className={styles.note}>{adminT('admin.text.id')}{' '}{tenant.id}</p>
               </td>
               <td>
                 {tenant.subdomain && validSubdomain(tenant.subdomain)
                   ? <a href={storefrontUrl(tenant.subdomain)} target="_blank" rel="noreferrer"><code>{tenantDisplayHost(tenant.subdomain)}</code></a>
                   : <code>{tenant.subdomain || '—'}</code>}
-                <p className={styles.note}>Plan: {planName}</p>
+                <p className={styles.note}>{adminT('admin.text.plan')}{' '}{planName}</p>
               </td>
               <td>
-                <div>SKUs: <strong>{formatCount(skuCount)}</strong> · Orders: <strong>{formatCount(orderCount)}</strong></div>
-                <p className={styles.note}>
-                  Channels: {formatCount(marketplaceCount)} · Storage: {formatStorageMb(storageUsedMb)}
+                <div>{adminT('admin.text.skus')}{' '}<strong>{formatCount(skuCount)}</strong>{' '}{adminT('admin.text.orders')}{' '}<strong>{formatCount(orderCount)}</strong></div>
+                <p className={styles.note}>{adminT('admin.text.channels')}{' '}{formatCount(marketplaceCount)}{' '}{adminT('admin.text.storage')}{' '}{formatStorageMb(storageUsedMb)}
                 </p>
               </td>
               <td>
-                <StatusBadge status={tenant.status}>{tenant.status || '—'}</StatusBadge>
-                {lockedReason && <p className={styles.note}>Reason: {lockedReason}</p>}
-                {lockedAt && <p className={styles.note}>Locked at: {dateTime(lockedAt)}</p>}
+                <StatusBadge status={tenant.status}>{adminCode(tenant.status)}</StatusBadge>
+                {lockedReason && <p className={styles.note}>{adminT('admin.text.reason')}{' '}{lockedReason}</p>}
+                {lockedAt && <p className={styles.note}>{adminT('admin.text.locked_at')}{' '}{dateTime(lockedAt)}</p>}
               </td>
               <td style={{ whiteSpace: 'nowrap' }}>{dateTime(createdAt)}</td>
               <td>
@@ -172,30 +169,24 @@ function TenantDirectory() {
                     onClick={() => action.run(
                       async () => {
                         const active = await tenantApi.status(tenant.id)
-                        if (typeof active !== 'boolean') throw new Error('Could not determine tenant status.')
+                        if (typeof active !== 'boolean') throw new Error(adminT('admin.text.could_not_determine_tenant_status'))
                         return active
                       },
-                      active => `${name}: ${active ? 'active' : 'inactive'}.`,
+                      active => adminT('admin.messages.statusChecked', { name, status: adminCode(active ? 'ACTIVE' : 'INACTIVE') }),
                     )}
-                  >
-                    Check status
-                  </Button>
+                  >{adminT('admin.text.check_status')}</Button>
                   {isLocked
-                    ? <Button variant="outline" onClick={() => setPending({ tenant, unlock: true })}>Unlock tenant</Button>
-                    : <Button variant="destructive" onClick={() => setPending({ tenant, unlock: false })}>Lock tenant</Button>}
+                    ? <Button variant="outline" onClick={() => setPending({ tenant, unlock: true })}>{adminT('admin.text.unlock_tenant')}</Button>
+                    : <Button variant="destructive" onClick={() => setPending({ tenant, unlock: false })}>{adminT('admin.text.lock_tenant')}</Button>}
                 </div>
               </td>
             </tr>
           })}
         </DataTable>
 
-        {!rows.length && <p>No tenants match your search.</p>}
+        {!rows.length && <p>{adminT('admin.text.no_tenants_match_your_search')}</p>}
 
-        <div className={styles.actions} style={{ marginTop: 16 }}>
-          <Button variant="secondary" disabled={page === 0} onClick={() => setPage(current => current - 1)}>Previous page</Button>
-          <span>Page {page + 1} of {Math.max(1, totalPages)} · {totalElements} tenants</span>
-          <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => setPage(current => current + 1)}>Next page</Button>
-        </div>
+        <footer className={adminStyles.pagination}><span>{adminT('admin.messages.pagination', { page: page + 1, pages: Math.max(1, totalPages), count: totalElements })}</span><Pagination page={page + 1} pageCount={Math.max(1, totalPages)} onPageChange={value => setPage(value - 1)} label={adminT('orders.common.pagination')} previousLabel={adminT('orders.common.previousPage')} nextLabel={adminT('orders.common.nextPage')} pageLabel={value => adminT('orders.common.pageNumber', { page: value })} /></footer>
       </>}
 
       <Feedback value={action.feedback} />
@@ -213,6 +204,7 @@ function TenantDirectory() {
 }
 
 function TenantAccessDialog({ tenant, unlock, close, reload }) {
+  useI18n()
   const [reason, setReason] = useState('')
   const action = useApiAction()
   const displayName = tenant.name || tenant.companyName || tenant.subdomain
@@ -221,10 +213,10 @@ function TenantAccessDialog({ tenant, unlock, close, reload }) {
     event.preventDefault()
     action.run(
       async () => {
-        if (!unlock && !reason.trim()) throw new Error('Please enter a reason before locking this tenant.')
+        if (!unlock && !reason.trim()) throw new Error(adminT('admin.text.please_enter_a_reason_before_locking_this_tenant'))
         return unlock ? tenantApi.unlock(tenant.id) : tenantApi.lock(tenant.id, reason.trim())
       },
-      unlock ? 'Tenant unlocked.' : 'Tenant locked and active sessions revoked.',
+      unlock ? adminT('admin.text.tenant_unlocked') : adminT('admin.text.tenant_locked_and_active_sessions_revoked'),
       () => {
         reload()
         close()
@@ -233,12 +225,12 @@ function TenantAccessDialog({ tenant, unlock, close, reload }) {
   }
 
   return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-    <DialogContent className={styles.dialog}>
-      <DialogTitle>{unlock ? 'Unlock' : 'Lock'} tenant {displayName}?</DialogTitle>
+    <DialogContent className={`${styles.dialog} ${adminStyles.dialog}`}>
+      <DialogTitle>{adminT(unlock ? 'portal.tenants.unlockDialogTitle' : 'portal.tenants.lockDialogTitle', { name: displayName })}</DialogTitle>
       <DialogDescription>
         {unlock
-          ? 'Restore access to this tenant workspace and allow its users to sign in again.'
-          : 'Khóa Tenant này sẽ tạm dừng toàn bộ hoạt động của cửa hàng. Vui lòng nhập lý do trước khi xác nhận.'}
+          ? adminT('admin.text.restore_access_to_this_tenant_workspace_and_allow_its_users_to_sign_in_again')
+          : adminT('admin.text.locking_this_store_suspends_its_operations_enter_a_reason_to_confirm')}
       </DialogDescription>
       {!unlock && (
         <div
@@ -253,28 +245,25 @@ function TenantAccessDialog({ tenant, unlock, close, reload }) {
             lineHeight: 1.5,
           }}
         >
-          <strong>Cảnh báo thu hồi phiên tự động (TOKEN_REVOKED):</strong> Việc khóa Tenant sẽ tự động thu hồi toàn bộ phiên đăng nhập hiện tại (<code>TOKEN_REVOKED</code>) của tất cả người dùng thuộc cửa hàng <strong>{displayName}</strong> và buộc họ đăng xuất ngay lập tức.
-        </div>
+          <strong>{adminT('admin.text.session_revocation_warning_token_revoked')}</strong>{adminT('admin.text.locking_this_store_revokes_all_active_sessions')}<code>{adminT('admin.text.token_revoked')}</code>{adminT('admin.text.for_every_user_in_this_store')}{' '}<strong>{displayName}</strong>{adminT('admin.text.and_signs_them_out_immediately')}</div>
       )}
       <form className={styles.form} onSubmit={submit}>
         <fieldset disabled={action.busy} className={styles.form} style={{ border: 0, padding: 0, margin: 0 }}>
           {!unlock && (
-            <label className={styles.field}>
-              Lock reason
-              <textarea
+            <label className={styles.field}>{adminT('admin.text.lock_reason')}<textarea
                 required
                 maxLength={500}
                 value={reason}
                 onChange={event => setReason(event.target.value)}
-                placeholder="Nhập lý do khóa tenant (ví dụ: vi phạm bảo mật, quá hạn thanh toán...)"
+                placeholder={adminT('admin.text.enter_a_reason_for_locking_the_store')}
               />
             </label>
           )}
           <Feedback value={action.feedback} />
           <div className={styles.actions}>
-            <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={close}>{adminT('admin.text.cancel')}</Button>
             <Button type="submit" variant={unlock ? 'default' : 'destructive'}>
-              {action.busy ? 'Saving…' : unlock ? 'Confirm unlock' : 'Confirm lock'}
+              {action.busy ? adminT('admin.text.saving') : unlock ? adminT('admin.text.confirm_unlock') : adminT('admin.text.confirm_lock')}
             </Button>
           </div>
         </fieldset>

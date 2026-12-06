@@ -1,3 +1,7 @@
+import { Pagination } from '@/shared/ui/pagination'
+import { t as adminT, useI18n } from '@/shared/i18n'
+import { adminCode } from './adminLabels'
+import adminStyles from './AdminWorkspace.module.css'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { Button } from '@/shared/ui/button'
@@ -40,13 +44,15 @@ function normalizeTicket(item) {
 }
 
 export default function ApiSupportTickets({ session }) {
+  useI18n()
   // Keep hooks inside the authorized component, so opening a URL never fetches privileged data.
   return session?.role === 'SUPER_ADMIN'
     ? <SupportTicketDirectory />
-    : <OwnerPanel title="Super Admin access required"><p>Your account does not have permission to manage support tickets.</p></OwnerPanel>
+    : <OwnerPanel title={adminT('admin.text.super_admin_access_required')}><p>{adminT('admin.text.your_account_does_not_have_permission_to_manage_support_tickets')}</p></OwnerPanel>
 }
 
 function SupportTicketDirectory() {
+  useI18n()
   const [filters, setFilters] = useState(initialFilters)
   const [query, setQuery] = useState(initialFilters)
   const [page, setPage] = useState(0)
@@ -81,76 +87,66 @@ function SupportTicketDirectory() {
   }
 
   return <>
-    <OwnerPanel title="Support tickets">
+    <OwnerPanel title={adminT('admin.text.support_tickets')}>
       <form className={styles.filters} onSubmit={handleSearch}>
-        <label className={styles.field}>
-          Status
-          <select
+        <label className={styles.field}>{adminT('admin.text.status')}<select
             value={filters.status}
             onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
           >
-            <option value="">All statuses</option>
-            {TICKET_STATUSES.map(status => <option key={status} value={status}>{status}</option>)}
+            <option value="">{adminT('admin.text.all_statuses')}</option>
+            {TICKET_STATUSES.map(status => <option key={status} value={status}>{adminCode(status)}</option>)}
           </select>
         </label>
-        <label className={styles.field}>
-          Tenant ID
-          <input
+        <label className={styles.field}>{adminT('admin.text.tenant_id')}<input
             type="text"
             value={filters.tenantId}
             onChange={event => setFilters(current => ({ ...current, tenantId: event.target.value }))}
-            placeholder="Filter by tenant ID"
+            placeholder={adminT('admin.text.filter_by_tenant_id')}
           />
         </label>
-        <label className={styles.field}>
-          Assigned to
-          <input
+        <label className={styles.field}>{adminT('admin.text.assigned_to')}<input
             type="text"
             value={filters.assignedTo}
             onChange={event => setFilters(current => ({ ...current, assignedTo: event.target.value }))}
-            placeholder="Assignee ID"
+            placeholder={adminT('admin.text.assignee_id')}
           />
         </label>
-        <label className={styles.field}>
-          Security related
-          <select
+        <label className={styles.field}>{adminT('admin.text.security_related')}<select
             value={filters.isSecurityRelated}
             onChange={event => setFilters(current => ({ ...current, isSecurityRelated: event.target.value }))}
           >
-            <option value="">All tickets</option>
-            <option value="true">Security related only</option>
-            <option value="false">Non-security only</option>
+            <option value="">{adminT('admin.text.all_tickets')}</option>
+            <option value="true">{adminT('admin.text.security_related_only')}</option>
+            <option value="false">{adminT('admin.text.non_security_only')}</option>
           </select>
         </label>
-        <label className={styles.field}>
-          Sort
-          <select
+        <label className={styles.field}>{adminT('admin.text.sort')}<select
             value={filters.sort}
             onChange={event => setFilters(current => ({ ...current, sort: event.target.value }))}
           >
-            <option value="createdAt,desc">Created at (newest)</option>
-            <option value="createdAt,asc">Created at (oldest)</option>
-            <option value="slaDueAt,asc">SLA due (earliest)</option>
-            <option value="priority,desc">Priority</option>
+            <option value="createdAt,desc">{adminT('admin.text.created_at_newest')}</option>
+            <option value="createdAt,asc">{adminT('admin.text.created_at_oldest')}</option>
+            <option value="slaDueAt,asc">{adminT('admin.text.sla_due_earliest')}</option>
+            <option value="priority,desc">{adminT('admin.text.priority')}</option>
           </select>
         </label>
-        <Button type="submit">Search</Button>
-        <Button type="button" variant="secondary" onClick={handleReset}>Reset</Button>
-        <Button type="button" variant="outline" onClick={resource.reload}>Refresh tickets</Button>
+        <Button type="submit">{adminT('admin.text.search')}</Button>
+        <Button type="button" variant="secondary" onClick={handleReset}>{adminT('admin.text.reset')}</Button>
+        <Button type="button" variant="outline" onClick={resource.reload}>{adminT('admin.text.refresh_tickets')}</Button>
       </form>
 
       <ResourceState resource={resource} />
 
       {resource.data && <>
         <DataTable
-          label="Support tickets"
+          label={adminT('admin.text.support_tickets')}
           headings={[
-            'Ticket & Tenant',
-            'Subject & Description',
-            'Priority & Status',
-            'Security & Assignment',
-            'SLA & Timeline',
-            'Actions',
+            adminT('admin.text.ticket_tenant'),
+            adminT('admin.text.subject_description'),
+            adminT('admin.text.priority_status'),
+            adminT('admin.text.security_assignment'),
+            adminT('admin.text.sla_timeline'),
+            adminT('admin.text.actions'),
           ]}
         >
           {rows.map(ticket => <tr
@@ -160,46 +156,44 @@ function SupportTicketDirectory() {
             <td>
               <strong>#{ticket.id}</strong>
               <div>{ticket.tenantName || '—'}</div>
-              <p className={styles.note}>Tenant ID: {ticket.tenantId ?? '—'}</p>
+              <p className={styles.note}>{adminT('admin.text.tenant_id')}{' '}{ticket.tenantId ?? '—'}</p>
             </td>
             <td>
               <strong>{ticket.subject || '—'}</strong>
               <p className={styles.note}>{ticket.description || '—'}</p>
               {ticket.resolutionNote && (
-                <p className={styles.note}><strong>Resolution:</strong> {ticket.resolutionNote}</p>
+                <p className={styles.note}><strong>{adminT('admin.text.resolution')}</strong> {ticket.resolutionNote}</p>
               )}
             </td>
             <td>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
                 <StatusBadge tone={['URGENT', 'CRITICAL', 'HIGH'].includes(ticket.priority) ? 'error' : 'warning'}>
-                  {ticket.priority || '—'}
+                  {adminCode(ticket.priority)}
                 </StatusBadge>
                 <StatusBadge status={ticket.status}>
-                  {ticket.status || 'OPEN'}
+                  {adminCode(ticket.status || 'OPEN')}
                 </StatusBadge>
               </div>
               {ticket.overdue && (
-                <StatusBadge tone="error">OVERDUE SLA</StatusBadge>
+                <StatusBadge tone="error">{adminT('admin.text.overdue_sla')}</StatusBadge>
               )}
             </td>
             <td>
-              <div>Assigned to: <strong>{ticket.assignedTo ?? 'Unassigned'}</strong></div>
-              <p className={styles.note}>
-                Security related:{' '}
+              <div>{adminT('admin.text.assigned_to')}{' '}<strong>{ticket.assignedTo ?? adminCode('UNASSIGNED')}</strong></div>
+              <p className={styles.note}>{adminT('admin.text.security_related')}{' '}
                 <strong style={{ color: ticket.isSecurityRelated ? '#dc2626' : undefined }}>
-                  {ticket.isSecurityRelated ? 'Yes' : 'No'}
+                  {ticket.isSecurityRelated ? adminT('admin.text.yes') : adminT('admin.text.no')}
                 </strong>
               </p>
               {ticket.securityAuditLogId !== null && (
-                <p className={styles.note}>Audit Log ID: #{ticket.securityAuditLogId}</p>
+                <p className={styles.note}>{adminT('admin.text.audit_log_id')}{' '}{ticket.securityAuditLogId}</p>
               )}
             </td>
             <td>
-              <div style={{ color: ticket.overdue ? '#b91c1c' : undefined, fontWeight: ticket.overdue ? 600 : 400 }}>
-                SLA due: {dateTime(ticket.slaDueAt)}
+              <div style={{ color: ticket.overdue ? '#b91c1c' : undefined, fontWeight: ticket.overdue ? 600 : 400 }}>{adminT('admin.text.sla_due')}{' '}{dateTime(ticket.slaDueAt)}
               </div>
-              <p className={styles.note}>Created: {dateTime(ticket.createdAt)}</p>
-              {ticket.resolvedAt && <p className={styles.note}>Resolved: {dateTime(ticket.resolvedAt)}</p>}
+              <p className={styles.note}>{adminT('admin.text.created')}{' '}{dateTime(ticket.createdAt)}</p>
+              {ticket.resolvedAt && <p className={styles.note}>{adminT('admin.text.resolved')}{' '}{dateTime(ticket.resolvedAt)}</p>}
             </td>
             <td>
               <div className={styles.actions}>
@@ -208,31 +202,23 @@ function SupportTicketDirectory() {
                   disabled={action.busy}
                   onClick={() => action.run(
                     () => supportTicketsApi.assign(ticket.id),
-                    `Đã nhận xử lý phiếu #${ticket.id}.`,
+                    adminT('admin.messages.assigned', { id: ticket.id }),
                     () => resource.reload(),
                   )}
-                >
-                  Nhận xử lý (Assign to me)
-                </Button>
+                >{adminT('admin.text.assign_to_me')}</Button>
                 <Button
                   variant="outline"
                   disabled={action.busy}
                   onClick={() => setSelected(ticket)}
-                >
-                  Cập nhật trạng thái
-                </Button>
+                >{adminT('admin.text.update_status')}</Button>
               </div>
             </td>
           </tr>)}
         </DataTable>
 
-        {!rows.length && <p>No support tickets match your filters.</p>}
+        {!rows.length && <p>{adminT('admin.text.no_support_tickets_match_your_filters')}</p>}
 
-        <div className={styles.actions} style={{ marginTop: 16 }}>
-          <Button variant="secondary" disabled={page === 0} onClick={() => setPage(current => current - 1)}>Previous page</Button>
-          <span>Page {page + 1} of {Math.max(1, totalPages)} · {totalElements} tickets</span>
-          <Button variant="secondary" disabled={page + 1 >= totalPages} onClick={() => setPage(current => current + 1)}>Next page</Button>
-        </div>
+        <footer className={adminStyles.pagination}><span>{adminT('admin.messages.pagination', { page: page + 1, pages: Math.max(1, totalPages), count: totalElements })}</span><Pagination page={page + 1} pageCount={Math.max(1, totalPages)} onPageChange={value => setPage(value - 1)} label={adminT('orders.common.pagination')} previousLabel={adminT('orders.common.previousPage')} nextLabel={adminT('orders.common.nextPage')} pageLabel={value => adminT('orders.common.pageNumber', { page: value })} /></footer>
       </>}
 
       <Feedback value={action.feedback} />
@@ -250,6 +236,7 @@ function SupportTicketDirectory() {
 }
 
 function TicketStatusDialog({ ticket, close, reload }) {
+  useI18n()
   const [status, setStatus] = useState(
     ticket.status === 'RESOLVED' ? 'RESOLVED' : 'IN_PROGRESS',
   )
@@ -271,7 +258,7 @@ function TicketStatusDialog({ ticket, close, reload }) {
         isSecurityRelated,
         securityAuditLogId: isSecurityRelated ? securityAuditLogId.trim() : undefined,
       }),
-      `Phiếu hỗ trợ #${ticket.id} đã cập nhật sang ${status}.`,
+      adminT('admin.messages.ticketUpdated', { id: ticket.id, status: adminCode(status) }),
       () => {
         reload()
         close()
@@ -280,47 +267,41 @@ function TicketStatusDialog({ ticket, close, reload }) {
   }
 
   return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-    <DialogContent className={styles.dialog}>
-      <DialogTitle>Cập nhật trạng thái phiếu #{ticket.id}</DialogTitle>
-      <DialogDescription>
-        Chuyển trạng thái xử lý, ghi chú kết quả giải quyết và liên kết nhật ký bảo mật (nếu có).
-      </DialogDescription>
+    <DialogContent className={`${styles.dialog} ${adminStyles.dialog}`}>
+      <DialogTitle>{adminT('admin.text.update_ticket')}{' '}{ticket.id}</DialogTitle>
+      <DialogDescription>{adminT('admin.text.update_the_status_resolution_notes_and_linked_security_log')}</DialogDescription>
       <dl className={styles.details}>
         <div>
-          <dt>Tenant</dt>
-          <dd>{ticket.tenantName || '—'} (ID: {ticket.tenantId ?? '—'})</dd>
+          <dt>{adminT('admin.text.tenant')}</dt>
+          <dd>{ticket.tenantName || '—'}{adminT('admin.text.id')}{' '}{ticket.tenantId ?? '—'})</dd>
         </div>
         <div>
-          <dt>Subject</dt>
+          <dt>{adminT('admin.text.subject')}</dt>
           <dd>{ticket.subject || '—'}</dd>
         </div>
         <div>
-          <dt>SLA due</dt>
+          <dt>{adminT('admin.text.sla_due')}</dt>
           <dd style={ticket.overdue ? { color: '#dc2626', fontWeight: 600 } : undefined}>
-            {dateTime(ticket.slaDueAt)}{ticket.overdue ? ' (OVERDUE)' : ''}
+            {dateTime(ticket.slaDueAt)}{ticket.overdue ? adminT('admin.text.overdue') : ''}
           </dd>
         </div>
       </dl>
       <form className={styles.form} onSubmit={submit}>
         <fieldset disabled={action.busy} className={styles.form} style={{ border: 0, padding: 0, margin: 0 }}>
-          <label className={styles.field}>
-            Trạng thái mới
-            <select
+          <label className={styles.field}>{adminT('admin.text.new_status')}<select
               required
               value={status}
               onChange={event => setStatus(event.target.value)}
             >
-              <option value="IN_PROGRESS">IN_PROGRESS</option>
-              <option value="RESOLVED">RESOLVED</option>
+              <option value="IN_PROGRESS">{adminCode("IN_PROGRESS")}</option>
+              <option value="RESOLVED">{adminCode("RESOLVED")}</option>
             </select>
           </label>
-          <label className={styles.field}>
-            Ghi chú xử lý (resolutionNote)
-            <textarea
+          <label className={styles.field}>{adminT('admin.text.resolution_note')}<textarea
               maxLength={2000}
               value={resolutionNote}
               onChange={event => setResolutionNote(event.target.value)}
-              placeholder="Nhập phương án hoặc kết quả xử lý cho phiếu hỗ trợ..."
+              placeholder={adminT('admin.text.enter_a_resolution_or_handling_notes')}
             />
           </label>
           <label className={styles.field}>
@@ -328,26 +309,22 @@ function TicketStatusDialog({ ticket, close, reload }) {
               type="checkbox"
               checked={isSecurityRelated}
               onChange={event => setIsSecurityRelated(event.target.checked)}
-            />
-            Liên quan đến bảo mật (isSecurityRelated)
-          </label>
+            />{adminT('admin.text.security_related')}</label>
           {isSecurityRelated && (
-            <label className={styles.field}>
-              Security Audit Log ID (tùy chọn)
-              <input
+            <label className={styles.field}>{adminT('admin.text.security_audit_log_id_optional')}<input
                 type="number"
                 min="1"
                 step="1"
                 value={securityAuditLogId}
                 onChange={event => setSecurityAuditLogId(event.target.value)}
-                placeholder="Nhập ID bản ghi Security Audit liên quan"
+                placeholder={adminT('admin.text.enter_a_related_security_audit_log_id')}
               />
             </label>
           )}
           <Feedback value={action.feedback} />
           <div className={styles.actions}>
-            <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
-            <Button type="submit">{action.busy ? 'Saving…' : 'Confirm update'}</Button>
+            <Button type="button" variant="secondary" onClick={close}>{adminT('admin.text.cancel')}</Button>
+            <Button type="submit">{action.busy ? adminT('admin.text.saving') : adminT('admin.text.confirm_update')}</Button>
           </div>
         </fieldset>
       </form>

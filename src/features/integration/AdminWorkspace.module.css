@@ -1,0 +1,26 @@
+.workspace { flex: 1; width: 100%; min-width: 0; background: var(--color-background); border: 1px solid var(--color-border); }
+.header { padding: 24px 24px 0; border-bottom: 1px solid var(--color-border); }
+.header h1 { margin: 0 0 20px; font-size: 24px; font-weight: 600; letter-spacing: -.035em; }
+.tabs { display: flex; flex-wrap: wrap; gap: 24px; }
+.tabs a { min-height: 44px; display: inline-flex; align-items: center; padding-block: 12px; border-bottom: 2px solid transparent; color: var(--color-muted-foreground); font-size: 13px; }
+.tabs a[aria-current='page'] { font-weight: 600; color: var(--color-foreground); border-bottom-color: var(--color-foreground); }
+.tabs a:hover { color: var(--color-foreground); }
+.content { padding: 24px; min-width: 0; }
+.content > section { padding: 0; border: 0; border-radius: 0; }
+.content h2 { font-size: 16px; font-weight: 500; }
+.content form { gap: 16px; }
+.content label { font-size: 12px; }
+.content :is(input, select), .dialog :is(input, select, textarea) { min-height: 40px; font-size: 13px; }
+:root .content select, :root .dialog select { border-radius: 999px !important; }
+:root .content input:not([type='checkbox']), :root .dialog :is(input:not([type='checkbox']), textarea) { border: 0; border-bottom: 1px solid var(--color-input); border-radius: 0 !important; background: transparent; padding-inline: 0; box-shadow: none; }
+.content table th { background: transparent; }
+.content table td { vertical-align: middle; }
+.workspace .content table:has(th:nth-child(6)) { min-width: 960px; }
+.workspace .content table td { overflow-wrap: break-word; }
+.content table p { margin-block: 4px; }
+.content button { box-shadow: none; }
+.content table button { font-size: 12px; }
+.dialog.dialog { border-radius: 0; max-height: calc(100dvh - 32px); overflow-y: auto; }
+.pagination { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--color-border); }
+.pagination > span { color: var(--color-muted-foreground); font-size: 12px; }
+@media(max-width: 700px) { .header { padding: 20px 16px 0; } .content { padding: 20px 16px; } .header h1 { font-size: 21px; } .tabs { gap: 18px; } .content :is(input, select), .dialog :is(input, select, textarea) { font-size: 16px; } }

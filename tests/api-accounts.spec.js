@@ -184,9 +184,9 @@ test('user list sends filters and reads snake_case pagination', async ({ page })
     if (path === '/api/v1/users') { queries.push(Object.fromEntries(new URL(route.request().url()).searchParams)); await ok(route, { content: [user], total_pages: 2, total_elements: 11 }); return true }
     return false
   }, 'SUPER_ADMIN')
-  await login(page); await page.getByRole('link', { name: 'User accounts', exact: true }).click()
+  await login(page); await page.getByRole('main').getByRole('link', { name: 'User accounts', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/users$/)
-  await expect(page.getByText('Page 1 of 2 · 11 users')).toBeVisible()
+  await expect(page.getByText('Page 1 / 2 · 11 results')).toBeVisible()
   await page.getByRole('button', { name: 'Next page' }).click()
   await expect.poll(() => queries.some(query => query.page === '1')).toBe(true)
   await page.getByLabel('Search users').fill('manager')
@@ -203,7 +203,7 @@ test('Super Admin can create, edit, change status and assign roles in Accounts',
     if (path.startsWith('/api/v1/users') && route.request().method() !== 'GET') { calls.push({ path, method: route.request().method(), body: route.request().postDataJSON() }); await ok(route, user); return true }
     return false
   }, 'SUPER_ADMIN')
-  await login(page); await page.getByRole('link', { name: 'User accounts', exact: true }).click()
+  await login(page); await page.getByRole('main').getByRole('link', { name: 'User accounts', exact: true }).click()
   await page.getByRole('button', { name: 'Create user', exact: true }).click()
   let dialog = page.getByRole('dialog')
   await dialog.getByLabel('Email address').fill('new@example.test')

@@ -1,3 +1,6 @@
+import { t as adminT, useI18n, getLocale } from '@/shared/i18n'
+import { adminCode } from './adminLabels'
+import adminStyles from './AdminWorkspace.module.css'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useState } from 'react'
 import { Button } from '@/shared/ui/button'
@@ -10,17 +13,17 @@ import { dateTime, money, useApiAction } from './apiHelpers'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 
 const STANDARD_FLAGS = [
-  ['ai_features', 'AI Features (ai_features)'],
-  ['demand_forecasting', 'Demand Forecasting (demand_forecasting)'],
-  ['recommendation_engine', 'Recommendation Engine (recommendation_engine)'],
-  ['priority_support', 'Priority Support (priority_support)'],
+  ['ai_features', "admin.text.ai_features_ai_features"],
+  ['demand_forecasting', "admin.text.demand_forecasting_demand_forecasting"],
+  ['recommendation_engine', "admin.text.recommendation_engine_recommendation_engine"],
+  ['priority_support', "admin.text.priority_support_priority_support"],
 ]
 
 const STANDARD_FLAG_KEYS = new Set(STANDARD_FLAGS.map(([key]) => key))
-const numberFormat = new Intl.NumberFormat('vi-VN')
+
 
 function formatNumber(value) {
-  return value === null || value === undefined ? '—' : numberFormat.format(Number(value))
+  return value === null || value === undefined ? '—' : new Intl.NumberFormat(getLocale()).format(Number(value))
 }
 
 function normalizePlan(item) {
@@ -66,13 +69,15 @@ function buildInitialFlags(existing = {}) {
 }
 
 export default function ApiSubscriptionPlans({ session }) {
+  useI18n()
   // Keep hooks inside the authorized component, so opening a URL never fetches privileged data.
   return session?.role === 'SUPER_ADMIN'
     ? <SubscriptionPlansDirectory />
-    : <OwnerPanel title="Super Admin access required"><p>Your account does not have permission to manage subscription plans.</p></OwnerPanel>
+    : <OwnerPanel title={adminT('admin.text.super_admin_access_required')}><p>{adminT('admin.text.your_account_does_not_have_permission_to_manage_subscription_plans')}</p></OwnerPanel>
 }
 
 function SubscriptionPlansDirectory() {
+  useI18n()
   const [dialog, setDialog] = useState(null)
   const [notice, setNotice] = useState(null)
 
@@ -86,10 +91,10 @@ function SubscriptionPlansDirectory() {
   }
 
   return <>
-    <OwnerPanel title="Subscription plans & feature flags">
+    <OwnerPanel title={adminT('admin.text.subscription_plans_feature_flags')}>
       <div className={styles.actions} style={{ marginBottom: 16 }}>
-        <Button onClick={() => openDialog({ type: 'create' })}>Tạo gói mới</Button>
-        <Button variant="outline" onClick={resource.reload}>Refresh plans</Button>
+        <Button onClick={() => openDialog({ type: 'create' })}>{adminT('admin.text.create_plan')}</Button>
+        <Button variant="outline" onClick={resource.reload}>{adminT('admin.text.refresh_plans')}</Button>
       </div>
 
       <ResourceState resource={resource} />
@@ -97,15 +102,15 @@ function SubscriptionPlansDirectory() {
 
       {resource.data && <>
         <DataTable
-          label="Subscription plans"
+          label={adminT('admin.text.subscription_plans')}
           headings={[
-            'Plan',
-            'Pricing & Interval',
-            'Quotas',
-            'Feature flags',
-            'Status & Tenants',
-            'Updated at',
-            'Actions',
+            adminT('admin.text.plan'),
+            adminT('admin.text.pricing_interval'),
+            adminT('admin.text.quotas'),
+            adminT('admin.text.feature_flags'),
+            adminT('admin.text.status_tenants'),
+            adminT('admin.text.updated_at'),
+            adminT('admin.text.actions'),
           ]}
         >
           {plans.map(plan => {
@@ -113,18 +118,16 @@ function SubscriptionPlansDirectory() {
             return <tr key={plan.id}>
               <td>
                 <strong>{plan.name || '—'}</strong>
-                <p className={styles.note}>ID: {plan.id}</p>
+                <p className={styles.note}>{adminT('admin.text.id')}{' '}{plan.id}</p>
                 {plan.description && <p className={styles.note}>{plan.description}</p>}
               </td>
               <td style={{ whiteSpace: 'nowrap' }}>
                 <strong>{money(plan.price)}</strong>
-                <p className={styles.note}>{plan.billingInterval}</p>
+                <p className={styles.note}>{adminCode(plan.billingInterval)}</p>
               </td>
               <td>
-                <div>SKUs: <strong>{formatNumber(plan.maxSkus)}</strong></div>
-                <p className={styles.note}>
-                  Channels: {formatNumber(plan.maxMarketplaceConnections)} · Storage: {formatNumber(plan.storageLimitMb)} MB
-                </p>
+                <div>{adminT('admin.text.skus')}{' '}<strong>{formatNumber(plan.maxSkus)}</strong></div>
+                <p className={styles.note}>{adminT('admin.text.channels')}{' '}{formatNumber(plan.maxMarketplaceConnections)}{' '}{adminT('admin.text.storage')}{' '}{formatNumber(plan.storageLimitMb)}{adminT('admin.text.mb')}</p>
               </td>
               <td>
                 {flagEntries.length > 0 ? (
@@ -133,32 +136,28 @@ function SubscriptionPlansDirectory() {
                       <StatusBadge key={key} tone={enabled ? 'success' : 'warning'}>{key}: {enabled ? 'ON' : 'OFF'}</StatusBadge>
                     ))}
                   </div>
-                ) : <span className={styles.note}>No feature flags</span>}
+                ) : <span className={styles.note}>{adminT('admin.text.no_feature_flags')}</span>}
               </td>
               <td>
-                <StatusBadge tone={plan.isActive ? 'success' : 'warning'}>{plan.isActive ? 'ACTIVE' : 'INACTIVE'}</StatusBadge>
-                <p className={styles.note}>Affected tenants: {formatNumber(plan.affectedTenantsCount)}</p>
+                <StatusBadge tone={plan.isActive ? 'success' : 'warning'}>{plan.isActive ? adminCode("ACTIVE") : adminCode("INACTIVE")}</StatusBadge>
+                <p className={styles.note}>{adminT('admin.text.affected_tenants')}{' '}{formatNumber(plan.affectedTenantsCount)}</p>
               </td>
               <td style={{ whiteSpace: 'nowrap' }}>{dateTime(plan.updatedAt)}</td>
               <td>
                 <div className={styles.actions}>
-                  <Button variant="outline" onClick={() => openDialog({ type: 'edit', plan })}>
-                    Chỉnh sửa
-                  </Button>
+                  <Button variant="outline" onClick={() => openDialog({ type: 'edit', plan })}>{adminT('admin.text.edit')}</Button>
                   <Button
                     variant="destructive"
                     disabled={!plan.isActive}
                     onClick={() => openDialog({ type: 'deactivate', plan })}
-                  >
-                    Ngừng kích hoạt (Deactivate)
-                  </Button>
+                  >{adminT('admin.text.deactivate')}</Button>
                 </div>
               </td>
             </tr>
           })}
         </DataTable>
 
-        {!plans.length && <p>No subscription plans configured yet.</p>}
+        {!plans.length && <p>{adminT('admin.text.no_subscription_plans_configured_yet')}</p>}
       </>}
     </OwnerPanel>
 
@@ -191,15 +190,16 @@ function SubscriptionPlansDirectory() {
 }
 
 function PlanImpactBanner({ planId }) {
+  useI18n()
   const loader = useCallback(signal => subscriptionPlansAdminApi.impact(planId, signal), [planId])
   const resource = useApiResource(loader)
   const impact = normalizeImpact(resource.data)
 
   if (resource.loading) {
-    return <p role="status" className={styles.note}>Đang kiểm tra mức độ tác động lên các tenant hiện tại…</p>
+    return <p role="status" className={styles.note}>{adminT('admin.text.checking_impact_on_existing_stores')}</p>
   }
   if (resource.error) {
-    return <Feedback value={{ error: true, message: `Không thể tải cảnh báo tác động: ${resource.error}` }} />
+    return <Feedback value={{ error: true, message: adminT('admin.messages.impactFailed', { error: resource.error }) }} />
   }
   if (!impact) return null
 
@@ -215,18 +215,17 @@ function PlanImpactBanner({ planId }) {
       lineHeight: 1.5,
     }}
   >
-    <strong>Cảnh báo tác động gói {impact.planName || `#${impact.planId}`}:</strong>
+    <strong>{adminT('admin.text.plan_impact')}{' '}{impact.planName || `#${impact.planId}`}:</strong>
     <p style={{ margin: '4px 0', color: '#92400e' }}>
-      {impact.warningMessage || 'Thay đổi gói cước có thể ảnh hưởng đến các cửa hàng đang sử dụng gói này.'}
+      {impact.warningMessage || adminT('admin.text.plan_changes_may_affect_stores_using_this_plan')}
     </p>
-    <div>
-      Tenants bị ảnh hưởng: <strong>{formatNumber(impact.affectedTenantsCount)}</strong> ·{' '}
-      AI training jobs đang chạy: <strong>{formatNumber(impact.activeAiTrainingJobsCount)}</strong>
+    <div>{adminT('admin.text.affected_stores')}{' '}<strong>{formatNumber(impact.affectedTenantsCount)}</strong> ·{' '}{adminT('admin.text.active_ai_training_jobs')}{' '}<strong>{formatNumber(impact.activeAiTrainingJobsCount)}</strong>
     </div>
   </div>
 }
 
 function PlanFormDialog({ plan, close, onSaved }) {
+  useI18n()
   const isEdit = Boolean(plan)
   const [draft, setDraft] = useState({
     name: plan?.name || '',
@@ -253,11 +252,11 @@ function PlanFormDialog({ plan, close, onSaved }) {
   function addCustomFlag() {
     const normalized = customKey.trim().toLowerCase()
     if (!/^[a-z][a-z0-9_]{1,63}$/.test(normalized)) {
-      setFlagError('Key flag phải ở dạng snake_case (chỉ gồm a-z, 0-9, _, bắt đầu bằng chữ cái, dài 2–64 ký tự).')
+      setFlagError(adminT('admin.text.use_a_snake_case_key_2_64_characters_starting_with_a_letter_a_z_0_9'))
       return
     }
     if (Object.prototype.hasOwnProperty.call(flags, normalized)) {
-      setFlagError(`Feature flag "${normalized}" đã tồn tại.`)
+      setFlagError(adminT('admin.messages.flagExists', { key: normalized }))
       return
     }
     setFlagError('')
@@ -278,18 +277,18 @@ function PlanFormDialog({ plan, close, onSaved }) {
     action.run(
       async () => {
         const name = draft.name.trim()
-        if (!name) throw new Error('Vui lòng nhập tên gói cước.')
+        if (!name) throw new Error(adminT('admin.text.please_enter_a_plan_name'))
         const price = Number(draft.price)
         const maxSkus = Number(draft.maxSkus)
         const maxMarketplaceConnections = Number(draft.maxMarketplaceConnections)
         const storageLimitMb = Number(draft.storageLimitMb)
-        if (Number.isNaN(price) || price < 0) throw new Error('Giá gói cước phải >= 0.')
-        if (!Number.isInteger(maxSkus) || maxSkus < 0) throw new Error('Max SKUs phải là số nguyên >= 0.')
+        if (Number.isNaN(price) || price < 0) throw new Error(adminT('admin.text.plan_price_must_be_zero_or_greater'))
+        if (!Number.isInteger(maxSkus) || maxSkus < 0) throw new Error(adminT('admin.text.max_skus_must_be_a_non_negative_integer'))
         if (!Number.isInteger(maxMarketplaceConnections) || maxMarketplaceConnections < 0) {
-          throw new Error('Max Marketplace Connections phải là số nguyên >= 0.')
+          throw new Error(adminT('admin.text.max_connections_must_be_a_non_negative_integer'))
         }
         if (!Number.isInteger(storageLimitMb) || storageLimitMb < 0) {
-          throw new Error('Storage limit (MB) phải là số nguyên >= 0.')
+          throw new Error(adminT('admin.text.storage_limit_must_be_a_non_negative_integer'))
         }
         const body = {
           name,
@@ -306,64 +305,46 @@ function PlanFormDialog({ plan, close, onSaved }) {
           ? subscriptionPlansAdminApi.update(plan.id, body)
           : subscriptionPlansAdminApi.create(body)
       },
-      isEdit ? `Đã cập nhật gói cước "${draft.name.trim()}".` : `Đã tạo gói cước "${draft.name.trim()}".`,
-      () => onSaved(isEdit ? `Đã cập nhật gói cước "${draft.name.trim()}".` : `Đã tạo gói cước "${draft.name.trim()}".`),
+      isEdit ? adminT('admin.messages.planUpdated', { name: draft.name.trim() }) : adminT('admin.messages.planCreated', { name: draft.name.trim() }),
+      () => onSaved(isEdit ? adminT('admin.messages.planUpdated', { name: draft.name.trim() }) : adminT('admin.messages.planCreated', { name: draft.name.trim() })),
     )
   }
 
   return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-    <DialogContent className={styles.dialog}>
-      <DialogTitle>{isEdit ? `Chỉnh sửa gói cước: ${plan.name}` : 'Tạo gói cước mới'}</DialogTitle>
-      <DialogDescription>
-        Cấu hình hạn mức tài nguyên, chu kỳ thanh toán và feature flags cho gói cước.
-      </DialogDescription>
+    <DialogContent className={`${styles.dialog} ${adminStyles.dialog}`}>
+      <DialogTitle>{isEdit ? adminT('admin.messages.editPlan', { name: plan.name }) : adminT('admin.text.create_subscription_plan')}</DialogTitle>
+      <DialogDescription>{adminT('admin.text.configure_resource_limits_billing_interval_and_available_features')}</DialogDescription>
 
       {isEdit && <PlanImpactBanner planId={plan.id} />}
 
       <form className={styles.form} onSubmit={submit}>
         <fieldset disabled={action.busy} className={styles.form} style={{ border: 0, padding: 0, margin: 0 }}>
-          <label className={styles.field}>
-            Plan name
-            <input name="name" required maxLength={100} value={draft.name} onChange={updateField} placeholder="Ví dụ: FREE, PRO, ENTERPRISE" />
+          <label className={styles.field}>{adminT('admin.text.plan_name')}<input name="name" required maxLength={100} value={draft.name} onChange={updateField} placeholder={adminT('admin.text.e_g_free_pro_enterprise')} />
           </label>
-          <label className={styles.field}>
-            Description
-            <textarea name="description" maxLength={500} value={draft.description} onChange={updateField} placeholder="Mô tả gói cước..." />
+          <label className={styles.field}>{adminT('admin.text.description')}<textarea name="description" maxLength={500} value={draft.description} onChange={updateField} placeholder={adminT('admin.text.plan_description')} />
           </label>
           <div className={styles.fieldColumns}>
-            <label className={styles.field}>
-              Price (VND)
-              <input name="price" type="number" min="0" step="1" required value={draft.price} onChange={updateField} />
+            <label className={styles.field}>{adminT('admin.text.price_vnd')}<input name="price" type="number" min="0" step="1" required value={draft.price} onChange={updateField} />
             </label>
-            <label className={styles.field}>
-              Billing interval
-              <select name="billingInterval" value={draft.billingInterval} onChange={updateField}>
-                <option value="MONTHLY">MONTHLY</option>
-                <option value="YEARLY">YEARLY</option>
+            <label className={styles.field}>{adminT('admin.text.billing_interval')}<select name="billingInterval" value={draft.billingInterval} onChange={updateField}>
+                <option value="MONTHLY">{adminCode("MONTHLY")}</option>
+                <option value="YEARLY">{adminCode("YEARLY")}</option>
               </select>
             </label>
           </div>
           <div className={styles.fieldColumns}>
-            <label className={styles.field}>
-              Max SKUs
-              <input name="maxSkus" type="number" min="0" step="1" required value={draft.maxSkus} onChange={updateField} />
+            <label className={styles.field}>{adminT('admin.text.max_skus')}<input name="maxSkus" type="number" min="0" step="1" required value={draft.maxSkus} onChange={updateField} />
             </label>
-            <label className={styles.field}>
-              Max marketplace connections
-              <input name="maxMarketplaceConnections" type="number" min="0" step="1" required value={draft.maxMarketplaceConnections} onChange={updateField} />
+            <label className={styles.field}>{adminT('admin.text.max_marketplace_connections')}<input name="maxMarketplaceConnections" type="number" min="0" step="1" required value={draft.maxMarketplaceConnections} onChange={updateField} />
             </label>
-            <label className={styles.field}>
-              Storage limit (MB)
-              <input name="storageLimitMb" type="number" min="0" step="1" required value={draft.storageLimitMb} onChange={updateField} />
+            <label className={styles.field}>{adminT('admin.text.storage_limit_mb')}<input name="storageLimitMb" type="number" min="0" step="1" required value={draft.storageLimitMb} onChange={updateField} />
             </label>
           </div>
           <label className={styles.field}>
-            <input name="isActive" type="checkbox" checked={draft.isActive} onChange={updateField} />
-            Đang kích hoạt (isActive)
-          </label>
+            <input name="isActive" type="checkbox" checked={draft.isActive} onChange={updateField} />{adminT('admin.text.active')}</label>
 
           <div style={{ display: 'grid', gap: 10, paddingTop: 8, borderTop: '1px solid var(--color-border)' }}>
-            <strong>Feature Flags</strong>
+            <strong>{adminT('admin.text.feature_flags')}</strong>
             {STANDARD_FLAGS.map(([key, label]) => (
               <label className={styles.field} key={key}>
                 <input
@@ -371,7 +352,7 @@ function PlanFormDialog({ plan, close, onSaved }) {
                   checked={Boolean(flags[key])}
                   onChange={event => setFlags(current => ({ ...current, [key]: event.target.checked }))}
                 />
-                {label}
+                {adminT(label)}
               </label>
             ))}
 
@@ -385,32 +366,30 @@ function PlanFormDialog({ plan, close, onSaved }) {
                   />
                   <code>{key}</code>
                 </label>
-                <Button type="button" variant="outline" size="sm" onClick={() => removeCustomFlag(key)}>Xóa</Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => removeCustomFlag(key)}>{adminT('admin.text.delete')}</Button>
               </div>
             ))}
 
             <div className={styles.actions} style={{ alignItems: 'end' }}>
-              <label className={styles.field} style={{ flex: 1 }}>
-                Thêm custom feature flag (snake_case)
-                <input
+              <label className={styles.field} style={{ flex: 1 }}>{adminT('admin.text.add_custom_feature_flag_snake_case')}<input
                   type="text"
                   value={customKey}
                   onChange={event => {
                     setCustomKey(event.target.value)
                     setFlagError('')
                   }}
-                  placeholder="ví dụ: custom_webhook_replay"
+                  placeholder={adminT('admin.text.e_g_custom_webhook_replay')}
                 />
               </label>
-              <Button type="button" variant="outline" onClick={addCustomFlag}>Thêm flag</Button>
+              <Button type="button" variant="outline" onClick={addCustomFlag}>{adminT('admin.text.add_flag')}</Button>
             </div>
             {flagError && <p role="alert" className={styles.error}>{flagError}</p>}
           </div>
 
           <Feedback value={action.feedback} />
           <div className={styles.actions}>
-            <Button type="button" variant="secondary" onClick={close}>Cancel</Button>
-            <Button type="submit">{action.busy ? 'Saving…' : isEdit ? 'Lưu thay đổi' : 'Tạo gói cước'}</Button>
+            <Button type="button" variant="secondary" onClick={close}>{adminT('admin.text.cancel')}</Button>
+            <Button type="submit">{action.busy ? adminT('admin.text.saving') : isEdit ? adminT('admin.text.save_changes') : adminT('admin.text.create_subscription_plan')}</Button>
           </div>
         </fieldset>
       </form>
@@ -419,6 +398,7 @@ function PlanFormDialog({ plan, close, onSaved }) {
 }
 
 function DeactivatePlanDialog({ plan, close, onDeactivated }) {
+  useI18n()
   const action = useApiAction()
 
   function confirmDeactivate() {
@@ -427,34 +407,32 @@ function DeactivatePlanDialog({ plan, close, onDeactivated }) {
       result => {
         const impact = normalizeImpact(result)
         return impact?.warningMessage
-          ? `Đã ngừng kích hoạt gói "${plan.name}". ${impact.warningMessage}`
-          : `Đã ngừng kích hoạt gói "${plan.name}".`
+          ? adminT('admin.messages.planDeactivated', { name: plan.name }) + ' ' + impact.warningMessage
+          : adminT('admin.messages.planDeactivated', { name: plan.name })
       },
       result => {
         const impact = normalizeImpact(result)
         onDeactivated(
           impact?.warningMessage
-            ? `Đã ngừng kích hoạt gói "${plan.name}". ${impact.warningMessage}`
-            : `Đã ngừng kích hoạt gói "${plan.name}".`,
+            ? adminT('admin.messages.planDeactivated', { name: plan.name }) + ' ' + impact.warningMessage
+            : adminT('admin.messages.planDeactivated', { name: plan.name }),
         )
       },
     )
   }
 
   return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-    <DialogContent className={styles.dialog}>
-      <DialogTitle>Ngừng kích hoạt gói {plan.name}?</DialogTitle>
-      <DialogDescription>
-        Thao tác này sẽ chuyển gói cước sang trạng thái không hoạt động (soft-deactivate: isActive = false).
-      </DialogDescription>
+    <DialogContent className={`${styles.dialog} ${adminStyles.dialog}`}>
+      <DialogTitle>{adminT('admin.text.deactivate_plan')}{' '}{plan.name}?</DialogTitle>
+      <DialogDescription>{adminT('admin.text.this_will_deactivate_the_plan_without_deleting_it')}</DialogDescription>
 
       <PlanImpactBanner planId={plan.id} />
 
       <Feedback value={action.feedback} />
       <div className={styles.actions}>
-        <Button type="button" variant="secondary" onClick={close} disabled={action.busy}>Cancel</Button>
+        <Button type="button" variant="secondary" onClick={close} disabled={action.busy}>{adminT('admin.text.cancel')}</Button>
         <Button type="button" variant="destructive" onClick={confirmDeactivate} disabled={action.busy}>
-          {action.busy ? 'Processing…' : 'Xác nhận ngừng kích hoạt'}
+          {action.busy ? adminT('admin.text.saving') : adminT('admin.text.confirm_deactivation')}
         </Button>
       </div>
     </DialogContent>
