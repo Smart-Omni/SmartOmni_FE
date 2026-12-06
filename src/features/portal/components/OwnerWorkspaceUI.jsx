@@ -10,7 +10,7 @@ export function OwnerTabs({ items, selected }) {
 export function Feedback({ value }) {
   return value ? <p role={value.error ? 'alert' : 'status'} className={value.error ? styles.error : styles.feedback}>{value.message}</p> : null
 }
-export function OwnerPanel({ title, children }) { return <section className={styles.panel}><h2>{title}</h2>{children}</section> }
+export function OwnerPanel({ title, children }) { return <section className={styles.panel}>{title && <h2>{title}</h2>}{children}</section> }
 export function SummaryMetrics({ items }) { return <dl className={styles.metrics}>{items.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> }
 export function DataTable({ headings, children, label }) { return <div className={styles.tableScroll} tabIndex={0} aria-label={label}><table><thead><tr>{headings.map(heading => <th key={heading} scope="col">{heading}</th>)}</tr></thead><tbody>{children}</tbody></table></div> }
 export function ConfirmAction({ title, description, onConfirm, onClose, children, confirmLabel = 'Confirm in demo', danger = false }) {

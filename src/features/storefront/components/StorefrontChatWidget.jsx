@@ -103,7 +103,7 @@ export function StorefrontChatWidget({ storeSlug, storeName, accentColor, base =
     ? [t('storefront.chatWidget.suggestProductPrice'), t('storefront.chatWidget.suggestProductStock'), t('storefront.chatWidget.suggestProductWhere')]
     : [t('storefront.chatWidget.suggestCatalog'), t('storefront.chatWidget.suggestContact')]
   return <div className={styles.root} style={accentColor ? { '--chat-accent': accentColor } : undefined}>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent className={styles.panel} showCloseButton={false}
+    <Dialog open={open} onOpenChange={setOpen}><DialogContent className={styles.panel} placement="right" showCloseButton={false}
       onOpenAutoFocus={event => { event.preventDefault(); inputRef.current?.focus() }}
       onCloseAutoFocus={event => { event.preventDefault(); launcherRef.current?.focus() }}>
       <header className={styles.header}>
