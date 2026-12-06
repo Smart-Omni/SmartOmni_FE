@@ -127,6 +127,22 @@ test('Home fits mobile screens in all four languages', async ({ page }) => {
   }
 })
 
+test('customer country picker uses correct Korean and Japanese names and retains the selected dial code', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'ko'))
+  await page.goto('/auth/register/customer')
+  const picker = page.locator('form [role="combobox"]')
+  await picker.click()
+  await expect(page.getByRole('option')).toHaveText(['베트남+84', '싱가포르+65', '태국+66', '미국+1', '영국+44', '일본+81', '대한민국+82'])
+  await page.getByRole('option', { name: /싱가포르/ }).click()
+  await expect(picker).toHaveText('+65')
+  await chooseLanguage(page, 'ja')
+  await picker.click()
+  await expect(page.getByRole('option', { name: /日本/ })).toBeVisible()
+  await expect(page.getByRole('option').locator('svg[viewBox="0 0 60 40"]')).toHaveCount(7)
+  await page.keyboard.press('Escape')
+  await expect(picker).toHaveText('+65')
+})
+
 test('shared registration validation updates existing errors when switching Korean to Vietnamese', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'ko'))
   await page.goto('/auth/register/manager')

@@ -14,6 +14,7 @@ import { useApiAction } from '@/features/integration/apiHelpers'
 import styles from '../components/AuthForm.module.css'
 import wizard from './ApiRegisterOwner.module.css'
 import pageStyles from './ApiRegisterCustomer.module.css'
+import { CountryFlag } from '@/shared/components/CountryFlag'
 import underline from '@/shared/ui/underline-fields.module.css'
 
 const stepKeys = ['personal', 'security', 'review']
@@ -116,12 +117,13 @@ export default function ApiRegisterCustomer() {
               <div className={pageStyles.phoneControl}>
                 <Select.Root value={countryCode} onValueChange={setCountryCode} disabled={action.busy}>
                   <Select.Trigger className={pageStyles.countryTrigger} aria-label={t('auth.apiRegisterCustomer.countryCode')}>
-                    <span>{country.dial}</span><ChevronDown size={14} aria-hidden="true" />
+                    <CountryFlag code={country.code} className={pageStyles.flag} /><span>{country.dial}</span><ChevronDown size={14} aria-hidden="true" />
                   </Select.Trigger>
                   <Select.Portal>
                     <Select.Content className={pageStyles.countryPopup} position="popper" sideOffset={6} align="start" collisionPadding={16}>
                       <Select.Viewport>
                         {countries.map(item => <Select.Item className={pageStyles.countryOption} value={item.code} key={item.code}>
+                          <CountryFlag code={item.code} className={pageStyles.flag} />
                           <Select.ItemText>{t('auth.apiRegisterCustomer.countries.' + item.code)}</Select.ItemText>
                           <span className={pageStyles.dialCode}>{item.dial}</span>
                           <Select.ItemIndicator className={pageStyles.selectedCountry}><Check size={14} /></Select.ItemIndicator>
