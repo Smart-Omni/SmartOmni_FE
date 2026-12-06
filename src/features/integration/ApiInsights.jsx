@@ -893,15 +893,6 @@ export default function ApiInsights() {
           onChange={value => { setPeriod(value); setHistoryError(null) }}
           options={[7, 30, 60, 90, 180, 365, 730, 1095].map(days => ({ value: String(days), label: pick(`${number(days)} ngày gần nhất`, `Last ${days.toLocaleString('en-US')} days`) }))} />
 
-        <label className={toggle.control}>
-          <input
-            type="checkbox"
-            checked={includeCalendarUplift}
-            onChange={e => setIncludeCalendarUplift(e.target.checked)}
-          />
-          <span>{t('insights.advisor.includeCalendarUplift')}</span>
-        </label>
-
         <button type="button" className={styles.advisorGenerateButton} disabled={generating || loading} onClick={generateSnapshot}>
           <RefreshCw size={15} className={generating ? styles.advisorSpin : ''} />
           {generating ? t('insights.advisor.analyzing') : snapshot ? t('insights.advisor.generateNew') : t('insights.advisor.generate')}
@@ -910,6 +901,15 @@ export default function ApiInsights() {
         <button type="button" className={styles.advisorSecondaryBtn} ref={planningLauncherRef} onClick={() => openPlanningModal('default')}>
           <Settings2 size={15} /> {t('insights.advisor.planningParams')}
         </button>
+
+        <label className={toggle.control}>
+          <input
+            type="checkbox"
+            checked={includeCalendarUplift}
+            onChange={e => setIncludeCalendarUplift(e.target.checked)}
+          />
+          <span>{t('insights.advisor.includeCalendarUplift')}</span>
+        </label>
 
         {snapshot ? (
           <span className={styles.advUpdated}>
