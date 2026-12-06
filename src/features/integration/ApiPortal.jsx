@@ -12,7 +12,6 @@ import { OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import MarketplaceWorkspace from './MarketplaceWorkspace'
 import OrderHubDemo from './OrderHubDemo'
 import ReturnHubDemo from './ReturnHubDemo'
-import TiktokSettlements from './TiktokSettlements'
 import TiktokVouchers from './TiktokVouchers'
 import ShopeeVouchers from './ShopeeVouchers'
 import MerchantAccountSettings from './MerchantAccountSettings'
@@ -52,7 +51,6 @@ const merchantNavigation = [
   ]],
   ['portal.nav.groups.finance', CreditCard, [
     ['/merchant/billing', 'portal.nav.items.subscriptionBilling'],
-    ['/merchant/manager/settlements', 'portal.nav.items.tiktokSettlements'],
   ]],
   ['portal.nav.groups.loyalty', HeartHandshake, [
     ['/merchant/manager/shopee-vouchers', 'portal.nav.items.shopeeVouchers'],
@@ -103,7 +101,7 @@ export default function ApiPortal() {
   if (merchant && ['/merchant/dashboard', '/merchant', '/merchant/channels'].includes(pathname)) return <Navigate to="/merchant/shops" replace />
   const groups = merchantNavigation.map(([labelKey, Icon, items]) => [
     labelKey, Icon, items.filter(([path]) => (
-      (!['/merchant/settings/profile', '/merchant/manager/settlements', '/merchant/billing'].includes(path) || session.role === 'TENANT_OWNER')
+      (!['/merchant/settings/profile', '/merchant/billing'].includes(path) || session.role === 'TENANT_OWNER')
       && (path !== '/merchant/invitations' || canViewInvitations)
       && (session.role !== 'TENANT_MANAGER' || session.tenantId || ['/merchant/invitations', '/merchant/profile'].includes(path))
     )),
@@ -161,7 +159,6 @@ export default function ApiPortal() {
       '/merchant/manager/orders': <OrderHubDemo />,
       '/merchant/manager/returns': <ReturnHubDemo />,
       '/merchant/billing': session.role === 'TENANT_OWNER' ? <ApiBilling /> : <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerBillingMessage')}</p></OwnerPanel>,
-      '/merchant/manager/settlements': session.role === 'TENANT_OWNER' ? <TiktokSettlements /> : <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerSettlementsMessage')}</p></OwnerPanel>,
       '/merchant/forecasts': <ApiInsights />,
       '/merchant/manager/forecasts': <ApiInsights />,
       '/merchant/insights/sales': <ApiSalesInsights />,
