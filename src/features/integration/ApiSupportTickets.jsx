@@ -1,4 +1,4 @@
-import { RotateCcw, RefreshCw, UserRoundPlus, PencilLine } from 'lucide-react'
+import { Search, RotateCcw, RefreshCw, UserRoundPlus, PencilLine } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
 import { t as adminT, useI18n } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
@@ -95,7 +95,7 @@ function SupportTicketDirectory() {
   return <>
     <OwnerPanel>
       <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
-        <label className={styles.field}>{adminT('admin.text.status')}<select
+        <label className={styles.field}><Search size={18} className={adminStyles.filterSearchIcon} aria-hidden="true" /><span className="sr-only">{adminT('admin.text.status')}</span><select
             value={filters.status}
             onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
           >
@@ -103,21 +103,21 @@ function SupportTicketDirectory() {
             {TICKET_STATUSES.map(status => <option key={status} value={status}>{adminCode(status)}</option>)}
           </select>
         </label>
-        <label className={styles.field}>{adminT('admin.text.tenant_id')}<input
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.tenant_id')}</span><input
             type="text"
             value={filters.tenantId}
             onChange={event => setFilters(current => ({ ...current, tenantId: event.target.value }))}
             placeholder={adminT('admin.text.filter_by_tenant_id')}
           />
         </label>
-        <label className={styles.field}>{adminT('admin.text.assigned_to')}<input
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.assigned_to')}</span><input
             type="text"
             value={filters.assignedTo}
             onChange={event => setFilters(current => ({ ...current, assignedTo: event.target.value }))}
             placeholder={adminT('admin.text.assignee_id')}
           />
         </label>
-        <label className={styles.field}>{adminT('admin.text.security_related')}<select
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.security_related')}</span><select
             value={filters.isSecurityRelated}
             onChange={event => setFilters(current => ({ ...current, isSecurityRelated: event.target.value }))}
           >
@@ -126,7 +126,7 @@ function SupportTicketDirectory() {
             <option value="false">{adminT('admin.text.non_security_only')}</option>
           </select>
         </label>
-        <label className={styles.field}>{adminT('admin.text.sort')}<select
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.sort')}</span><select
             value={filters.sort}
             onChange={event => setFilters(current => ({ ...current, sort: event.target.value }))}
           >

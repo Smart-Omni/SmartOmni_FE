@@ -1,4 +1,4 @@
-import { RotateCcw, RefreshCw } from 'lucide-react'
+import { Search, RotateCcw, RefreshCw } from 'lucide-react'
 import adminStyles from './AdminWorkspace.module.css'
 import { Pagination } from '@/shared/ui/pagination'
 import { t as adminT, useI18n } from '@/shared/i18n'
@@ -90,14 +90,14 @@ function AiModelDirectory() {
 
   return <OwnerPanel>
     <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
-      <label className={styles.field}>{adminT('admin.text.tenant_id')}<input
+      <label className={styles.field}><Search size={18} className={adminStyles.filterSearchIcon} aria-hidden="true" /><span className="sr-only">{adminT('admin.text.tenant_id')}</span><input
           type="text"
           value={filters.tenantId}
           onChange={event => setFilters(current => ({ ...current, tenantId: event.target.value }))}
           placeholder={adminT('admin.text.filter_by_tenant_id')}
         />
       </label>
-      <label className={styles.field}>{adminT('admin.text.model_type')}<select
+      <label className={styles.field}><span className="sr-only">{adminT('admin.text.model_type')}</span><select
           value={filters.modelType}
           onChange={event => setFilters(current => ({ ...current, modelType: event.target.value }))}
         >
@@ -105,7 +105,7 @@ function AiModelDirectory() {
           {MODEL_TYPES.map(type => <option key={type} value={type}>{adminCode(type)}</option>)}
         </select>
       </label>
-      <label className={styles.field}>{adminT('admin.text.status')}<select
+      <label className={styles.field}><span className="sr-only">{adminT('admin.text.status')}</span><select
           value={filters.status}
           onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
         >
@@ -113,7 +113,7 @@ function AiModelDirectory() {
           {MODEL_STATUSES.map(status => <option key={status} value={status}>{adminCode(status)}</option>)}
         </select>
       </label>
-      <label className={styles.field}>{adminT('admin.text.sort')}<select
+      <label className={styles.field}><span className="sr-only">{adminT('admin.text.sort')}</span><select
           value={filters.sort}
           onChange={event => setFilters(current => ({ ...current, sort: event.target.value }))}
         >

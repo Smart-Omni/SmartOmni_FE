@@ -1,4 +1,4 @@
-import { RotateCcw, RefreshCw, ShieldCheck, LockKeyholeOpen, LockKeyhole } from 'lucide-react'
+import { Search, RotateCcw, RefreshCw, ShieldCheck, LockKeyholeOpen, LockKeyhole } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
 import { t as adminT, useI18n, getLocale } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
@@ -85,14 +85,14 @@ function TenantDirectory() {
   return <>
     <OwnerPanel>
       <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
-        <label className={styles.field}>{adminT('admin.text.search_tenants')}<input
+        <label className={styles.field}><Search size={18} className={adminStyles.filterSearchIcon} aria-hidden="true" /><span className="sr-only">{adminT('admin.text.search_tenants')}</span><input
             type="search"
             value={filters.keyword}
             onChange={event => setFilters(current => ({ ...current, keyword: event.target.value }))}
             placeholder={adminT('admin.text.tenant_name_or_subdomain')}
           />
         </label>
-        <label className={styles.field}>{adminT('admin.text.status')}<select
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.status')}</span><select
             value={filters.status}
             onChange={event => setFilters(current => ({ ...current, status: event.target.value }))}
           >
@@ -101,7 +101,7 @@ function TenantDirectory() {
             <option value="LOCKED">{adminCode("LOCKED")}</option>
           </select>
         </label>
-        <label className={styles.field}>{adminT('admin.text.plan_id')}<input
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.plan_id')}</span><input
             type="number"
             min="1"
             step="1"
@@ -110,7 +110,7 @@ function TenantDirectory() {
             placeholder={adminT('admin.text.all_plans')}
           />
         </label>
-        <label className={styles.field}>{adminT('admin.text.sort')}<select
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.sort')}</span><select
             value={filters.sort}
             onChange={event => setFilters(current => ({ ...current, sort: event.target.value }))}
           >

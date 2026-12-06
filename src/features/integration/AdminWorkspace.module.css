@@ -22,10 +22,12 @@
 .content table p { margin-block: 4px; }
 .content button { box-shadow: none; }
 .content table button { font-size: 12px; }
-.content .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 16px; margin-bottom: 24px; }
-.content .filters:has(> label:nth-of-type(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)) auto; }
-.content .filters:not(:has(> label:nth-of-type(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
-.content .filters > label { min-width: 0; }
+.content .filters { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto; gap: 16px; margin-bottom: 24px; }
+.content .filters:has(> label:nth-of-type(5)) { grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr)) auto; }
+.content .filters:not(:has(> label:nth-of-type(4))) { grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)) auto; }
+.content .filters > label { position: relative; min-width: 0; }
+.filterSearchIcon { position: absolute; top: 50%; left: 14px; transform: translateY(-50%); color: var(--color-muted-foreground); pointer-events: none; }
+:root .content .filters > label:first-child input { padding-left: 42px; }
 .filterActions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .content .iconAction { width: 40px; height: 40px; min-height: 40px; padding: 0; flex-shrink: 0; }
 .searchToolbar { display: flex; align-items: center; gap: 8px !important; margin-bottom: 24px; }

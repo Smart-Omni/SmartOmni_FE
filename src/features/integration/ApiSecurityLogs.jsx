@@ -1,4 +1,4 @@
-import { RotateCcw, RefreshCw, ClipboardCheck } from 'lucide-react'
+import { Search, RotateCcw, RefreshCw, ClipboardCheck } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
 import { t as adminT, useI18n } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
@@ -94,14 +94,14 @@ function SecurityLogsDirectory() {
   return <>
     <OwnerPanel>
       <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
-        <label className={styles.field}>{adminT('admin.text.tenant_id')}<input
+        <label className={styles.field}><Search size={18} className={adminStyles.filterSearchIcon} aria-hidden="true" /><span className="sr-only">{adminT('admin.text.tenant_id')}</span><input
             type="text"
             value={filters.tenantId}
             onChange={event => setFilters(current => ({ ...current, tenantId: event.target.value }))}
             placeholder={adminT('admin.text.filter_by_tenant_id')}
           />
         </label>
-        <label className={styles.field}>{adminT('admin.text.event_type')}<select
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.event_type')}</span><select
             value={filters.eventType}
             onChange={event => setFilters(current => ({ ...current, eventType: event.target.value }))}
           >
@@ -109,7 +109,7 @@ function SecurityLogsDirectory() {
             {EVENT_TYPES.map(type => <option key={type} value={type}>{adminCode(type)}</option>)}
           </select>
         </label>
-        <label className={styles.field}>{adminT('admin.text.severity')}<select
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.severity')}</span><select
             value={filters.severity}
             onChange={event => setFilters(current => ({ ...current, severity: event.target.value }))}
           >
@@ -117,7 +117,7 @@ function SecurityLogsDirectory() {
             {SEVERITIES.map(level => <option key={level} value={level}>{level}</option>)}
           </select>
         </label>
-        <label className={styles.field}>{adminT('admin.text.review_status')}<select
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.review_status')}</span><select
             value={filters.reviewStatus}
             onChange={event => setFilters(current => ({ ...current, reviewStatus: event.target.value }))}
           >
@@ -125,7 +125,7 @@ function SecurityLogsDirectory() {
             {REVIEW_STATUSES.map(status => <option key={status} value={status}>{adminCode(status)}</option>)}
           </select>
         </label>
-        <label className={styles.field}>{adminT('admin.text.sort')}<select
+        <label className={styles.field}><span className="sr-only">{adminT('admin.text.sort')}</span><select
             value={filters.sort}
             onChange={event => setFilters(current => ({ ...current, sort: event.target.value }))}
           >
