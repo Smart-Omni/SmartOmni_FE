@@ -40,6 +40,12 @@ test('Super Admin groups pages into tabs and translates all six sections in four
     await page.goto('/admin/' + route)
     await expect(page.getByRole('heading', { name: en.groups[group], level: 1 })).toBeVisible()
     await expect(page.getByRole('table')).toBeVisible()
+    const pagination = page.getByRole('main').locator('footer > nav')
+    if (await pagination.count()) {
+      const footerBox = await pagination.locator('..').boundingBox()
+      const navigationBox = await pagination.boundingBox()
+      expect(Math.abs(navigationBox.x + navigationBox.width / 2 - footerBox.x - footerBox.width / 2)).toBeLessThan(2)
+    }
     for (const [lang, label] of [['vi', 'Tiếng Việt'], ['ko', '한국어'], ['ja', '日本語'], ['en', 'English']]) {
       await page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語' }).click()
       await page.getByRole('option', { name: label, exact: true }).click()

@@ -87,7 +87,7 @@ function SecurityLogsDirectory() {
 
   return <>
     <OwnerPanel title={adminT('admin.text.security_rls_audit_logs')}>
-      <form className={styles.filters} onSubmit={handleSearch}>
+      <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
         <label className={styles.field}>{adminT('admin.text.tenant_id')}<input
             type="text"
             value={filters.tenantId}
@@ -129,9 +129,14 @@ function SecurityLogsDirectory() {
             <option value="reviewStatus,asc">{adminT('admin.text.review_status')}</option>
           </select>
         </label>
-        <Button type="submit">{adminT('admin.text.search')}</Button>
+        <div className={adminStyles.filterActions}>
+
+          <Button type="submit">{adminT('admin.text.search')}</Button>
         <Button type="button" variant="secondary" onClick={handleReset}>{adminT('admin.text.reset')}</Button>
         <Button type="button" variant="outline" onClick={resource.reload}>{adminT('admin.text.refresh_logs')}</Button>
+
+        </div>
+
       </form>
 
       <ResourceState resource={resource} />

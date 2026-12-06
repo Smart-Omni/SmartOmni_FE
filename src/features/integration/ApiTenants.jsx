@@ -78,7 +78,7 @@ function TenantDirectory() {
 
   return <>
     <OwnerPanel title={adminT('admin.text.tenant_directory')}>
-      <form className={styles.filters} onSubmit={handleSearch}>
+      <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
         <label className={styles.field}>{adminT('admin.text.search_tenants')}<input
             type="search"
             value={filters.keyword}
@@ -115,9 +115,14 @@ function TenantDirectory() {
             <option value="status,asc">{adminT('admin.text.status')}</option>
           </select>
         </label>
-        <Button type="submit">{adminT('admin.text.search')}</Button>
+        <div className={adminStyles.filterActions}>
+
+          <Button type="submit">{adminT('admin.text.search')}</Button>
         <Button type="button" variant="secondary" onClick={handleReset}>{adminT('admin.text.reset')}</Button>
         <Button type="button" variant="outline" onClick={resource.reload}>{adminT('admin.text.refresh_tenants')}</Button>
+
+        </div>
+
       </form>
 
       <ResourceState resource={resource} />

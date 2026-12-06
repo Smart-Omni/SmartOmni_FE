@@ -83,7 +83,7 @@ function AiModelDirectory() {
   }
 
   return <OwnerPanel title={adminT('admin.text.ai_model_versions')}>
-    <form className={styles.filters} onSubmit={handleSearch}>
+    <form className={`${styles.filters} ${adminStyles.filters}`} onSubmit={handleSearch}>
       <label className={styles.field}>{adminT('admin.text.tenant_id')}<input
           type="text"
           value={filters.tenantId}
@@ -117,9 +117,14 @@ function AiModelDirectory() {
           <option value="rmse,asc">{adminT('admin.text.rmse_lowest_first')}</option>
         </select>
       </label>
-      <Button type="submit">{adminT('admin.text.search')}</Button>
+      <div className={adminStyles.filterActions}>
+
+        <Button type="submit">{adminT('admin.text.search')}</Button>
       <Button type="button" variant="secondary" onClick={handleReset}>{adminT('admin.text.reset')}</Button>
       <Button type="button" variant="outline" onClick={resource.reload}>{adminT('admin.text.refresh_models')}</Button>
+
+      </div>
+
     </form>
 
     <ResourceState resource={resource} />
