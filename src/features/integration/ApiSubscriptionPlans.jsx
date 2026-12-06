@@ -1,3 +1,4 @@
+import { RefreshCw } from 'lucide-react'
 import { t as adminT, useI18n, getLocale } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
 import adminStyles from './AdminWorkspace.module.css'
@@ -94,7 +95,7 @@ function SubscriptionPlansDirectory() {
     <OwnerPanel title={adminT('admin.text.subscription_plans_feature_flags')}>
       <div className={styles.actions} style={{ marginBottom: 16 }}>
         <Button onClick={() => openDialog({ type: 'create' })}>{adminT('admin.text.create_plan')}</Button>
-        <Button variant="outline" onClick={resource.reload}>{adminT('admin.text.refresh_plans')}</Button>
+        <Button variant="outline" onClick={resource.reload} className={adminStyles.iconAction} aria-label={adminT('admin.text.refresh_plans')} title={adminT('admin.text.refresh_plans')}><RefreshCw size={17} aria-hidden="true" /></Button>
       </div>
 
       <ResourceState resource={resource} />

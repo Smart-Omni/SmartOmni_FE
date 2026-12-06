@@ -1,3 +1,4 @@
+import { Search, RotateCcw, RefreshCw } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
 import { t as adminT, useI18n } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
@@ -132,9 +133,9 @@ function SupportTicketDirectory() {
         </label>
         <div className={adminStyles.filterActions}>
 
-          <Button type="submit">{adminT('admin.text.search')}</Button>
-        <Button type="button" variant="secondary" onClick={handleReset}>{adminT('admin.text.reset')}</Button>
-        <Button type="button" variant="outline" onClick={resource.reload}>{adminT('admin.text.refresh_tickets')}</Button>
+          <Button type="submit" className={adminStyles.iconAction} aria-label={adminT('admin.text.search')} title={adminT('admin.text.search')}><Search size={17} aria-hidden="true" /></Button>
+        <Button type="button" variant="secondary" onClick={handleReset} className={adminStyles.iconAction} aria-label={adminT('admin.text.reset')} title={adminT('admin.text.reset')}><RotateCcw size={17} aria-hidden="true" /></Button>
+        <Button type="button" variant="outline" onClick={resource.reload} className={adminStyles.iconAction} aria-label={adminT('admin.text.refresh_tickets')} title={adminT('admin.text.refresh_tickets')}><RefreshCw size={17} aria-hidden="true" /></Button>
 
         </div>
 

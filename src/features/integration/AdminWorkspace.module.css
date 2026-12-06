@@ -20,16 +20,18 @@
 .content table p { margin-block: 4px; }
 .content button { box-shadow: none; }
 .content table button { font-size: 12px; }
-.content .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
-.content .filters:has(> label:nth-of-type(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.content .filters:not(:has(> label:nth-of-type(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.content .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 16px; margin-bottom: 24px; }
+.content .filters:has(> label:nth-of-type(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)) auto; }
+.content .filters:not(:has(> label:nth-of-type(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)) auto; }
 .content .filters > label { min-width: 0; }
-.filterActions { grid-column: 1 / -1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+.filterActions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.content .iconAction { width: 40px; height: 40px; min-height: 40px; padding: 0; flex-shrink: 0; }
 .dialog.dialog { border-radius: 0; max-height: calc(100dvh - 32px); overflow-y: auto; }
 .pagination { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--color-border); }
 .pagination > span { color: var(--color-muted-foreground); font-size: 12px; }
 .pagination > nav { grid-column: 2; justify-self: center; }
 @media(max-width: 1100px) { .content .filters, .content .filters:has(> label:nth-of-type(5)), .content .filters:not(:has(> label:nth-of-type(4))) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media(max-width: 1100px) { .filterActions { grid-column: 1 / -1; flex-wrap: wrap; } }
 @media(max-width: 700px) { .pagination { grid-template-columns: minmax(0, 1fr); } .pagination > nav { grid-column: 1; } }
 @media(max-width: 480px) { .content .filters, .content .filters:has(> label:nth-of-type(5)), .content .filters:not(:has(> label:nth-of-type(4))) { grid-template-columns: minmax(0, 1fr); } }
 @media(max-width: 700px) { .header { padding: 20px 16px 0; } .content { padding: 20px 16px; } .header h1 { font-size: 21px; } .tabs { gap: 18px; } .content :is(input, select), .dialog :is(input, select, textarea) { font-size: 16px; } }
