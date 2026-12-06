@@ -45,6 +45,7 @@ test('Super Admin groups pages into tabs and translates all six sections in four
       await field.focus()
       await expect(field).toHaveCSS('outline-style', 'none')
       await expect(field).toHaveCSS('box-shadow', 'none')
+      await expect(field).toHaveCSS('background-color', 'rgb(255, 255, 255)')
     }
     const pagination = page.getByRole('main').locator('footer > nav')
     if (await pagination.count()) {
@@ -57,7 +58,7 @@ test('Super Admin groups pages into tabs and translates all six sections in four
       await page.getByRole('option', { name: label, exact: true }).click()
       await expect(page.getByRole('heading', { name: dictionaries[lang].groups[group], level: 1 })).toBeVisible()
       await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(0)
-      await expect(page.locator('main')).not.toContainText(/admin\.(?:text|codes|messages)\./)
+      await expect(page.locator('main')).not.toContainText(/admin\.(?:text|codes|messages|plans)\./)
     }
   }
   await expect(page.getByRole('link', { name: 'Upgrade Pro', exact: true })).toHaveCount(0)
@@ -110,4 +111,38 @@ test('translated admin controls preserve status, lock and review API contracts',
   await dialog.getByRole('button', { name: 'Confirm review', exact: true }).click()
   await expect(dialog).toHaveCount(0)
   expect(writes.at(-1).body).toMatchObject({ reviewStatus: 'DISMISSED', reviewNote: 'Verified' })
+})
+
+
+test('plan table retains edit, deactivate and create API contracts and fits mobile', async ({ page }) => {
+  const writes = await setup(page)
+  await page.route('**/api/v1/subscription-plans', route => route.request().method() === 'GET'
+    ? route.fulfill({ json: { success: true, data: [{ ...plan, id: 2, name: 'FREE', price: 0, maxSkus: 100, maxMarketplaceConnections: 1, featureFlags: {} }, { ...plan, maxSkus: 2147483647, maxMarketplaceConnections: 2147483647 }] } })
+    : route.fallback())
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.goto('/admin/plans')
+  const pro = page.getByRole('row').filter({ has: page.getByText('PRO', { exact: true }) })
+  await expect(pro).toContainText('AI analysis')
+  await expect(pro).not.toContainText('ai_features')
+  await page.screenshot({ path: 'artifacts/super-admin-plan-table.png', fullPage: true })
+  await pro.getByRole('button', { name: 'Edit', exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.screenshot({ path: 'artifacts/super-admin-plan-form.png' })
+  await dialog.getByLabel('Price (VND)', { exact: true }).fill('299000')
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(writes.at(-1)).toMatchObject({ method: 'PUT', path: '/api/v1/subscription-plans/1', body: { price: 299000, featureFlags: { ai_features: true } } })
+  await pro.getByRole('button', { name: 'Deactivate', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Confirm deactivation', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(writes.at(-1)).toMatchObject({ method: 'DELETE', path: '/api/v1/subscription-plans/1' })
+  await page.getByRole('button', { name: 'Create plan', exact: true }).click()
+  await dialog.getByLabel('Plan name', { exact: true }).fill('TEAM')
+  await dialog.getByRole('button', { name: 'Create subscription plan', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(writes.at(-1)).toMatchObject({ method: 'POST', path: '/api/v1/subscription-plans', body: { name: 'TEAM' } })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(pro).toBeVisible()
+  await page.screenshot({ path: 'artifacts/super-admin-plan-table-mobile.png', fullPage: true })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

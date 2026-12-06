@@ -4134,6 +4134,19 @@
     "text9a9e9edcdf": "SKU {v0}（{v1}）について、セールの在庫充足、必要補充数、チャネル別の安全な割引上限を分析してください。"
   },
   "admin": {
+  "plans": {
+    "customFeatures": "カスタム機能",
+  "count": "{count}件のプラン",
+  "channels": "販売チャネル",
+  "storage": "ストレージ",
+  "stores": "関連ストア {count}件",
+  "ai_features": "AI分析",
+  "demand_forecasting": "需要予測",
+  "recommendation_engine": "商品おすすめ",
+  "priority_support": "優先サポート",
+  "enabled": "有効",
+  "disabled": "対象外"
+},
     "groups": {
       "accounts": "ストア・アカウント",
       "operations": "運用・セキュリティ",

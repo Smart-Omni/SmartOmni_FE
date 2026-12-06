@@ -1,4 +1,17 @@
 export default {
+  "plans": {
+    "customFeatures": "Tính năng tùy chỉnh",
+  "count": "{count} gói cước",
+  "channels": "Kênh bán hàng",
+  "storage": "Lưu trữ",
+  "stores": "{count} cửa hàng liên quan",
+  "ai_features": "Phân tích AI",
+  "demand_forecasting": "Dự báo nhu cầu",
+  "recommendation_engine": "Gợi ý sản phẩm",
+  "priority_support": "Hỗ trợ ưu tiên",
+  "enabled": "Đã bật",
+  "disabled": "Không bao gồm"
+},
   "groups": {
     "accounts": "Cửa hàng & tài khoản",
     "operations": "Vận hành & an toàn",

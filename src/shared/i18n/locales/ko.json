@@ -4134,6 +4134,19 @@
     "text9a9e9edcdf": "SKU {v0} ({v1})의 세일 재고가 충분한지, 추가 입고량과 채널별 최대 안전 할인율을 분석해 주세요."
   },
   "admin": {
+  "plans": {
+    "customFeatures": "사용자 지정 기능",
+  "count": "요금제 {count}개",
+  "channels": "판매 채널",
+  "storage": "저장 공간",
+  "stores": "관련 스토어 {count}개",
+  "ai_features": "AI 분석",
+  "demand_forecasting": "수요 예측",
+  "recommendation_engine": "상품 추천",
+  "priority_support": "우선 지원",
+  "enabled": "사용 가능",
+  "disabled": "미포함"
+},
     "groups": {
       "accounts": "스토어 및 계정",
       "operations": "운영 및 보안",

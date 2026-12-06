@@ -1,4 +1,4 @@
-import { RefreshCw, Pencil, CirclePause } from 'lucide-react'
+import { Plus, Check, Minus, RefreshCw, Pencil, CirclePause } from 'lucide-react'
 import { t as adminT, useI18n, getLocale } from '@/shared/i18n'
 import { adminCode } from './adminLabels'
 import adminStyles from './AdminWorkspace.module.css'
@@ -12,6 +12,7 @@ import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
 import { dateTime, money, useApiAction } from './apiHelpers'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
+import css from './AdminPlans.module.css'
 
 const STANDARD_FLAGS = [
   ['ai_features', "admin.text.ai_features_ai_features"],
@@ -25,6 +26,12 @@ const STANDARD_FLAG_KEYS = new Set(STANDARD_FLAGS.map(([key]) => key))
 
 function formatNumber(value) {
   return value === null || value === undefined ? '—' : new Intl.NumberFormat(getLocale()).format(Number(value))
+}
+
+function formatQuota(value) {
+  return Number(value) >= 1_000_000
+    ? new Intl.NumberFormat(getLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(Number(value))
+    : formatNumber(value)
 }
 
 function normalizePlan(item) {
@@ -93,71 +100,53 @@ function SubscriptionPlansDirectory() {
 
   return <>
     <OwnerPanel>
-      <div className={styles.actions} style={{ marginBottom: 16 }}>
-        <Button onClick={() => openDialog({ type: 'create' })}>{adminT('admin.text.create_plan')}</Button>
-        <Button variant="outline" onClick={resource.reload} className={adminStyles.iconAction} aria-label={adminT('admin.text.refresh_plans')} title={adminT('admin.text.refresh_plans')}><RefreshCw size={17} aria-hidden="true" /></Button>
+      <div className={css.toolbar}>
+        <span>{adminT('admin.plans.count', { count: plans.length })}</span>
+        <div className={css.actions}>
+          <Button onClick={() => openDialog({ type: 'create' })} className={adminStyles.iconAction} aria-label={adminT('admin.text.create_plan')} title={adminT('admin.text.create_plan')}><Plus size={18} aria-hidden="true" /></Button>
+          <Button variant="outline" onClick={resource.reload} className={adminStyles.iconAction} aria-label={adminT('admin.text.refresh_plans')} title={adminT('admin.text.refresh_plans')}><RefreshCw size={17} aria-hidden="true" /></Button>
+        </div>
       </div>
-
       <ResourceState resource={resource} />
       <Feedback value={notice} />
-
       {resource.data && <>
-        <DataTable
-          label={adminT('admin.text.subscription_plans')}
-          headings={[
-            adminT('admin.text.plan'),
-            adminT('admin.text.pricing_interval'),
-            adminT('admin.text.quotas'),
-            adminT('admin.text.feature_flags'),
-            adminT('admin.text.status_tenants'),
-            adminT('admin.text.updated_at'),
-            adminT('admin.text.actions'),
-          ]}
-        >
-          {plans.map(plan => {
-            const flagEntries = Object.entries(plan.featureFlags)
-            return <tr key={plan.id}>
-              <td>
-                <strong>{plan.name || '—'}</strong>
-                <p className={styles.note}>{adminT('admin.text.id')}{' '}{plan.id}</p>
-                {plan.description && <p className={styles.note}>{plan.description}</p>}
-              </td>
-              <td style={{ whiteSpace: 'nowrap' }}>
-                <strong>{money(plan.price)}</strong>
-                <p className={styles.note}>{adminCode(plan.billingInterval)}</p>
+        <div className={css.table}>
+          <DataTable label={adminT('admin.text.subscription_plans')} headings={[adminT('admin.nav.subscriptionPlans'), adminT('admin.text.quotas'), adminT('admin.text.feature_flags'), adminT('admin.text.status_tenants'), adminT('admin.text.actions')]}>
+            {plans.map(plan => <tr key={plan.id}>
+              <td className={css.identity}>
+                <div className={css.name}><strong>{plan.name || '—'}</strong><span>#{plan.id}</span></div>
+                <p className={css.price}><strong>{money(plan.price)}</strong><span> / {adminCode(plan.billingInterval)}</span></p>
+                {plan.description && <p className={css.description}>{plan.description}</p>}
+                {plan.updatedAt && <p className={css.updated}>{adminT('admin.text.updated_at')} · {dateTime(plan.updatedAt)}</p>}
               </td>
               <td>
-                <div>{adminT('admin.text.skus')}{' '}<strong>{formatNumber(plan.maxSkus)}</strong></div>
-                <p className={styles.note}>{adminT('admin.text.channels')}{' '}{formatNumber(plan.maxMarketplaceConnections)}{' '}{adminT('admin.text.storage')}{' '}{formatNumber(plan.storageLimitMb)}{adminT('admin.text.mb')}</p>
+                <dl className={css.quotas}>
+                  <div><dt>SKU</dt><dd title={formatNumber(plan.maxSkus)}>{formatQuota(plan.maxSkus)}</dd></div>
+                  <div><dt>{adminT('admin.plans.channels')}</dt><dd title={formatNumber(plan.maxMarketplaceConnections)}>{formatQuota(plan.maxMarketplaceConnections)}</dd></div>
+                  <div><dt>{adminT('admin.plans.storage')}</dt><dd>{formatNumber(plan.storageLimitMb)} MB</dd></div>
+                </dl>
               </td>
               <td>
-                {flagEntries.length > 0 ? (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {flagEntries.map(([key, enabled]) => (
-                      <StatusBadge key={key} tone={enabled ? 'success' : 'warning'}>{key}: {enabled ? 'ON' : 'OFF'}</StatusBadge>
-                    ))}
-                  </div>
-                ) : <span className={styles.note}>{adminT('admin.text.no_feature_flags')}</span>}
+                <ul className={css.features}>
+                  {Object.entries(buildInitialFlags(plan.featureFlags)).map(([key, enabled]) => <li key={key} data-enabled={enabled}>
+                    {enabled ? <Check size={15} aria-hidden="true" /> : <Minus size={15} aria-hidden="true" />}
+                    <span>{STANDARD_FLAG_KEYS.has(key) ? adminT('admin.plans.' + key) : key.replaceAll('_', ' ')}<span className="sr-only"> · {adminT(enabled ? 'admin.plans.enabled' : 'admin.plans.disabled')}</span></span>
+                  </li>)}
+                </ul>
               </td>
               <td>
-                <StatusBadge tone={plan.isActive ? 'success' : 'warning'}>{plan.isActive ? adminCode("ACTIVE") : adminCode("INACTIVE")}</StatusBadge>
-                <p className={styles.note}>{adminT('admin.text.affected_tenants')}{' '}{formatNumber(plan.affectedTenantsCount)}</p>
+                <StatusBadge tone={plan.isActive ? 'success' : 'warning'}>{adminCode(plan.isActive ? 'ACTIVE' : 'INACTIVE')}</StatusBadge>
+                <p className={css.stores}>{adminT('admin.plans.stores', { count: formatNumber(plan.affectedTenantsCount) })}</p>
               </td>
-              <td style={{ whiteSpace: 'nowrap' }}>{dateTime(plan.updatedAt)}</td>
               <td>
-                <div className={styles.actions}>
+                <div className={css.actions}>
                   <Button variant="outline" onClick={() => openDialog({ type: 'edit', plan })} className={adminStyles.iconAction} aria-label={adminT('admin.text.edit')} title={adminT('admin.text.edit')}><Pencil size={17} aria-hidden="true" /></Button>
-                  <Button
-                    variant="destructive"
-                    disabled={!plan.isActive}
-                    onClick={() => openDialog({ type: 'deactivate', plan })}
-                   className={adminStyles.iconAction} aria-label={adminT('admin.text.deactivate')} title={adminT('admin.text.deactivate')}><CirclePause size={17} aria-hidden="true" /></Button>
+                  <Button variant="outline" disabled={!plan.isActive} onClick={() => openDialog({ type: 'deactivate', plan })} className={adminStyles.iconAction} aria-label={adminT('admin.text.deactivate')} title={adminT('admin.text.deactivate')}><CirclePause size={17} aria-hidden="true" /></Button>
                 </div>
               </td>
-            </tr>
-          })}
-        </DataTable>
-
+            </tr>)}
+          </DataTable>
+        </div>
         {!plans.length && <p className={adminStyles.empty} role="status">{adminT('admin.text.no_subscription_plans_configured_yet')}</p>}
       </>}
     </OwnerPanel>
@@ -216,7 +205,7 @@ function PlanImpactBanner({ planId }) {
       lineHeight: 1.5,
     }}
   >
-    <strong>{adminT('admin.text.plan_impact')}{' '}{impact.planName || `#${impact.planId}`}:</strong>
+    <strong>{adminT('admin.text.plan_impact')}{' '}{impact.planName || `#${impact.planId ?? planId}`}:</strong>
     <p style={{ margin: '4px 0', color: '#92400e' }}>
       {impact.warningMessage || adminT('admin.text.plan_changes_may_affect_stores_using_this_plan')}
     </p>
@@ -312,86 +301,46 @@ function PlanFormDialog({ plan, close, onSaved }) {
   }
 
   return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
-    <DialogContent className={`${styles.dialog} ${adminStyles.dialog}`}>
+    <DialogContent className={`${styles.dialog} ${adminStyles.dialog} ${adminStyles.formDialog} ${css.planDialog}`}>
       <DialogTitle>{isEdit ? adminT('admin.messages.editPlan', { name: plan.name }) : adminT('admin.text.create_subscription_plan')}</DialogTitle>
       <DialogDescription>{adminT('admin.text.configure_resource_limits_billing_interval_and_available_features')}</DialogDescription>
-
       {isEdit && <PlanImpactBanner planId={plan.id} />}
-
       <form className={styles.form} onSubmit={submit}>
-        <fieldset disabled={action.busy} className={styles.form} style={{ border: 0, padding: 0, margin: 0 }}>
-          <label className={styles.field}>{adminT('admin.text.plan_name')}<input name="name" required maxLength={100} value={draft.name} onChange={updateField} placeholder={adminT('admin.text.e_g_free_pro_enterprise')} />
-          </label>
-          <label className={styles.field}>{adminT('admin.text.description')}<textarea name="description" maxLength={500} value={draft.description} onChange={updateField} placeholder={adminT('admin.text.plan_description')} />
-          </label>
-          <div className={styles.fieldColumns}>
-            <label className={styles.field}>{adminT('admin.text.price_vnd')}<input name="price" type="number" min="0" step="1" required value={draft.price} onChange={updateField} />
-            </label>
-            <label className={styles.field}>{adminT('admin.text.billing_interval')}<select name="billingInterval" value={draft.billingInterval} onChange={updateField}>
-                <option value="MONTHLY">{adminCode("MONTHLY")}</option>
-                <option value="YEARLY">{adminCode("YEARLY")}</option>
-              </select>
-            </label>
-          </div>
-          <div className={styles.fieldColumns}>
-            <label className={styles.field}>{adminT('admin.text.max_skus')}<input name="maxSkus" type="number" min="0" step="1" required value={draft.maxSkus} onChange={updateField} />
-            </label>
-            <label className={styles.field}>{adminT('admin.text.max_marketplace_connections')}<input name="maxMarketplaceConnections" type="number" min="0" step="1" required value={draft.maxMarketplaceConnections} onChange={updateField} />
-            </label>
-            <label className={styles.field}>{adminT('admin.text.storage_limit_mb')}<input name="storageLimitMb" type="number" min="0" step="1" required value={draft.storageLimitMb} onChange={updateField} />
-            </label>
-          </div>
-          <label className={styles.field}>
-            <input name="isActive" type="checkbox" checked={draft.isActive} onChange={updateField} />{adminT('admin.text.active')}</label>
-
-          <div style={{ display: 'grid', gap: 10, paddingTop: 8, borderTop: '1px solid var(--color-border)' }}>
-            <strong>{adminT('admin.text.feature_flags')}</strong>
-            {STANDARD_FLAGS.map(([key, label]) => (
-              <label className={styles.field} key={key}>
-                <input
-                  type="checkbox"
-                  checked={Boolean(flags[key])}
-                  onChange={event => setFlags(current => ({ ...current, [key]: event.target.checked }))}
-                />
-                {adminT(label)}
-              </label>
-            ))}
-
-            {customFlagKeys.map(key => (
-              <div key={key} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <label className={styles.field} style={{ flex: 1 }}>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(flags[key])}
-                    onChange={event => setFlags(current => ({ ...current, [key]: event.target.checked }))}
-                  />
-                  <code>{key}</code>
-                </label>
-                <Button type="button" variant="outline" size="sm" onClick={() => removeCustomFlag(key)}>{adminT('admin.text.delete')}</Button>
-              </div>
-            ))}
-
-            <div className={styles.actions} style={{ alignItems: 'end' }}>
-              <label className={styles.field} style={{ flex: 1 }}>{adminT('admin.text.add_custom_feature_flag_snake_case')}<input
-                  type="text"
-                  value={customKey}
-                  onChange={event => {
-                    setCustomKey(event.target.value)
-                    setFlagError('')
-                  }}
-                  placeholder={adminT('admin.text.e_g_custom_webhook_replay')}
-                />
-              </label>
-              <Button type="button" variant="outline" onClick={addCustomFlag}>{adminT('admin.text.add_flag')}</Button>
+        <fieldset disabled={action.busy} className={`${styles.form} ${css.editorGrid}`} style={{ border: 0, padding: 0, margin: 0 }}>
+          <div className={css.planDetails}>
+            <label className={styles.field}>{adminT('admin.text.plan_name')}<input name="name" required maxLength={100} value={draft.name} onChange={updateField} placeholder={adminT('admin.text.e_g_free_pro_enterprise')} /></label>
+            <label className={styles.field}>{adminT('admin.text.description')}<textarea name="description" maxLength={500} value={draft.description} onChange={updateField} placeholder={adminT('admin.text.plan_description')} /></label>
+            <div className={css.twoColumns}>
+              <label className={styles.field}>{adminT('admin.text.price_vnd')}<input name="price" type="number" min="0" step="1" required value={draft.price} onChange={updateField} /></label>
+              <label className={styles.field}>{adminT('admin.text.billing_interval')}<select name="billingInterval" value={draft.billingInterval} onChange={updateField}><option value="MONTHLY">{adminCode('MONTHLY')}</option><option value="YEARLY">{adminCode('YEARLY')}</option></select></label>
             </div>
-            {flagError && <p role="alert" className={styles.error}>{flagError}</p>}
+            <div className={css.threeColumns}>
+              <label className={styles.field}>{adminT('admin.text.max_skus')}<input name="maxSkus" type="number" min="0" step="1" required value={draft.maxSkus} onChange={updateField} /></label>
+              <label className={styles.field}>{adminT('admin.text.max_marketplace_connections')}<input name="maxMarketplaceConnections" type="number" min="0" step="1" required value={draft.maxMarketplaceConnections} onChange={updateField} /></label>
+              <label className={styles.field}>{adminT('admin.text.storage_limit_mb')}<input name="storageLimitMb" type="number" min="0" step="1" required value={draft.storageLimitMb} onChange={updateField} /></label>
+            </div>
           </div>
-
-          <Feedback value={action.feedback} />
-          <div className={styles.actions}>
-            <Button type="button" variant="secondary" onClick={close}>{adminT('admin.text.cancel')}</Button>
-            <Button type="submit">{action.busy ? adminT('admin.text.saving') : isEdit ? adminT('admin.text.save_changes') : adminT('admin.text.create_subscription_plan')}</Button>
+          <div className={css.flags}>
+            <strong>{adminT('admin.text.feature_flags')}</strong>
+            {STANDARD_FLAGS.map(([key]) => <label className={styles.field} key={key}><input type="checkbox" checked={Boolean(flags[key])} onChange={event => setFlags(current => ({ ...current, [key]: event.target.checked }))} />{adminT('admin.plans.' + key)}</label>)}
+            <label className={`${styles.field} ${css.activeField}`}><input name="isActive" type="checkbox" checked={draft.isActive} onChange={updateField} />{adminT('admin.text.active')}</label>
+            <details className={css.customFlags}>
+              <summary>{adminT('admin.plans.customFeatures')}</summary>
+              <div className={css.customContent}>
+                {customFlagKeys.map(key => <div className={css.actions} key={key}>
+                  <label className={styles.field} style={{ flex: 1 }}><input type="checkbox" checked={Boolean(flags[key])} onChange={event => setFlags(current => ({ ...current, [key]: event.target.checked }))} /><code>{key}</code></label>
+                  <Button type="button" variant="outline" size="sm" onClick={() => removeCustomFlag(key)}>{adminT('admin.text.delete')}</Button>
+                </div>)}
+                <div className={css.customAdd}>
+                  <label className={styles.field}>{adminT('admin.text.add_custom_feature_flag_snake_case')}<input type="text" value={customKey} onChange={event => { setCustomKey(event.target.value); setFlagError('') }} placeholder={adminT('admin.text.e_g_custom_webhook_replay')} /></label>
+                  <Button type="button" variant="outline" className={adminStyles.iconAction} onClick={addCustomFlag} aria-label={adminT('admin.text.add_flag')} title={adminT('admin.text.add_flag')}><Plus size={17} aria-hidden="true" /></Button>
+                </div>
+                {flagError && <p role="alert" className={styles.error}>{flagError}</p>}
+              </div>
+            </details>
           </div>
+          <div className={css.fullWidth}><Feedback value={action.feedback} /></div>
+          <div className={adminStyles.dialogActions}><Button type="submit">{action.busy ? adminT('admin.text.saving') : isEdit ? adminT('admin.text.save_changes') : adminT('admin.text.create_subscription_plan')}</Button></div>
         </fieldset>
       </form>
     </DialogContent>

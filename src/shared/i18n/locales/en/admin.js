@@ -1,4 +1,17 @@
 export default {
+  "plans": {
+    "customFeatures": "Custom features",
+  "count": "{count} plans",
+  "channels": "Sales channels",
+  "storage": "Storage",
+  "stores": "{count} associated stores",
+  "ai_features": "AI analysis",
+  "demand_forecasting": "Demand forecasting",
+  "recommendation_engine": "Product recommendations",
+  "priority_support": "Priority support",
+  "enabled": "Enabled",
+  "disabled": "Not included"
+},
   "groups": {
     "accounts": "Stores & accounts",
     "operations": "Operations & security",
