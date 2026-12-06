@@ -645,3 +645,33 @@ test('merchant voucher requests filter by marketplace and status with shared pag
     await page.screenshot({ path: `artifacts/voucher-requests-redesign-${width}.png`, fullPage: true })
   }
 })
+
+
+test('Korean campaign statuses and labels remain localized when switching languages', async ({ page }) => {
+  const statuses = ['draft', 'active', 'paused', 'closed']
+  await prepare(page, 'TENANT_MANAGER', {
+    ['GET ' + base + '/campaigns']: route => ok(route, statuses.map((status, index) => ({ ...campaign, id: 15 + index, name: 'Reward ' + index, status }))),
+    'GET /api/v1/marketplace-connections/tiktok-shop': route => ok(route, null),
+    'GET /api/v1/marketplace-connections/shopee': route => ok(route, null),
+  })
+  await page.goto('/merchant/vouchers')
+  const language = page.getByRole('combobox', { name: 'Language / Ngôn ngữ / 언어 / 言語' })
+  await language.click()
+  await page.getByRole('option', { name: '한국어', exact: true }).click()
+  await expect(page.getByText('진행 중인 캠페인', { exact: true })).toBeVisible()
+  await expect(page.getByRole('tab', { name: '회원 등급', exact: true })).toBeVisible()
+  for (const text of ['초안', '진행 중', '일시 중지', '종료']) await expect(page.getByRole('cell', { name: text, exact: true })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText(/Active 캠페인|Loyalty|의 특징|\.{4}/)
+  await page.getByRole('combobox', { name: '캠페인 상태', exact: true }).click()
+  for (const text of ['초안', '진행 중', '일시 중지', '종료']) await expect(page.getByRole('option', { name: text, exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: '캠페인 수정', exact: true }).first().click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: '캠페인 수정', exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('button', { name: '캠페인 저장', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '캠페인 양식 닫기', exact: true }).click()
+  await page.screenshot({ path: 'artifacts/voucher-campaign-korean.png', fullPage: true })
+  await language.click()
+  await page.getByRole('option', { name: 'English', exact: true }).click()
+  await expect(page.getByText('Active campaigns', { exact: true })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Active', exact: true })).toBeVisible()
+})

@@ -396,6 +396,10 @@ test('shop assistant opens on the right, sends product context and restores focu
   const dialog = page.getByRole('dialog', { name: 'Real Store assistant', exact: true })
   const question = dialog.getByRole('textbox', { name: 'Your question', exact: true })
   await expect(question).toBeFocused()
+  await expect.poll(async () => {
+    const box = await dialog.boundingBox()
+    return { top: Math.round(box.y), right: Math.round(box.x + box.width), height: Math.round(box.height) }
+  }).toEqual({ top: 0, right: page.viewportSize().width, height: page.viewportSize().height })
   await expect(dialog.getByText('OMNIKAT AI', { exact: true })).toBeVisible()
   await page.screenshot({ path: 'artifacts/store-chat-desktop.png', animations: 'disabled' })
   await question.fill('What options are available?')
@@ -414,6 +418,8 @@ test('shop assistant opens on the right, sends product context and restores focu
   await expect.poll(async () => Math.round((await dialog.boundingBox()).width)).toBe(375)
   const box = await dialog.boundingBox()
   expect(Math.round(box.x + box.width)).toBe(375)
+  expect(Math.round(box.y)).toBe(0)
+  expect(Math.round(box.height)).toBe(812)
   expect(box.x).toBeGreaterThanOrEqual(0)
   expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
   await page.screenshot({ path: 'artifacts/store-chat-mobile.png', animations: 'disabled' })

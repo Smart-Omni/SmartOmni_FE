@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { ChartNoAxesCombined, HeartHandshake, Crown, History, Ticket, Award, BadgePercent, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Sparkles, Store, Zap } from 'lucide-react'
+import { ChartNoAxesCombined, HeartHandshake, Crown, History, Ticket, Award, BadgePercent, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, Sparkles, Store, Zap } from 'lucide-react'
 import { LanguageSelector } from '@/shared/i18n/LanguageSelector'
 import { Brand } from '@/shared/components/Brand'
 import { useI18n } from '@/shared/i18n'
@@ -12,7 +12,6 @@ import { OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import MarketplaceWorkspace from './MarketplaceWorkspace'
 import OrderHubDemo from './OrderHubDemo'
 import ReturnHubDemo from './ReturnHubDemo'
-import TiktokSettlements from './TiktokSettlements'
 import TiktokVouchers from './TiktokVouchers'
 import ShopeeVouchers from './ShopeeVouchers'
 import MerchantAccountSettings from './MerchantAccountSettings'
@@ -37,6 +36,7 @@ import ApiMerchantLoyalty from './ApiMerchantLoyalty'
 import styles from '@/features/portal/PortalPage.module.css'
 import workspace from '@/features/portal/OwnerWorkspace.module.css'
 import menu from './ApiPortal.module.css'
+import AdminWorkspace from './AdminWorkspace'
 
 const merchantNavigation = [
   ['portal.nav.groups.channels', Store, [
@@ -52,7 +52,6 @@ const merchantNavigation = [
   ]],
   ['portal.nav.groups.finance', CreditCard, [
     ['/merchant/billing', 'portal.nav.items.subscriptionBilling'],
-    ['/merchant/manager/settlements', 'portal.nav.items.tiktokSettlements'],
   ]],
   ['portal.nav.groups.loyalty', HeartHandshake, [
     ['/merchant/manager/shopee-vouchers', 'portal.nav.items.shopeeVouchers'],
@@ -71,15 +70,13 @@ const merchantNavigation = [
     ['/merchant/invitations', 'portal.nav.items.managerInvitations'],
   ]],
 ]
-const adminNavigation = [
-  ['/admin/tenants', 'portal.nav.items.tenants'],
-  ['/admin/users', 'portal.nav.items.userAccounts'],
-  ['/admin/security', 'Security Audit'],
-  ['/admin/tickets', 'Support Tickets'],
-  ['/admin/plans', 'Subscription Plans'],
-  ['/admin/ai-models', 'AI Models'],
-  ['/admin/profile', 'portal.nav.items.yourProfile'],
+const adminGroups = [
+  ['admin.groups.accounts', Store, [['/admin/tenants', 'portal.nav.items.tenants'], ['/admin/users', 'portal.nav.items.userAccounts']]],
+  ['admin.groups.operations', ShieldCheck, [['/admin/tickets', 'admin.nav.supportTickets'], ['/admin/security', 'admin.nav.securityAudit']]],
+  ['admin.groups.configuration', Settings2, [['/admin/plans', 'admin.nav.subscriptionPlans'], ['/admin/ai-models', 'admin.nav.aiModels']]],
+  ['portal.nav.groups.settings', CircleUserRound, [['/admin/profile', 'portal.nav.items.yourProfile']]],
 ]
+const adminNavigation = adminGroups.flatMap(([, , items]) => items)
 const customerNavigation = [['/customer', 'portal.nav.items.memberRewards']]
 const customerIcons = { '/customer': Award, '/customer/loyalty': BadgePercent, '/customer/history': History, '/customer/vouchers': Ticket, '/customer/profile': CircleUserRound }
 const marketplacePages = new Set(['/merchant/shops', '/merchant/manager/orders', '/merchant/manager/returns'])
@@ -103,7 +100,7 @@ export default function ApiPortal() {
   if (merchant && ['/merchant/dashboard', '/merchant', '/merchant/channels'].includes(pathname)) return <Navigate to="/merchant/shops" replace />
   const groups = merchantNavigation.map(([labelKey, Icon, items]) => [
     labelKey, Icon, items.filter(([path]) => (
-      (!['/merchant/settings/profile', '/merchant/manager/settlements', '/merchant/billing'].includes(path) || session.role === 'TENANT_OWNER')
+      (!['/merchant/settings/profile', '/merchant/billing'].includes(path) || session.role === 'TENANT_OWNER')
       && (path !== '/merchant/invitations' || canViewInvitations)
       && (session.role !== 'TENANT_MANAGER' || session.tenantId || ['/merchant/invitations', '/merchant/profile'].includes(path))
     )),
@@ -120,7 +117,7 @@ export default function ApiPortal() {
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
   const accountSettings = merchant && pathname === '/merchant/profile'
-  const fullHeightWorkspace = connections || catalog || accountSettings || pathname === '/merchant/invitations'
+  const fullHeightWorkspace = connections || catalog || accountSettings || pathname === '/merchant/invitations' || (admin && pathname !== '/admin/profile')
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
   const marketplacePage = marketplacePages.has(pathname)
   let content
@@ -161,7 +158,6 @@ export default function ApiPortal() {
       '/merchant/manager/orders': <OrderHubDemo />,
       '/merchant/manager/returns': <ReturnHubDemo />,
       '/merchant/billing': session.role === 'TENANT_OWNER' ? <ApiBilling /> : <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerBillingMessage')}</p></OwnerPanel>,
-      '/merchant/manager/settlements': session.role === 'TENANT_OWNER' ? <TiktokSettlements /> : <OwnerPanel title={t('portal.access.ownerRequiredTitle')}><p>{t('portal.access.ownerSettlementsMessage')}</p></OwnerPanel>,
       '/merchant/forecasts': <ApiInsights />,
       '/merchant/manager/forecasts': <ApiInsights />,
       '/merchant/insights/sales': <ApiSalesInsights />,
@@ -174,21 +170,15 @@ export default function ApiPortal() {
     content = pages[pathname]
     if (!content) return <Navigate to={admin ? '/admin/tenants' : '/merchant/shops'} replace />
   }
-  return <div className={merchant || customer ? `${styles.shell} ${styles.merchantShell} ${menu.shell} ${accountSettings ? menu.accountShell : ''}` : styles.shell}
-    data-sidebar-collapsed={(merchant || customer) && sidebarCollapsed}>
-    {merchant || customer ? <WorkspaceSidebar key={`${session.id}:${session.tenantId}`} groups={customer ? [] : groups} links={customer ? links : null} activePath={activePath} session={session}
-      collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} /> : <aside className={styles.sidebar} aria-label={t('portal.shell.workspaceNavigationAria')}>
-      <div className={styles.brand}><Brand /></div>
-      <div className={styles.workspace}><span className={styles.storeIcon}><Store size={19} /></span><div><strong>{session.tenantName || 'SmartOmni'}</strong><span>{t(`common.roles.${session.role}`)}</span></div></div>
-      <p className={styles.navLabel}>{admin ? t('portal.shell.platformUpper') : t('portal.shell.workspaceUpper')}</p>
-      <nav>{links.map(([path, labelKey]) => <Link key={path} to={path} aria-current={path === pathname ? 'page' : undefined}>{t(labelKey)}</Link>)}</nav>
-      <div className={styles.sidebarBottom}><p>{t('portal.shell.connectedBackend')}<span>{admin ? t('portal.shell.platformAdministration') : t('portal.shell.tenantLabel', { id: session.tenantId || '—' })}</span></p><Button variant="ghost" onClick={() => { void signOutDemo().catch(() => { /* The local session is always cleared. */ }) }}><LogOut size={16} />{t('portal.shell.signOut')}</Button></div>
-    </aside>}
+  return <div className={`${styles.shell} ${styles.merchantShell} ${menu.shell} ${accountSettings ? menu.accountShell : ''}`}
+    data-sidebar-collapsed={sidebarCollapsed}>
+    <WorkspaceSidebar key={`${session.id}:${session.tenantId}`} groups={admin ? adminGroups : customer ? [] : groups} links={customer ? links : null} activePath={activePath} session={session}
+      collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
     <div className={`${styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
-      <header className={merchant || customer ? `${styles.topbar} ${menu.topbar}` : styles.topbar}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span><LanguageSelector /></header>
+      <header className={`${styles.topbar} ${menu.topbar}`}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span><LanguageSelector /></header>
       <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
         {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !customer && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
-        {content}
+        {admin && !profile ? <AdminWorkspace groups={adminGroups} path={pathname}>{content}</AdminWorkspace> : content}
       </div></main>
     </div>
   </div>
@@ -207,7 +197,7 @@ function WorkspaceSidebar({ groups, links, activePath, session, collapsed, setCo
     let active = true
     let requestId = 0
     const refresh = () => {
-      if (!session.tenantId || session.role === 'CUSTOMER') return
+      if (!session.tenantId || !['TENANT_OWNER', 'TENANT_MANAGER'].includes(session.role)) return
       const id = ++requestId
       subscriptionApi.getSummary().then(res => {
         if (!active || id !== requestId) return
@@ -293,7 +283,7 @@ function WorkspaceSidebar({ groups, links, activePath, session, collapsed, setCo
       )}
       <div className={menu.account}>
         <div className={menu.accountInfo}>
-          <strong>{session.role === 'CUSTOMER' ? session.name : session.tenantName || 'SmartOmni'}</strong>
+          <strong>{['CUSTOMER', 'SUPER_ADMIN'].includes(session.role) ? session.name || session.email : session.tenantName || 'SmartOmni'}</strong>
           {isPro && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'nowrap', marginTop: 2, marginBottom: 2 }}>
               <Link
