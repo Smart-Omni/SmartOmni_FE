@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, Check, Info, Mail } from 'lucide-react'
+import { Check, Info, Mail } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -127,7 +127,7 @@ export function ManagerRegisterPage() {
         </div>}
         <div className={wizard.actions}>
           {step === 0 ? <Link className={wizard.back} to="/auth/register">{t('auth.common.backToAccountType')}</Link>
-            : <button className={wizard.back} type="button" disabled={busy} onClick={() => { setFailure(null); setStep(current => current - 1) }}><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.back')}</button>}
+            : <button className={wizard.back} type="button" disabled={busy} onClick={() => { setFailure(null); setStep(current => current - 1) }}>{t('auth.common.back')}</button>}
           <Button type="submit" disabled={busy}>{busy ? t('auth.common.creating') : t(step === 2 ? 'auth.common.createAccount' : 'auth.common.continue')}</Button>
         </div>
       </form>

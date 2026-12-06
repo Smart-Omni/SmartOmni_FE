@@ -4,7 +4,7 @@
   border-radius: 0 !important;
   background: var(--color-background) !important;
   padding-inline: 0;
-  box-shadow: none !important;
+  box-shadow: var(--input-autofill-shadow, none) !important;
   outline: none !important;
 }
 

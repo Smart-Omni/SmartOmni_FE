@@ -51,6 +51,13 @@ button { cursor: pointer; }
 :root :is(input:not([type]), input[type='text'], input[type='number'], input[type='search'], input[type='email'], input[type='password'], input[type='tel'], input[type='url'], input[type='date'], input[type='datetime-local'], input[type='time']) { border-radius: var(--radius-input) !important; }
 :root :is(input:not([type]), input[type='text'], input[type='number'], input[type='search'], input[type='email'], input[type='password'], input[type='tel'], input[type='url'], input[type='date'], input[type='datetime-local'], input[type='time']):focus { outline: none; box-shadow: none; border-color: var(--input-focus-border); }
 :root input[aria-invalid='true']:focus { border-color: var(--color-destructive); }
+/* Keep browser autofill on the same neutral surface as ordinary entry fields. */
+:root input:is(:autofill, :-webkit-autofill) {
+  --input-autofill-shadow: 0 0 0 1000px var(--color-background) inset;
+  -webkit-text-fill-color: var(--color-foreground);
+  caret-color: var(--color-foreground);
+  box-shadow: var(--input-autofill-shadow) !important;
+}
 
 /* Shared motion for gradient rims; animate the paint, keeping content still. */
 @property --gradient-rim-angle {
