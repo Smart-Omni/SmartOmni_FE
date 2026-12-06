@@ -1,3 +1,4 @@
+import underline from '@/shared/ui/underline-fields.module.css'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, Plus, RefreshCw, Save, Sparkles, Trash2 } from 'lucide-react'
@@ -168,7 +169,7 @@ function ShopTiers({ shop, saved, compact, designs, saveDesigns }) {
     {compact ? <details className={styles.guide}><summary>{pick('Thông tin voucher', 'Voucher information')}</summary><p>{tiktok ? t('loyalty.tiers.tiktokNote') : t('loyalty.tiers.shopeeNote')}</p></details> : <p className={portal.note}>{tiktok ? t('loyalty.tiers.tiktokNote') : t('loyalty.tiers.shopeeNote')}</p>}
     {tiktok && batchResource.error && <Feedback value={{ error: true, message: t('loyalty.tiers.batchesLoadError', { error: batchResource.error }) }} />}
     {tiktok && batchResource.data && !batches.length && <p className={portal.note}>{t('loyalty.tiers.noOngoingBatch')}</p>}
-    <form onSubmit={submit} className={styles.form} onInvalidCapture={event => {
+    <form onSubmit={submit} className={`${styles.form} ${underline.fields}`} onInvalidCapture={event => {
       const section = event.target.closest('details')
       if (section) section.open = true
     }}>

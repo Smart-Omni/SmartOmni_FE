@@ -1,3 +1,4 @@
+import underline from '@/shared/ui/underline-fields.module.css'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -1692,7 +1693,7 @@ export default function ApiInsights() {
 
       {/* ==================== PLANNING CONFIG MODAL ==================== */}
       <Dialog open={planningModalOpen} onOpenChange={setPlanningModalOpen}>
-        <DialogContent className={styles.planningDialog} showCloseButton={false}
+        <DialogContent className={`${styles.planningDialog} ${underline.fields}`} showCloseButton={false}
           onCloseAutoFocus={event => { event.preventDefault(); (planningFocusRef.current?.isConnected ? planningFocusRef.current : planningLauncherRef.current)?.focus() }}>
           <header className={styles.planningHeader}>
             <div>

@@ -1,0 +1,17 @@
+:root .fields.fields :is(input:not([type='checkbox']):not([type='radio']):not([type='hidden']), select, textarea, [role='combobox']) {
+  border: 0 !important;
+  border-bottom: 1px solid var(--color-input) !important;
+  border-radius: 0 !important;
+  background: var(--color-background) !important;
+  padding-inline: 0;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+:root .fields.fields :is(input, select, textarea, [role='combobox']):is(:focus-visible, [data-state='open']) {
+  border-bottom-color: #94a3b8 !important;
+}
+
+:root .fields.fields :is(input, select, textarea, [role='combobox']):is([aria-invalid='true'], :user-invalid) {
+  border-bottom-color: var(--color-destructive) !important;
+}
