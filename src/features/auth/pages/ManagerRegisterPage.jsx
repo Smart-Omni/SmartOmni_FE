@@ -103,12 +103,12 @@ export function ManagerRegisterPage() {
         <h1 ref={heading} tabIndex={-1}>{t('auth.apiRegisterCustomer.steps.' + stepKeys[step])}</h1>
         <fieldset className={wizard.fields} disabled={busy}>
         {step === 0 && <>
-        <FormField name="fullName" label={t('auth.common.fullName')} autoComplete="name" placeholder={t('auth.common.fullNamePlaceholder')} value={form.values.fullName} error={form.errors.fullName} onChange={form.change} onBlur={form.blur} />
-        <FormField name="email" label={t('auth.common.emailAddress')} type="email" autoComplete="email" placeholder={t('auth.common.emailPlaceholder')} value={form.values.email} error={form.errors.email} onChange={form.change} onBlur={form.blur} />
+        <FormField showRequired name="fullName" label={t('auth.common.fullName')} autoComplete="name" placeholder={t('auth.common.fullNamePlaceholder')} value={form.values.fullName} error={form.errors.fullName} onChange={form.change} onBlur={form.blur} />
+        <FormField showRequired name="email" label={t('auth.common.emailAddress')} type="email" autoComplete="email" placeholder={t('auth.common.emailPlaceholder')} value={form.values.email} error={form.errors.email} onChange={form.change} onBlur={form.blur} />
         </>}
         {step === 1 && <>
-        <PasswordField id={`${id}-password`} value={form.values.password} error={form.errors.password} onChange={form.change} onBlur={form.blur} />
-        <PasswordField id={`${id}-confirm`} name="confirmPassword" label={t('auth.common.confirmPassword')} value={form.values.confirmPassword} error={form.errors.confirmPassword} onChange={form.change} onBlur={form.blur} />
+        <PasswordField showRequired id={`${id}-password`} value={form.values.password} error={form.errors.password} onChange={form.change} onBlur={form.blur} />
+        <PasswordField showRequired id={`${id}-confirm`} name="confirmPassword" label={t('auth.common.confirmPassword')} value={form.values.confirmPassword} error={form.errors.confirmPassword} onChange={form.change} onBlur={form.blur} />
         </>}
         {step === 2 && <dl className={wizard.review}>
           <div><dt>{t('auth.common.fullName')}</dt><dd>{form.values.fullName.trim()}</dd></div>
