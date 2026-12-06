@@ -1,0 +1,49 @@
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  max-width: 100%;
+  color: var(--color-foreground);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.control input[type='checkbox'] {
+  appearance: none;
+  position: relative;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-input);
+  cursor: inherit;
+  transition: background-color 150ms ease;
+}
+
+.control input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--color-background);
+  transition: transform 150ms ease;
+}
+
+.control input:checked { background: var(--color-action); }
+.control input:checked::after { transform: translateX(14px); }
+.control input:focus-visible { outline: 2px solid #94a3b8; outline-offset: 3px; }
+.control:has(input:disabled) { opacity: .5; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  .control input, .control input::after { transition: none; }
+}

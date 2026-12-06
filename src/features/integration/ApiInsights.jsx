@@ -1,4 +1,5 @@
 import underline from '@/shared/ui/underline-fields.module.css'
+import toggle from '@/shared/ui/setting-toggle.module.css'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -892,7 +893,7 @@ export default function ApiInsights() {
           onChange={value => { setPeriod(value); setHistoryError(null) }}
           options={[7, 30, 60, 90, 180, 365, 730, 1095].map(days => ({ value: String(days), label: pick(`${number(days)} ngày gần nhất`, `Last ${days.toLocaleString('en-US')} days`) }))} />
 
-        <label className={styles.advisorUpliftToggle}>
+        <label className={toggle.control}>
           <input
             type="checkbox"
             checked={includeCalendarUplift}
