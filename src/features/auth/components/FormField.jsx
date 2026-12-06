@@ -1,10 +1,10 @@
 import { useId } from 'react'
 import styles from './AuthForm.module.css'
 
-export function FormField({ name, label, value, onChange, onBlur, error, hint, type = 'text', autoComplete, placeholder }) {
+export function FormField({ name, label, value, onChange, onBlur, error, hint, type = 'text', autoComplete, placeholder, showRequired = false }) {
   const id = useId()
   return <div className={styles.field}>
-    <label htmlFor={id}>{label}</label>
+    <label htmlFor={id}>{label}{showRequired && <span className={styles.required} aria-hidden="true">*</span>}</label>
     <input id={id} name={name} type={type} required className={styles.input}
       value={value} onChange={onChange} onBlur={onBlur} autoComplete={autoComplete}
       autoCapitalize={name === 'email' || name === 'targetDomain' ? 'none' : undefined}

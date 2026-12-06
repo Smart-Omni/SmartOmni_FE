@@ -1,3 +1,4 @@
+import underline from '@/shared/ui/underline-fields.module.css'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -199,7 +200,7 @@ function CampaignEditor({ campaign, close, saved, restoreFocus }) {
     )
   }
 
-  return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}><DialogContent className={css.editor} showCloseButton={false} onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}>
+  return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}><DialogContent className={`${css.editor} ${underline.fields}`} showCloseButton={false} onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}>
     <header className={css.editorHeader}><div><DialogTitle asChild><h2>{campaign.id ? t('loyalty.merchant.editor.editTitle') : t('loyalty.merchant.editor.newTitle')}</h2></DialogTitle><DialogDescription className="sr-only">{t('loyalty.merchant.campaignsTitle')}</DialogDescription></div><button type="button" className={css.close} aria-label={pick('Đóng form chiến dịch', 'Close campaign form')} disabled={action.busy} onClick={close}><X size={18} /></button></header>
     <form className={css.editorForm} onSubmit={submit}>
       {campaign.id ? <p>{t('loyalty.merchant.editor.shopLabel', { shop: campaign.shopName || campaign.platform })}</p> : <ConnectedShop onPlatformChange={handleShopChange} />}

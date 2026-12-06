@@ -1,4 +1,19 @@
 export default {
+  "voucherStatuses": {
+  "ONGOING": "Ongoing",
+  "ACTIVE": "Active",
+  "UPCOMING": "Upcoming",
+  "EXPIRED": "Expired",
+  "INACTIVE": "Inactive",
+  "PENDING": "Pending",
+  "PROCESSING": "Processing",
+  "ISSUED": "Issued",
+  "SUCCESS": "Success",
+  "FULFILLED": "Fulfilled",
+  "FAILED": "Failed",
+  "REJECTED": "Rejected",
+  "CLOSED": "Closed"
+},
   workspace: {
     marketplaceLabel: 'Marketplace',
   },

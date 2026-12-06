@@ -15,6 +15,7 @@ import { ResourceState } from './ShopeeShared'
 import { dateTime, useApiAction } from './apiHelpers'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 import pageStyles from './MarketplaceWorkspace.module.css'
+import toggle from '@/shared/ui/setting-toggle.module.css'
 
 // Return to the origin that holds this tab's session. TikTok matches redirect URIs exactly,
 // so hosted TikTok keeps the BE default (TIKTOK_REDIRECT_URI) instead of a per-subdomain URI.
@@ -102,7 +103,7 @@ export default function ShopeeConnection({ session, provider = 'shopee' }) {
         </div>
       </div>
       {connected && <footer className={pageStyles.footer}>
-        {provider === 'shopee' && typeof shop.autoImportProducts === 'boolean' && <label className={pageStyles.autoImport}>
+        {provider === 'shopee' && typeof shop.autoImportProducts === 'boolean' && <label className={toggle.control}>
           <input type="checkbox" checked={shop.autoImportProducts} disabled={!owner || action.busy}
             onChange={event => {
               const enabled = event.target.checked

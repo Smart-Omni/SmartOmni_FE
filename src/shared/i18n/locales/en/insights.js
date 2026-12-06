@@ -1,4 +1,16 @@
 export default {
+  "reasonLabels": {
+  "buyerChangedMind": "Buyer changed mind",
+  "outOfStock": "Out of stock",
+  "buyerUnreachable": "Could not reach buyer",
+  "carrierCancelled": "Carrier cancellation",
+  "other": "Other",
+  "damaged": "Damaged / defective product",
+  "notAsDescribed": "Not as described",
+  "wrongProduct": "Wrong product",
+  "missingItems": "Missing items",
+  "wrongOrMissing": "Wrong / missing product"
+},
   hint: {
     ariaLabel: 'Metric explanation: {title}',
     definition: 'Meaning:',

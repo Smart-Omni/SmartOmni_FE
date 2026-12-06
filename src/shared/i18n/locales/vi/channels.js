@@ -1,4 +1,19 @@
 export default {
+  "voucherStatuses": {
+  "ONGOING": "Đang diễn ra",
+  "ACTIVE": "Đang hoạt động",
+  "UPCOMING": "Sắp diễn ra",
+  "EXPIRED": "Đã hết hạn",
+  "INACTIVE": "Chưa hoạt động",
+  "PENDING": "Đang chờ",
+  "PROCESSING": "Đang xử lý",
+  "ISSUED": "Đã cấp",
+  "SUCCESS": "Thành công",
+  "FULFILLED": "Đã hoàn tất",
+  "FAILED": "Thất bại",
+  "REJECTED": "Đã từ chối",
+  "CLOSED": "Đã kết thúc"
+},
   workspace: {
     marketplaceLabel: 'Sàn TMĐT',
   },

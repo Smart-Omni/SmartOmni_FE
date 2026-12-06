@@ -4,8 +4,9 @@ import styles from './status-badge.module.css'
 import { statusTone } from './status-tone'
 
 export function StatusBadge({ tone, status, className, children, ...props }) {
-  const { t, lang } = useI18n()
+  const { t } = useI18n()
   const key = `common.statuses.${String(status || '').toUpperCase()}`
-  const label = ['ko', 'ja'].includes(lang) && typeof children === 'string' && children === status && t(key) !== key ? t(key) : children
+  const rawStatus = children == null || (typeof children === 'string' && children.trim().toUpperCase() === String(status || '').trim().toUpperCase())
+  const label = rawStatus && t(key) !== key ? t(key) : children ?? status ?? '—'
   return <span className={cn(styles.status, className)} data-status-tone={tone || (status == null ? 'success' : statusTone(status))} {...props}><span className={styles.dot} aria-hidden="true" />{label}</span>
 }
