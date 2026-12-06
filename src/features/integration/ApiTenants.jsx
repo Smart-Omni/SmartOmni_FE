@@ -139,6 +139,7 @@ function TenantDirectory() {
           {rows.map(tenant => {
             const name = tenant.name || tenant.companyName || '—'
             const planName = tenant.planName ?? tenant.plan_name ?? '—'
+            const planTier = String(planName).trim().toUpperCase()
             const skuCount = tenant.skuCount ?? tenant.sku_count
             const orderCount = tenant.orderCount ?? tenant.order_count
             const marketplaceCount = tenant.marketplaceConnectionsCount ?? tenant.marketplace_connections_count
@@ -157,7 +158,9 @@ function TenantDirectory() {
                 {tenant.subdomain && validSubdomain(tenant.subdomain)
                   ? <a href={storefrontUrl(tenant.subdomain)} target="_blank" rel="noreferrer"><code>{tenantDisplayHost(tenant.subdomain)}</code></a>
                   : <code>{tenant.subdomain || '—'}</code>}
-                <p className={styles.note}>{adminT('admin.text.plan')}{' '}{planName}</p>
+                <p className={styles.note}>{['FREE', 'PRO'].includes(planTier)
+                  ? <StatusBadge tone={planTier === 'FREE' ? 'warning' : 'processing'}>{planTier}</StatusBadge>
+                  : planName}</p>
               </td>
               <td>
                 <div>{adminT('admin.text.skus')}{' '}<strong>{formatCount(skuCount)}</strong>{' '}{adminT('admin.text.orders')}{' '}<strong>{formatCount(orderCount)}</strong></div>
