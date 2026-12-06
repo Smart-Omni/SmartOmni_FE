@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { CheckCircle2, Users } from 'lucide-react'
+import { CheckCircle2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -38,7 +38,7 @@ export function OwnerBasicInfo() {
           <FormField name="email" label={t('auth.common.emailAddress')} type="email" autoComplete="email" placeholder={t('auth.common.emailPlaceholder')} value={form.values.email} error={form.errors.email} onChange={form.change} onBlur={form.blur} />
           <PasswordField id={id + '-password'} value={form.values.password} error={form.errors.password} onChange={form.change} onBlur={form.blur} />
           <PasswordField id={id + '-confirm'} name="confirmPassword" label={t('auth.common.confirmPassword')} value={form.values.confirmPassword} error={form.errors.confirmPassword} onChange={form.change} onBlur={form.blur} />
-          <div className={pageStyles.actions}><Link className={pageStyles.back} to="/auth/register"><Users size={16} aria-hidden="true" />{t('auth.common.backToAccountType')}</Link><Button className={styles.submit} type="submit">{t('auth.common.createAccount')}</Button></div>
+          <div className={pageStyles.actions}><Link className={pageStyles.back} to="/auth/register">{t('auth.common.backToAccountType')}</Link><Button className={styles.submit} type="submit">{t('auth.common.createAccount')}</Button></div>
         </form>
         <p className={styles.hint}>{t('auth.ownerBasicInfo.previewHint')}</p>
       </>}

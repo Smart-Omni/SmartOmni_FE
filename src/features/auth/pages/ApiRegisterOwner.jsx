@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, Badge, Check, Users } from 'lucide-react'
+import { ArrowLeft, Badge, Check } from 'lucide-react'
 import { Link, Navigate } from 'react-router-dom'
 import { useDemoSession } from '../hooks/useDemoSession'
 import { tenantApi } from '@/services/api/tenant'
@@ -205,7 +205,7 @@ export default function ApiRegisterOwner() {
         {stepError && <p role="alert" className={styles.error}>{stepError}</p>}
         {step === 2 && <Feedback value={action.feedback} />}
         <div className={pageStyles.actions}>
-          {step === 0 ? <Link className={pageStyles.back} to="/auth/register"><Users size={16} aria-hidden="true" />{t('auth.common.backToAccountType')}</Link>
+          {step === 0 ? <Link className={pageStyles.back} to="/auth/register">{t('auth.common.backToAccountType')}</Link>
             : <button className={pageStyles.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.back')}</button>}
           <Button type="submit" disabled={action.busy || (step === 1 && (!currentCheck || unavailable))}>
             {step === 2 ? (action.busy ? t('auth.common.creating') : t('auth.common.createAccount'))

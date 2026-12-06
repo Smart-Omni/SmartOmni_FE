@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { ArrowLeft, Check, ChevronDown, Users } from 'lucide-react'
+import { ArrowLeft, Check, ChevronDown } from 'lucide-react'
 import { Select } from 'radix-ui'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { authApi } from '@/services/api/auth'
@@ -152,7 +152,7 @@ export default function ApiRegisterCustomer() {
         {error && <p className={styles.error} role="alert">{error}</p>}
         {step === 2 && <><Feedback value={action.feedback} />{emailTaken && <p className={styles.hint}><Link to={loginLink} state={{ email: draft.email.trim().toLowerCase() }}>{t('auth.apiRegisterCustomer.signInInstead')}</Link></p>}</>}
         <div className={wizard.actions}>
-          {step === 0 ? <Link className={wizard.back} to="/auth/register"><Users size={16} aria-hidden="true" />{t('auth.common.backToAccountType')}</Link>
+          {step === 0 ? <Link className={wizard.back} to="/auth/register">{t('auth.common.backToAccountType')}</Link>
             : <button className={wizard.back} type="button" onClick={() => goTo(step - 1)} disabled={action.busy}><ArrowLeft size={16} aria-hidden="true" />{t('auth.common.back')}</button>}
           <Button type="submit" disabled={action.busy}>{action.busy ? t('auth.common.creating') : t(step === 2 ? 'auth.common.createAccount' : 'auth.common.continue')}</Button>
         </div>
