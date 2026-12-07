@@ -19,6 +19,10 @@ import { LegacyStoreRedirect } from './SubdomainRedirects'
 
 const hostTenant = apiMode ? tenantSubdomainFromHost(window.location.hostname) : null
 
+// API mode calls the real forgot/reset-password endpoints; demo mode keeps the in-browser flow.
+// /reset-password is the link the auth-service puts in reset emails (SMARTOMNI_AUTH_RESET_PASSWORD_URL).
+const resetPasswordRoute = path => ({ path, lazy: async () => ({ Component: apiMode ? (await import('@/features/auth/pages/ApiResetPassword')).default : (await import('@/features/auth/pages/ManagerResetPasswordPage')).default }) })
+
 const storefrontChildren = [
   { index: true, lazy: async () => ({ Component: apiMode ? (await import('@/features/storefront/pages/ApiCatalogPage')).default : (await import('@/features/storefront/pages/CatalogPage')).CatalogPage }) },
   { path: 'flash-sale', lazy: async () => ({ Component: (await import('@/features/storefront/pages/FlashSalePage')).FlashSalePage }) },
@@ -42,7 +46,8 @@ export const router = createBrowserRouter([
       { path: '/auth/login', element: <LoginPage /> },
       { path: '/merchant/channels/shopee/callback', lazy: async () => ({ Component: (await import('@/features/integration/ShopeeCallback')).default }) },
       ...['tiktok', 'tiktok-shop'].map(provider => ({ path: `/merchant/channels/${provider}/callback`, lazy: async () => ({ Component: (await import('@/features/integration/TiktokCallback')).default }) })),
-      { path: '/auth/reset-password', lazy: async () => ({ Component: (await import('@/features/auth/pages/ManagerResetPasswordPage')).default }) },
+      resetPasswordRoute('/auth/reset-password'),
+      resetPasswordRoute('/reset-password'),
       { path: '/auth/register', element: <RegisterPage /> },
       { path: '/auth/register/manager', element: <ManagerRegisterPage /> },
       { path: '/auth/register/customer', lazy: async () => ({ Component: apiMode ? (await import('@/features/auth/pages/ApiRegisterCustomer')).default : (await import('@/features/customer/CustomerRegisterPage')).CustomerRegisterPage }) },
