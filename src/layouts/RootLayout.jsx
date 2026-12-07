@@ -10,6 +10,7 @@ const titleKeys = {
   '/stores': 'common.titles.stores',
   '/auth/login': 'common.titles.login',
   '/auth/reset-password': 'common.titles.resetPassword',
+  '/reset-password': 'common.titles.resetPassword',
   '/auth/register': 'common.titles.register',
   '/auth/register/manager': 'common.titles.registerManager',
   '/auth/register/customer': 'common.titles.registerCustomer',
