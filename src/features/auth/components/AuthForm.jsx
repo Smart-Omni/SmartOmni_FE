@@ -4,7 +4,6 @@ import { Info } from 'lucide-react'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
 import { PasswordField } from './PasswordField'
-import { GoogleContinue } from './GoogleContinue'
 import { validateField } from '../lib/validation'
 import { signInDemo } from '../lib/demoSession'
 import { linkedShopSubdomain } from '@/services/api/storefront'
@@ -104,7 +103,6 @@ export function AuthForm() {
         <Button type="button" variant="link" size="sm" className={styles.forgot} onClick={resetPassword}>{t('auth.login.forgotPassword')}</Button>
         <Button type="submit" disabled={busy} className={styles.submit}>{busy ? t('auth.login.signingIn') : t('auth.common.signIn')}</Button>
       </div>
-      <GoogleContinue onContinue={() => setNotice(t('auth.google.notConnectedSignIn'))} />
       <div className={styles.notice} role="status" aria-live="polite" aria-atomic="true">
         {notice && <div className={styles.noticeContent}><Info size={18} aria-hidden="true" /><p>{notice}</p></div>}
         {needsVerification && <Link to="/customer/verify-email" state={{ email: values.email }}>{t('auth.login.verifyEmailLink')}</Link>}
