@@ -3,6 +3,7 @@ import { tiktokApi } from '@/services/api/tiktok'
 import { t } from '@/shared/i18n'
 import { maskAddress, maskPhone } from './orderPrivacy'
 import { cancellationReasonLabel } from './cancellationReasons'
+import { collectOrderHubItems } from './orderHubPages'
 
 export const TIKTOK_PAGE_SIZE = 50
 
@@ -35,22 +36,29 @@ export async function downloadTiktokLabel(order) {
 }
 
 // Orders drive the screen. Buyer cancellations and returns only enrich it, so their failure must not hide the orders.
-export async function loadTiktokHub(pageToken, signal) {
+export async function loadTiktokHub(signal) {
   const optional = promise => promise.catch(error => {
     if (signal?.aborted) throw error
     return null
   })
   const [page, cancellations, returns] = await Promise.all([
-    tiktokApi.orders({ pageSize: TIKTOK_PAGE_SIZE, pageToken: pageToken || undefined }, signal),
-    optional(tiktokApi.cancellations({ status: 'CANCELLATION_REQUEST_PENDING', pageSize: TIKTOK_PAGE_SIZE }, signal)),
-    optional(tiktokApi.returns({ pageSize: TIKTOK_PAGE_SIZE }, signal)),
+    collectOrderHubItems(async pageToken => {
+      const data = await tiktokApi.orders({ pageSize: TIKTOK_PAGE_SIZE, pageToken }, signal)
+      return { items: data.orders, nextCursor: data.nextPageToken }
+    }, order => order.order_id, signal),
+    optional(collectOrderHubItems(async pageToken => {
+      const data = await tiktokApi.cancellations({ status: 'CANCELLATION_REQUEST_PENDING', pageSize: TIKTOK_PAGE_SIZE, pageToken }, signal)
+      return { items: data.cancellations ?? data.cancel_list ?? [], nextCursor: data.next_page_token ?? data.nextPageToken }
+    }, item => item.cancel_id, signal)),
+    optional(collectOrderHubItems(async pageToken => {
+      const data = await tiktokApi.returns({ pageSize: TIKTOK_PAGE_SIZE, pageToken }, signal)
+      return { items: data.returns, nextCursor: data.nextPageToken }
+    }, item => item.return_id, signal)),
   ])
   return {
-    orders: page.orders,
-    nextPageToken: page.nextPageToken,
-    totalCount: page.totalCount,
-    cancellations: cancellations?.cancellations ?? cancellations?.cancel_list ?? [],
-    returns: returns?.returns ?? [],
+    orders: page,
+    cancellations: cancellations ?? [],
+    returns: returns ?? [],
     warnings: [
       !cancellations && 'cancellations',
       !returns && 'returns',

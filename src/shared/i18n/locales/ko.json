@@ -2201,7 +2201,7 @@
       "noSla": "제공된 SLA 마감일",
       "total": "주문 총",
       "moreActions": "더 많은 작업",
-      "pageScope": "표시 {count} / {loaded} 이 페이지에 주문",
+      "pageScope": "조건에 맞는 주문 {total}건 중 {start}–{end}건 표시",
       "sla": {
         "ALL": "준비하기",
         "OVERDUE": "지원하다",

@@ -29,7 +29,7 @@ export default {
     "noSla": "Chưa có hạn SLA từ sàn",
     "total": "Tổng thanh toán",
     "moreActions": "Thao tác khác",
-    "pageScope": "Hiển thị {count} / {loaded} đơn trên trang này",
+    "pageScope": "Hiển thị {start}–{end} / {total} đơn phù hợp",
     "sla": {
         "ALL": "Đơn chờ chuẩn bị",
         "OVERDUE": "Quá hạn",

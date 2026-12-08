@@ -37,10 +37,10 @@ function OrderActionsMenu({ actions, onAction, order, busy, tiktokTools }) {
   </DropdownMenu.Root>
 }
 
-export default function OrderHubWorkspace({ resource, channel, setChannel, orders, loadedCount, activeOrder, selectOrder,
+export default function OrderHubWorkspace({ resource, channel, setChannel, orders, resultCount, activeOrder, selectOrder,
   stage, setStage, stageCounts, slaFilter, setSlaFilter, metrics, sortBy, setSortBy, query, setQuery,
   selectedIds, toggleSelect, selectedCount, clearSelection, selectUrgent, pickingCount, onPicking, onBatch,
-  onSync, onAction, busy, notices, page, nextPage, previousPage, hasNext, totalCount }) {
+  onSync, onAction, busy, notices, page, pageCount, onPageChange, pageSize }) {
   const { t } = useI18n()
   const [mobileDetail, setMobileDetail] = useState(false)
   const heading = useRef(null)
@@ -184,9 +184,9 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
         </footer>
       </section>}
     </div>}
-    <footer className={css.footer}><span>{t('orders.workspace.pageScope', { count: unavailable ? '—' : orders.length, loaded: unavailable ? '—' : loadedCount })}{totalCount != null && <span className={css.totalCount}>{t('orders.common.ordersCountSuffix', { count: totalCount })}</span>}</span>
-      <Pagination page={page} hasNext={hasNext} disabled={unavailable} label={t('orders.common.pagination')} previousLabel={t('orders.common.previousPage')} nextLabel={t('orders.common.nextPage')}
-        pageLabel={number => t('orders.common.pageNumber', { page: number })} onPageChange={number => { setMobileDetail(false); if (number < page) previousPage(); else nextPage() }} />
+    <footer className={css.footer}><span>{t('orders.workspace.pageScope', { start: unavailable ? '—' : resultCount ? (page - 1) * pageSize + 1 : 0, end: unavailable ? '—' : Math.min(page * pageSize, resultCount), total: unavailable ? '—' : resultCount })}</span>
+      <Pagination page={page} pageCount={pageCount} disabled={unavailable} label={t('orders.common.pagination')} previousLabel={t('orders.common.previousPage')} nextLabel={t('orders.common.nextPage')}
+        pageLabel={number => t('orders.common.pageNumber', { page: number })} onPageChange={number => { setMobileDetail(false); onPageChange(number) }} />
       <span className={css.footerBalance} aria-hidden="true" />
     </footer>
   </section>
