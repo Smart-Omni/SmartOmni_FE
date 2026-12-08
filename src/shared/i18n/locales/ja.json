@@ -2201,7 +2201,7 @@
       "noSla": "SLAの期限は提供しません",
       "total": "注文合計",
       "moreActions": "より多くのアクション",
-      "pageScope": "このページの{count} / {loaded}注文を表示",
+      "pageScope": "条件に一致する{total}件中{start}–{end}件を表示",
       "sla": {
         "ALL": "準備する注文",
         "OVERDUE": "フォロー",

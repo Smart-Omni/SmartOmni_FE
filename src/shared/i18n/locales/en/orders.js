@@ -29,7 +29,7 @@ export default {
     "noSla": "No SLA deadline provided",
     "total": "Order total",
     "moreActions": "More actions",
-    "pageScope": "Showing {count} / {loaded} orders on this page",
+    "pageScope": "Showing {start}–{end} of {total} matching orders",
     "sla": {
         "ALL": "Orders to prepare",
         "OVERDUE": "Overdue",

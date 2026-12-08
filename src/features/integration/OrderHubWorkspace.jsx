@@ -9,7 +9,6 @@ import { StatusBadge } from '@/shared/ui/status-badge'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { useI18n } from '@/shared/i18n'
 import { dateTime, money } from './apiHelpers'
-import { TiktokDetailTools } from './TiktokOrderDialogs'
 import css from './OrderHubWorkspace.module.css'
 import WorkspaceFilter from './WorkspaceFilter'
 
@@ -18,29 +17,23 @@ const slaCards = ['OVERDUE', 'CRITICAL', 'TODAY', 'STUCK', 'ALL']
 const slaFilters = ['ALL', 'OVERDUE', 'CRITICAL', 'TODAY', 'UNKNOWN']
 
 
-function OrderActionsMenu({ actions, onAction, order, busy, tiktokTools }) {
+function OrderActionsMenu({ actions, onAction, order, busy }) {
   const { t } = useI18n()
   const labels = { support: 'reportSupport', review: 'reviewCancellation', cancel: 'cancelOrder', escrow: 'viewEscrow' }
-  if (!actions.length && !tiktokTools) return null
+  if (!actions.length) return null
   return <DropdownMenu.Root><DropdownMenu.Trigger asChild><Button variant="outline" disabled={busy}>
     {t('orders.workspace.moreActions')}<ChevronDown size={14} /></Button></DropdownMenu.Trigger><DropdownMenu.Portal>
     <DropdownMenu.Content className={css.popup} align="start" sideOffset={6} collisionPadding={16}>
       {actions.map(type => <DropdownMenu.Item className={css.option} data-destructive={type === 'cancel'} key={type}
         onSelect={() => onAction(type, order)}>{t('orders.hub.actions.' + labels[type])}</DropdownMenu.Item>)}
-      {tiktokTools && <>
-        {actions.length > 0 && <DropdownMenu.Separator className={css.menuSeparator} />}
-        {tiktokTools.stockItems.map(item => <DropdownMenu.Item className={css.option} key={`${item.skuId}:${item.price}`}
-          onSelect={() => tiktokTools.openStock(item)}>{t('orders.tiktok.dialogs.updateStockBtn', { sku: item.sku })}</DropdownMenu.Item>)}
-        <DropdownMenu.Item className={css.option} onSelect={tiktokTools.openEligibility}>{t('orders.common.checkAfterSalesEligibility')}</DropdownMenu.Item>
-      </>}
     </DropdownMenu.Content></DropdownMenu.Portal>
   </DropdownMenu.Root>
 }
 
-export default function OrderHubWorkspace({ resource, channel, setChannel, orders, loadedCount, activeOrder, selectOrder,
+export default function OrderHubWorkspace({ resource, channel, setChannel, orders, resultCount, activeOrder, selectOrder,
   stage, setStage, stageCounts, slaFilter, setSlaFilter, metrics, sortBy, setSortBy, query, setQuery,
   selectedIds, toggleSelect, selectedCount, clearSelection, selectUrgent, pickingCount, onPicking, onBatch,
-  onSync, onAction, busy, notices, page, nextPage, previousPage, hasNext, totalCount }) {
+  onSync, onAction, busy, notices, page, pageCount, onPageChange, pageSize }) {
   const { t } = useI18n()
   const [mobileDetail, setMobileDetail] = useState(false)
   const heading = useRef(null)
@@ -175,18 +168,15 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
         </div>
         <footer className={css.detailActions}>
           {(activeOrder.meta.hasLabel || activeOrder.trackingNumber) && <Button variant="outline" disabled={busy} onClick={() => onAction('print', activeOrder)}><Printer size={14} />{t('orders.hub.actions.printLabel')}</Button>}
-          {channel === 'TIKTOK'
-            ? <TiktokDetailTools key={activeOrder.id} orderId={activeOrder.id} items={activeOrder.items}
-              renderMenu={tools => <OrderActionsMenu actions={extraActions} onAction={onAction} order={activeOrder} busy={busy} tiktokTools={tools} />} />
-            : <OrderActionsMenu actions={extraActions} onAction={onAction} order={activeOrder} busy={busy} />}
+          <OrderActionsMenu actions={extraActions} onAction={onAction} order={activeOrder} busy={busy} />
           {activeOrder.meta.canPrepare && <Button disabled={busy} onClick={() => onAction('prepare', activeOrder)}><Truck size={14} />{t('orders.hub.actions.prepareOrder')}</Button>}
           {activeOrder.meta.canHandover && <Button disabled={busy} onClick={() => onAction('handover', activeOrder)}><Truck size={14} />{t('orders.hub.actions.handOver')}</Button>}
         </footer>
       </section>}
     </div>}
-    <footer className={css.footer}><span>{t('orders.workspace.pageScope', { count: unavailable ? '—' : orders.length, loaded: unavailable ? '—' : loadedCount })}{totalCount != null && <span className={css.totalCount}>{t('orders.common.ordersCountSuffix', { count: totalCount })}</span>}</span>
-      <Pagination page={page} hasNext={hasNext} disabled={unavailable} label={t('orders.common.pagination')} previousLabel={t('orders.common.previousPage')} nextLabel={t('orders.common.nextPage')}
-        pageLabel={number => t('orders.common.pageNumber', { page: number })} onPageChange={number => { setMobileDetail(false); if (number < page) previousPage(); else nextPage() }} />
+    <footer className={css.footer}><span>{t('orders.workspace.pageScope', { start: unavailable ? '—' : resultCount ? (page - 1) * pageSize + 1 : 0, end: unavailable ? '—' : Math.min(page * pageSize, resultCount), total: unavailable ? '—' : resultCount })}</span>
+      <Pagination page={page} pageCount={pageCount} disabled={unavailable} label={t('orders.common.pagination')} previousLabel={t('orders.common.previousPage')} nextLabel={t('orders.common.nextPage')}
+        pageLabel={number => t('orders.common.pageNumber', { page: number })} onPageChange={number => { setMobileDetail(false); onPageChange(number) }} />
       <span className={css.footerBalance} aria-hidden="true" />
     </footer>
   </section>
