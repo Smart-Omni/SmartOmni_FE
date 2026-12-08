@@ -18,6 +18,7 @@ import demo from './OrderHubDemo.module.css'
 import { maskAddress, maskPhone } from './orderPrivacy'
 import { isTiktokShopDisconnected } from './marketplaces'
 import { downloadTiktokLabel, loadTiktokHub, normalizeTiktokOrders } from './tiktokOrderHub'
+import { loadShopeeHub, ORDER_HUB_PAGE_SIZE } from './orderHubPages'
 import {
   TiktokBatchShipDialog,
   TiktokBuyerCancelDialog,
@@ -204,8 +205,7 @@ function ChannelOrderHub({ channel, setChannel }) {
   const tiktok = channel === 'TIKTOK'
   const channelName = CHANNELS[channel]
   const navigate = useNavigate()
-  const [pageTokens, setPageTokens] = useState([null])
-  const pageToken = pageTokens[pageTokens.length - 1]
+  const [page, setPage] = useState(1)
   const [stage, setStage] = useState('all')
   const [slaFilter, setSlaFilter] = useState('ALL')
   const [sortBy, setSortBy] = useState('SLA_ASC')
@@ -214,8 +214,6 @@ function ChannelOrderHub({ channel, setChannel }) {
   const [packedIds, setPackedIds] = useState(() => new Set())
   const [handoverMap, setHandoverMap] = useState(() => loadHandoverMap())
   const [localNotice, setLocalNotice] = useState(null)
-  const [knownTotalCount, setKnownTotalCount] = useState(null)
-  const [knownStatusCounts, setKnownStatusCounts] = useState(null)
   const [now, setNow] = useState(() => Date.now())
 
   const [detailOrderId, setDetailOrderId] = useState(null)
@@ -229,17 +227,7 @@ function ChannelOrderHub({ channel, setChannel }) {
   const [supportOrder, setSupportOrder] = useState(null)
 
   const action = useApiAction()
-  const loader = useCallback(async signal => {
-    const data = await (tiktok
-      ? loadTiktokHub(pageToken, signal)
-      : shopeeApi.ordersPage({ pageSize: 50, cursor: pageToken || undefined }, signal))
-    // Retain server totals across cursor pages that omit metadata; never accept aborted responses.
-    if (!signal.aborted) {
-      if (data?.totalCount != null) setKnownTotalCount(data.totalCount)
-      if (data?.statusCounts) setKnownStatusCounts(data.statusCounts)
-    }
-    return data
-  }, [tiktok, pageToken])
+  const loader = useCallback(signal => tiktok ? loadTiktokHub(signal) : loadShopeeHub(signal), [tiktok])
   const resource = useApiResource(loader)
 
   useEffect(() => {
@@ -318,22 +306,10 @@ function ChannelOrderHub({ channel, setChannel }) {
       if (order.stuck) counts.stuck += 1
       if (order.meta.stage && counts[order.meta.stage] != null) counts[order.meta.stage] += 1
     }
-    if (!tiktok && knownStatusCounts) {
-      for (const key of Object.keys(counts)) {
-        if (key !== 'stuck') counts[key] = 0
-      }
-      for (const [rawStatus, count] of Object.entries(knownStatusCounts)) {
-        counts.all += count
-        const mappedStage = STATUS_META[rawStatus]?.stage
-        if (mappedStage && counts[mappedStage] != null && mappedStage !== 'all') {
-          counts[mappedStage] += count
-        }
-      }
-    }
     return counts
-  }, [enriched, tiktok, knownStatusCounts])
+  }, [enriched])
 
-  const visibleOrders = useMemo(() => {
+  const filteredOrders = useMemo(() => {
     const q = query.trim().toLowerCase()
     const filtered = enriched.filter(order => {
       if (stage === 'stuck') {
@@ -373,12 +349,16 @@ function ChannelOrderHub({ channel, setChannel }) {
     })
   }, [enriched, stage, slaFilter, sortBy, query])
 
+  const pageCount = Math.max(1, Math.ceil(filteredOrders.length / ORDER_HUB_PAGE_SIZE))
+  const currentPage = Math.min(page, pageCount)
+  const visibleOrders = useMemo(() => filteredOrders.slice((currentPage - 1) * ORDER_HUB_PAGE_SIZE, currentPage * ORDER_HUB_PAGE_SIZE), [filteredOrders, currentPage])
+
   // Derive selection from the visible page so filters, paging and reloads cannot leave stale details.
   const activeOrder = visibleOrders.find(order => order.id === detailOrderId) || visibleOrders[0] || null
 
   const selectedOrders = useMemo(
-    () => enriched.filter(o => selectedIds.has(o.id)),
-    [enriched, selectedIds]
+    () => visibleOrders.filter(o => selectedIds.has(o.id)),
+    [visibleOrders, selectedIds]
   )
 
   const pickingItems = useMemo(() => {
@@ -443,7 +423,7 @@ function ChannelOrderHub({ channel, setChannel }) {
       return action.run(
         () => shopeeApi.batchSync({ pageSize: 50 }),
         result => t('orders.hub.notices.shopeeSyncRequested', { count: result.length }),
-        () => { setPageTokens([null]); resource.reload() }
+        () => { setPage(1); resource.reload() }
       )
     }
     return action.run(
@@ -455,7 +435,7 @@ function ChannelOrderHub({ channel, setChannel }) {
           failedPart: result.failedCount ? t('orders.hub.notices.failedPart', { failedCount: result.failedCount }) : '',
         })
         : t('orders.hub.notices.tiktokSynced', { count: result?.totalFetched ?? 0 }),
-      () => { setPageTokens([null]); resource.reload() }
+      () => { setPage(1); resource.reload() }
     )
   }
 
@@ -476,9 +456,15 @@ function ChannelOrderHub({ channel, setChannel }) {
     resource.reload()
   }
 
-  function changePage(tokens) {
+  function changePage(nextPage) {
     setSelectedIds(new Set())
-    setPageTokens(tokens)
+    setDetailOrderId(null)
+    setPage(nextPage)
+  }
+
+  function changeFilter(setter, value) {
+    setter(value)
+    changePage(1)
   }
 
   const supportText = supportOrder
@@ -493,10 +479,6 @@ function ChannelOrderHub({ channel, setChannel }) {
     })
     : ''
   const disconnected = tiktok && isTiktokShopDisconnected(resource)
-  const nextPageToken = tiktok
-    ? resource.data?.nextPageToken
-    : (resource.data?.more && resource.data?.nextCursor ? resource.data.nextCursor : null)
-  const displayTotalCount = resource.data?.totalCount ?? knownTotalCount
   function orderAction(type, order) {
     if (action.busy) return
     if (type === 'prepare') setShipOrderSn(order.id)
@@ -513,9 +495,9 @@ function ChannelOrderHub({ channel, setChannel }) {
 
   return <>
     <OrderHubWorkspace resource={resource} channel={channel} setChannel={setChannel}
-      orders={visibleOrders} loadedCount={enriched.length} activeOrder={activeOrder} selectOrder={setDetailOrderId}
-      stage={stage} setStage={setStage} stageCounts={stageCounts} slaFilter={slaFilter} setSlaFilter={setSlaFilter}
-      metrics={slaMetrics} sortBy={sortBy} setSortBy={setSortBy} query={query} setQuery={setQuery}
+      orders={visibleOrders} resultCount={filteredOrders.length} activeOrder={activeOrder} selectOrder={setDetailOrderId}
+      stage={stage} setStage={value => changeFilter(setStage, value)} stageCounts={stageCounts} slaFilter={slaFilter} setSlaFilter={value => changeFilter(setSlaFilter, value)}
+      metrics={slaMetrics} sortBy={sortBy} setSortBy={value => changeFilter(setSortBy, value)} query={query} setQuery={value => changeFilter(setQuery, value)}
       selectedIds={selectedIds} toggleSelect={toggleSelect} selectedCount={selectedOrders.length}
       clearSelection={() => setSelectedIds(new Set())} selectUrgent={selectUrgentOrders}
       pickingCount={pickingItems.orders.length} onPicking={() => setPickingOpen(true)}
@@ -525,8 +507,7 @@ function ChannelOrderHub({ channel, setChannel }) {
       notices={<><Feedback value={localNotice} /><Feedback value={action.feedback} />
         {resource.data?.warnings?.length > 0 && <Feedback value={{ error: true, message: t('orders.hub.notices.tiktokWarnings', { warnings: resource.data.warnings.map(w => t(`orders.tiktok.warnings.${w}`)).join(t('orders.tiktok.warnings.and')) }) }} />}
       </>}
-      page={pageTokens.length} hasNext={Boolean(nextPageToken)} totalCount={displayTotalCount}
-      previousPage={() => changePage(pageTokens.slice(0, -1))} nextPage={() => changePage([...pageTokens, nextPageToken])} />
+      page={currentPage} pageCount={pageCount} onPageChange={changePage} pageSize={ORDER_HUB_PAGE_SIZE} />
 
       {/* Modal: arrange a single shipment (shipping-parameter and ship APIs) */}
       {shipOrderSn && tiktok && (

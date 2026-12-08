@@ -45,7 +45,7 @@ async function setup(page, handler = async () => false) {
   await choose(page, 'Order stage', /^To prepare/)
 }
 
-test('SLA overview follows the requested groups and filters the loaded page', async ({ page }) => {
+test('SLA overview follows the requested groups and counts matching orders', async ({ page }) => {
   await setup(page)
   await expect(metric(page, 'Orders to prepare')).toHaveText('4')
   await expect(metric(page, 'Overdue')).toHaveText('1')
@@ -53,7 +53,7 @@ test('SLA overview follows the requested groups and filters the loaded page', as
   await expect(metric(page, 'Due within 24h')).toHaveText('2')
   await expect(metric(page, 'Stuck / Possibly lost')).toHaveText('0')
   await expect(overview(page)).toContainText('SLA excludes 1 pending orders without a deadline')
-  await expect(page.getByText('Showing 4 / 5 orders on this page', { exact: false })).toBeVisible()
+  await expect(page.getByText('Showing 1–4 of 4 matching orders', { exact: true })).toBeVisible()
   await expect(page.getByText(/Current page .* loaded orders/)).toHaveCount(0)
   await expect(list(page).getByRole('listitem')).toHaveCount(4)
   await overview(page).getByRole('button', { name: 'Overdue', exact: true }).click()
@@ -101,24 +101,88 @@ test('selection follows search and filters, details mask PII and bulk selection 
   await expect(list(page).getByRole('listitem')).toHaveCount(5)
 })
 
-test('paging and marketplace changes never retain old SLA metrics or order details', async ({ page }) => {
+test('result paging preserves global SLA metrics and marketplace changes clear old order details', async ({ page }) => {
   await setup(page, async (route, path) => {
     if (path !== base + '/orders/page') return false
     const cursor = new URL(route.request().url()).searchParams.get('cursor')
-    await ok(route, { orders: cursor ? [order('PAGE2', null)] : rows, more: !cursor, nextCursor: cursor ? null : 'p2', totalCount: 100 })
+    await ok(route, { orders: cursor ? [order('PAGE2', null)] : Array.from({ length: 50 }, (_, i) => order(`FIRST-${i}`, 3600)), more: !cursor, nextCursor: cursor ? null : 'p2', totalCount: 51 })
     return true
   })
-  await expect(metric(page, 'Orders to prepare')).toHaveText('4')
+  await expect(metric(page, 'Orders to prepare')).toHaveText('51')
   await page.getByRole('button', { name: 'Next page', exact: true }).click()
   await expect(detail(page)).toContainText('Order PAGE2')
-  await expect(metric(page, 'Orders to prepare')).toHaveText('1')
-  await expect(metric(page, 'Overdue')).toHaveText('—')
+  await expect(metric(page, 'Orders to prepare')).toHaveText('51')
+  await expect(metric(page, 'Overdue')).toHaveText('0')
   await expect(overview(page)).toContainText('SLA excludes 1 pending orders without a deadline')
-  await expect(page.getByText('Showing 1 / 1 orders on this page', { exact: false })).toBeVisible()
+  await expect(page.getByText('Showing 51–51 of 51 matching orders', { exact: true })).toBeVisible()
   await choose(page, 'Order source', 'TikTok Shop')
   await expect(detail(page)).toContainText('Order TIKTOK-MISSING')
-  await expect(page.getByText('Showing 1 / 1 orders on this page', { exact: false })).toBeVisible()
+  await expect(page.getByText('Showing 1–1 of 1 matching orders', { exact: true })).toBeVisible()
   await expect(overview(page)).toContainText('SLA excludes 1 pending orders without a deadline')
+})
+
+for (const source of ['Shopee', 'TikTok Shop']) {
+  test(`${source} compacts matches from API pages 2, 3 and 5 into result page 1`, async ({ page }) => {
+    const cursors = []
+    const matches = [2, 3, 5].map(number => `MATCH-${number}`)
+    await setup(page, async (route, path) => {
+      if (path === '/api/v1/tiktok/returns' && source === 'TikTok Shop') {
+        const next = new URL(route.request().url()).searchParams.get('pageToken')
+        await ok(route, { returns: (next ? matches.slice(1) : matches.slice(0, 1)).map(id => ({ return_id: `R-${id}`, order_id: id, return_status: 'RETURN_REQUESTED' })), next_page_token: next ? null : 'returns-2' })
+        return true
+      }
+      if (path !== (source === 'Shopee' ? base + '/orders/page' : '/api/v1/tiktok/orders')) return false
+      const params = new URL(route.request().url()).searchParams
+      const cursor = params.get(source === 'Shopee' ? 'cursor' : 'pageToken')
+      cursors.push(cursor)
+      const number = Number(cursor || 1)
+      const items = Array.from({ length: 12 }, (_, i) => {
+        const matched = i === 0 && [2, 3, 5].includes(number)
+        const id = matched ? `MATCH-${number}` : `OTHER-${number}-${i}`
+        return source === 'Shopee' ? order(id, 3600, matched ? 'TO_RETURN' : 'READY_TO_SHIP')
+          : { order_id: id, order_status: matched ? 'DELIVERED' : 'AWAITING_SHIPMENT', create_time: now, rts_sla_time: now + 3600, payment: { total_amount: 100000 } }
+      })
+      // A repeated order across cursor boundaries must not create duplicate results.
+      if (number === 5) items.push(source === 'Shopee' ? order('MATCH-2', null, 'TO_RETURN') : { order_id: 'MATCH-2', order_status: 'DELIVERED' })
+      await ok(route, source === 'Shopee'
+        ? { orders: items, more: number < 5, nextCursor: number < 5 ? String(number + 1) : null, totalCount: 60 }
+        : { orders: items, next_page_token: number < 5 ? String(number + 1) : null, total_count: 60 })
+      return true
+    })
+    if (source === 'TikTok Shop') await choose(page, 'Order source', source)
+    await choose(page, 'Order stage', /^All orders/)
+    await expect(list(page).getByRole('listitem')).toHaveCount(50)
+    await page.getByRole('button', { name: 'Next page', exact: true }).click()
+    await expect(list(page).getByRole('listitem')).toHaveCount(10)
+    await choose(page, 'Order stage', /^Returns \/ Refunds/)
+    await expect(list(page).getByRole('listitem')).toHaveCount(3)
+    for (const id of matches) await expect(list(page).getByRole('listitem').filter({ hasText: id })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Page 1', exact: true })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('button', { name: 'Next page', exact: true })).toBeDisabled()
+    await expect(page.getByText('Showing 1–3 of 3 matching orders', { exact: true })).toBeVisible()
+    await choose(page, 'Order stage', /^All orders/)
+    await page.getByRole('searchbox', { name: 'Quick search' }).fill('MATCH-')
+    await expect(list(page).getByRole('listitem')).toHaveCount(3)
+    expect(cursors).toEqual([null, '2', '3', '4', '5'])
+    await page.getByRole('searchbox', { name: 'Quick search' }).fill('NO-SUCH-ORDER')
+    await expect(page.getByText('Showing 0–0 of 0 matching orders', { exact: true })).toBeVisible()
+  })
+}
+
+test('a later API page failure hides partial results and retry loads the complete result', async ({ page }) => {
+  let broken = true
+  await setup(page, async (route, path) => {
+    if (path !== base + '/orders/page') return false
+    const cursor = new URL(route.request().url()).searchParams.get('cursor')
+    if (cursor && broken) await route.fulfill({ status: 503, json: { success: false, message: 'Later page unavailable' } })
+    else await ok(route, { orders: [order(cursor ? 'SECOND' : 'FIRST', 3600)], more: !cursor, nextCursor: cursor ? null : '2' })
+    return true
+  })
+  await expect(page.getByRole('alert', { name: 'Could not load data' })).toBeVisible()
+  await expect(list(page)).not.toBeVisible()
+  broken = false
+  await page.getByRole('button', { name: 'Try again', exact: true }).click()
+  await expect(list(page).getByRole('listitem')).toHaveCount(2)
 })
 
 test('loading and errors show unavailable statistics and retry recovers', async ({ page }) => {
@@ -134,7 +198,7 @@ test('loading and errors show unavailable statistics and retry recovers', async 
   })
   await expect(metric(page, 'Overdue')).toHaveText('—')
   release()
-  await expect(page.getByRole('alert')).toHaveText('Orders API unavailable')
+  await expect(page.getByRole('alert', { name: 'Could not load data' })).toBeVisible()
   await expect(metric(page, 'Orders to prepare')).toHaveText('—')
   broken = false
   await page.getByRole('button', { name: 'Try again', exact: true }).click()
