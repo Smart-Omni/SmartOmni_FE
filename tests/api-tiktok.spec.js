@@ -157,10 +157,9 @@ test('orders stay visible with a warning when cancellations cannot be loaded', a
   await expect(page.getByText('Could not load cancellation requests from TikTok.', { exact: false })).toBeVisible()
 })
 
-test('order details show masked address, line items and eligibility', async ({ page }) => {
+test('order details show masked address and items without stock or eligibility tools', async ({ page }) => {
   await setup(page, async (route, path) => {
-    if (path === base) { await json(route, { orders: [{ ...tiktokOrder('TT1'), line_items: [{ id: 'L1', product_name: 'Áo thun', seller_sku: 'AT-RED-M', sku_name: 'Đỏ, M', quantity: 2, sale_price: 150000 }] }] }); return true }
-    if (path === '/api/v1/tiktok/aftersale/eligibility/TT1') { await json(route, { request_types: ['REFUND', 'RETURN_AND_REFUND'] }); return true }
+    if (path === base) { await json(route, { orders: [{ ...tiktokOrder('TT1'), line_items: [{ id: 'L1', product_id: 'P1', sku_id: 'S1', product_name: 'Áo thun', seller_sku: 'AT-RED-M', sku_name: 'Đỏ, M', quantity: 2, sale_price: 150000 }] }] }); return true }
     return false
   })
   await openTiktokOrders(page)
@@ -172,46 +171,11 @@ test('order details show masked address, line items and eligibility', async ({ p
   await expect(dialog).not.toContainText('1 Le Loi')
   await expect(dialog.getByRole('button', { name: 'Check after-sales eligibility' })).toHaveCount(0)
   await dialog.getByRole('button', { name: 'More actions', exact: true }).click()
-  await page.getByRole('menuitem', { name: 'Check after-sales eligibility', exact: true }).click()
-  await expect(page.getByRole('dialog').getByText('Allowed request types: REFUND, RETURN_AND_REFUND')).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Check after-sales eligibility', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: /Update TikTok stock/ })).toHaveCount(0)
+  await expect(page.getByRole('menuitem', { name: 'Cancel order', exact: true })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'View escrow', exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: /Update TikTok stock/ })).toHaveCount(0)
-})
-
-test('updates one TikTok SKU with the IDs from the order and a confirmed quantity', async ({ page }, testInfo) => {
-  const productId = '1729382256910300001'
-  const skuId = '1729382256910300002'
-  const requests = []
-  await setup(page, async (route, path) => {
-    if (path === base) { await json(route, { orders: [{ ...tiktokOrder('TT1'), line_items: [{ id: 'L1', product_id: productId, sku_id: skuId, product_name: 'Áo thun', sku_name: 'Đỏ, M', quantity: 2 }] }] }); return true }
-    if (path === '/api/v1/tiktok/products/stock') {
-      requests.push({ method: route.request().method(), body: route.request().postDataJSON() })
-      if (requests.length === 1) await json(route, { message: 'TikTok rejected this update.' }, 422)
-      else await json(route, { productId, skuId, quantity: 0 })
-      return true
-    }
-    return false
-  })
-  await openTiktokOrders(page)
-  await page.setViewportSize({ width: 375, height: 812 })
-  await row(page, 'TT1').getByRole('button').click()
-  const details = page.getByRole('region', { name: 'Order details', exact: true })
-  await expect(details.getByRole('button', { name: /Update TikTok stock/ })).toHaveCount(0)
-  await details.getByRole('button', { name: 'More actions', exact: true }).click()
-  await page.getByRole('menuitem', { name: /Update TikTok stock/ }).click()
-  const dialog = page.getByRole('dialog')
-  const input = dialog.getByLabel('New TikTok stock quantity')
-  const confirm = dialog.getByRole('button', { name: 'Confirm stock update' })
-  await input.fill('-1')
-  await expect(confirm).toBeDisabled()
-  await input.fill('0')
-  expect(requests).toHaveLength(0)
-  await dialog.screenshot({ path: testInfo.outputPath('tiktok-stock-mobile.png') })
-  await confirm.click()
-  await expect(dialog.getByRole('alert')).toHaveText('TikTok rejected this update.')
-  await expect(input).toHaveValue('0')
-  await confirm.click()
-  await expect(dialog.getByRole('status')).toHaveText(`TikTok stock updated for SKU ${skuId}.`)
-  expect(requests).toEqual(Array.from({ length: 2 }, () => ({ method: 'PUT', body: { productId, skuId, quantity: 0 } })))
 })
 
 test('sync preserves the server-default window and reports queued order counts', async ({ page }) => {

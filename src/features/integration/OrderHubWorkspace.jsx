@@ -9,7 +9,6 @@ import { StatusBadge } from '@/shared/ui/status-badge'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { useI18n } from '@/shared/i18n'
 import { dateTime, money } from './apiHelpers'
-import { TiktokDetailTools } from './TiktokOrderDialogs'
 import css from './OrderHubWorkspace.module.css'
 import WorkspaceFilter from './WorkspaceFilter'
 
@@ -18,21 +17,15 @@ const slaCards = ['OVERDUE', 'CRITICAL', 'TODAY', 'STUCK', 'ALL']
 const slaFilters = ['ALL', 'OVERDUE', 'CRITICAL', 'TODAY', 'UNKNOWN']
 
 
-function OrderActionsMenu({ actions, onAction, order, busy, tiktokTools }) {
+function OrderActionsMenu({ actions, onAction, order, busy }) {
   const { t } = useI18n()
   const labels = { support: 'reportSupport', review: 'reviewCancellation', cancel: 'cancelOrder', escrow: 'viewEscrow' }
-  if (!actions.length && !tiktokTools) return null
+  if (!actions.length) return null
   return <DropdownMenu.Root><DropdownMenu.Trigger asChild><Button variant="outline" disabled={busy}>
     {t('orders.workspace.moreActions')}<ChevronDown size={14} /></Button></DropdownMenu.Trigger><DropdownMenu.Portal>
     <DropdownMenu.Content className={css.popup} align="start" sideOffset={6} collisionPadding={16}>
       {actions.map(type => <DropdownMenu.Item className={css.option} data-destructive={type === 'cancel'} key={type}
         onSelect={() => onAction(type, order)}>{t('orders.hub.actions.' + labels[type])}</DropdownMenu.Item>)}
-      {tiktokTools && <>
-        {actions.length > 0 && <DropdownMenu.Separator className={css.menuSeparator} />}
-        {tiktokTools.stockItems.map(item => <DropdownMenu.Item className={css.option} key={`${item.skuId}:${item.price}`}
-          onSelect={() => tiktokTools.openStock(item)}>{t('orders.tiktok.dialogs.updateStockBtn', { sku: item.sku })}</DropdownMenu.Item>)}
-        <DropdownMenu.Item className={css.option} onSelect={tiktokTools.openEligibility}>{t('orders.common.checkAfterSalesEligibility')}</DropdownMenu.Item>
-      </>}
     </DropdownMenu.Content></DropdownMenu.Portal>
   </DropdownMenu.Root>
 }
@@ -175,10 +168,7 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
         </div>
         <footer className={css.detailActions}>
           {(activeOrder.meta.hasLabel || activeOrder.trackingNumber) && <Button variant="outline" disabled={busy} onClick={() => onAction('print', activeOrder)}><Printer size={14} />{t('orders.hub.actions.printLabel')}</Button>}
-          {channel === 'TIKTOK'
-            ? <TiktokDetailTools key={activeOrder.id} orderId={activeOrder.id} items={activeOrder.items}
-              renderMenu={tools => <OrderActionsMenu actions={extraActions} onAction={onAction} order={activeOrder} busy={busy} tiktokTools={tools} />} />
-            : <OrderActionsMenu actions={extraActions} onAction={onAction} order={activeOrder} busy={busy} />}
+          <OrderActionsMenu actions={extraActions} onAction={onAction} order={activeOrder} busy={busy} />
           {activeOrder.meta.canPrepare && <Button disabled={busy} onClick={() => onAction('prepare', activeOrder)}><Truck size={14} />{t('orders.hub.actions.prepareOrder')}</Button>}
           {activeOrder.meta.canHandover && <Button disabled={busy} onClick={() => onAction('handover', activeOrder)}><Truck size={14} />{t('orders.hub.actions.handOver')}</Button>}
         </footer>
