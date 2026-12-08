@@ -74,7 +74,7 @@ export default function ShopeeVouchers() {
         : { discountAmount: Number(fields.get('discountAmount')) }),
       ...(minBasketRaw !== '' ? { minBasketPrice: Number(minBasketRaw) } : {}),
       usageQuantity: Number(fields.get('usageQuantity')),
-      visibility: String(fields.get('visibility') || 'public'),
+      visibility: visibility || 'public',
       startTime: startTime.toISOString(),
       endTime: endTime.toISOString(),
     }
