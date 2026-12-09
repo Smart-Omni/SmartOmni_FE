@@ -15,7 +15,12 @@ export function HowItWorks() {
         description={t('landing.howItWorks.description')}
       />
       <ol className={styles.steps}>
-        {steps.map((key, index) => <li className={styles.step} key={key}>
+        {steps.map((key, index) => <li
+          className={styles.step}
+          key={key}
+          data-reveal="left"
+          style={{ '--reveal-delay': `${index * 75}ms` }}
+        >
           <span className={styles.number}>{String(index + 1).padStart(2, '0')}</span>
           <div><h3>{t(`landing.howItWorks.steps.${key}.title`)}</h3><p>{t(`landing.howItWorks.steps.${key}.copy`)}</p></div>
         </li>)}

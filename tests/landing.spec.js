@@ -148,3 +148,27 @@ test('pricing card auto-flips every 5 seconds and resets timer on manual interac
   await page.clock.runFor(2000)
   await expect(pricing.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()
 })
+
+test('scroll-triggered section reveal animates sections into view without layout overflow and respects reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const pageRoot = page.locator('[data-reveal-ready="true"]')
+  await expect(pageRoot).toHaveCount(1)
+
+  const featureRow = page.locator('#features [data-reveal="left"]').first()
+  await expect(featureRow).toHaveAttribute('data-in-view', 'false')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+
+  await page.locator('#features').scrollIntoViewIfNeeded()
+  await expect(featureRow).toHaveAttribute('data-in-view', 'true')
+  await expect(featureRow).toHaveCSS('opacity', '1')
+  await expect(featureRow).toHaveCSS('transform', 'none')
+
+  for (const width of [375, 768, 1100, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `width ${width}`).toBe(true)
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('[data-reveal-ready]')).toHaveCount(0)
+})

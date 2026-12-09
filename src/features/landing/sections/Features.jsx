@@ -21,15 +21,23 @@ export function Features() {
         description={t('landing.features.description')}
       />
       <div className={styles.list}>
-        {features.map(({ key, image }, index) => <article className={styles.feature} key={key}>
-          <div className={styles.content}>
-            <h3>{t(`landing.features.items.${key}.title`)}</h3>
-            <p>{t(`landing.features.items.${key}.copy`)}</p>
-          </div>
-          <span className={styles.number} style={{ backgroundImage: `url(${image})` }} aria-hidden="true">
-            {String(index + 1).padStart(2, '0')}
-          </span>
-        </article>)}
+        {features.map(({ key, image }, index) => {
+          const even = index % 2 === 1
+          return <article className={styles.feature} key={key}>
+            <div className={styles.content} data-reveal={even ? 'right' : 'left'}>
+              <h3>{t(`landing.features.items.${key}.title`)}</h3>
+              <p>{t(`landing.features.items.${key}.copy`)}</p>
+            </div>
+            <span
+              className={styles.number}
+              data-reveal={even ? 'left' : 'right'}
+              style={{ backgroundImage: `url(${image})`, '--reveal-delay': '80ms' }}
+              aria-hidden="true"
+            >
+              {String(index + 1).padStart(2, '0')}
+            </span>
+          </article>
+        })}
       </div>
     </div>
   </section>

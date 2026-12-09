@@ -20,7 +20,12 @@ export function ProblemSolution() {
         description={t('landing.problemSolution.description')}
       />
       <div className={styles.grid}>
-        {pairs.map(({ key, icon: Icon }) => <article className={styles.card} key={key}>
+        {pairs.map(({ key, icon: Icon }, index) => <article
+          className={styles.card}
+          key={key}
+          data-reveal="left"
+          style={{ '--reveal-delay': `${index * 90}ms` }}
+        >
           <span className={styles.icon}><Icon size={23} strokeWidth={1.55} aria-hidden="true" /></span>
           <p className={styles.problem}>{t(`landing.problemSolution.pairs.${key}.problem`)}</p>
           <p className={styles.solution}>{t(`landing.problemSolution.pairs.${key}.solution`)}</p>

@@ -80,7 +80,7 @@ export function PricingTeaser() {
         description={t('landing.pricing.description')}
       />
       <div className={styles.planShowcase}>
-        <div className={styles.planIntro}>
+        <div className={styles.planIntro} data-reveal="left">
           <p className={styles.planEyebrow}>
             <span>0{showPro ? 2 : 1}</span>
             <span>{t('landing.pricing.planPreview')}</span>
@@ -96,7 +96,7 @@ export function PricingTeaser() {
           </p>
         </div>
 
-        <div className={styles.cardColumn}>
+        <div className={styles.cardColumn} data-reveal="up" style={{ '--reveal-delay': '80ms' }}>
           <button
             type="button"
             className={styles.deck}
@@ -147,7 +147,7 @@ export function PricingTeaser() {
           </div>
         </div>
 
-        <div className={styles.planBenefits}>
+        <div className={styles.planBenefits} data-reveal="right" style={{ '--reveal-delay': '160ms' }}>
           <h4>{t('landing.pricing.benefits')}</h4>
           <ul className={styles.showcaseFeatures}>
             {planFeatures[plan].map(({ key: featureKey, unavailable }) => <li
