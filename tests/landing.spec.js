@@ -107,7 +107,7 @@ test('pricing section flips between Pro and Free plan cards and fits all viewpor
   await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
   await expect(pricing.locator('[data-plan="pro"]')).toHaveAttribute('aria-hidden', 'false')
   await expect(pricing.locator('[data-plan="free"]')).toHaveAttribute('aria-hidden', 'true')
-  await expect(pricing.locator('[data-plan="pro"]')).toHaveCSS('border-radius', '20px')
+  await expect(pricing.locator('[data-plan="pro"]')).toHaveCSS('border-radius', '24px')
   await expect(pricing.locator('[data-plan="pro"]')).toHaveCSS('background-color', 'rgb(23, 23, 23)')
   await pricing.getByRole('button', { name: 'Show Free plan', exact: true }).click()
   await expect(pricing.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()

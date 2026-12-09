@@ -51,7 +51,7 @@ export function PricingTeaser() {
           </div>
           <p className={styles.showcaseDescription}>{t(`landing.pricing.plans.${plan}.audience`)}</p>
           <p className={styles.flipHint}>
-            <ArrowLeftRight size={15} aria-hidden="true" />
+            <ArrowLeftRight size={16} aria-hidden="true" />
             <span>{t('landing.pricing.flipHint')}</span>
           </p>
         </div>
@@ -80,8 +80,8 @@ export function PricingTeaser() {
                   <span className={styles.bankTier}>{pro ? 'PRO' : 'FREE'}</span>
                 </span>
                 <span className={styles.bankChip}>
-                  <Cpu size={30} strokeWidth={1} aria-hidden="true" />
-                  <Wifi size={19} strokeWidth={1.5} aria-hidden="true" />
+                  <Cpu size={38} strokeWidth={1} aria-hidden="true" />
+                  <Wifi size={23} strokeWidth={1.5} aria-hidden="true" />
                 </span>
                 <span className={styles.bankPrice}>
                   {formatPrice(pro ? 499000 : 0)} <span>{t('landing.pricing.perMonth')}</span>
@@ -114,14 +114,14 @@ export function PricingTeaser() {
               key={`${plan}-${featureKey}`}
               className={unavailable ? styles.unavailable : undefined}
             >
-              {unavailable ? <Minus size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
+              {unavailable ? <Minus size={18} aria-hidden="true" /> : <Check size={18} aria-hidden="true" />}
               <span>{t(`landing.pricing.plans.${plan}.${featureKey}`)}</span>
             </li>)}
           </ul>
           <Button asChild variant={showPro ? 'default' : 'outline'} className={styles.ctaButton}>
             <Link to="/auth/register">
               {t(`landing.pricing.plans.${plan}.cta`)}
-              <ArrowUpRight size={15} aria-hidden="true" />
+              <ArrowUpRight size={16} aria-hidden="true" />
             </Link>
           </Button>
         </div>
