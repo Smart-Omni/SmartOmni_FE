@@ -98,3 +98,77 @@ test('mobile menu and reduced motion remain usable', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page).toHaveURL(/#features$/)
 })
+
+test('pricing section flips between Pro and Free plan cards and fits all viewports', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+  await page.goto('/')
+  const pricing = page.locator('#pricing')
+  await pricing.scrollIntoViewIfNeeded()
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+  await expect(pricing.locator('[data-plan="pro"]')).toHaveAttribute('aria-hidden', 'false')
+  await expect(pricing.locator('[data-plan="free"]')).toHaveAttribute('aria-hidden', 'true')
+  await expect(pricing.locator('[data-plan="pro"]')).toHaveCSS('border-radius', '24px')
+  await expect(pricing.locator('[data-plan="pro"]')).toHaveCSS('background-color', 'rgb(23, 23, 23)')
+  await pricing.getByRole('button', { name: 'Show Free plan', exact: true }).click()
+  await expect(pricing.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()
+  await expect(pricing.locator('[data-plan="free"]')).toHaveAttribute('aria-hidden', 'false')
+  await expect(pricing.getByText('Up to 100 SKUs', { exact: true })).toBeVisible()
+  await pricing.getByRole('group', { name: 'Choose a plan to preview' }).getByRole('button', { name: 'Pro', exact: true }).click()
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+  await expect(pricing.getByText('Unlimited SKUs', { exact: true })).toBeVisible()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(pricing.locator('[data-show-pro]')).toHaveCSS('transition-property', 'none')
+  await expect(pricing.locator('[data-plan="pro"]')).toHaveCSS('animation-name', 'none')
+
+  for (const width of [375, 768, 1100, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    expect(overflow, `overflow at ${width}px`).toBe(false)
+  }
+})
+
+test('pricing card auto-flips every 5 seconds and resets timer on manual interaction', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+  await page.goto('/')
+  const pricing = page.locator('#pricing')
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+
+  await page.clock.runFor(5000)
+  await expect(pricing.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()
+
+  await page.clock.runFor(3000)
+  await pricing.getByRole('button', { name: 'Show SmartOmni Pro plan', exact: true }).click()
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+
+  await page.clock.runFor(3000)
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+
+  await page.clock.runFor(2000)
+  await expect(pricing.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()
+})
+
+test('scroll-triggered section reveal animates sections into view without layout overflow and respects reduced motion', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/')
+  const pageRoot = page.locator('[data-reveal-ready="true"]')
+  await expect(pageRoot).toHaveCount(1)
+
+  const featureRow = page.locator('#features [data-reveal="left"]').first()
+  await expect(featureRow).toHaveAttribute('data-in-view', 'false')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true)
+
+  await page.locator('#features').scrollIntoViewIfNeeded()
+  await expect(featureRow).toHaveAttribute('data-in-view', 'true')
+  await expect(featureRow).toHaveCSS('opacity', '1')
+  await expect(featureRow).toHaveCSS('transform', 'none')
+
+  for (const width of [375, 768, 1100, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `width ${width}`).toBe(true)
+  }
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(page.locator('[data-reveal-ready]')).toHaveCount(0)
+})

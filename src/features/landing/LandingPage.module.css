@@ -1,2 +1,59 @@
-.page { overflow: clip; background: #fff; }
+.page {
+  --reveal-distance-x: 48px;
+  --reveal-distance-y: 28px;
+  --reveal-duration: 680ms;
+  --reveal-ease: cubic-bezier(.22, 1, .36, 1);
+  overflow: clip;
+  background: #fff;
+}
+
 .page :global(section[id]) { scroll-margin-top: 105px; }
+
+.page[data-reveal-ready='true'] :global([data-reveal]) {
+  transition:
+    opacity var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms),
+    transform var(--reveal-duration) var(--reveal-ease) var(--reveal-delay, 0ms);
+}
+
+.page[data-reveal-ready='true'] :global([data-reveal][data-in-view='false']) {
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.page[data-reveal-ready='true'] :global([data-reveal='up'][data-in-view='false']) {
+  transform: translate3d(0, var(--reveal-distance-y), 0);
+}
+
+.page[data-reveal-ready='true'] :global([data-reveal='left'][data-in-view='false']) {
+  transform: translate3d(calc(var(--reveal-distance-x) * -1), 0, 0);
+}
+
+.page[data-reveal-ready='true'] :global([data-reveal='right'][data-in-view='false']) {
+  transform: translate3d(var(--reveal-distance-x), 0, 0);
+}
+
+.page[data-reveal-ready='true'] :global([data-reveal='scale'][data-in-view='false']) {
+  transform: translate3d(0, 18px, 0) scale(.95);
+}
+
+.page[data-reveal-ready='true'] :global([data-reveal][data-in-view='true']) {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
+@media (max-width: 760px) {
+  .page {
+    --reveal-distance-x: 24px;
+    --reveal-distance-y: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page :global([data-reveal]) {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    will-change: auto;
+  }
+}

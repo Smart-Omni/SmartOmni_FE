@@ -1922,10 +1922,17 @@
       "title": "ストアに合ったプランで始めましょう。",
       "description": "ワークスペースの作成時にプランを選択できます。",
       "bestChoice": "おすすめ",
+      "planPreview": "プラン詳細",
+      "flipHint": "カードをクリックして裏返し、もう一方のプランを表示",
+      "showPlan": "{plan} プランを表示",
+      "choosePreview": "表示するプランを選択",
+      "benefits": "プランの特典",
+      "perMonth": "/ 月",
       "plans": {
         "free": {
           "name": "Free",
           "audience": "販売を始めたばかりの方に",
+          "cta": "無料で始める",
           "f1": "販売チャネル1つ・ストア1店舗の連携",
           "f2": "最大100 SKU",
           "f3": "標準サポート",
@@ -1933,7 +1940,9 @@
         },
         "pro": {
           "name": "Pro",
+          "fullName": "SmartOmni Pro",
           "audience": "事業を拡大したい方に",
+          "cta": "Proプランで始める",
           "f1": "Shopee + TikTok Shop",
           "f2": "SKU数無制限",
           "f3": "24時間365日の優先サポート",

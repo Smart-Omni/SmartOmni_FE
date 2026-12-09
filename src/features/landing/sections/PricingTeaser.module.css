@@ -1,95 +1,481 @@
 .section {
-  padding: 80px 24px;
+  --pricing-pro-background: #171717;
+  --pricing-pro-muted: #c7c7c7;
+  padding: 124px 24px 132px;
   background: #fafafa;
 }
 
-.inner { max-width: 950px; margin: auto; }
-.heading > p:first-child { margin-bottom: 12px; }
-.heading > p:last-child { margin-top: 12px; }
+.inner {
+  max-width: 1190px;
+  margin: auto;
+}
 
-.grid {
+.heading > p:first-child { margin-bottom: 16px; }
+.heading > p:last-child { margin-top: 18px; }
+
+.planShowcase {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 32px;
-}
-
-.card {
+  grid-template-columns: minmax(265px, 1fr) minmax(380px, 1.35fr) minmax(265px, 1fr);
+  align-items: center;
+  gap: 48px;
   min-width: 0;
-  min-height: 300px;
-  padding: 24px;
-  border: 2px solid #e7e7e7;
-  border-radius: 20px;
-  background: #fff;
+  margin-top: 64px;
 }
 
-.premiumCard {
-  --gradient-rim-colors: #f05a75, #f8a855, #f2d95b, #59c883, #55cce1, #668df3, #ab71e8, #f05a75;
+.planIntro { min-width: 0; }
+
+.planEyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+  color: var(--color-muted-foreground);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.planEyebrow > span:first-child {
+  color: var(--color-foreground);
+}
+
+.planHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.planHeading h3 {
+  margin: 0;
+  color: var(--color-foreground);
+  font-size: clamp(30px, 2.5vw, 35px);
+  line-height: 1.1;
+  font-weight: 680;
+  letter-spacing: -.05em;
+}
+
+.bestChoice {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border: 1px dashed #b7a1df;
+  border-radius: 999px;
+  background: #f3edfc;
+  color: #7652a5;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.showcaseDescription {
+  margin: 16px 0 0;
+  color: #666;
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.flipHint {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 28px 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.flipHint svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.cardColumn {
+  min-width: 0;
+  width: 100%;
+  max-width: 456px;
+  justify-self: center;
+}
+
+:root .section .deck.deck {
   position: relative;
-  isolation: isolate;
-  border-color: transparent;
-  background:
-    linear-gradient(#171717, #171717) padding-box,
-    var(--gradient-rim-shine) border-box,
-    var(--gradient-rim-color) border-box;
-  box-shadow: 0 16px 45px rgb(30 39 70 / .07);
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.54;
+  padding: 26px 0 0;
+  border: 0;
+  border-radius: 0 !important;
+  background: transparent;
+  perspective: 1400px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
 }
 
-.premiumCard::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: 12px 5px -12px;
-  border-radius: inherit;
-  background: var(--gradient-rim-color);
-  filter: blur(24px);
-  opacity: .3;
-  pointer-events: none;
+.deck:focus-visible {
+  outline: 2px solid var(--color-muted-foreground);
+  outline-offset: 8px;
 }
 
-/* Keep the card face opaque while the blurred layer extends outside it. */
-.premiumCard::after {
+.underCard {
+  position: absolute;
+  top: 0;
+  left: 16px;
+  right: 16px;
+  height: 85%;
+  padding: 5px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 22px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 2.2px;
+  transition: background-color .3s;
+}
+
+.underFree {
+  background: #ececec;
+  color: var(--color-muted-foreground);
+}
+
+.underPro {
+  background: var(--pricing-pro-background);
+  color: var(--pricing-pro-muted);
+}
+
+.cardRotator {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .65s cubic-bezier(.22, .68, .19, 1);
+}
+
+.cardRotator[data-show-pro='false'] {
+  transform: rotateY(180deg);
+}
+
+.bankCard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 26px 28px;
+  border: 1px solid var(--color-action-border);
+  border-radius: 24px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.bankFree {
+  background: var(--color-background);
+  color: var(--color-foreground);
+  box-shadow: 0 20px 48px rgb(15 23 42 / .07), 0 2px 8px rgb(15 23 42 / .04);
+  transform: rotateY(180deg);
+}
+
+.bankPro {
+  --gradient-rim-colors: #f05a75, #f8a855, #f2d95b, #59c883, #55cce1, #668df3, #ab71e8, #f05a75;
+  background: var(--pricing-pro-background);
+  color: var(--color-primary-foreground);
+  border: 2px solid transparent;
+  padding: 25px 27px;
+  box-shadow: 0 24px 56px rgb(15 23 42 / .16);
+  overflow: visible;
+}
+
+.bankPro::before {
   content: '';
   position: absolute;
-  z-index: -1;
   inset: -2px;
-  border: inherit;
+  padding: 2px;
   border-radius: inherit;
-  background: inherit;
+  background: var(--gradient-rim-shine), var(--gradient-rim-color);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
   pointer-events: none;
 }
 
-.cardTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.planLabel { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.bestChoice { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 999px; background: #2563eb; color: #fff; font-size: 10px; font-weight: 650; line-height: 1.2; white-space: nowrap; }
-.plan { color: #666; font-size: 10px; font-weight: 750; letter-spacing: .15em; }
-.planNumber { color: #626262; font-size: 11px; font-weight: 680; letter-spacing: .08em; }
-
-.card h3 {
-  margin: 18px 0 6px;
-  color: #171717;
-  font-size: 32px;
-  line-height: 1.05;
-  font-weight: 690;
-  letter-spacing: -.055em;
+.proMoon,
+.freeSun {
+  position: absolute;
+  width: 38%;
+  height: 70%;
+  top: 16%;
+  right: 5%;
+  opacity: .8;
+  pointer-events: none;
 }
 
-.audience { margin: 0; color: #6d6d6d; font-size: 14px; line-height: 1.5; }
-.divider { height: 1px; margin: 18px 0 16px; background: #eaeaea; }
-.featureList { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.featureList li { display: flex; align-items: flex-start; gap: 12px; color: #303030; font-size: 14px; line-height: 1.45; }
-.featureList svg { flex: none; margin-top: 2px; color: #222; stroke-width: 2; }
-.featureList .unavailable { color: #686868; }
-.featureList .unavailable svg { color: #686868; }
+.freeSun { opacity: .86; }
 
-.premiumCard h3, .premiumCard .featureList li, .premiumCard .featureList svg { color: #fff; }
-.premiumCard .plan, .premiumCard .planNumber, .premiumCard .audience { color: #c7c7c7; }
-.premiumCard .divider { background: #3b3b3b; }
-
-@media (max-width: 650px) {
-  .section { padding: 64px 18px; }
-  .grid { grid-template-columns: 1fr; max-width: 500px; margin: 24px auto 0; }
-  .card { min-height: 0; padding: 20px; }
-  .card h3 { margin-top: 16px; }
+.bankHeader,
+.bankChip,
+.bankPrice,
+.bankFooter {
+  position: relative;
+  z-index: 1;
 }
 
+.bankHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.bankBrand {
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 1.8px;
+}
+
+.bankTier {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 2.2px;
+}
+
+.bankChip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  color: var(--color-muted-foreground);
+}
+
+.bankPro .bankChip {
+  color: var(--pricing-pro-muted);
+}
+
+.bankPrice {
+  font-size: clamp(28px, 2.8vw, 38px);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bankPrice > span {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--color-muted-foreground);
+}
+
+.bankPro .bankPrice > span {
+  color: var(--pricing-pro-muted);
+}
+
+.bankFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.bankFooter > span:first-child {
+  color: var(--color-muted-foreground);
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: .08em;
+}
+
+.bankPro .bankFooter > span:first-child {
+  color: var(--pricing-pro-muted);
+}
+
+.cardSwitch {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 26px;
+}
+
+.cardSwitch button {
+  min-height: 40px;
+  padding: 8px 22px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cardSwitch button[aria-pressed='true'] {
+  color: var(--color-foreground);
+}
+
+.planBenefits { min-width: 0; }
+
+.planBenefits h4 {
+  margin: 0;
+  color: var(--color-foreground);
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+
+.showcaseFeatures {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 28px;
+  padding: 0;
+  list-style: none;
+}
+
+.showcaseFeatures li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  color: #262626;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.showcaseFeatures svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--color-foreground);
+}
+
+.showcaseFeatures .unavailable {
+  color: var(--color-muted-foreground);
+}
+
+.showcaseFeatures .unavailable svg {
+  color: var(--color-muted-foreground);
+}
+
+.ctaButton {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .planShowcase {
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 1.25fr);
+    gap: 36px 40px;
+    margin-top: 52px;
+  }
+
+  .planIntro { grid-column: 1; }
+  .cardColumn { grid-column: 2; grid-row: 1 / 3; }
+  .planBenefits { grid-column: 1; }
+}
+
+@media (max-width: 760px) {
+  .section {
+    padding: 86px 18px 92px;
+  }
+
+  .planShowcase {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    margin-top: 40px;
+  }
+
+  .planIntro {
+    text-align: center;
+  }
+
+  .planEyebrow,
+  .planHeading,
+  .flipHint {
+    justify-content: center;
+  }
+
+  .planHeading h3 {
+    font-size: 28px;
+  }
+
+  .showcaseDescription {
+    font-size: 15px;
+  }
+
+  .flipHint {
+    margin-top: 16px;
+  }
+
+  .cardColumn {
+    width: 100%;
+    max-width: 400px;
+  }
+
+  .bankCard {
+    padding: 20px 22px;
+    border-radius: 22px;
+    gap: 12px;
+  }
+
+  .bankPro {
+    padding: 19px 21px;
+  }
+
+  .bankPrice {
+    font-size: 28px;
+  }
+
+  .planBenefits {
+    max-width: 420px;
+    width: 100%;
+    margin-inline: auto;
+    padding-top: 24px;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media (max-width: 420px) {
+  :root .section .deck.deck {
+    padding-top: 22px;
+  }
+
+  .underCard {
+    padding: 4px 18px;
+    font-size: 11px;
+  }
+
+  .bankCard {
+    padding: 18px;
+    border-radius: 20px;
+  }
+
+  .bankPro {
+    padding: 17px;
+  }
+
+  .bankBrand,
+  .bankTier {
+    font-size: 12px;
+  }
+
+  .bankPrice {
+    font-size: 25px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardRotator {
+    transition: none;
+  }
+}
