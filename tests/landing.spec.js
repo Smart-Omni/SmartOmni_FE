@@ -127,3 +127,24 @@ test('pricing section flips between Pro and Free plan cards and fits all viewpor
     expect(overflow, `overflow at ${width}px`).toBe(false)
   }
 })
+
+test('pricing card auto-flips every 5 seconds and resets timer on manual interaction', async ({ page }) => {
+  await page.clock.install()
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+  await page.goto('/')
+  const pricing = page.locator('#pricing')
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+
+  await page.clock.runFor(5000)
+  await expect(pricing.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()
+
+  await page.clock.runFor(3000)
+  await pricing.getByRole('button', { name: 'Show SmartOmni Pro plan', exact: true }).click()
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+
+  await page.clock.runFor(3000)
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+
+  await page.clock.runFor(2000)
+  await expect(pricing.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()
+})
