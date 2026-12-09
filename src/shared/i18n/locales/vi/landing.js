@@ -219,10 +219,17 @@ export default {
     title: 'Bắt đầu với gói phù hợp cho cửa hàng của bạn.',
     description: 'Chọn gói dịch vụ ngay khi thiết lập không gian làm việc.',
     bestChoice: 'Đề xuất',
+    planPreview: 'THÔNG TIN GÓI',
+    flipHint: 'Nhấn vào thẻ để lật và xem gói còn lại',
+    showPlan: 'Xem gói {plan}',
+    choosePreview: 'Chọn gói dịch vụ để xem',
+    benefits: 'Quyền lợi của gói',
+    perMonth: '/ tháng',
     plans: {
       free: {
         name: 'Free',
         audience: 'Cho nhà bán hàng mới bắt đầu',
+        cta: 'Bắt đầu miễn phí',
         f1: '1 sàn TMĐT · kết nối 1 gian hàng',
         f2: 'Tối đa 100 SKU',
         f3: 'Hỗ trợ tiêu chuẩn',
@@ -230,7 +237,9 @@ export default {
       },
       pro: {
         name: 'Pro',
+        fullName: 'SmartOmni Pro',
         audience: 'Cho vận hành tăng trưởng',
+        cta: 'Bắt đầu với gói Pro',
         f1: 'Shopee + TikTok Shop',
         f2: 'Không giới hạn SKU',
         f3: 'Hỗ trợ ưu tiên 24/7',

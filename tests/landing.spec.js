@@ -98,3 +98,32 @@ test('mobile menu and reduced motion remain usable', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page).toHaveURL(/#features$/)
 })
+
+test('pricing section flips between Pro and Free plan cards and fits all viewports', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+  await page.goto('/')
+  const pricing = page.locator('#pricing')
+  await pricing.scrollIntoViewIfNeeded()
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+  await expect(pricing.locator('[data-plan="pro"]')).toHaveAttribute('aria-hidden', 'false')
+  await expect(pricing.locator('[data-plan="free"]')).toHaveAttribute('aria-hidden', 'true')
+  await expect(pricing.locator('[data-plan="pro"]')).toHaveCSS('border-radius', '20px')
+  await expect(pricing.locator('[data-plan="pro"]')).toHaveCSS('background-color', 'rgb(23, 23, 23)')
+  await pricing.getByRole('button', { name: 'Show Free plan', exact: true }).click()
+  await expect(pricing.getByRole('heading', { name: 'Free', exact: true })).toBeVisible()
+  await expect(pricing.locator('[data-plan="free"]')).toHaveAttribute('aria-hidden', 'false')
+  await expect(pricing.getByText('Up to 100 SKUs', { exact: true })).toBeVisible()
+  await pricing.getByRole('group', { name: 'Choose a plan to preview' }).getByRole('button', { name: 'Pro', exact: true }).click()
+  await expect(pricing.getByRole('heading', { name: 'SmartOmni Pro', exact: true })).toBeVisible()
+  await expect(pricing.getByText('Unlimited SKUs', { exact: true })).toBeVisible()
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(pricing.locator('[data-show-pro]')).toHaveCSS('transition-property', 'none')
+  await expect(pricing.locator('[data-plan="pro"]')).toHaveCSS('animation-name', 'none')
+
+  for (const width of [375, 768, 1100, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    expect(overflow, `overflow at ${width}px`).toBe(false)
+  }
+})

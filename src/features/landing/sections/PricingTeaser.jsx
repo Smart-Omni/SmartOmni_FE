@@ -1,32 +1,35 @@
-import { Check, Minus } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowLeftRight, ArrowUpRight, Check, Cpu, Minus, Wifi } from 'lucide-react'
+import { Button } from '@/shared/ui/button'
 import { useI18n } from '@/shared/i18n'
+import FreeSun from '@/features/integration/FreeSun'
+import ProMoon from '@/features/integration/ProMoon'
 import { SectionHeading } from '../components/SectionHeading'
 import styles from './PricingTeaser.module.css'
 
-const plans = [
-  {
-    key: 'free',
-    features: [
-      { key: 'f1' },
-      { key: 'f2' },
-      { key: 'f3' },
-      { key: 'f4', unavailable: true },
-    ],
-  },
-  {
-    key: 'pro',
-    featured: true,
-    features: [
-      { key: 'f1' },
-      { key: 'f2' },
-      { key: 'f3' },
-      { key: 'f4' },
-    ],
-  },
-]
+const planFeatures = {
+  free: [
+    { key: 'f1' },
+    { key: 'f2' },
+    { key: 'f3' },
+    { key: 'f4', unavailable: true },
+  ],
+  pro: [
+    { key: 'f1' },
+    { key: 'f2' },
+    { key: 'f3' },
+    { key: 'f4' },
+  ],
+}
 
 export function PricingTeaser() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const [showPro, setShowPro] = useState(true)
+  const plan = showPro ? 'pro' : 'free'
+  const formatPrice = value => new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value)
+  const displayName = pro => pro ? t('landing.pricing.plans.pro.fullName') : t('landing.pricing.plans.free.name')
+
   return <section className={styles.section} id="pricing" aria-labelledby="pricing-title">
     <div className={styles.inner}>
       <SectionHeading
@@ -36,25 +39,92 @@ export function PricingTeaser() {
         title={t('landing.pricing.title')}
         description={t('landing.pricing.description')}
       />
-      <div className={styles.grid}>
-        {plans.map(({ key, features, featured }) => {
-          const name = t(`landing.pricing.plans.${key}.name`)
-          return <article key={key} data-gradient-rim={featured ? '' : undefined} className={`${styles.card} ${featured ? styles.premiumCard : ''}`}>
-            <div className={styles.cardTop}>
-              <div className={styles.planLabel}><span className={styles.plan}>{name.toUpperCase()}</span>{featured && <span className={styles.bestChoice}>{t('landing.pricing.bestChoice')}</span>}</div>
-              <span className={styles.planNumber}>0{featured ? 2 : 1}</span>
-            </div>
-            <h3>{name}</h3>
-            <p className={styles.audience}>{t(`landing.pricing.plans.${key}.audience`)}</p>
-            <div className={styles.divider} />
-            <ul className={styles.featureList}>
-              {features.map(({ key: featureKey, unavailable }) => <li key={featureKey} className={unavailable ? styles.unavailable : undefined}>
-                {unavailable ? <Minus size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
-                <span>{t(`landing.pricing.plans.${key}.${featureKey}`)}</span>
-              </li>)}
-            </ul>
-          </article>
-        })}
+      <div className={styles.planShowcase}>
+        <div className={styles.planIntro}>
+          <p className={styles.planEyebrow}>
+            <span>0{showPro ? 2 : 1}</span>
+            <span>{t('landing.pricing.planPreview')}</span>
+          </p>
+          <div className={styles.planHeading}>
+            <h3>{displayName(showPro)}</h3>
+            {showPro && <span className={styles.bestChoice}>{t('landing.pricing.bestChoice')}</span>}
+          </div>
+          <p className={styles.showcaseDescription}>{t(`landing.pricing.plans.${plan}.audience`)}</p>
+          <p className={styles.flipHint}>
+            <ArrowLeftRight size={15} aria-hidden="true" />
+            <span>{t('landing.pricing.flipHint')}</span>
+          </p>
+        </div>
+
+        <div className={styles.cardColumn}>
+          <button
+            type="button"
+            className={styles.deck}
+            onClick={() => setShowPro(value => !value)}
+            aria-label={t('landing.pricing.showPlan', { plan: displayName(!showPro) })}
+          >
+            <span className={`${styles.underCard} ${showPro ? styles.underFree : styles.underPro}`} aria-hidden="true">
+              {showPro ? 'FREE' : 'PRO'}
+            </span>
+            <span className={styles.cardRotator} data-show-pro={showPro}>
+              {[true, false].map(pro => <span
+                key={String(pro)}
+                className={`${styles.bankCard} ${pro ? styles.bankPro : styles.bankFree}`}
+                data-plan={pro ? 'pro' : 'free'}
+                data-gradient-rim={pro ? '' : undefined}
+                aria-hidden={pro !== showPro}
+              >
+                {pro ? <ProMoon className={styles.proMoon} /> : <FreeSun className={styles.freeSun} />}
+                <span className={styles.bankHeader}>
+                  <span className={styles.bankBrand}>SMARTOMNI</span>
+                  <span className={styles.bankTier}>{pro ? 'PRO' : 'FREE'}</span>
+                </span>
+                <span className={styles.bankChip}>
+                  <Cpu size={30} strokeWidth={1} aria-hidden="true" />
+                  <Wifi size={19} strokeWidth={1.5} aria-hidden="true" />
+                </span>
+                <span className={styles.bankPrice}>
+                  {formatPrice(pro ? 499000 : 0)} <span>{t('landing.pricing.perMonth')}</span>
+                </span>
+                <span className={styles.bankFooter}>
+                  <span>{pro ? t('landing.pricing.bestChoice') : t('landing.pricing.planPreview')}</span>
+                  <span>{displayName(pro)}</span>
+                </span>
+              </span>)}
+            </span>
+          </button>
+          <div className={styles.cardSwitch} role="group" aria-label={t('landing.pricing.choosePreview')}>
+            {['free', 'pro'].map(key => <button
+              key={key}
+              type="button"
+              data-liquid-glass-tab=""
+              data-gradient-rim={plan === key ? '' : undefined}
+              aria-pressed={plan === key}
+              onClick={() => setShowPro(key === 'pro')}
+            >
+              {t(`landing.pricing.plans.${key}.name`)}
+            </button>)}
+          </div>
+        </div>
+
+        <div className={styles.planBenefits} aria-live="polite">
+          <h4>{t('landing.pricing.benefits')}</h4>
+          <ul className={styles.showcaseFeatures}>
+            {planFeatures[plan].map(({ key: featureKey, unavailable }) => <li
+              key={`${plan}-${featureKey}`}
+              className={unavailable ? styles.unavailable : undefined}
+            >
+              {unavailable ? <Minus size={15} aria-hidden="true" /> : <Check size={15} aria-hidden="true" />}
+              <span>{t(`landing.pricing.plans.${plan}.${featureKey}`)}</span>
+            </li>)}
+          </ul>
+          <Button asChild variant={showPro ? 'default' : 'outline'} className={styles.ctaButton}>
+            <Link to="/auth/register">
+              {t(`landing.pricing.plans.${plan}.cta`)}
+              <ArrowUpRight size={15} aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
       </div>
     </div>
   </section>

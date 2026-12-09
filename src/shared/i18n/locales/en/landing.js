@@ -219,10 +219,17 @@ export default {
     title: 'Start with the plan for your store.',
     description: 'Choose a plan as you set up your workspace.',
     bestChoice: 'Best choice',
+    planPreview: 'PLAN PREVIEW',
+    flipHint: 'Click the card to flip and view the other plan',
+    showPlan: 'Show {plan} plan',
+    choosePreview: 'Choose a plan to preview',
+    benefits: 'Plan benefits',
+    perMonth: '/ month',
     plans: {
       free: {
         name: 'Free',
         audience: 'For early-stage sellers',
+        cta: 'Start for free',
         f1: '1 marketplace platform · 1 shop connection',
         f2: 'Up to 100 SKUs',
         f3: 'Standard support',
@@ -230,7 +237,9 @@ export default {
       },
       pro: {
         name: 'Pro',
+        fullName: 'SmartOmni Pro',
         audience: 'For scaling operations',
+        cta: 'Start with Pro',
         f1: 'Shopee + TikTok Shop',
         f2: 'Unlimited SKUs',
         f3: '24/7 priority support',
