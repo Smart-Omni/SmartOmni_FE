@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Header } from './sections/Header'
 import { Hero } from './sections/Hero'
 import { ProblemSolution } from './sections/ProblemSolution'
@@ -9,10 +10,14 @@ import { DashboardShowcase } from './sections/DashboardShowcase'
 import { PricingTeaser } from './sections/PricingTeaser'
 import { FinalCTA } from './sections/FinalCTA'
 import { Footer } from './sections/Footer'
+import { useLandingReveal } from './hooks/useLandingReveal'
 import styles from './LandingPage.module.css'
 
 export function LandingPage() {
-  return <div className={styles.page}>
+  const pageRef = useRef(null)
+  useLandingReveal(pageRef)
+
+  return <div className={styles.page} ref={pageRef}>
     <Header />
     <main id="main-content" tabIndex={-1}>
       <Hero />

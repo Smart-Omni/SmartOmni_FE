@@ -19,10 +19,11 @@ export function OfferComparison() {
   const selectedColorName = t(`landing.offerComparison.colors.${selectedColor.key}`)
   return <section className={styles.section} aria-labelledby="offer-title">
     <div className={styles.inner}>
-      <div className={styles.copy}>
+      <div className={styles.copy} data-reveal="right" style={{ '--reveal-delay': '90ms' }}>
         <SectionHeading
           id="offer-title"
           align="left"
+          reveal={false}
           eyebrow={t('landing.offerComparison.eyebrow')}
           title={t('landing.offerComparison.title')}
           description={t('landing.offerComparison.description')}
@@ -30,7 +31,7 @@ export function OfferComparison() {
         <p className={styles.note}>{t('landing.offerComparison.note')}</p>
         <Link to="/store/everyday-studio" className={styles.storeLink}>{t('landing.offerComparison.storeLink')} <ArrowUpRight size={16} aria-hidden="true" /></Link>
       </div>
-      <div className={styles.preview} aria-label={t('landing.offerComparison.previewAria', { color: selectedColorName, sku: selectedColor.sku })}>
+      <div className={styles.preview} data-reveal="left" aria-label={t('landing.offerComparison.previewAria', { color: selectedColorName, sku: selectedColor.sku })}>
         <div className={styles.previewHeader}><BrandWordmark /><span>{t('landing.offerComparison.collectionLabel')}</span><MousePointer2 size={14} aria-hidden="true" /></div>
         <div className={styles.productStage}>
           <div className={styles.productInfo}>

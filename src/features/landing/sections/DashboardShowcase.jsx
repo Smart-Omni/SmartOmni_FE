@@ -21,8 +21,8 @@ export function DashboardShowcase() {
         description={t('landing.showcase.description')}
       />
 
-      <p className={styles.description}>{t(previewDescriptions[previewModes[activeIndex]])}</p>
-      <div className={styles.carousel} role="group" aria-label={t('landing.showcase.carouselAria')}>
+      <p className={styles.description} data-reveal="up" style={{ '--reveal-delay': '60ms' }}>{t(previewDescriptions[previewModes[activeIndex]])}</p>
+      <div className={styles.carousel} role="group" aria-label={t('landing.showcase.carouselAria')} data-reveal="up" style={{ '--reveal-delay': '120ms' }}>
         <div className={styles.viewport}>
           <div className={styles.track} style={{ transform: `translate3d(-${activeIndex * 100}%, 0, 0)` }}>
             {previewModes.map((mode, index) => <div
