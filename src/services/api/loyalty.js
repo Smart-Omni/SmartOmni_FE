@@ -14,6 +14,9 @@ export const loyaltyApi = {
   rewardRequests: signal => get('/reward-requests', signal),
   createCampaign: body => post('/campaigns', body),
   updateCampaign: (id, body) => request(`${base}/campaigns/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+  consent: granted => request(base + '/me/consent', { method: 'PUT', body: { granted } }),
+  customers: (params, signal) => request(base + '/customers', { params, signal }),
+  customer: (id, signal) => get('/customers/' + encodeURIComponent(id), signal),
   tiers: signal => get('/tiers', signal),
   saveTiers: body => request(base + '/tiers', { method: 'PUT', body }),
 }
