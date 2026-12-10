@@ -1,0 +1,14 @@
+.link { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.section { padding: 20px 24px; border-top: 1px solid var(--color-border); min-width: 0; }
+.section h2 { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; margin: 0; }
+.facts dt { margin-bottom: 6px; color: var(--color-muted-foreground); font-size: 12px; }
+.facts dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.note { margin: 0 0 14px; color: var(--color-muted-foreground); font-size: 13px; line-height: 1.6; }
+.scroll { min-width: 0; overflow-x: auto; }
+:root .dialog { width: min(420px, calc(100vw - 32px)); }
+.card { display: grid; justify-items: center; gap: 10px; padding: 20px; border: 1px solid var(--color-border); text-align: center; font-size: 13px; line-height: 1.6; }
+.card strong { font-size: 18px; }
+.card img { width: 200px; height: 200px; }
+.card p { margin: 0; }
+@media (max-width: 520px) { .section { padding: 16px; } }

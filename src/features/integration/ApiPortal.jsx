@@ -33,6 +33,7 @@ import { subscriptionApi } from '@/services/api/subscription'
 import SepayVietQrModal from '@/features/portal/components/SepayVietQrModal'
 import ApiCustomerLoyalty from './ApiCustomerLoyalty'
 import ApiMerchantLoyalty from './ApiMerchantLoyalty'
+import ApiMerchantCustomers from './ApiMerchantCustomers'
 import styles from '@/features/portal/PortalPage.module.css'
 import workspace from '@/features/portal/OwnerWorkspace.module.css'
 import menu from './ApiPortal.module.css'
@@ -54,6 +55,7 @@ const merchantNavigation = [
     ['/merchant/billing', 'portal.nav.items.subscriptionBilling'],
   ]],
   ['portal.nav.groups.loyalty', HeartHandshake, [
+    ['/merchant/customers', 'portal.nav.items.customers'],
     ['/merchant/manager/shopee-vouchers', 'portal.nav.items.shopeeVouchers'],
     ['/merchant/manager/tiktok-vouchers', 'portal.nav.items.tiktokVouchers'],
     ['/merchant/vouchers', 'portal.nav.items.voucherCampaigns'],
@@ -111,7 +113,7 @@ export default function ApiPortal() {
   const currentLabel = current ? t(current[1]) : t('portal.shell.yourWorkspace')
   const settings = pathname === '/merchant/settings/profile'
   const billing = pathname === '/merchant/billing'
-  const voucherCampaigns = ['/merchant/vouchers', '/merchant/manager/shopee-vouchers', '/merchant/manager/tiktok-vouchers', '/merchant/voucher-results'].includes(pathname)
+  const voucherCampaigns = ['/merchant/customers', '/merchant/vouchers', '/merchant/manager/shopee-vouchers', '/merchant/manager/tiktok-vouchers', '/merchant/voucher-results'].includes(pathname)
   const salesCalendar = ['/merchant/insights/sales-calendar', '/merchant/insights/sales', '/merchant/insights/health'].includes(pathname)
   const aiInsights = ['/merchant/forecasts', '/merchant/manager/forecasts'].includes(pathname)
   const connections = pathname === '/merchant/shops'
@@ -164,6 +166,7 @@ export default function ApiPortal() {
       '/merchant/insights/health': <ApiShopHealth />,
       '/merchant/insights/sales-calendar': <ApiSalesCalendar />,
       '/merchant/insights/orders': <Navigate to="/merchant/insights/health" replace />,
+      '/merchant/customers': <ApiMerchantCustomers key={session.tenantId} session={session} />,
       '/merchant/vouchers': <ApiMerchantLoyalty key={session.tenantId} />,
       '/merchant/voucher-results': <ApiMerchantLoyalty key={session.tenantId} results />,
     }
