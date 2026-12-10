@@ -1,0 +1,9 @@
+.identity { display: grid; gap: 14px; min-width: 0; font-size: 13px; }
+.identity:empty { display: none; }
+.identity p { margin: 0; line-height: 1.6; }
+.code { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+.code span { color: var(--color-muted-foreground); }
+.code code { font-size: 15px; font-weight: 600; letter-spacing: .06em; }
+.verify { display: grid; justify-items: start; gap: 10px; padding: 14px; border: 1px solid #ecd9a8; background: #fff9ea; }
+.consent { display: flex; align-items: start; gap: 10px; line-height: 1.6; cursor: pointer; }
+.consent input { width: 18px; height: 18px; flex: none; margin: 2px 0 0; }

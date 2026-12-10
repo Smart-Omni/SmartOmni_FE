@@ -3,7 +3,8 @@ import { Check, ChevronDown } from 'lucide-react'
 import { Select } from 'radix-ui'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { authApi } from '@/services/api/auth'
-import { linkedShopSubdomain } from '@/services/api/storefront'
+import { loyaltyApi } from '@/services/api/loyalty'
+import { currentShopSubdomain, linkedShopSubdomain } from '@/services/api/storefront'
 import { ApiError } from '@/services/api/client'
 import { useI18n } from '@/shared/i18n'
 import { Button } from '@/shared/ui/button'
@@ -24,7 +25,7 @@ const countries = [
 ]
 
 export default function ApiRegisterCustomer() {
-  const { t } = useI18n()
+  const { t, pick } = useI18n()
   const id = useId()
   const heading = useRef(null)
   const [params] = useSearchParams()
@@ -32,8 +33,11 @@ export default function ApiRegisterCustomer() {
   const [step, setStep] = useState(0)
   const [error, setError] = useState('')
   const [countryCode, setCountryCode] = useState('VN')
+  const [consent, setConsent] = useState(false)
   const [emailTaken, setEmailTaken] = useState(false)
   const linkedShop = linkedShopSubdomain(params)
+  // Consent is per shop, so it is only asked when signing up for one.
+  const shop = linkedShop || currentShopSubdomain()
   const loginLink = `/auth/login?account=customer${linkedShop ? `&subdomain=${linkedShop}` : ''}`
   const navigate = useNavigate()
   const action = useApiAction()
@@ -73,7 +77,10 @@ export default function ApiRegisterCustomer() {
     setEmailTaken(false)
     action.run(async () => {
       try {
-        return await authApi.register({ full_name: draft.full_name.trim(), email: draft.email.trim().toLowerCase(), phone, subdomain: linkedShop || undefined, password: draft.password })
+        const account = await authApi.register({ full_name: draft.full_name.trim(), email: draft.email.trim().toLowerCase(), phone, subdomain: linkedShop || undefined, password: draft.password })
+        // The account exists now: a failed consent call must not block it, the customer can retry on the rewards page.
+        if (consent && shop) await loyaltyApi.consent(true).catch(() => {})
+        return account
       } catch (error) {
         if (error instanceof ApiError && error.code === 'EMAIL_ALREADY_EXISTS') setEmailTaken(true)
         throw error
@@ -148,6 +155,10 @@ export default function ApiRegisterCustomer() {
             {phone && <div><dt>{t('auth.apiRegisterCustomer.phone')}</dt><dd>{phone}</dd></div>}
             {linkedShop && <div><dt>{t('auth.common.storeSubdomain')}</dt><dd>{linkedShop}</dd></div>}
           </dl>}
+          {step === 2 && shop && <label className={pageStyles.consent}>
+            <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
+            <span>{pick('Tôi đồng ý cho cửa hàng xem email và số điện thoại của tôi để chăm sóc khách hàng (không bắt buộc).', 'I agree to let this shop see my email and phone number for customer care (optional).')}</span>
+          </label>}
         </fieldset>
         {error && <p className={styles.error} role="alert">{error}</p>}
         {step === 2 && <><Feedback value={action.feedback} />{emailTaken && <p className={styles.hint}><Link to={loginLink} state={{ email: draft.email.trim().toLowerCase() }}>{t('auth.apiRegisterCustomer.signInInstead')}</Link></p>}</>}

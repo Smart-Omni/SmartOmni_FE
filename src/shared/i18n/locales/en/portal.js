@@ -21,6 +21,7 @@ export default {
       returnsRefunds: 'Returns & refunds',
       subscriptionBilling: 'Subscription & Billing',
       tiktokSettlements: 'TikTok settlements',
+      customers: 'Customers',
       voucherCampaigns: 'Voucher campaigns',
       voucherRequests: 'Voucher requests',
       salesRevenue: 'Sales revenue',

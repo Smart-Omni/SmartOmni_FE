@@ -12,3 +12,5 @@
 .countryOption[data-state='checked'] { background: var(--color-muted); font-weight: 600; }
 .dialCode { color: var(--color-muted-foreground); text-align: right; }
 .selectedCountry { display: grid; place-items: center; }
+.consent { display: flex; align-items: start; gap: 10px; margin-top: 16px; font-size: 13px; line-height: 1.6; cursor: pointer; }
+.consent input { width: 18px; height: 18px; flex: none; margin: 2px 0 0; }

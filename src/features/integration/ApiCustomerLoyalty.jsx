@@ -6,6 +6,7 @@ import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/Ow
 import { loyaltyApi } from '@/services/api/loyalty'
 import { useI18n } from '@/shared/i18n'
 import { dateTime, money, newIdempotencyKey } from './apiHelpers'
+import { EmailVerificationDialog, MemberIdentity } from './CustomerIdentity'
 import { ConfirmationDialog } from './ConfirmationDialog'
 import { LoyaltyResource, LoyaltyResults } from './LoyaltyResults'
 import { useApiResource } from './useApiResource'
@@ -19,6 +20,7 @@ export default function ApiCustomerLoyalty() {
   const { t, pick } = useI18n()
   const [params, setParams] = useSearchParams()
   const [platformId, setPlatformId] = useState('')
+  const [verifying, setVerifying] = useState(false)
   const profile = useApiResource(loyaltyApi.profile)
   const platforms = profile.data?.platforms || []
   const current = platforms.find(item => String(item.connectionId) === platformId) || platforms[0]
@@ -37,10 +39,11 @@ export default function ApiCustomerLoyalty() {
         <LoyaltyResource resource={profile}>{data => <>
           <MemberCard tier={current ? current.currentTier || current.tier : data.tier} current />
           <Progress profile={data} reload={profile.reload} platformId={current?.connectionId} summaryOnly />
+          <MemberIdentity profile={data} reload={profile.reload} verify={() => setVerifying(true)} />
         </>}</LoyaltyResource>
       </aside>
       <div className={layout.mainColumn}>
-        <section className={layout.claimBox} aria-labelledby="claim-heading"><h2 id="claim-heading">{t('loyalty.progress.earnTitle')}</h2><ClaimOrderForm claimed={profile.reload} compact platform={current?.platform} /></section>
+        <section className={layout.claimBox} aria-labelledby="claim-heading"><h2 id="claim-heading">{t('loyalty.progress.earnTitle')}</h2><ClaimOrderForm claimed={profile.reload} unverified={() => setVerifying(true)} compact platform={current?.platform} /></section>
     <div className={layout.tabs} role="tablist" aria-label={t('portal.nav.items.memberRewards')}>
       {tabs.map(([key, label]) => <button key={key} type="button" role="tab" id={`rewards-${key}-tab`}
         aria-selected={tab === key} aria-controls="rewards-panel" tabIndex={tab === key ? 0 : -1}
@@ -64,6 +67,7 @@ export default function ApiCustomerLoyalty() {
     <section className={layout.collection}><h2>{pick('Bộ sưu tập thẻ thành viên', 'Membership card collection')}</h2>
       <div className={layout.cards}>{['Gold', 'Platinum', 'Diamond'].map(tier => <MemberCard key={tier} tier={tier} />)}</div>
     </section>
+    {verifying && <EmailVerificationDialog close={() => setVerifying(false)} done={() => { setVerifying(false); profile.reload() }} />}
   </div>
 }
 

@@ -21,6 +21,7 @@ export default {
       returnsRefunds: 'Trả hàng & hoàn tiền',
       subscriptionBilling: 'Gói dịch vụ & thanh toán',
       tiktokSettlements: 'Đối soát TikTok',
+      customers: 'Khách hàng',
       voucherCampaigns: 'Chiến dịch voucher',
       voucherRequests: 'Yêu cầu voucher',
       salesRevenue: 'Doanh thu bán hàng',

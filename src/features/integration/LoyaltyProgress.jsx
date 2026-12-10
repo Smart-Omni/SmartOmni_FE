@@ -166,8 +166,8 @@ function claimMessage(error, t) {
 }
 
 /** Claim with the order number shown on Shopee or TikTok Shop. Who placed the order is not checked. */
-export function ClaimOrderForm({ claimed, compact = false, platform = '' }) {
-  const { t, locale } = useI18n()
+export function ClaimOrderForm({ claimed, unverified, compact = false, platform = '' }) {
+  const { t, pick, locale } = useI18n()
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(null)
   async function submit(event) {
@@ -181,7 +181,10 @@ export function ClaimOrderForm({ claimed, compact = false, platform = '' }) {
       form.reset()
       claimed?.()
     } catch (error) {
-      setFeedback({ error: true, message: claimMessage(error, t) })
+      if (error.code === 'EMAIL_NOT_VERIFIED') {
+        setFeedback({ error: true, message: pick('Vui lòng xác minh email trước khi tích điểm.', 'Verify your email before claiming points.') })
+        unverified?.()
+      } else setFeedback({ error: true, message: claimMessage(error, t) })
     } finally { setBusy(false) }
   }
   return <form className={`${portal.form} ${compact ? styles.compactClaim : ''}`} onSubmit={submit}>
