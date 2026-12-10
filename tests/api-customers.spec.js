@@ -71,3 +71,76 @@ test('package QR card points at the shop sign-up page', async ({ page }) => {
   await expect(page.getByRole('img', { name: /test-shop\..*\/auth\/register\/customer$/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Print QR card' })).toBeEnabled()
 })
+
+test('customer verifies email when claiming and controls contact sharing', async ({ page }) => {
+  let verified = false
+  let consent = false
+  const sent = []
+  const fail = (route, status, code) => route.fulfill({ status, json: { success: false, message: code, code } })
+  await prepare(page, 'CUSTOMER', {
+    ['GET ' + base + '/me']: route => ok(route, { totalPoints: 0, tier: 'BRONZE', memberCode: 'A1B2C3D4E5', emailVerified: verified, contactConsent: consent }),
+    ['GET ' + base + '/campaigns']: route => ok(route, []),
+    ['GET ' + base + '/me/vouchers']: route => ok(route, []),
+    ['POST ' + base + '/claims']: route => verified ? ok(route, { pointsAwarded: 10 }) : fail(route, 403, 'EMAIL_NOT_VERIFIED'),
+    'POST /api/v1/users/me/email-verification': route => { sent.push(1); return ok(route, null) },
+    'POST /api/v1/users/me/email-verification/confirm': route => {
+      if (route.request().postDataJSON().code !== '123456') return fail(route, 400, 'OTP_INVALID')
+      verified = true
+      return ok(route, {})
+    },
+    ['PUT ' + base + '/me/consent']: route => { consent = route.request().postDataJSON().granted; return ok(route, {}) },
+  })
+  await page.goto('/customer')
+  await expect(page.getByText('A1B2C3D4E5')).toBeVisible()
+  await page.getByLabel('Order number').fill('123')
+  await page.getByRole('button', { name: 'Claim points' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Verify email' })
+  await expect(dialog).toBeVisible()
+  expect(sent).toHaveLength(0)
+  await dialog.getByRole('button', { name: 'Send code' }).click()
+  await expect(dialog.getByRole('status')).toContainText('Code sent')
+  await dialog.getByLabel('Verification code').fill('000000')
+  await dialog.getByRole('button', { name: 'Confirm' }).click()
+  await expect(dialog.getByRole('alert')).toHaveText('The code is incorrect.')
+  await dialog.getByLabel('Verification code').fill('123456')
+  await dialog.getByRole('button', { name: 'Confirm' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Verify email' })).toHaveCount(0)
+
+  await page.getByRole('checkbox', { name: /Let this shop see/ }).click()
+  await expect(page.getByRole('checkbox', { name: /Let this shop see/ })).toBeChecked()
+  expect(consent).toBe(true)
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('registration shares contacts only when the optional box is ticked', async ({ page }) => {
+  const calls = []
+  await page.addInitScript(() => localStorage.setItem('smartomni_lang', 'en'))
+  await page.route('**/api/v1/**', route => {
+    const { pathname } = new URL(route.request().url())
+    calls.push(pathname)
+    if (pathname.endsWith('/register')) return ok(route, { access_token: 'a', refresh_token: 'r', user_info: { id: 5, email: 'a@x.test', role: 'CUSTOMER', tenant_id: 42, subdomain: 'test-shop' } })
+    // A failed consent call must not undo a successful registration.
+    if (pathname === base + '/me/consent') return route.fulfill({ status: 500, json: { success: false } })
+    return ok(route, { id: 5, email: 'a@x.test', full_name: 'Lan', role: 'CUSTOMER' })
+  })
+  for (const tick of [false, true]) {
+    calls.length = 0
+    await page.goto('/auth/register/customer?subdomain=test-shop')
+    await page.evaluate(() => sessionStorage.clear())
+    await page.goto('/auth/register/customer?subdomain=test-shop')
+    await page.getByLabel('Full name', { exact: true }).fill('Lan')
+    await page.getByLabel('Email address', { exact: true }).fill('a@x.test')
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    await page.getByLabel('Password', { exact: true }).fill('Secret123')
+    await page.getByLabel('Confirm password', { exact: true }).fill('Secret123')
+    await page.getByRole('button', { name: 'Continue', exact: true }).click()
+    const box = page.getByRole('checkbox', { name: /I agree to let this shop/ })
+    await expect(box).not.toBeChecked()
+    if (tick) await box.check()
+    await page.getByRole('button', { name: 'Create account', exact: true }).click()
+    await expect(page).toHaveURL(/\/customer\/profile$/)
+    expect(calls.includes(base + '/me/consent')).toBe(tick)
+  }
+})
