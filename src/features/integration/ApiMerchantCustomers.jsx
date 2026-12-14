@@ -152,6 +152,8 @@ function PackageQrDialog({ subdomain, close }) {
     steps: pick('Đăng ký, xác minh email rồi nhập mã đơn hàng để nhận điểm đổi voucher.', 'Sign up, verify your email, then enter your order ID to earn points for vouchers.'),
     footer: host,
     content: url,
+    template: 'classic',
+    season: 'spring',
     shape: 'square',
     foreground: '#171717',
     background: '#ffffff',
@@ -190,6 +192,24 @@ function PackageQrDialog({ subdomain, close }) {
       <div className={own.editorLayout}>
         <div className={own.controls}>
           <section className={own.controlSection}>
+            <h3>{pick('Mẫu thẻ', 'Card template')}</h3>
+            <fieldset className={own.shapeField}>
+              <legend>{pick('Thiết kế', 'Design')}</legend>
+              <div className={own.shapeOptions}>{[
+                ['classic', pick('Cơ bản', 'Classic')],
+                ['tree', pick('Cây', 'Tree')],
+              ].map(([value, label]) => <button key={value} type="button" aria-pressed={card.template === value} onClick={() => setField('template', value)}>{label}</button>)}</div>
+            </fieldset>
+            {card.template === 'tree' && <fieldset className={own.shapeField}>
+              <legend>{pick('Màu tán cây', 'Tree foliage')}</legend>
+              <div className={own.shapeOptions}>{[
+                ['spring', pick('Xuân · hồng', 'Spring · pink')],
+                ['summer', pick('Hạ · xanh', 'Summer · green')],
+                ['autumn', pick('Thu · vàng', 'Autumn · gold')],
+              ].map(([value, label]) => <button key={value} type="button" aria-pressed={card.season === value} onClick={() => setField('season', value)}>{label}</button>)}</div>
+            </fieldset>}
+          </section>
+          <section className={own.controlSection}>
             <h3>{pick('Nội dung thẻ', 'Card content')}</h3>
             <label>{pick('Tiêu đề', 'Heading')}<input maxLength={80} value={card.heading} onChange={event => setField('heading', event.target.value)} /></label>
             <label>{pick('Hướng dẫn', 'Instructions')}<textarea rows={3} maxLength={240} value={card.steps} onChange={event => setField('steps', event.target.value)} /></label>
@@ -216,7 +236,8 @@ function PackageQrDialog({ subdomain, close }) {
         </div>
         <div className={own.previewArea}>
           <span className={own.previewLabel}>{pick('Xem trước bản in', 'Print preview')}</span>
-          <div className={own.card}>
+          <div className={`${own.card} ${card.template === 'tree' ? own.treeCard : ''}`}>
+            {card.template === 'tree' && <img className={own.treeArt} src={treeArtwork(card.season)} alt="" aria-hidden="true" />}
             <strong>{card.heading}</strong>
             {image ? <img src={image} alt={pick('Mã QR xem trước', 'QR code preview')} /> : <p role="status">{loadFailed ? pick('Không tạo được mã QR.', 'Could not create QR code.') : card.content.trim() ? pick('Đang tạo mã QR…', 'Creating QR code…') : pick('Nhập nội dung để tạo mã QR.', 'Enter content to create a QR code.')}</p>}
             <p>{card.steps}</p>
@@ -249,8 +270,26 @@ function qrImage(qr, { shape, foreground, background }) {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(parts.join(''))}`
 }
 
+/** Decorative artwork stays outside the QR image and its quiet zone. */
+function treeArtwork(season) {
+  const colors = {
+    spring: ['#ec9da5', '#f5c6c8', '#d87383', '#f9e5dd'],
+    summer: ['#4e8b5b', '#8dbd76', '#34764c', '#c9dd9f'],
+    autumn: ['#cc843f', '#edbf68', '#a75f37', '#f4d99a'],
+  }[season] || ['#ec9da5', '#f5c6c8', '#d87383', '#f9e5dd']
+  const leaves = Array.from({ length: 62 }, (_, index) => {
+    const angle = index * 2.39996
+    const radius = Math.sqrt((index + 1) / 62)
+    const x = 150 + Math.cos(angle) * radius * 105
+    const y = 53 + Math.sin(angle) * radius * 35
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${index % 5 === 0 ? 8 : 6}" fill="${colors[index % colors.length]}"/>`
+  }).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 118" role="img"><path d="M49 108h202" stroke="#dad3c9" stroke-width="2"/><ellipse cx="150" cy="109" rx="48" ry="5" fill="#eee9e2"/><path d="M145 107c3-19 2-35-1-57h12c-3 22-4 39 1 57z" fill="#765448"/><path d="M150 78c-10-14-25-23-43-29m44 18c11-13 25-20 44-25m-44 15c-6-16-6-27-4-36" fill="none" stroke="#765448" stroke-width="5" stroke-linecap="round"/><ellipse cx="150" cy="52" rx="98" ry="36" fill="${colors[3]}"/>${leaves}<path d="M137 107c-9 0-16 3-24 5m48-5c9 0 16 3 24 5" fill="none" stroke="#765448" stroke-width="3" stroke-linecap="round"/></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
 /** Returns false when the browser blocks the print window. */
-function printCard({ heading, steps, footer, content, image }) {
+function printCard({ heading, steps, footer, content, template, season, image }) {
   const popup = window.open('', '_blank', 'width=480,height=640')
   if (!popup) return false
   const doc = popup.document
@@ -263,12 +302,22 @@ function printCard({ heading, steps, footer, content, image }) {
     doc.body.append(node)
     return node
   }
+  const images = []
+  if (template === 'tree') {
+    const tree = add('img', '', 'display:block;width:70mm;height:28mm;object-fit:contain;margin:0 auto 4mm')
+    tree.alt = ''
+    images.push([tree, treeArtwork(season)])
+  }
   add('h1', heading, 'font-size:22px;margin:0 0 12px')
   const img = add('img', '', 'width:60mm;height:60mm')
   img.alt = content
   add('p', steps, 'font-size:13px;margin:12px auto;max-width:70mm')
   add('strong', footer, 'font-size:14px')
-  img.onload = () => { popup.focus(); popup.print() }
-  img.src = image
+  images.push([img, image])
+  let remaining = images.length
+  for (const [node, source] of images) {
+    node.onload = () => { if (--remaining === 0) { popup.focus(); popup.print() } }
+    node.src = source
+  }
   return true
 }
