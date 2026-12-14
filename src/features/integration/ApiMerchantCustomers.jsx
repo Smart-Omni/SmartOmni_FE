@@ -20,7 +20,7 @@ const platformLabel = platform => ['shopee', 'tiktok_shop'].includes(platform) ?
 const qrColorPresets = {
   foreground: ['#171717', '#234738', '#1e3a8a', '#7c3aed', '#db2777', '#ea580c'],
   background: ['#ffffff', '#f8fafc', '#fef3c7', '#ecfdf5', '#fce7f3', '#171717'],
-  accent: ['#9a6b4c', '#234738', '#171717', '#2563eb', '#db2777', '#ea580c'],
+  accent: ['#234738', '#171717', '#2563eb', '#7c3aed', '#db2777', '#ea580c'],
 }
 
 /** The shop's customers who earned points. The backend masks email and phone until the customer consents. */
@@ -160,7 +160,7 @@ function PackageQrDialog({ subdomain, close }) {
     shape: 'square',
     foreground: '#171717',
     background: '#ffffff',
-    accent: '#9a6b4c',
+    accent: '#234738',
   }
   const [card, setCard] = useState(defaults)
   const [qrLibrary, setQrLibrary] = useState(null)
