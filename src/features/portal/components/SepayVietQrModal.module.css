@@ -1,49 +1,55 @@
-.dialog {
-  width: min(740px, calc(100vw - 32px));
-  max-width: calc(100vw - 32px);
+:root .dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
   max-height: calc(100dvh - 32px);
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
   overflow-y: auto;
   overflow-wrap: anywhere;
-  border-color: var(--color-border);
+  padding: 0;
+  gap: 0;
+  border: 1px solid #e2e5e9;
+  border-radius: 0 !important;
+  outline: none;
+  box-shadow: 0 16px 40px rgb(15 23 42 / .12);
   transition-property: opacity, transform, translate, scale;
 }
 
 .dialog > [data-slot='dialog-close'] {
   display: grid;
   place-items: center;
-  top: 8px;
-  right: 8px;
+  top: 14px;
+  right: 16px;
   width: 32px;
   height: 32px;
 }
 
 .header {
-  margin-bottom: 24px;
-  padding-right: 24px;
+  padding: 22px 28px 18px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .header h2 {
-  margin: 0 0 8px;
+  margin: 0 0 6px;
+  padding-right: 28px;
   color: var(--color-foreground);
   font-size: 20px;
   font-weight: 600;
   line-height: 1.3;
+  letter-spacing: -.02em;
 }
 
 .header p {
   margin: 0;
   color: var(--color-muted-foreground);
-  font-size: 14px;
+  font-size: 13px;
   line-height: 1.6;
 }
 
 .layout {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: 32px;
-  align-items: start;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: stretch;
   min-width: 0;
 }
 
@@ -51,17 +57,26 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 14px;
   min-width: 0;
-  padding: 20px 12px;
-  background: var(--color-muted);
-  border-radius: 8px;
+  padding: 24px 20px;
+  border-right: 1px solid var(--color-border);
+  border-radius: 0;
+  background: #fafafa;
   text-align: center;
 }
 
+.qrFrame {
+  width: min(100%, 192px);
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
+}
+
 .qrImage {
+  display: block;
   width: 100%;
-  max-width: 176px;
   height: auto;
   aspect-ratio: 1;
   object-fit: contain;
@@ -76,16 +91,20 @@
   gap: 6px;
   color: var(--color-muted-foreground);
   font-size: 12px;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .timer {
+  padding: 4px 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
   color: var(--color-foreground);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
 .pulseStatus {
-  color: var(--color-foreground);
+  color: var(--color-muted-foreground);
 }
 
 .pulseDot {
@@ -93,13 +112,14 @@
   height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--color-muted-foreground);
+  background: var(--color-foreground);
 }
 
 .detailsList {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  padding: 20px 28px 22px;
 }
 
 .detailRow {
@@ -108,7 +128,7 @@
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 12px 0;
+  padding: 11px 0;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -120,7 +140,7 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
   color: var(--color-muted-foreground);
   font-size: 12px;
@@ -134,9 +154,17 @@
   overflow-wrap: anywhere;
 }
 
+.amountGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .amountValue {
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 600;
+  letter-spacing: -.02em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -148,15 +176,21 @@
 
 .memoRow {
   border-bottom: 0;
+  padding-bottom: 0;
 }
 
 .memoValue {
-  font-family: ui-monospace, SFMono-Regular, monospace;
-  font-size: 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: .02em;
 }
 
 .copyButton {
   flex-shrink: 0;
+  min-height: 32px;
+  height: 32px;
+  padding-inline: 12px;
   font-size: 12px;
 }
 
@@ -165,20 +199,25 @@
 }
 
 .memoNotice {
-  margin-top: 4px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  background: #fafafa;
   color: var(--color-muted-foreground);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 
 .footer {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  margin-top: 24px;
-  padding-top: 16px;
+  margin: 0;
+  padding: 14px 28px;
   border-top: 1px solid var(--color-border);
+  background: var(--color-background);
 }
 
 .successView,
@@ -187,7 +226,7 @@
   flex-direction: column;
   align-items: center;
   min-width: 0;
-  padding: 16px 0 0;
+  padding: 36px 28px 28px;
   text-align: center;
 }
 
@@ -195,7 +234,7 @@
 .expiredIcon {
   width: 32px;
   height: 32px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   color: var(--color-foreground);
   stroke-width: 1.5;
 }
@@ -206,25 +245,27 @@
   font-size: 20px;
   font-weight: 600;
   line-height: 1.3;
+  letter-spacing: -.02em;
 }
 
 .successDesc {
   max-width: 440px;
-  margin: 0 0 24px;
+  margin: 0 0 22px;
   color: var(--color-muted-foreground);
-  font-size: 14px;
+  font-size: 13.5px;
   line-height: 1.6;
 }
 
 .successCard {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
   max-width: 440px;
   margin-bottom: 24px;
-  padding: 20px 0;
-  border-block: 1px solid var(--color-border);
+  padding: 16px 20px;
+  border: 1px solid var(--color-border);
+  background: #fafafa;
   text-align: left;
 }
 
@@ -246,8 +287,8 @@
 }
 
 .simulationBox {
-  margin-top: 20px;
-  padding-top: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--color-border);
 }
 
@@ -321,7 +362,10 @@
 }
 
 @media (max-width: 720px) {
-  .dialog { padding: 16px; }
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .qrContainer { padding: 16px; }
+  .header { padding: 18px 20px 16px; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .qrContainer { padding: 20px; border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .detailsList { padding: 18px 20px 20px; }
+  .footer { padding: 14px 20px; }
+  .successView, .expiredView { padding: 28px 20px 22px; }
 }

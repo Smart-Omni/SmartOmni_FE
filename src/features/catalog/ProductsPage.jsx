@@ -16,6 +16,7 @@ import {
 import { productApi, inventoryApi } from '@/services/api/operations'
 import { Select } from 'radix-ui'
 import { Button } from '@/shared/ui/button'
+import { Pagination } from '@/shared/ui/pagination'
 import { ChannelSelect } from '@/shared/ui/channel-select'
 import ProductSkuTable from './components/ProductSkuTable'
 import ProductSyncMenu from './components/ProductSyncMenu'
@@ -31,6 +32,8 @@ function formatMoney(amount) {
   if (amount == null) return '—'
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount)
 }
+
+const PAGE_SIZE = 15
 
 const FALLBACK_PRODUCT_IMAGE = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='1.5'><rect width='18' height='18' x='3' y='3' rx='2'/><circle cx='9' cy='9' r='2'/><path d='m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21'/></svg>"
 
@@ -62,6 +65,7 @@ export default function ProductsPage() {
   const [searchTerm, setSearchTerm] = useState('')
   const [channelFilter, setChannelFilter] = useState('ALL')
   const [stockFilter, setStockFilter] = useState('ALL')
+  const [page, setPage] = useState(1)
 
   // Live Connection Status
   const [isShopeeConnected, setIsShopeeConnected] = useState(false)
@@ -347,14 +351,24 @@ export default function ProductsPage() {
 
   const canUseWizard = isShopeeConnected && isTiktokConnected
 
-  const selectedProduct = filteredProducts.find(product => product.id === selectedProductId) || filteredProducts[0] || null
+  const pageCount = Math.max(1, Math.ceil(filteredProducts.length / PAGE_SIZE))
+  const currentPage = Math.min(page, pageCount)
+  const pageProducts = filteredProducts.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const selectedProduct = pageProducts.find(product => product.id === selectedProductId) || pageProducts[0] || null
   const selectedStock = selectedProduct?.skus.reduce((total, sku) => total + (sku.availableQuantity || 0), 0) || 0
   const stockOptions = [
     ['ALL', t('catalog.products.filters.stockAll')],
     ['IN_STOCK', t('catalog.products.filters.stockInStock')],
     ['OUT_OF_STOCK', t('catalog.products.filters.stockOutOfStock')],
   ]
-  const clearFilters = () => { setSearchTerm(''); setChannelFilter('ALL'); setStockFilter('ALL') }
+  const clearFilters = () => { setSearchTerm(''); setChannelFilter('ALL'); setStockFilter('ALL'); setPage(1) }
+  const changePage = nextPage => {
+    setPage(nextPage)
+    setSelectedProductId(null)
+    setEditingStockSkuId(null)
+    setEditingCostSkuId(null)
+    window.scrollTo({ top: 0 })
+  }
 
   return (
     <div className={styles.page}>
@@ -371,17 +385,17 @@ export default function ProductsPage() {
         <div className={styles.toolbar}>
           <div className={styles.search}>
             <Search size={16} aria-hidden="true" />
-            <input type="search" aria-label={t('catalog.products.filters.searchPlaceholder')} placeholder={t('catalog.products.filters.searchPlaceholder')} value={searchTerm} onChange={event => setSearchTerm(event.target.value)} />
-            {searchTerm && <Button size="icon-sm" variant="ghost" aria-label={t('catalog.products.actions.clearSearch')} onClick={() => setSearchTerm('')}><X size={14} aria-hidden="true" /></Button>}
+            <input type="search" aria-label={t('catalog.products.filters.searchPlaceholder')} placeholder={t('catalog.products.filters.searchPlaceholder')} value={searchTerm} onChange={event => { setSearchTerm(event.target.value); setPage(1) }} />
+            {searchTerm && <Button size="icon-sm" variant="ghost" aria-label={t('catalog.products.actions.clearSearch')} onClick={() => { setSearchTerm(''); setPage(1) }}><X size={14} aria-hidden="true" /></Button>}
           </div>
-          <Select.Root value={stockFilter} onValueChange={setStockFilter}>
+          <Select.Root value={stockFilter} onValueChange={value => { setStockFilter(value); setPage(1) }}>
             <Select.Trigger className={styles.stockTrigger} aria-label={t('catalog.products.layout.stockFilter')}><Select.Value /><ChevronDown size={14} aria-hidden="true" /></Select.Trigger>
             <Select.Portal><Select.Content className={styles.filterPopup} position="popper" sideOffset={6} collisionPadding={16}><Select.Viewport>
               {stockOptions.map(([key, label]) => <Select.Item key={key} value={key} className={styles.filterOption}><Select.ItemText>{label}</Select.ItemText><Select.ItemIndicator><Check size={14} aria-hidden="true" /></Select.ItemIndicator></Select.Item>)}
             </Select.Viewport></Select.Content></Select.Portal>
           </Select.Root>
           <div className={styles.filters}>
-            <ChannelSelect value={channelFilter} onValueChange={setChannelFilter} label={t('catalog.products.layout.channelFilter')} options={[
+            <ChannelSelect value={channelFilter} onValueChange={value => { setChannelFilter(value); setPage(1) }} label={t('catalog.products.layout.channelFilter')} options={[
               { value: 'ALL', label: t('catalog.products.filters.all', { count: products.length }) },
               { value: 'SHOPEE', label: t('catalog.products.filters.shopeeLinked'), marketplace: 'shopee' },
               { value: 'TIKTOK', label: t('catalog.products.filters.tiktokLinked'), marketplace: 'tiktok' },
@@ -395,7 +409,7 @@ export default function ProductsPage() {
           : !selectedProduct ? <div className={styles.state}><Package size={32} aria-hidden="true" /><h2>{t('catalog.products.table.emptyTitle')}</h2>{products.length > 0 && <Button variant="outline" onClick={clearFilters}>{t('catalog.products.actions.clearFilters')}</Button>}</div>
           : <div className={styles.split}>
             <nav className={styles.productList} aria-label={t('catalog.products.layout.productList')}>
-              {filteredProducts.map(product => <button key={product.id} type="button" className={styles.productItem} aria-current={product.id === selectedProduct.id ? 'true' : undefined} onClick={() => selectProduct(product.id)}>
+              {pageProducts.map(product => <button key={product.id} type="button" className={styles.productItem} aria-current={product.id === selectedProduct.id ? 'true' : undefined} onClick={() => selectProduct(product.id)}>
                 <img src={resolveOptimizedImageUrl(product.imageUrl)} alt="" loading="lazy" decoding="async" onError={event => { event.currentTarget.onerror = null; event.currentTarget.src = FALLBACK_PRODUCT_IMAGE }} />
                 <span><strong>{product.name}</strong><small>{t('catalog.products.table.skuVariantPlural', { count: product.skus.length })} · {t('catalog.products.table.availableCount', { count: product.skus.reduce((total, sku) => total + (sku.availableQuantity || 0), 0) })}</small></span>
               </button>)}
@@ -419,7 +433,10 @@ export default function ProductsPage() {
             </section>
           </div>}
         <footer className={styles.footer}>
-          <span>{t('catalog.products.footer.showingPrefix')}<strong>{filteredProducts.length}</strong>{t('catalog.products.footer.showingOf')}<strong>{products.length}</strong>{t('catalog.products.footer.showingSuffix', { skuCount: totalSkuCount })}</span>
+          <span>{t('catalog.products.footer.showingPrefix')}<strong>{pageProducts.length}</strong>{t('catalog.products.footer.showingOf')}<strong>{filteredProducts.length}</strong>{t('catalog.products.footer.showingSuffix', { skuCount: totalSkuCount })}</span>
+          {pageCount > 1 && <Pagination page={currentPage} pageCount={pageCount} onPageChange={changePage}
+            label={t('orders.common.pagination')} previousLabel={t('orders.common.previousPage')} nextLabel={t('orders.common.nextPage')}
+            pageLabel={number => t('orders.common.pageNumber', { page: number })} />}
         </footer>
       </section>
 

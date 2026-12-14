@@ -282,8 +282,8 @@
 }
 
 /* Use order workspace styles for the shared layout; only return-specific content lives here. */
-.hub { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-.workspace { min-height: 0; }
+.hub.hub { display: flex; flex: none; flex-direction: column; width: 100%; min-width: 0; min-height: 0; }
+.workspace.workspace { flex: none; min-height: 0; }
 .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .returnDetailFacts { margin: 0; }
 .returnDetailFacts > div { display: grid; align-content: start; gap: 5px; min-width: 0; }
@@ -291,8 +291,6 @@
 .returnDetailFacts strong { overflow-wrap: anywhere; font-size: 13px; }
 .returnReason { display: grid; gap: 5px; padding: 10px 12px; border-left: 3px solid var(--color-border); font-size: 13px; }
 .returnReason small { color: var(--color-muted-foreground); font-size: 12px; }
-.hub:has(> section:nth-child(2)) { overflow-y: auto; }
-.hub:has(> section:nth-child(2)) > .workspace { flex: 1 0 650px; }
 .hub > section:not(.workspace) { flex-shrink: 0; }
 .returnDetailNotes { padding: 0 20px; margin: 0 0 14px; }
 .returnReason { margin: 0 20px 14px; background: var(--color-muted); }
