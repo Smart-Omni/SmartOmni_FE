@@ -410,13 +410,19 @@ function qrImage(qr, { shape, foreground, background }) {
 
 /** Returns false when the browser blocks the print window. */
 function printCard({ heading, steps, footer, content, accent, textColor, image, icon, frontInk, tag }) {
-  const popup = window.open('', '_blank', 'width=480,height=640')
+  const popup = window.open('', '_blank', 'width=760,height=920')
   if (!popup) return false
   const doc = popup.document
   doc.title = heading
-  doc.body.style.cssText = 'margin:0;font-family:Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact'
   const styles = doc.createElement('style')
-  styles.textContent = '@page{size:A4;margin:10mm}.print-page{width:90mm;height:54mm;page-break-after:always;break-after:page}.print-page:last-child{page-break-after:auto;break-after:auto}'
+  styles.textContent = [
+    '@page{size:A4 portrait;margin:0}',
+    'html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}',
+    '@media screen{html,body{min-height:100vh;display:grid;place-items:center;padding:16px;box-sizing:border-box;background:#f3f4f6}.print-sheet{box-shadow:0 8px 28px rgba(15,23,42,.08)}}',
+    '@media print{html,body{width:210mm;height:296mm;background:#ffffff;overflow:hidden}}',
+    '.print-sheet{box-sizing:border-box;width:210mm;height:296mm;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;background:#ffffff;overflow:hidden;page-break-after:avoid;break-after:avoid;break-inside:avoid}',
+    '.print-card{box-sizing:border-box;width:135mm;height:81mm;flex:none;overflow:hidden;break-inside:avoid}',
+  ].join('')
   doc.head.append(styles)
   const add = (parent, element, text, style) => {
     const node = doc.createElement(element)
@@ -425,25 +431,27 @@ function printCard({ heading, steps, footer, content, accent, textColor, image, 
     parent.append(node)
     return node
   }
-  const front = add(doc.body, 'div', '', `box-sizing:border-box;display:grid;place-items:center;width:90mm;height:54mm;background:${accent};color:${frontInk}`)
-  front.className = 'print-page'
+  const sheet = add(doc.body, 'main', '', '')
+  sheet.className = 'print-sheet'
+  const front = add(sheet, 'div', '', `display:grid;place-items:center;background:${accent};color:${frontInk}`)
+  front.className = 'print-card'
   if (icon) {
     const symbol = doc.importNode(icon, true)
-    symbol.setAttribute('width', '24mm')
-    symbol.setAttribute('height', '24mm')
+    symbol.setAttribute('width', '23mm')
+    symbol.setAttribute('height', '23mm')
     front.append(symbol)
   }
-  const back = add(doc.body, 'div', '', `box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;width:90mm;height:54mm;padding:6mm 7mm;background:#fffdf9;color:${textColor};overflow:hidden`)
-  back.className = 'print-page'
-  add(back, 'strong', footer, 'font-size:11pt;letter-spacing:.04em;overflow-wrap:anywhere')
-  const body = add(back, 'div', '', 'display:flex;align-items:end;justify-content:space-between;gap:5mm;min-width:0')
-  const qr = add(body, 'img', '', 'display:block;flex:none;width:23mm;height:23mm')
+  const back = add(sheet, 'div', '', `display:flex;flex-direction:column;justify-content:space-between;padding:6mm 10.5mm;border:0.3mm solid #e5e2dc;background:#fffdf9;color:${textColor}`)
+  back.className = 'print-card'
+  add(back, 'strong', footer, 'font-size:15pt;font-weight:600;letter-spacing:.04em;overflow-wrap:anywhere')
+  const body = add(back, 'div', '', 'display:flex;align-items:flex-end;justify-content:space-between;gap:8%;min-width:0')
+  const qr = add(body, 'img', '', 'display:block;flex:none;width:30mm;height:30mm')
   qr.alt = content
   qr.src = image
-  const copy = add(body, 'div', '', 'max-width:44mm;text-align:right;overflow-wrap:anywhere')
-  add(copy, 'strong', heading, 'display:block;margin-bottom:2mm;font-size:10pt;line-height:1.2')
-  add(copy, 'span', steps, 'display:block;font-size:7pt;line-height:1.35')
-  add(back, 'small', tag, `align-self:end;font-size:5.5pt;letter-spacing:.13em;color:${accent};font-weight:700`)
+  const copy = add(body, 'div', '', 'max-width:62%;text-align:right;overflow-wrap:anywhere')
+  add(copy, 'strong', heading, 'display:block;margin-bottom:2.5mm;font-size:13.5pt;line-height:1.2')
+  add(copy, 'span', steps, 'display:block;font-size:9pt;line-height:1.4')
+  add(back, 'small', tag, `align-self:flex-end;font-size:7pt;letter-spacing:.13em;color:${accent};font-weight:700`)
   const images = [...doc.images]
   Promise.all(images.map(img => img.decode().catch(() => {}))).then(() => { if (!popup.closed) { popup.focus(); popup.print() } })
   return true

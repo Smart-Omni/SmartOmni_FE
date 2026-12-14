@@ -94,6 +94,44 @@ test('package QR card points at the shop sign-up page and supports custom text c
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(dialog.getByRole('button', { name: 'Saved', exact: true })).toBeVisible()
 
+  // Verify single-page A4 print layout centers and evenly spaces both card faces
+  await page.context().addInitScript(() => { window.print = () => {} })
+  const popupPromise = page.waitForEvent('popup')
+  await dialog.getByRole('button', { name: 'Print QR card' }).click()
+  const popup = await popupPromise
+  await popup.emulateMedia({ media: 'print' })
+  const printMetrics = await popup.evaluate(() => {
+    const sheet = document.querySelector('.print-sheet').getBoundingClientRect()
+    const [front, back] = [...document.querySelectorAll('.print-card')].map(el => el.getBoundingClientRect())
+    const topSpace = front.top - sheet.top
+    const bottomSpace = sheet.bottom - back.bottom
+    const leftSpace = front.left - sheet.left
+    const rightSpace = sheet.right - front.right
+    const gap = back.top - front.bottom
+    return {
+      cardCount: document.querySelectorAll('.print-card').length,
+      fitsSingleSheet: front.top >= sheet.top && back.bottom <= sheet.bottom,
+      centeredX: Math.abs(leftSpace - rightSpace) <= 1,
+      centeredY: Math.abs(topSpace - bottomSpace) <= 1.5,
+      evenlySpacedY: Math.abs(topSpace - gap) <= 1.5 && Math.abs(bottomSpace - gap) <= 1.5,
+      aspectRatio: Number((front.width / front.height).toFixed(2)),
+      sameSize: Math.abs(front.width - back.width) <= 1 && Math.abs(front.height - back.height) <= 1,
+    }
+  })
+  expect(printMetrics).toEqual({
+    cardCount: 2,
+    fitsSingleSheet: true,
+    centeredX: true,
+    centeredY: true,
+    evenlySpacedY: true,
+    aspectRatio: 1.67,
+    sameSize: true,
+  })
+  const pdfBuffer = await popup.pdf({ preferCSSPageSize: true, printBackground: true })
+  const pdfPageCount = (pdfBuffer.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length
+  expect(pdfPageCount).toBe(1)
+  await popup.close()
+
   // Close and reopen to verify saved design persists
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(dialog).toHaveCount(0)
