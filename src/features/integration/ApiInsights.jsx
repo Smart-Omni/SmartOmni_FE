@@ -20,6 +20,7 @@ import { LoadingState } from '@/shared/ui/loading-state'
 import OmniChatArtwork from './OmniChatArtwork'
 import WorkspaceFilter from './WorkspaceFilter'
 import { Pagination } from '@/shared/ui/pagination'
+import { BacktestLineChart, FeatureImportanceBars, SkuDailyForecastChart } from './ForecastCharts'
 
 const number = value => new Intl.NumberFormat(getLocale()).format(Math.round(Number(value || 0)))
 const decimal = value => (value == null ? '—' : new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(value)))
@@ -247,6 +248,15 @@ export default function ApiInsights() {
   const [includeCalendarUplift, setIncludeCalendarUplift] = useState(true)
   const [historyError, setHistoryError] = useState(null)
   const [generating, setGenerating] = useState(false)
+
+  // AI Demand Forecasting model quality & per-SKU daily forecast state
+  const [forecastSummary, setForecastSummary] = useState(null)
+  const [retrainingForecast, setRetrainingForecast] = useState(false)
+  const [retrainNotice, setRetrainNotice] = useState('')
+  const [retrainError, setRetrainError] = useState('')
+  const [skuForecastDays, setSkuForecastDays] = useState(30)
+  const [skuForecastPoints, setSkuForecastPoints] = useState([])
+  const [skuForecastLoading, setSkuForecastLoading] = useState(false)
 
   // Tab 1: Unified inventory table search, filter, pagination & right-side drawer
   const [inventorySearch, setInventorySearch] = useState('')
@@ -477,15 +487,17 @@ export default function ApiInsights() {
       try {
         const now = new Date()
         const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
-        const [latest, configs, calThis, calNext] = await Promise.all([
+        const [latest, configs, calThis, calNext, fcSummary] = await Promise.all([
           insightsApi.advisor.latestSnapshot(signal),
           insightsApi.advisor.planningConfigs(signal),
           insightsApi.calendar.month(now.getFullYear(), now.getMonth() + 1, signal).catch(() => null),
           insightsApi.calendar.month(nextMonth.getFullYear(), nextMonth.getMonth() + 1, signal).catch(() => null),
+          insightsApi.forecast.summary(signal).catch(() => null),
         ])
         if (signal.aborted) return
         setProRequired(false)
         setPlanningConfigs(configs)
+        setForecastSummary(fcSummary && typeof fcSummary.hasActiveModel === 'boolean' ? fcSummary : null)
         if (latest) {
           setSnapshot(latest)
           setPeriod(String(latest.periodDays || 7))
@@ -634,6 +646,73 @@ export default function ApiInsights() {
     } finally {
       setGenerating(false)
     }
+  }
+
+  // Load daily AI forecast curve when the right-side SKU drawer is open
+  useEffect(() => {
+    if (!drawerSkuId) return undefined
+    const controller = new AbortController()
+    let active = true
+    async function loadSkuForecast() {
+      setSkuForecastLoading(true)
+      try {
+        const rows = await insightsApi.forecast.bySku(drawerSkuId, { days: skuForecastDays }, controller.signal)
+        if (active && !controller.signal.aborted) {
+          setSkuForecastPoints(Array.isArray(rows) ? rows : [])
+        }
+      } catch {
+        if (active && !controller.signal.aborted) setSkuForecastPoints([])
+      } finally {
+        if (active && !controller.signal.aborted) setSkuForecastLoading(false)
+      }
+    }
+    void loadSkuForecast()
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [drawerSkuId, skuForecastDays])
+
+  async function runForecastRetrain() {
+    setRetrainingForecast(true)
+    setRetrainNotice('')
+    setRetrainError('')
+    try {
+      const result = await insightsApi.forecast.run()
+      const freshSummary = await insightsApi.forecast.summary().catch(() => null)
+      if (freshSummary && typeof freshSummary.hasActiveModel === 'boolean') {
+        setForecastSummary(freshSummary)
+      }
+      if (result?.activated) {
+        setRetrainNotice(t('insights.forecast.activatedNotice', {
+          version: result.versionNumber || '—',
+          rmse: result.rmse != null ? Number(result.rmse).toFixed(2) : '—',
+          baseline: result.baselineRmse != null ? Number(result.baselineRmse).toFixed(2) : '—',
+        }))
+        if (snapshot) {
+          await generateSnapshot()
+        }
+      } else if (result) {
+        setRetrainNotice(t('insights.forecast.rolledBackNotice', {
+          version: result.versionNumber || '—',
+          reason: result.rollbackReason || 'ROLLED_BACK',
+        }))
+      }
+    } catch (error) {
+      setRetrainError(error?.message || t('insights.forecast.retrainError'))
+    } finally {
+      setRetrainingForecast(false)
+    }
+  }
+
+  function formatForecastSourceLabel(product) {
+    if (!product?.forecastSource) return t('insights.forecast.sourceFallbackNoModel')
+    if (product.forecastSource === 'ML_ACTIVE') {
+      return t('insights.forecast.sourceMlActive', { version: product.forecastModelVersion || 'active' })
+    }
+    if (product.forecastSource === 'FALLBACK_COLD_START_SKU') return t('insights.forecast.sourceFallbackColdStart')
+    if (product.forecastSource === 'FALLBACK_STALE_FORECAST') return t('insights.forecast.sourceFallbackStale')
+    return t('insights.forecast.sourceFallbackNoModel')
   }
 
   async function saveInlineCostPrice(skuId) {
@@ -1103,6 +1182,102 @@ export default function ApiInsights() {
               </section>
             )}
 
+            <section className={styles.fcCard} data-testid="ai-forecast-quality-card">
+              <div className={styles.fcHead}>
+                <div className={styles.fcHeadTitle}>
+                  <Sparkles size={16} aria-hidden="true" />
+                  <h3>{t('insights.forecast.cardTitle')}</h3>
+                  {forecastSummary?.hasActiveModel && (
+                    <>
+                      <span className={styles.fcVersionCode}>{forecastSummary.versionNumber}</span>
+                      <StatusBadge tone={forecastSummary.stale ? 'warning' : 'success'}>
+                        {forecastSummary.stale ? t('insights.forecast.staleBadge') : t('insights.forecast.activeBadge')}
+                      </StatusBadge>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={styles.advisorSecondaryBtn}
+                  disabled={retrainingForecast || generating}
+                  onClick={runForecastRetrain}
+                >
+                  <RefreshCw size={14} className={retrainingForecast ? styles.advisorSpin : ''} />
+                  {retrainingForecast ? t('insights.forecast.retraining') : t('insights.forecast.retrainBtn')}
+                </button>
+              </div>
+
+              {retrainNotice && <p className={styles.fcNotice} role="status">{retrainNotice}</p>}
+              {retrainError && <p className={styles.fcError} role="alert">{retrainError}</p>}
+
+              {forecastSummary?.hasActiveModel ? (
+                <>
+                  {forecastSummary.stale && (
+                    <p className={styles.fcNotice} role="status">
+                      {t('insights.forecast.staleDesc', { days: forecastSummary.staleThresholdDays ?? 14 })}
+                    </p>
+                  )}
+                  <div className={styles.fcMetrics}>
+                    <div className={styles.fcMetric}>
+                      <span>{t('insights.forecast.accuracyLabel')}</span>
+                      <strong>{forecastSummary.accuracyPct != null ? `${decimal(forecastSummary.accuracyPct)}%` : '—'}</strong>
+                      <small>WAPE {forecastSummary.wape != null ? `${decimal(forecastSummary.wape)}%` : '—'}</small>
+                    </div>
+                    <div className={styles.fcMetric}>
+                      <span>{t('insights.forecast.rmseLabel')}</span>
+                      <strong>{forecastSummary.rmse != null ? Number(forecastSummary.rmse).toFixed(2) : '—'}</strong>
+                      <small>
+                        Baseline {forecastSummary.baselineRmse != null ? Number(forecastSummary.baselineRmse).toFixed(2) : '—'}
+                        {forecastSummary.rmseImprovementPct != null && Number(forecastSummary.rmseImprovementPct) > 0
+                          ? ` · ${t('insights.forecast.improvementBetter', { pct: decimal(forecastSummary.rmseImprovementPct) })}`
+                          : ''}
+                      </small>
+                    </div>
+                    <div className={styles.fcMetric}>
+                      <span>{t('insights.forecast.maeLabel')}</span>
+                      <strong>{forecastSummary.mae != null ? Number(forecastSummary.mae).toFixed(2) : '—'}</strong>
+                      <small>{t('insights.forecast.maeUnit')}</small>
+                    </div>
+                    <div className={styles.fcMetric}>
+                      <span>{t('insights.forecast.coverageLabel')}</span>
+                      <strong>{number(forecastSummary.skuCount || 0)} SKU</strong>
+                      <small>{t('insights.forecast.coverageDetail', { skus: number(forecastSummary.skuCount || 0), days: number(forecastSummary.historyDays || 0) })}</small>
+                    </div>
+                  </div>
+
+                  {(forecastSummary.backtestSeries?.length > 0 || forecastSummary.featureImportance?.length > 0) && (
+                    <div className={styles.fcVisualGrid}>
+                      {forecastSummary.backtestSeries?.length > 0 && (
+                        <div className={styles.fcSubPanel}>
+                          <h4>{t('insights.forecast.backtestTitle')}</h4>
+                          <BacktestLineChart
+                            series={forecastSummary.backtestSeries}
+                            legendActual={t('insights.forecast.legendActual')}
+                            legendPredicted={t('insights.forecast.legendPredicted')}
+                            legendBaseline={t('insights.forecast.legendBaseline')}
+                            ariaLabel={t('insights.forecast.backtestTitle')}
+                          />
+                        </div>
+                      )}
+                      {forecastSummary.featureImportance?.length > 0 && (
+                        <div className={styles.fcSubPanel}>
+                          <h4>{t('insights.forecast.featureImportanceTitle')}</h4>
+                          <FeatureImportanceBars items={forecastSummary.featureImportance} locale={locale} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className={styles.fcFallbackStrip}>
+                  <div>
+                    <strong>{t('insights.forecast.noModelTitle')}</strong>
+                    <span>{t('insights.forecast.noModelDesc')}</span>
+                  </div>
+                </div>
+              )}
+            </section>
+
             <section className={styles.advCard}>
               <div className={styles.advCardHead}>
                 <div>
@@ -1176,6 +1351,14 @@ export default function ApiInsights() {
                               <span>
                                 {product.skuCode}{' '}{translateLabel('advisorText.textb340badfc7')}{' '}{number(product.unitsSold)} sp (SP {number(product.shopeeUnits)} · TT {number(product.tiktokUnits)})
                                 {product.appliedEventNames?.length ? ` · +${decimal((product.eventMultiplier - 1) * 100)}% sale` : ''}
+                                {product.forecastSource && (
+                                  <span
+                                    className={`${styles.fcSourceTag} ${product.forecastSource === 'ML_ACTIVE' ? styles.fcSourceMl : styles.fcSourceFallback}`}
+                                    title={formatForecastSourceLabel(product)}
+                                  >
+                                    {product.forecastSource === 'ML_ACTIVE' ? t('insights.forecast.activeBadge') : t('insights.forecast.fallbackBadge')}
+                                  </span>
+                                )}
                               </span>
                             </div>
                           </td>
@@ -1657,8 +1840,41 @@ export default function ApiInsights() {
               </div>
 
               <div className={styles.advDrawerSection}>
+                <div className={styles.fcDrawerChartHead}>
+                  <h3>{t('insights.forecast.drawerChartTitle')}</h3>
+                  <div className={styles.fcHorizonPills} role="group" aria-label={t('insights.forecast.drawerChartTitle')}>
+                    {[7, 14, 30, 60].map(d => (
+                      <button
+                        key={d}
+                        type="button"
+                        className={`${styles.fcHorizonPill} ${skuForecastDays === d ? styles.fcHorizonPillActive : ''}`}
+                        onClick={() => setSkuForecastDays(d)}
+                      >
+                        {t('insights.forecast.daysShort', { days: d })}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {skuForecastLoading ? (
+                  <p style={{ margin: 0, fontSize: 12, color: 'var(--color-muted-foreground)' }}>{t('insights.common.loadingDots')}</p>
+                ) : skuForecastPoints.length > 0 ? (
+                  <SkuDailyForecastChart
+                    points={skuForecastPoints}
+                    leadTimeDays={drawerSku.leadTimeDays}
+                    ariaLabel={t('insights.forecast.drawerChartTitle')}
+                  />
+                ) : (
+                  <p style={{ margin: 0, fontSize: 12, color: 'var(--color-muted-foreground)' }}>{t('insights.forecast.drawerNoCurve')}</p>
+                )}
+              </div>
+
+              <div className={styles.advDrawerSection}>
                 <h3>{translateLabel('advisorText.text2cd171545b')}</h3>
                 <div className={styles.advFormulaList}>
+                  <div><span>{t('insights.forecast.drawerSourceLabel')}</span><strong>{formatForecastSourceLabel(drawerSku)}</strong></div>
+                  {drawerSku.forecastLeadTimeDemand != null && (
+                    <div><span>{t('insights.forecast.drawerLeadDemandLabel', { days: drawerSku.leadTimeDays })}</span><strong>{number(drawerSku.forecastLeadTimeDemand)} sp</strong></div>
+                  )}
                   <div><span>{translateLabel('advisorText.text8f02446da9')}</span><strong>{number(drawerSku.onHand)} − {number(drawerSku.reserved)} = {number(drawerSku.available)} sp</strong></div>
                   <div><span className={styles.advDrawerChannels}><MarketplaceLogo marketplace="shopee" size={14} decorative /> Shopee / <MarketplaceLogo marketplace="tiktok" size={14} decorative /> TikTok</span><strong>{number(drawerSku.shopeeUnits)} sp · {number(drawerSku.tiktokUnits)} sp</strong></div>
                   <div><span>{translateLabel('advisorText.text52b1b1159b')}</span><strong>{drawerSku.eventMultiplier > 1.001 ? `${decimal(drawerSku.eventMultiplier)}x (${drawerSku.appliedEventNames?.join(', ')})` : translateLabel('advisorText.textc97f2eaa25')}</strong></div>

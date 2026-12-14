@@ -1565,3 +1565,48 @@
   .advPage .advSkuCell { min-width: 114px; max-width: 114px; overflow-wrap: anywhere; }
   .advPage .advTable :is(th,td):first-child { width: 140px; }
 }
+
+/* AI Demand Forecasting Quality Card & Inline SVG Charts */
+.fcCard { display: grid; gap: 16px; padding: 18px 20px; border: 1px solid var(--color-border); background: var(--color-background); }
+.fcHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.fcHeadTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fcHeadTitle h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--color-foreground); }
+.fcVersionCode { padding: 2px 8px; border: 1px solid var(--color-border); border-radius: 999px; font-size: 11.5px; font-family: monospace; color: var(--color-muted-foreground); }
+.fcNotice { margin: 0; padding: 10px 12px; border: 1px solid var(--color-border); background: var(--color-muted); font-size: 12.5px; color: var(--color-foreground); }
+.fcError { margin: 0; padding: 10px 12px; border: 1px solid #fecaca; background: #fef2f2; font-size: 12.5px; color: #991b1b; }
+.fcMetrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.fcMetric { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--color-border); background: var(--color-muted); }
+.fcMetric span { font-size: 11.5px; color: var(--color-muted-foreground); }
+.fcMetric strong { font-size: 20px; font-weight: 600; color: var(--color-foreground); font-variant-numeric: tabular-nums; }
+.fcMetric small { font-size: 11.5px; color: var(--color-muted-foreground); }
+.fcVisualGrid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.fcSubPanel { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--color-border); background: var(--color-background); }
+.fcSubPanel h4 { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--color-foreground); }
+.fcChartWrap { display: grid; gap: 8px; }
+.fcLegend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--color-muted-foreground); }
+.fcLegend span { display: inline-flex; align-items: center; gap: 6px; }
+.fcLegend i { display: inline-block; width: 14px; height: 2.5px; border-radius: 2px; }
+.fcLegendDashed { border-top: 2px dashed #94a3b8; height: 0 !important; background: transparent !important; }
+.fcSvg { width: 100%; height: auto; display: block; overflow: visible; }
+.fcFeatureList { display: grid; gap: 9px; }
+.fcFeatureRow { display: grid; gap: 4px; }
+.fcFeatureHead { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--color-foreground); }
+.fcFeatureHead strong { font-variant-numeric: tabular-nums; font-weight: 600; }
+.fcFeatureTrack { height: 6px; background: var(--color-muted); border-radius: 999px; overflow: hidden; }
+.fcFeatureFill { height: 100%; background: #1e3a5f; border-radius: 999px; }
+.fcFallbackStrip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px dashed var(--color-border); background: var(--color-muted); font-size: 12.5px; color: var(--color-muted-foreground); }
+.fcFallbackStrip strong { display: block; color: var(--color-foreground); margin-bottom: 2px; }
+.fcSourceTag { display: inline-flex; align-items: center; padding: 1px 7px; margin-left: 6px; border-radius: 999px; font-size: 11px; font-weight: 600; vertical-align: middle; }
+.fcSourceMl { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.fcSourceFallback { background: var(--color-muted); color: var(--color-muted-foreground); border: 1px solid var(--color-border); }
+.fcDrawerChartHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.fcHorizonPills { display: inline-flex; gap: 4px; }
+.fcHorizonPill { padding: 3px 9px; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-background); color: var(--color-muted-foreground); font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.fcHorizonPillActive { background: var(--color-foreground); color: var(--color-background); border-color: var(--color-foreground); }
+@media (max-width: 960px) {
+  .fcMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fcVisualGrid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .fcMetrics { grid-template-columns: 1fr; }
+}
