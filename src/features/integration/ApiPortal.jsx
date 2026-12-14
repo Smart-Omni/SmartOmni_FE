@@ -118,6 +118,7 @@ export default function ApiPortal() {
   const aiInsights = ['/merchant/forecasts', '/merchant/manager/forecasts'].includes(pathname)
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
+  const fixedCatalog = catalog && pathname !== '/merchant/manager/products'
   const accountSettings = merchant && pathname === '/merchant/profile'
   const fullHeightWorkspace = connections || catalog || accountSettings || pathname === '/merchant/invitations' || (admin && pathname !== '/admin/profile')
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
@@ -177,7 +178,7 @@ export default function ApiPortal() {
     data-sidebar-collapsed={sidebarCollapsed}>
     <WorkspaceSidebar key={`${session.id}:${session.tenantId}`} groups={admin ? adminGroups : customer ? [] : groups} links={customer ? links : null} activePath={activePath} session={session}
       collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
-    <div className={`${styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
+    <div className={`${styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${fixedCatalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
       <header className={`${styles.topbar} ${menu.topbar}`}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span><LanguageSelector /></header>
       <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
         {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !customer && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}

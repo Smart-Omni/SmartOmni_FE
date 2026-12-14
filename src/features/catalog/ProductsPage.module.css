@@ -27,7 +27,7 @@
 .filterOption + .filterOption { margin-top: 4px; }
 .filterOption[data-highlighted], .filterOption[data-state='checked'] { background: var(--color-secondary); }
 .split { display: grid; flex: 1; grid-template-columns: 280px minmax(0, 1fr); min-width: 0; min-height: 0; }
-.productList { display: grid; align-content: start; gap: 0; min-width: 0; min-height: 0; overflow-y: auto; border-right: 1px solid var(--color-border); }
+.productList { display: grid; align-content: start; gap: 0; min-width: 0; min-height: 0; border-right: 1px solid var(--color-border); }
 .page .productList button.productItem { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 92px; padding: 16px 20px; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0 !important; background: var(--color-background); text-align: left; cursor: pointer; }
 .productItem:hover { background: var(--color-muted); }
 .productItem[aria-current='true'] { position: relative; background: var(--color-secondary); }
@@ -36,7 +36,7 @@
 .productItem > span { min-width: 0; }
 .productItem strong { display: block; font-size: 14px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
 .productItem small { display: block; margin-top: 6px; color: var(--color-muted-foreground); font-size: 12px; line-height: 1.5; }
-.detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; }
+.detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .detailHeader { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 16px; padding: 16px; border-bottom: 1px solid var(--color-border); }
 .detailIdentity { display: flex; flex: 1 1 240px; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .detailHeader h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.5; letter-spacing: -.015em; overflow-wrap: anywhere; }
@@ -71,7 +71,7 @@
 @media (max-width: 1250px) { .filters { margin-left: 0; } .split { grid-template-columns: 240px minmax(0, 1fr); } }
 @media (max-width: 800px) {
   .split { grid-template-columns: minmax(0, 1fr); }
-  .productList { max-height: 280px; border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .productList { border-right: 0; border-bottom: 1px solid var(--color-border); }
   .detail { overflow: visible; }
   .tableFrame { overflow: visible; }
   .skuTable { display: block; min-width: 0; }
