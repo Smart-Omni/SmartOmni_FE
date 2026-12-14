@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, ImagePlus, Pipette, Printer, QrCode, RefreshCw, RotateCw, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, Pipette, Printer, QrCode, RefreshCw, RotateCw } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -164,9 +164,7 @@ function PackageQrDialog({ subdomain, close }) {
     accent: '#234738',
   }
   const [card, setCard] = useState(defaults)
-  const [logo, setLogo] = useState(null)
   const [selectedIcon, setSelectedIcon] = useState('Shield')
-  const [logoError, setLogoError] = useState(false)
   const [showBack, setShowBack] = useState(false)
   const iconRef = useRef(null)
   const [qrLibrary, setQrLibrary] = useState(null)
@@ -175,21 +173,6 @@ function PackageQrDialog({ subdomain, close }) {
   const setField = (field, value) => setCard(current => ({ ...current, [field]: value }))
   const frontInk = isLightColor(card.accent) ? '#17372e' : '#ffffff'
   const FrontIcon = CARD_ICON_COMPONENTS[selectedIcon]
-
-  function changeLogo(event) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      setLogoError(true)
-      return
-    }
-    setLogoError(false)
-    const reader = new FileReader()
-    reader.onload = () => setLogo({ src: reader.result, name: file.name })
-    reader.onerror = () => setLogoError(true)
-    reader.readAsDataURL(file)
-  }
 
   useEffect(() => {
     let active = true
@@ -207,7 +190,7 @@ function PackageQrDialog({ subdomain, close }) {
   }, [qrLibrary, card])
 
   function print() {
-    if (!printCard({ ...card, image, logo: logo?.src, icon: iconRef.current?.querySelector('svg'), frontInk, tag: pick('THẺ THÀNH VIÊN', 'MEMBERSHIP CARD') })) setPrintFailed(true)
+    if (!printCard({ ...card, image, icon: iconRef.current?.querySelector('svg'), frontInk, tag: pick('THẺ THÀNH VIÊN', 'MEMBERSHIP CARD') })) setPrintFailed(true)
   }
 
   return <Dialog open onOpenChange={value => { if (!value) close() }}>
@@ -231,14 +214,9 @@ function PackageQrDialog({ subdomain, close }) {
             <div className={own.iconOptions} role="group" aria-label={pick('Biểu tượng mặt trước', 'Front symbol')}>
               {CARD_ICONS.map(name => {
                 const Icon = CARD_ICON_COMPONENTS[name]
-                return <button key={name} type="button" className={own.iconOption} aria-label={name} aria-pressed={!logo && selectedIcon === name} onClick={() => { setSelectedIcon(name); setLogo(null); setLogoError(false) }}><Icon size={20} strokeWidth={1.6} aria-hidden="true" /></button>
+                return <button key={name} type="button" className={own.iconOption} aria-label={name} aria-pressed={selectedIcon === name} onClick={() => setSelectedIcon(name)}><Icon size={20} strokeWidth={1.6} aria-hidden="true" /></button>
               })}
             </div>
-            <div className={own.logoControl}>
-              <label className={own.logoUpload}><ImagePlus size={17} aria-hidden="true" />{logo ? pick('Thay logo', 'Replace logo') : pick('Tải logo lên', 'Upload logo')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={changeLogo} /></label>
-              {logo && <><span className={own.logoName} title={logo.name}>{logo.name}</span><button className={own.logoRemove} type="button" onClick={() => setLogo(null)} aria-label={pick('Xóa logo', 'Remove logo')}><Trash2 size={16} aria-hidden="true" /></button></>}
-            </div>
-            {logoError && <p role="alert" className={own.note}>{pick('Chọn ảnh PNG, JPG hoặc WebP dưới 5 MB.', 'Choose a PNG, JPG, or WebP image under 5 MB.')}</p>}
           </section>
           <section className={own.controlSection}>
             <h3><span>03</span>{pick('Nội dung mã QR', 'QR content')}</h3>
@@ -270,7 +248,7 @@ function PackageQrDialog({ subdomain, close }) {
           <button className={own.visitCard} type="button" style={{ '--visit-accent': card.accent, '--visit-ink': frontInk }} data-face={showBack ? 'back' : 'front'} onClick={() => setShowBack(value => !value)} aria-label={showBack ? pick('Xem mặt trước thẻ', 'View card front') : pick('Xem mặt sau thẻ', 'View card back')} aria-pressed={showBack}>
             <span className={own.visitCardInner}>
               <span className={`${own.visitFace} ${own.visitFront}`}>
-                {logo ? <img className={own.visitLogo} src={logo.src} alt="" /> : <span className={own.visitFrontIcon} ref={iconRef}><FrontIcon size={84} strokeWidth={1.1} aria-hidden="true" /></span>}
+                <span className={own.visitFrontIcon} ref={iconRef}><FrontIcon size={84} strokeWidth={1.1} aria-hidden="true" /></span>
               </span>
               <span className={`${own.visitFace} ${own.visitBack}`}>
                 <span className={own.visitBackBrand}>{card.footer}</span>
@@ -285,7 +263,7 @@ function PackageQrDialog({ subdomain, close }) {
           <span className={own.flipHint}><RotateCw size={14} aria-hidden="true" />{pick('Bấm vào thẻ để lật mặt', 'Click the card to flip')}</span>
           {printFailed && <p role="alert" className={own.note}>{pick('Không mở được bản in. Hãy cho phép cửa sổ bật lên rồi thử lại.', 'Could not open the print view. Allow pop-ups and try again.')}</p>}
           <div className={own.actions}>
-            <Button variant="outline" onClick={() => { setCard(defaults); setLogo(null); setSelectedIcon('Shield'); setLogoError(false); setShowBack(false) }}>{pick('Đặt lại', 'Reset')}</Button>
+            <Button variant="outline" onClick={() => { setCard(defaults); setSelectedIcon('Shield'); setShowBack(false) }}>{pick('Đặt lại', 'Reset')}</Button>
             <Button onClick={print} disabled={!image}><Printer size={16} aria-hidden="true" />{pick('In thẻ QR', 'Print QR card')}</Button>
           </div>
         </div>
@@ -345,7 +323,7 @@ function qrImage(qr, { shape, foreground, background }) {
 }
 
 /** Returns false when the browser blocks the print window. */
-function printCard({ heading, steps, footer, content, accent, image, logo, icon, frontInk, tag }) {
+function printCard({ heading, steps, footer, content, accent, image, icon, frontInk, tag }) {
   const popup = window.open('', '_blank', 'width=480,height=640')
   if (!popup) return false
   const doc = popup.document
@@ -363,11 +341,7 @@ function printCard({ heading, steps, footer, content, accent, image, logo, icon,
   }
   const front = add(doc.body, 'div', '', `box-sizing:border-box;display:grid;place-items:center;width:90mm;height:54mm;background:${accent};color:${frontInk}`)
   front.className = 'print-page'
-  if (logo) {
-    const brandImage = add(front, 'img', '', 'display:block;max-width:55mm;max-height:28mm;object-fit:contain')
-    brandImage.alt = footer
-    brandImage.src = logo
-  } else if (icon) {
+  if (icon) {
     const symbol = doc.importNode(icon, true)
     symbol.setAttribute('width', '24mm')
     symbol.setAttribute('height', '24mm')
