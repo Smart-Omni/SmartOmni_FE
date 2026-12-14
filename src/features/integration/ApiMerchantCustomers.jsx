@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Pipette, Printer, QrCode, RefreshCw, RotateCcw, RotateCw, Save } from 'lucide-react'
+import { Check, Copy, Lock, Pipette, Printer, QrCode, RefreshCw, RotateCcw, RotateCw, Save, Users } from 'lucide-react'
+import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -18,6 +19,23 @@ import css from './VoucherWorkspace.module.css'
 import own from './ApiMerchantCustomers.module.css'
 
 const platformLabel = platform => ['shopee', 'tiktok_shop'].includes(platform) ? channelLabel(platform) : platform || '—'
+const platformLogoKey = platform => platform === 'tiktok_shop' ? 'tiktok' : platform === 'shopee' ? 'shopee' : null
+
+function customerInitials(name, fallback = '') {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return String(fallback || '?').slice(0, 2).toUpperCase()
+}
+
+function tierTone(tier) {
+  const key = String(tier || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+  if (key.includes('diamond') || key.includes('kim cuong')) return 'diamond'
+  if (key.includes('platinum') || key.includes('bach kim') || key.includes('elite')) return 'platinum'
+  if (key.includes('gold') || key.includes('vang')) return 'gold'
+  if (key.includes('bronze') || key.includes('dong')) return 'bronze'
+  return 'silver'
+}
 const qrColorPresets = {
   foreground: ['#171717', '#234738', '#1e3a8a', '#7c3aed', '#db2777', '#ea580c'],
   background: ['#ffffff', '#f8fafc', '#fef3c7', '#ecfdf5', '#fce7f3', '#171717'],
@@ -130,51 +148,235 @@ function CustomerDetail({ id, back }) {
   const load = useCallback(signal => loyaltyApi.customer(id, signal), [id])
   const resource = useApiResource(load)
   const customer = resource.data?.customer
+  const [copiedCode, setCopiedCode] = useState(false)
+  const copyTimerRef = useRef(null)
+  useEffect(() => () => clearTimeout(copyTimerRef.current), [])
+
   const number = value => customer ? Number(value || 0).toLocaleString(locale) : '—'
-  const facts = customer && [
-    [pick('Mã thành viên', 'Member code'), <code key="code">{customer.memberCode}</code>],
-    [pick('Hạng', 'Tier'), customer.tier],
-    ['Email', <>{customer.email || '—'} <StatusBadge tone={customer.emailVerified ? 'success' : 'warning'}>{customer.emailVerified ? pick('Đã xác minh', 'Verified') : pick('Chưa xác minh', 'Not verified')}</StatusBadge></>],
-    [pick('Số điện thoại (tự khai)', 'Phone (self-declared)'), customer.phone || '—'],
-    [pick('Ngày tham gia', 'Joined'), dateTime(customer.joinedAt)],
-    [pick('Tích điểm gần nhất', 'Last earned'), dateTime(customer.lastClaimedAt)],
-  ]
-  return <VoucherWorkspace title={customer?.fullName || pick('Chi tiết khách hàng', 'Customer detail')} actions={
-    <Button variant="outline" onClick={back}><ArrowLeft size={16} aria-hidden="true" />{pick('Danh sách khách hàng', 'Customer list')}</Button>
-  } metrics={[
-    { label: pick('Điểm tích lũy', 'Points'), value: number(customer?.totalPoints) },
-    { label: pick('Đơn đã tích điểm', 'Claimed orders'), value: number(customer?.claimedOrders) },
-    { label: pick('Tổng chi tiêu', 'Total spent'), value: customer ? money(customer.totalSpent) : '—' },
-  ]}>
+  const orders = resource.data?.orders || []
+  const vouchers = resource.data?.vouchers || []
+  const spendByPlatform = [...(resource.data?.spendByPlatform || [])].sort((a, b) => Number(b.amount || 0) - Number(a.amount || 0))
+  const totalPlatformSpend = spendByPlatform.reduce((sum, item) => sum + Number(item.amount || 0), 0)
+  const avgOrderValue = customer && Number(customer.claimedOrders) > 0
+    ? money(Math.round(Number(customer.totalSpent || 0) / Number(customer.claimedOrders)))
+    : null
+
+  const copyMemberCode = () => {
+    if (!customer?.memberCode || !navigator.clipboard?.writeText) return
+    navigator.clipboard.writeText(customer.memberCode).then(() => {
+      setCopiedCode(true)
+      clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => setCopiedCode(false), 1500)
+    }).catch(() => {})
+  }
+
+  return <section className={own.detailWorkspace} aria-label={customer?.fullName || pick('Chi tiết khách hàng', 'Customer detail')}>
+    <header className={own.detailHeader}>
+      <div className={own.identityBlock}>
+        {customer && <span className={own.avatar} aria-hidden="true">{customerInitials(customer.fullName, customer.memberCode)}</span>}
+        <div className={own.identityText}>
+          <div className={own.titleRow}>
+            <h1>{customer?.fullName || customer?.memberCode || pick('Chi tiết khách hàng', 'Customer detail')}</h1>
+            {customer?.tier && <span className={own.tierBadge} data-tier={tierTone(customer.tier)}>{customer.tier}</span>}
+          </div>
+          {customer && <div className={own.identityMeta}>
+            <span className={own.metaCodeGroup}>
+              <span>{pick('Mã thành viên', 'Member code')}</span>
+              <code className={own.memberCode}>{customer.memberCode}</code>
+              <button
+                type="button"
+                className={own.copyBtn}
+                onClick={copyMemberCode}
+                aria-label={pick('Sao chép mã thành viên', 'Copy member code')}
+                title={copiedCode ? pick('Đã sao chép', 'Copied') : pick('Sao chép mã thành viên', 'Copy member code')}
+              >
+                {copiedCode ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+              </button>
+            </span>
+          </div>}
+        </div>
+      </div>
+      <button
+        type="button"
+        className={own.backButton}
+        onClick={back}
+        aria-label={pick('Danh sách khách hàng', 'Customer list')}
+        title={pick('Danh sách khách hàng', 'Customer list')}
+      >
+        <Users size={17} strokeWidth={1.75} aria-hidden="true" />
+      </button>
+    </header>
+
     <div className={css.resource}><ResourceState resource={resource} /></div>
+
     {customer && <>
-      <section className={own.section}>
-        <h2>{pick('Thông tin khách hàng', 'Customer information')}</h2>
-        {!customer.contactConsent && <p className={own.note} role="note">{pick('Khách chưa đồng ý chia sẻ thông tin liên hệ với cửa hàng nên email và số điện thoại được che.', 'This customer has not agreed to share contact details, so email and phone are masked.')}</p>}
-        <dl className={own.facts}>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      </section>
-      <section className={own.section}>
-        <h2>{pick('Chi tiêu theo sàn', 'Spend by marketplace')}</h2>
-        {resource.data.spendByPlatform.length ? <dl className={own.facts}>{resource.data.spendByPlatform.map(item => <div key={item.platform}><dt>{platformLabel(item.platform)} · {number(item.orders)} {pick('đơn', 'orders')}</dt><dd>{money(item.amount)}</dd></div>)}</dl>
-          : <p className={own.note}>{pick('Chưa có đơn nào.', 'No orders yet.')}</p>}
-      </section>
-      <DetailTable title={pick('Đơn đã tích điểm', 'Claimed orders')} empty={pick('Khách chưa tích điểm đơn nào.', 'No claimed orders yet.')}
-        headings={[pick('Mã đơn', 'Order ID'), pick('Sàn', 'Marketplace'), pick('Giá trị', 'Amount'), pick('Điểm', 'Points'), pick('Thời gian', 'Time')]}
-        rows={resource.data.orders.map(order => [order.orderId, [order.platformOrderId, platformLabel(order.platform), money(order.amount), number(order.points), dateTime(order.claimedAt)]])} />
-      <DetailTable title={pick('Voucher đã nhận', 'Vouchers')} empty={pick('Khách chưa nhận voucher nào.', 'No vouchers yet.')}
-        headings={[pick('Chiến dịch', 'Campaign'), pick('Sàn', 'Marketplace'), pick('Mã voucher', 'Voucher code'), pick('Trạng thái', 'Status'), pick('Thời gian', 'Time')]}
-        rows={resource.data.vouchers.map(item => [item.id, [item.campaignName, platformLabel(item.platform), item.code || '—', <StatusBadge key="status" status={item.status}>{voucherStatusLabel(item.status, t)}</StatusBadge>, dateTime(item.requestedAt)]])} />
+      <div className={own.kpiGrid}>
+        <div className={own.kpiCard}>
+          <span className={own.kpiLabel}>{pick('Điểm tích lũy', 'Points')}</span>
+          <strong className={own.kpiValue}>{number(customer.totalPoints)}</strong>
+          <span className={own.kpiSub}>{pick('Hạng hiện tại', 'Current tier')}: {customer.tier || '—'}</span>
+        </div>
+        <div className={own.kpiCard}>
+          <span className={own.kpiLabel}>{pick('Tổng chi tiêu', 'Total spent')}</span>
+          <strong className={own.kpiValue}>{money(customer.totalSpent)}</strong>
+          <span className={own.kpiSub}>{avgOrderValue ? `${pick('Trung bình', 'Avg.')} ${avgOrderValue} / ${pick('đơn', 'order')}` : pick('Chưa phát sinh chi tiêu', 'No spend recorded')}</span>
+        </div>
+        <div className={own.kpiCard}>
+          <span className={own.kpiLabel}>{pick('Đơn đã tích điểm', 'Claimed orders')}</span>
+          <strong className={own.kpiValue}>{number(customer.claimedOrders)}</strong>
+          <span className={own.kpiSub}>{customer.lastClaimedAt ? `${pick('Gần nhất', 'Latest')}: ${dateTime(customer.lastClaimedAt)}` : pick('Chưa tích điểm đơn nào', 'No claimed orders')}</span>
+        </div>
+        <div className={own.kpiCard}>
+          <span className={own.kpiLabel}>{pick('Voucher đã nhận', 'Vouchers')}</span>
+          <strong className={own.kpiValue}>{number(vouchers.length)}</strong>
+          <span className={own.kpiSub}>{spendByPlatform.length ? `${spendByPlatform.length} ${pick('sàn phát sinh đơn', spendByPlatform.length === 1 ? 'active marketplace' : 'active marketplaces')}` : pick('Lịch sử đổi thưởng', 'Reward history')}</span>
+        </div>
+      </div>
+
+      <div className={own.detailGrid}>
+        <aside className={own.detailSidebar}>
+          <section className={own.panelCard}>
+            <header className={own.panelHeader}>
+              <h2>{pick('Thông tin khách hàng', 'Customer information')}</h2>
+            </header>
+            <div className={own.panelBody}>
+              {!customer.contactConsent && <div className={own.privacyNote} role="note">
+                <Lock size={14} aria-hidden="true" />
+                <span>{pick('Khách chưa đồng ý chia sẻ thông tin liên hệ với cửa hàng nên email và số điện thoại được che.', 'This customer has not agreed to share contact details, so email and phone are masked.')}</span>
+              </div>}
+              <dl className={own.infoList}>
+                <div className={own.infoRow}>
+                  <dt>Email</dt>
+                  <dd className={own.emailCell}>
+                    <span className={own.infoPrimary}>{customer.email || '—'}</span>
+                    <StatusBadge tone={customer.emailVerified ? 'success' : 'warning'}>{customer.emailVerified ? pick('Đã xác minh', 'Verified') : pick('Chưa xác minh', 'Not verified')}</StatusBadge>
+                  </dd>
+                </div>
+                <div className={own.infoRow}>
+                  <dt>{pick('Số điện thoại', 'Phone')}</dt>
+                  <dd>
+                    <span className={customer.phone ? own.infoPrimary : own.infoMuted}>{customer.phone || '—'}</span>
+                    <span className={own.selfDeclared}>{pick('Tự khai', 'Self-declared')}</span>
+                  </dd>
+                </div>
+                <div className={own.infoRow}>
+                  <dt>{pick('Chia sẻ liên hệ', 'Contact sharing')}</dt>
+                  <dd><span className={own.infoPrimary}>{customer.contactConsent ? pick('Đã đồng ý', 'Consented') : pick('Đang ẩn liên hệ', 'Masked')}</span></dd>
+                </div>
+                <div className={own.infoRow}>
+                  <dt>{pick('Ngày tham gia', 'Joined')}</dt>
+                  <dd className={own.tabular}>{dateTime(customer.joinedAt)}</dd>
+                </div>
+                <div className={own.infoRow}>
+                  <dt>{pick('Tích điểm gần nhất', 'Last earned')}</dt>
+                  <dd className={own.tabular}>{dateTime(customer.lastClaimedAt)}</dd>
+                </div>
+              </dl>
+            </div>
+          </section>
+
+          <section className={own.panelCard}>
+            <header className={own.panelHeader}>
+              <h2>{pick('Chi tiêu theo sàn', 'Spend by marketplace')}</h2>
+            </header>
+            <div className={own.panelBody}>
+              {spendByPlatform.length ? <div className={own.platformList}>
+                {spendByPlatform.map(item => {
+                  const amount = Number(item.amount || 0)
+                  const share = totalPlatformSpend > 0 ? Math.round((amount / totalPlatformSpend) * 100) : 0
+                  const logo = platformLogoKey(item.platform)
+                  return <div key={item.platform} className={own.platformItem}>
+                    <div className={own.platformTop}>
+                      <span className={own.platformIdentity}>
+                        {logo && <MarketplaceLogo marketplace={logo} size={20} decorative />}
+                        <strong>{platformLabel(item.platform)}</strong>
+                        <span className={own.platformOrders}>{number(item.orders)} {pick('đơn', Number(item.orders) === 1 ? 'order' : 'orders')}</span>
+                      </span>
+                      <span className={own.platformAmount}>
+                        <strong>{money(amount)}</strong>
+                        <span>{share}%</span>
+                      </span>
+                    </div>
+                    <div className={own.platformTrack} aria-hidden="true">
+                      <span className={own.platformFill} style={{ width: `${Math.max(share, amount > 0 ? 4 : 0)}%` }} />
+                    </div>
+                  </div>
+                })}
+              </div> : <p className={own.emptyText}>{pick('Chưa có đơn nào.', 'No orders yet.')}</p>}
+            </div>
+          </section>
+        </aside>
+
+        <div className={own.detailMain}>
+          <DetailTable
+            title={pick('Đơn đã tích điểm', 'Claimed orders')}
+            count={orders.length}
+            empty={pick('Khách chưa tích điểm đơn nào.', 'No claimed orders yet.')}
+            headings={[
+              { label: pick('Mã đơn', 'Order ID') },
+              { label: pick('Sàn', 'Marketplace') },
+              { label: pick('Giá trị', 'Amount'), align: 'right' },
+              { label: pick('Điểm', 'Points'), align: 'right' },
+              { label: pick('Thời gian', 'Time'), align: 'right' },
+            ]}
+            rows={orders.map(order => [order.orderId, [
+              <code key="id" className={own.orderCode}>{order.platformOrderId}</code>,
+              <MarketplaceCell key="platform" platform={order.platform} />,
+              <span key="amount" className={own.numCell}>{money(order.amount)}</span>,
+              <span key="points" className={own.pointsCell}>+{number(order.points)}</span>,
+              <span key="time" className={own.timeCell}>{dateTime(order.claimedAt)}</span>,
+            ]])}
+          />
+          <DetailTable
+            title={pick('Voucher đã nhận', 'Vouchers')}
+            count={vouchers.length}
+            empty={pick('Khách chưa nhận voucher nào.', 'No vouchers yet.')}
+            headings={[
+              { label: pick('Chiến dịch', 'Campaign') },
+              { label: pick('Sàn', 'Marketplace') },
+              { label: pick('Mã voucher', 'Voucher code') },
+              { label: pick('Trạng thái', 'Status') },
+              { label: pick('Thời gian', 'Time'), align: 'right' },
+            ]}
+            rows={vouchers.map(item => [item.id, [
+              item.campaignName,
+              <MarketplaceCell key="platform" platform={item.platform} />,
+              item.code ? <code key="code" className={own.voucherCode}>{item.code}</code> : <span key="empty" className={own.infoMuted}>—</span>,
+              <StatusBadge key="status" status={item.status}>{voucherStatusLabel(item.status, t)}</StatusBadge>,
+              <span key="time" className={own.timeCell}>{dateTime(item.requestedAt)}</span>,
+            ]])}
+          />
+        </div>
+      </div>
     </>}
-  </VoucherWorkspace>
+  </section>
 }
 
-function DetailTable({ title, headings, rows, empty }) {
-  return <section className={own.section}>
-    <h2>{title}</h2>
-    {rows.length ? <div className={own.scroll}><table className={css.table} aria-label={title}>
-      <thead><tr>{headings.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
-      <tbody>{rows.map(([key, [first, ...rest]]) => <tr key={key}><th scope="row">{first}</th>{rest.map((cell, index) => <td key={headings[index + 1]}>{cell}</td>)}</tr>)}</tbody>
-    </table></div> : <p className={own.note}>{empty}</p>}
+function MarketplaceCell({ platform }) {
+  const logo = platformLogoKey(platform)
+  return <span className={own.platformCell}>
+    {logo && <MarketplaceLogo marketplace={logo} size={16} decorative />}
+    <span>{platformLabel(platform)}</span>
+  </span>
+}
+
+function DetailTable({ title, count, headings, rows, empty }) {
+  return <section className={own.panelCard}>
+    <header className={own.panelHeader}>
+      <h2>{title}</h2>
+      <span className={own.panelCount}>{count}</span>
+    </header>
+    {rows.length ? <div className={own.tableScroll}><table className={own.detailTable} aria-label={title}>
+      <thead>
+        <tr>{headings.map(item => <th key={item.label} scope="col" data-align={item.align}>{item.label}</th>)}</tr>
+      </thead>
+      <tbody>
+        {rows.map(([key, [first, ...rest]]) => <tr key={key}>
+          <th scope="row">{first}</th>
+          {rest.map((cell, index) => <td key={headings[index + 1].label} data-align={headings[index + 1].align}>{cell}</td>)}
+        </tr>)}
+      </tbody>
+    </table></div> : <p className={own.emptyBlock}>{empty}</p>}
   </section>
 }
 
