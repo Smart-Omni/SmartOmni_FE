@@ -118,7 +118,7 @@ export default function ApiPortal() {
   const aiInsights = ['/merchant/forecasts', '/merchant/manager/forecasts'].includes(pathname)
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
-  const fixedCatalog = catalog && pathname !== '/merchant/manager/products'
+  const fixedCatalog = pathname === '/merchant/manager/imports'
   const accountSettings = merchant && pathname === '/merchant/profile'
   const fullHeightWorkspace = connections || catalog || accountSettings || pathname === '/merchant/invitations' || (admin && pathname !== '/admin/profile')
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
