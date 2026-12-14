@@ -30,6 +30,7 @@ import ApiUsers from './ApiUsers'
 import ApiInvitations from './ApiInvitations'
 import ApiBilling from './ApiBilling'
 import { subscriptionApi } from '@/services/api/subscription'
+import { syncApiSession } from '@/services/api/client'
 import SepayVietQrModal from '@/features/portal/components/SepayVietQrModal'
 import ApiCustomerLoyalty from './ApiCustomerLoyalty'
 import ApiMerchantLoyalty from './ApiMerchantLoyalty'
@@ -88,11 +89,21 @@ export default function ApiPortal() {
   const session = useDemoSession()
   const { pathname } = useLocation()
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const awaitingShop = session?.role === 'TENANT_MANAGER' && !session.tenantId
+  useEffect(() => {
+    if (!awaitingShop) return
+    // The token is still valid after an invitation is accepted elsewhere, so no 401 would ever refresh it.
+    syncApiSession()
+    const onVisible = () => { if (document.visibilityState === 'visible') syncApiSession() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [awaitingShop, session?.id])
   if (!session) return <Navigate to={pathname.startsWith('/customer') ? '/auth/login?account=customer' : '/auth/login'} replace />
   const admin = session.role === 'SUPER_ADMIN'
   const merchant = ['TENANT_OWNER', 'TENANT_MANAGER'].includes(session.role)
   const managesInvitations = session.backendRole === 'TENANT_ADMIN' && Boolean(session.tenantId)
-  const canViewInvitations = managesInvitations || session.role === 'TENANT_MANAGER'
+  // A Manager who already belongs to a shop has nothing left to accept.
+  const canViewInvitations = managesInvitations || awaitingShop
   const customer = session.role === 'CUSTOMER'
   if (customer && !pathname.startsWith('/customer')) return <Navigate to="/customer/profile" replace />
   if (!customer && pathname.startsWith('/customer')) return <Navigate to={admin ? '/admin/tenants' : '/merchant/profile'} replace />
