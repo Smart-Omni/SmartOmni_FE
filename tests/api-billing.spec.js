@@ -98,7 +98,7 @@ test('parent renders keep the countdown, and closing stops polling and resets th
   await expect(page.getByText('Valid for: 14:58', { exact: true })).toBeVisible()
   await page.clock.runFor(1000)
   await expect(page.getByText('Valid for: 14:57', { exact: true })).toBeVisible()
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
   const callsAtClose = state.statusCalls
   await page.clock.runFor(10_000)
   expect(state.statusCalls).toBe(callsAtClose)
@@ -123,7 +123,7 @@ test('a late result from a closed checkout cannot mark the next checkout as paid
   await openCheckout(page)
   await page.clock.runFor(2500)
   await expect.poll(() => state.statusCalls).toBe(1)
-  await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
   await openCheckout(page)
   const response = page.waitForResponse(url => url.url().endsWith('/BILLING-1/status'))
   releaseOldStatus()
@@ -356,4 +356,27 @@ test('merchant sidebar keeps Pro status and a compact footer across navigation',
   await expect(sidebar.getByRole('button', { name: 'Sign out', exact: true })).toBeInViewport()
   await page.evaluate(() => window.dispatchEvent(new Event('subscription-activated')))
   await expect(sidebar.getByRole('button', { name: /Upgrade/i })).toHaveCount(0)
+})
+
+test('sidebar upgrade overview and SePay VietQR checkout modals use unified square workspace styling', async ({ page }) => {
+  await setup(page)
+  await openBilling(page)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  const sidebar = page.getByRole('complementary')
+  await sidebar.getByRole('button', { name: /upgrade/i }).click()
+
+  const overviewDialog = page.getByRole('dialog')
+  await expect(overviewDialog).toBeVisible()
+  await expect(overviewDialog).toHaveCSS('border-top-left-radius', '0px')
+  await expect(overviewDialog.getByRole('button', { name: /cancel/i })).toHaveCount(0)
+  const cta = overviewDialog.locator('[data-slot="button"]').last()
+
+  await cta.click()
+  const qrDialog = page.getByRole('dialog')
+  await expect(qrDialog.getByText('Waiting for bank transfer...', { exact: true })).toBeVisible()
+  await expect(qrDialog).toHaveCSS('border-top-left-radius', '0px')
+  await expect(qrDialog.getByRole('button', { name: 'Cancel', exact: true })).toHaveCount(0)
+
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
