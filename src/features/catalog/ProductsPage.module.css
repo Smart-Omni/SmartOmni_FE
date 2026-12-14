@@ -66,7 +66,7 @@
 .state { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 16px; min-height: 280px; padding: 32px 24px; text-align: center; }
 .state h2 { margin: 0; font-size: 16px; font-weight: 600; }
 .state p { margin: 0; }
-.footer { display: flex; flex: none; align-items: center; min-height: 52px; padding: 16px 24px; border-top: 1px solid var(--color-border); color: var(--color-muted-foreground); font-size: 12px; }
+.footer { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; min-height: 52px; padding: 16px 24px; border-top: 1px solid var(--color-border); color: var(--color-muted-foreground); font-size: 12px; }
 .footer strong { color: var(--color-foreground); }
 @media (max-width: 1250px) { .filters { margin-left: 0; } .split { grid-template-columns: 240px minmax(0, 1fr); } }
 @media (max-width: 800px) {
