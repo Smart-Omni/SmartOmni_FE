@@ -7,11 +7,15 @@
 .note { margin: 0 0 14px; color: var(--color-muted-foreground); font-size: 13px; line-height: 1.6; }
 .scroll { min-width: 0; overflow-x: auto; }
 :root .dialog { --qr-editor-accent: #234738; display: flex; flex-direction: column; width: min(1100px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; gap: 0; border-radius: 0; overflow: hidden; }
-.dialogHeader { padding: 24px 28px; border-bottom: 1px solid var(--color-border); }
-.dialogHeader h2 { margin-bottom: 8px; }
-.editorLayout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(420px, 1.1fr); min-height: 0; overflow: hidden; }
-.controls { min-width: 0; padding: 24px 28px; overflow: auto; }
-.controlsIntro { margin-bottom: 22px; color: var(--color-muted-foreground); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.dialogHeader { flex: none; padding: 20px 28px; border-bottom: 1px solid var(--color-border); }
+.dialogHeader h2 { margin: 0; }
+.editorLayout { flex: 1 1 auto; display: grid; grid-template-columns: minmax(0, .9fr) minmax(420px, 1.1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; overflow: hidden; }
+.controlsPane { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.controlsHeader { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 28px 14px; background: var(--color-background); }
+.controlsIntro { color: var(--color-muted-foreground); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+:root .dialog .resetButton { width: 32px; height: 32px; min-height: 32px; padding: 0; color: var(--color-muted-foreground); }
+:root .dialog .resetButton:hover { color: var(--color-foreground); }
+.controls { flex: 1 1 auto; min-width: 0; min-height: 0; padding: 4px 28px 24px; overflow-y: auto; }
 .controlSection + .controlSection { margin-top: 36px; }
 .controlSection h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 14px; font-weight: 700; }
 .controlSection h3 span { color: var(--qr-editor-accent); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -53,7 +57,7 @@
 .visitFront { align-items: center; justify-content: center; padding: 10%; background: var(--visit-accent); color: var(--visit-ink); }
 .visitFrontIcon { display: grid; place-items: center; }
 .visitFrontIcon svg { width: clamp(60px, 8vw, 84px); height: clamp(60px, 8vw, 84px); }
-.visitBack { flex-direction: column; justify-content: space-between; padding: 7% 8%; transform: rotateY(180deg); background: #fffdf9; color: #17372e; }
+.visitBack { flex-direction: column; justify-content: space-between; padding: 7% 8%; transform: rotateY(180deg); background: #fffdf9; color: var(--visit-text, #17372e); }
 .visitBackBrand { font-size: clamp(15px, 1.6vw, 20px); font-weight: 600; letter-spacing: .04em; overflow-wrap: anywhere; }
 .visitBackBody { display: flex; align-items: end; justify-content: space-between; gap: 8%; min-width: 0; }
 .visitBackCode { display: grid; place-items: center; flex: none; width: 26%; aspect-ratio: 1; color: #555; font-size: 11px; text-align: center; }
@@ -63,8 +67,9 @@
 .visitBackCopy > span { display: -webkit-box; margin-top: 8px; overflow: hidden; font-size: clamp(10px, 1vw, 12px); line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
 .visitBackTag { align-self: end; color: var(--visit-accent); font-size: 9px; font-weight: 750; letter-spacing: .13em; }
 .flipHint { display: inline-flex; align-items: center; gap: 7px; margin-top: 16px; color: var(--color-muted-foreground); font-size: 12px; }
-.actions { display: flex; justify-content: space-between; gap: 12px; width: min(100%, 500px); margin-top: 16px; margin-bottom: auto; }
+.actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; width: min(100%, 500px); margin-top: 16px; margin-bottom: auto; }
 .actions button { border-radius: 0 !important; }
-@media (max-width: 800px) { .editorLayout { display: block; overflow: auto; } .controls, .previewArea { padding: 20px; } .controls { overflow: visible; } .previewArea { border-left: 0; border-top: 1px solid var(--color-border); } }
+.saveButton { min-width: 96px; }
+@media (max-width: 800px) { .editorLayout { display: block; overflow-y: auto; } .controlsPane { display: block; overflow: visible; } .controlsHeader { padding: 20px 20px 14px; } .controls { padding: 0 20px 20px; overflow: visible; } .previewArea { padding: 20px; overflow: visible; border-left: 0; border-top: 1px solid var(--color-border); } }
 @media (max-width: 520px) { .section { padding: 16px; } .dialogHeader { padding: 20px; } .shapeOptions { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .visitCardInner { transition: none; } }

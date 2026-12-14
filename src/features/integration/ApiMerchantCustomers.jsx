@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Pipette, Printer, QrCode, RefreshCw, RotateCw } from 'lucide-react'
+import { ArrowLeft, Check, Pipette, Printer, QrCode, RefreshCw, RotateCcw, RotateCw, Save } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -22,6 +22,36 @@ const qrColorPresets = {
   foreground: ['#171717', '#234738', '#1e3a8a', '#7c3aed', '#db2777', '#ea580c'],
   background: ['#ffffff', '#f8fafc', '#fef3c7', '#ecfdf5', '#fce7f3', '#171717'],
   accent: ['#234738', '#171717', '#2563eb', '#7c3aed', '#db2777', '#ea580c'],
+  textColor: ['#17372e', '#171717', '#1e3a8a', '#7c3aed', '#be123c', '#9a3412'],
+}
+const qrShapes = ['square', 'rounded', 'dots', 'diamond', 'heart', 'clover']
+const qrStorageKey = subdomain => `smartomni.package-qr-card.v1:${String(subdomain || '').trim().toLowerCase()}`
+
+function readSavedPackageQr(subdomain, defaults) {
+  try {
+    const raw = localStorage.getItem(qrStorageKey(subdomain))
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    const hex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : null
+    const text = (value, max) => typeof value === 'string' ? value.slice(0, max) : null
+    return {
+      card: {
+        heading: text(parsed.heading, 60) ?? defaults.heading,
+        steps: text(parsed.steps, 120) ?? defaults.steps,
+        footer: text(parsed.footer, 50) ?? defaults.footer,
+        content: text(parsed.content, 1000) ?? defaults.content,
+        shape: qrShapes.includes(parsed.shape) ? parsed.shape : defaults.shape,
+        foreground: hex(parsed.foreground) ?? defaults.foreground,
+        background: hex(parsed.background) ?? defaults.background,
+        accent: hex(parsed.accent) ?? defaults.accent,
+        textColor: hex(parsed.textColor) ?? defaults.textColor,
+      },
+      icon: CARD_ICONS.includes(parsed.icon) ? parsed.icon : 'Shield',
+    }
+  } catch {
+    return null
+  }
 }
 
 /** The shop's customers who earned points. The backend masks email and phone until the customer consents. */
@@ -148,7 +178,7 @@ function DetailTable({ title, headings, rows, empty }) {
   </section>
 }
 
-/** Card the shop puts in marketplace packages. Edits live only while this dialog is open. */
+/** Card the shop puts in marketplace packages. Saved designs persist per shop in localStorage. */
 function PackageQrDialog({ subdomain, close }) {
   const { pick } = useI18n()
   const url = storefrontUrl(subdomain, '/auth/register/customer')
@@ -162,17 +192,54 @@ function PackageQrDialog({ subdomain, close }) {
     foreground: '#171717',
     background: '#ffffff',
     accent: '#234738',
+    textColor: '#17372e',
   }
-  const [card, setCard] = useState(defaults)
-  const [selectedIcon, setSelectedIcon] = useState('Shield')
+  const [initial] = useState(() => readSavedPackageQr(subdomain, defaults))
+  const [card, setCard] = useState(() => initial?.card || defaults)
+  const [selectedIcon, setSelectedIcon] = useState(() => initial?.icon || 'Shield')
   const [showBack, setShowBack] = useState(false)
   const iconRef = useRef(null)
+  const savedTimerRef = useRef(null)
   const [qrLibrary, setQrLibrary] = useState(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [printFailed, setPrintFailed] = useState(false)
-  const setField = (field, value) => setCard(current => ({ ...current, [field]: value }))
+  const [saved, setSaved] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
+  const clearSaveFeedback = () => {
+    clearTimeout(savedTimerRef.current)
+    setSaved(false)
+    setSaveFailed(false)
+  }
+  const setField = (field, value) => {
+    clearSaveFeedback()
+    setCard(current => ({ ...current, [field]: value }))
+  }
+  const chooseIcon = name => {
+    clearSaveFeedback()
+    setSelectedIcon(name)
+  }
+  const resetCard = () => {
+    clearSaveFeedback()
+    setCard(defaults)
+    setSelectedIcon('Shield')
+    setShowBack(false)
+  }
+  const saveCard = () => {
+    try {
+      localStorage.setItem(qrStorageKey(subdomain), JSON.stringify({ ...card, icon: selectedIcon }))
+      setSaveFailed(false)
+      setSaved(true)
+      clearTimeout(savedTimerRef.current)
+      savedTimerRef.current = setTimeout(() => setSaved(false), 2500)
+    } catch {
+      setSaved(false)
+      setSaveFailed(true)
+    }
+  }
   const frontInk = isLightColor(card.accent) ? '#17372e' : '#ffffff'
   const FrontIcon = CARD_ICON_COMPONENTS[selectedIcon]
+
+  useEffect(() => () => clearTimeout(savedTimerRef.current), [])
 
   useEffect(() => {
     let active = true
@@ -200,8 +267,22 @@ function PackageQrDialog({ subdomain, close }) {
         <DialogDescription className="sr-only">{pick('Tùy chỉnh và in thẻ QR.', 'Customize and print the QR card.')}</DialogDescription>
       </div>
       <div className={own.editorLayout}>
-        <div className={own.controls}>
-          <div className={own.controlsIntro}>{pick('TÙY CHỈNH THẺ', 'CUSTOMIZE CARD')}</div>
+        <div className={own.controlsPane}>
+          <div className={own.controlsHeader}>
+            <span className={own.controlsIntro}>{pick('TÙY CHỈNH THẺ', 'CUSTOMIZE CARD')}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              className={own.resetButton}
+              aria-label={pick('Đặt lại mặc định', 'Reset to default')}
+              title={pick('Đặt lại mặc định', 'Reset to default')}
+              onClick={resetCard}
+            >
+              <RotateCcw size={15} aria-hidden="true" />
+            </Button>
+          </div>
+          <div className={own.controls}>
           <section className={own.controlSection}>
             <h3><span>01</span>{pick('Nội dung card visit', 'Business card content')}</h3>
             <label>{pick('Tên cửa hàng', 'Shop name')}<input maxLength={50} value={card.footer} onChange={event => setField('footer', event.target.value)} /></label>
@@ -214,7 +295,7 @@ function PackageQrDialog({ subdomain, close }) {
             <div className={own.iconOptions} role="group" aria-label={pick('Biểu tượng mặt trước', 'Front symbol')}>
               {CARD_ICONS.map(name => {
                 const Icon = CARD_ICON_COMPONENTS[name]
-                return <button key={name} type="button" className={own.iconOption} aria-label={name} aria-pressed={selectedIcon === name} onClick={() => setSelectedIcon(name)}><Icon size={20} strokeWidth={1.6} aria-hidden="true" /></button>
+                return <button key={name} type="button" className={own.iconOption} aria-label={name} aria-pressed={selectedIcon === name} onClick={() => chooseIcon(name)}><Icon size={20} strokeWidth={1.6} aria-hidden="true" /></button>
               })}
             </div>
           </section>
@@ -241,10 +322,12 @@ function PackageQrDialog({ subdomain, close }) {
             <QrColorPicker label={pick('Màu mã', 'Code color')} value={card.foreground} presets={qrColorPresets.foreground} onChange={value => setField('foreground', value)} pick={pick} />
             <QrColorPicker label={pick('Màu nền QR', 'QR background')} value={card.background} presets={qrColorPresets.background} onChange={value => setField('background', value)} pick={pick} />
             <QrColorPicker label={pick('Màu điểm nhấn trên thẻ', 'Card accent')} value={card.accent} presets={qrColorPresets.accent} onChange={value => setField('accent', value)} pick={pick} />
+            <QrColorPicker label={pick('Màu chữ hiển thị', 'Display text color')} value={card.textColor} presets={qrColorPresets.textColor} onChange={value => setField('textColor', value)} pick={pick} />
           </section>
+          </div>
         </div>
         <div className={own.previewArea}>
-          <button className={own.visitCard} type="button" style={{ '--visit-accent': card.accent, '--visit-ink': frontInk }} data-face={showBack ? 'back' : 'front'} onClick={() => setShowBack(value => !value)} aria-label={showBack ? pick('Xem mặt trước thẻ', 'View card front') : pick('Xem mặt sau thẻ', 'View card back')} aria-pressed={showBack}>
+          <button className={own.visitCard} type="button" style={{ '--visit-accent': card.accent, '--visit-ink': frontInk, '--visit-text': card.textColor }} data-face={showBack ? 'back' : 'front'} onClick={() => setShowBack(value => !value)} aria-label={showBack ? pick('Xem mặt trước thẻ', 'View card front') : pick('Xem mặt sau thẻ', 'View card back')} aria-pressed={showBack}>
             <span className={own.visitCardInner}>
               <span className={`${own.visitFace} ${own.visitFront}`}>
                 <span className={own.visitFrontIcon} ref={iconRef}><FrontIcon size={84} strokeWidth={1.1} aria-hidden="true" /></span>
@@ -261,9 +344,13 @@ function PackageQrDialog({ subdomain, close }) {
           </button>
           <span className={own.flipHint}><RotateCw size={14} aria-hidden="true" />{pick('Bấm vào thẻ để lật mặt', 'Click the card to flip')}</span>
           {printFailed && <p role="alert" className={own.note}>{pick('Không mở được bản in. Hãy cho phép cửa sổ bật lên rồi thử lại.', 'Could not open the print view. Allow pop-ups and try again.')}</p>}
+          {saveFailed && <p role="alert" className={own.note}>{pick('Không thể lưu thiết kế trên trình duyệt này.', 'Could not save the card design in this browser.')}</p>}
           <div className={own.actions}>
-            <Button variant="outline" onClick={() => { setCard(defaults); setSelectedIcon('Shield'); setShowBack(false) }}>{pick('Đặt lại', 'Reset')}</Button>
-            <Button onClick={print} disabled={!image}><Printer size={16} aria-hidden="true" />{pick('In thẻ QR', 'Print QR card')}</Button>
+            <Button type="button" variant="outline" className={own.saveButton} onClick={saveCard}>
+              {saved ? <Check size={16} aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}
+              {saved ? pick('Đã lưu', 'Saved') : pick('Lưu', 'Save')}
+            </Button>
+            <Button type="button" onClick={print} disabled={!image}><Printer size={16} aria-hidden="true" />{pick('In thẻ QR', 'Print QR card')}</Button>
           </div>
         </div>
       </div>
@@ -322,7 +409,7 @@ function qrImage(qr, { shape, foreground, background }) {
 }
 
 /** Returns false when the browser blocks the print window. */
-function printCard({ heading, steps, footer, content, accent, image, icon, frontInk, tag }) {
+function printCard({ heading, steps, footer, content, accent, textColor, image, icon, frontInk, tag }) {
   const popup = window.open('', '_blank', 'width=480,height=640')
   if (!popup) return false
   const doc = popup.document
@@ -346,7 +433,7 @@ function printCard({ heading, steps, footer, content, accent, image, icon, front
     symbol.setAttribute('height', '24mm')
     front.append(symbol)
   }
-  const back = add(doc.body, 'div', '', 'box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;width:90mm;height:54mm;padding:6mm 7mm;background:#fffdf9;color:#17372e;overflow:hidden')
+  const back = add(doc.body, 'div', '', `box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;width:90mm;height:54mm;padding:6mm 7mm;background:#fffdf9;color:${textColor};overflow:hidden`)
   back.className = 'print-page'
   add(back, 'strong', footer, 'font-size:11pt;letter-spacing:.04em;overflow-wrap:anywhere')
   const body = add(back, 'div', '', 'display:flex;align-items:end;justify-content:space-between;gap:5mm;min-width:0')

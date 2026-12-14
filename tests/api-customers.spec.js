@@ -64,12 +64,51 @@ for (const role of ['TENANT_OWNER', 'TENANT_MANAGER']) {
   })
 }
 
-test('package QR card points at the shop sign-up page', async ({ page }) => {
+test('package QR card points at the shop sign-up page and supports custom text color, reset, and save', async ({ page }) => {
   await prepare(page, 'TENANT_OWNER', { ['GET ' + base + '/customers']: listHandler() })
   await page.goto('/merchant/customers')
   await page.getByRole('button', { name: 'Package QR card' }).click()
-  await expect(page.getByRole('img', { name: /test-shop\..*\/auth\/register\/customer$/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Print QR card' })).toBeEnabled()
+  const dialog = page.getByRole('dialog', { name: 'Design package QR card' })
+  await expect(dialog.getByLabel('Scanned content')).toHaveValue(/test-shop\..*\/auth\/register\/customer$/)
+  await expect(dialog.getByRole('button', { name: 'Print QR card' })).toBeEnabled()
+
+  // Flip to back and verify QR preview image is visible
+  await dialog.getByRole('button', { name: 'View card back' }).click()
+  await expect(dialog.getByRole('img', { name: 'QR code preview' })).toBeVisible()
+
+  // Scroll customization controls and verify header stays pinned above scrolled fields
+  const scrolledCleanly = await dialog.evaluate(node => {
+    const header = node.querySelector('[class*="controlsHeader"]')
+    const scroller = node.querySelector('[class*="controls"]:not([class*="controlsPane"]):not([class*="controlsHeader"]):not([class*="controlsIntro"])')
+    scroller.scrollTop = 180
+    const headerRect = header.getBoundingClientRect()
+    const scrollerRect = scroller.getBoundingClientRect()
+    return Math.round(scrollerRect.top) >= Math.round(headerRect.bottom) - 1 && scroller.scrollTop > 0
+  })
+  expect(scrolledCleanly).toBe(true)
+
+  // Customize display text color & heading, then save
+  await dialog.getByRole('button', { name: 'Display text color: #1e3a8a' }).click()
+  await expect(dialog.getByRole('button', { name: 'View card front' })).toHaveAttribute('style', /--visit-text:\s*#1e3a8a/i)
+  await dialog.getByLabel('Heading').fill('Custom VIP QR')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: 'Saved', exact: true })).toBeVisible()
+
+  // Close and reopen to verify saved design persists
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Package QR card' }).click()
+  await expect(dialog.getByLabel('Heading')).toHaveValue('Custom VIP QR')
+  await expect(dialog.getByRole('button', { name: 'View card back' })).toHaveAttribute('style', /--visit-text:\s*#1e3a8a/i)
+
+  // Reset via icon-only button
+  await dialog.getByRole('button', { name: 'Reset to default' }).click()
+  await expect(dialog.getByLabel('Heading')).toHaveValue('Scan to earn points')
+  await expect(dialog.getByRole('button', { name: 'View card back' })).toHaveAttribute('style', /--visit-text:\s*#17372e/i)
+
+  // Responsive check at 375px
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('customer verifies email when claiming and controls contact sharing', async ({ page }) => {
