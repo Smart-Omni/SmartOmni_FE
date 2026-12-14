@@ -43,7 +43,8 @@ function isAccessTokenFailure(error) {
   return error.status === 401 && (!error.code || ['TOKEN_REVOKED', 'TOKEN_EXPIRED', 'UNAUTHORIZED'].includes(error.code))
 }
 
-async function refresh(session) {
+// One refresh call per refresh token, shared by every caller that needs it.
+function rotate(session) {
   const token = session.refreshToken
   if (!refreshes.has(token)) {
     const shop = currentShopSubdomain()
@@ -51,13 +52,25 @@ async function refresh(session) {
       .then(response => {
         if (!response.data.success) throw new ApiError(t('common.apiErrors.sessionExpired'), 401)
         if (readApiSession()?.refreshToken === token) saveApiSession(response.data.data)
-      }).catch(error => {
-        if (readApiSession()?.refreshToken === token) clearApiSession()
-        throw error
       }).finally(() => refreshes.delete(token))
     refreshes.set(token, refreshing)
   }
   return refreshes.get(token)
+}
+
+async function refresh(session) {
+  try { await rotate(session) } catch (error) {
+    if (readApiSession()?.refreshToken === session.refreshToken) clearApiSession()
+    throw error
+  }
+}
+
+// Reloads the account from the backend, e.g. a Manager whose invitation was accepted in another tab or app.
+// A failure keeps the current session: the next 401 refreshes it or signs the user out.
+export async function syncApiSession() {
+  const session = readApiSession()
+  if (!session?.refreshToken) return
+  try { await rotate(session) } catch { /* Keep the current session. */ }
 }
 
 export async function request(path, { method = 'GET', body, params, signal, authenticated = true, blob = false } = {}) {

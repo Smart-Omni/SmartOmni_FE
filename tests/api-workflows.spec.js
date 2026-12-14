@@ -50,6 +50,7 @@ test('unassigned manager accepts an invitation and uses the new tenant token', a
   const base = '/api/v1/users/me/invitations'
   await signIn(page, async (route, { pathname }, method) => {
     if (pathname === base) { await ok(route, [{ id: 15, companyName: 'Demo Shop', status: 'PENDING' }]); return true }
+    if (pathname === '/api/v1/auth/refresh') { await ok(route, auth(manager)); return true }
     if (pathname === base + '/15/accept') {
       expect(method).toBe('POST')
       await ok(route, auth({ ...manager, tenant_id: 42, subdomain: 'test-store' }, 'joined-access'))
@@ -62,6 +63,30 @@ test('unassigned manager accepts an invitation and uses the new tenant token', a
   await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
   await expect(page).toHaveURL(/\/merchant\/shops$/)
   expect((await connection).headers().authorization).toBe('Bearer joined-access')
+})
+
+test('manager whose invitation was accepted elsewhere gets the shop workspace without signing in again', async ({ page }) => {
+  let joined = false
+  await signIn(page, async (route, { pathname }) => {
+    if (pathname === '/api/v1/users/me/invitations') { await ok(route, [{ id: 15, companyName: 'Demo Shop', status: joined ? 'ACCEPTED' : 'PENDING' }]); return true }
+    if (pathname === '/api/v1/auth/refresh') {
+      expect(route.request().postDataJSON().refresh_token).toMatch(/-refresh$/)
+      await ok(route, joined ? auth({ ...manager, tenant_id: 42, subdomain: 'test-store' }, 'joined-access') : auth(manager))
+      return true
+    }
+    return false
+  }, manager)
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('link', { name: 'Manager invitations' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Shop connections' })).toHaveCount(0)
+
+  // The invitation is accepted in the mobile app; this tab still holds a valid token without a shop.
+  joined = true
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await expect(nav.getByRole('link', { name: 'Shop connections' })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Manager invitations' })).toHaveCount(0)
+  await page.goto('/merchant/invitations')
+  await expect(page).toHaveURL(/\/merchant\/shops$/)
 })
 
 test('TikTok buyer cancellation is only approved after confirmation', async ({ page }) => {
