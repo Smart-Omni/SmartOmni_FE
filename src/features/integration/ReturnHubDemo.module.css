@@ -282,8 +282,8 @@
 }
 
 /* Use order workspace styles for the shared layout; only return-specific content lives here. */
-.hub { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-.workspace { min-height: 0; }
+.hub.hub { display: flex; flex: none; flex-direction: column; width: 100%; min-width: 0; min-height: 0; }
+.workspace.workspace { flex: none; min-height: 0; }
 .metrics { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .returnDetailFacts { margin: 0; }
 .returnDetailFacts > div { display: grid; align-content: start; gap: 5px; min-width: 0; }
