@@ -213,17 +213,19 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
             <div className={styles.layout}>
               {/* Cột trái: QR Code và đếm ngược */}
               <div className={styles.qrContainer}>
-                <img
-                  src={checkout.qrUrl}
-                  alt={t('billing.sepayModal.qrAlt', { orderCode: checkout.orderCode })}
-                  className={styles.qrImage}
-                />
+                <div className={styles.qrFrame}>
+                  <img
+                    src={checkout.qrUrl}
+                    alt={t('billing.sepayModal.qrAlt', { orderCode: checkout.orderCode })}
+                    className={styles.qrImage}
+                  />
+                </div>
                 <div className={styles.timer}>
-                  <Clock size={15} />
+                  <Clock size={14} aria-hidden="true" />
                   <span>{t('billing.sepayModal.validFor', { time: formatTimer(secondsRemaining) })}</span>
                 </div>
                 <div className={styles.pulseStatus}>
-                  <span className={styles.pulseDot} />
+                  <span className={styles.pulseDot} aria-hidden="true" />
                   <span>{t('billing.sepayModal.waitingTransfer')}</span>
                 </div>
               </div>
@@ -264,7 +266,7 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
                 <div className={styles.detailRow}>
                   <div className={styles.detailLabel}>
                     <span>{t('billing.sepayModal.amount')}</span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <div className={styles.amountGroup}>
                       <span className={`${styles.detailValue} ${styles.amountValue}`}>
                         {formatVnd(checkout.amount, locale)}
                       </span>
@@ -316,11 +318,6 @@ function VietQrPaymentSession({ checkout, onClose, onSuccess }) {
               </div>
             </div>
 
-            <div className={styles.footer}>
-              <Button variant="outline" onClick={onClose}>
-                {t('billing.sepayModal.cancel')}
-              </Button>
-            </div>
           </div>
         )}
       </DialogContent>

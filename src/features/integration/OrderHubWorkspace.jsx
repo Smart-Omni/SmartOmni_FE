@@ -1,7 +1,8 @@
 import { ResourceState } from './ShopeeShared'
-import { useRef, useState } from 'react'
-import { ArrowLeft, ChevronDown, Clock, Package, Printer, RefreshCw, Search, Truck, X } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, ChevronRight, Clock, Package, Printer, RefreshCw, Search, Truck, X } from 'lucide-react'
 import { Pagination } from '@/shared/ui/pagination'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { DropdownMenu } from 'radix-ui'
 import { Button } from '@/shared/ui/button'
 import { ChannelSelect } from '@/shared/ui/channel-select'
@@ -35,21 +36,19 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
   selectedIds, toggleSelect, selectedCount, clearSelection, selectUrgent, pickingCount, onPicking, onBatch,
   onSync, onAction, busy, notices, page, pageCount, onPageChange, pageSize }) {
   const { t } = useI18n()
-  const [mobileDetail, setMobileDetail] = useState(false)
-  const heading = useRef(null)
-  const listElement = useRef(null)
+  const [detailOpen, setDetailOpen] = useState(false)
   const unavailable = resource.loading || Boolean(resource.error)
-  const changeFilter = (setter, value) => { setter(value); clearSelection(); setMobileDetail(false) }
+  const changeFilter = (setter, value) => { setter(value); clearSelection(); setDetailOpen(false) }
   const showOrder = order => {
     selectOrder(order.id)
-    setMobileDetail(true)
-    if (window.matchMedia('(max-width: 800px)').matches) requestAnimationFrame(() => heading.current?.focus())
+    setDetailOpen(true)
   }
+  const runAction = (type, order) => { setDetailOpen(false); onAction(type, order) }
   const selectSla = id => {
     clearSelection()
     setStage(id === 'STUCK' ? 'stuck' : 'to_prepare')
     setSlaFilter(id === 'STUCK' || (slaFilter === id && stage === 'to_prepare') ? 'ALL' : id)
-    setMobileDetail(false)
+    setDetailOpen(false)
   }
   const extraActions = activeOrder ? [
     ...(activeOrder.stuck ? ['support'] : []),
@@ -125,27 +124,28 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
 
     {resource.loading || resource.error ? <ResourceState resource={resource} marketplace={channel === 'shopee' ? 'shopee' : 'tiktok-shop'} /> : !orders.length ? <div className={css.empty}><Package size={26} /><h2>{t('orders.common.noOrdersMatch')}</h2>
       <Button variant="outline" onClick={() => { setQuery(''); setSlaFilter('ALL'); setStage('all') }}>{t('orders.workspace.resetFilters')}</Button>
-    </div> : <div className={css.split} data-detail-open={mobileDetail}>
-      <div ref={listElement} className={css.list} role="list" aria-label={t('orders.workspace.orderList')}>
-        {orders.map(order => <div className={css.listRow} role="listitem" key={order.id} data-active={activeOrder?.id === order.id}>
+    </div> : <div className={css.list} role="list" aria-label={t('orders.workspace.orderList')}>
+        {orders.map(order => <div className={css.listRow} role="listitem" key={order.id} data-active={detailOpen && activeOrder?.id === order.id}>
           {stage === 'to_prepare' && <label className={css.check}><input type="checkbox" aria-label={t('orders.hub.table.selectOrderAria', { id: order.id })}
             checked={selectedIds.has(order.id)} onChange={() => toggleSelect(order.id)} /></label>}
-          <button className={css.orderSelect} type="button" aria-current={activeOrder?.id === order.id ? 'true' : undefined} onClick={() => showOrder(order)}>
-            <span className={css.rowLine}><strong>{order.id}</strong><span>{money(order.totalAmount)}</span></span>
-            <span className={css.rowMeta}>{order.buyerName} · {t('orders.workspace.itemCount', { count: order.items.reduce((sum, item) => sum + item.qty, 0) })}</span>
-            <span className={css.rowLine}><StatusBadge status={order.rawStatus} tone={order.meta.tone}>{order.meta.label}</StatusBadge>
-              <span className={css.rowDeadline} data-tone={order.sla?.bucket}>{order.sla?.label || order.stuck?.badge || (order.packed ? t('orders.hub.table.packed') : '')}</span>
-            </span>
+          <button className={css.orderSelect} type="button" aria-expanded={detailOpen && activeOrder?.id === order.id} onClick={() => showOrder(order)}>
+            <span className={css.orderIdentity}><strong>{order.id}</strong><small>{dateTime(order.createdAt)}</small></span>
+            <span className={css.orderBuyer}><strong>{order.buyerName}</strong><small>{t('orders.workspace.itemCount', { count: order.items.reduce((sum, item) => sum + item.qty, 0) })}</small></span>
+            <span className={css.orderStatus}><StatusBadge status={order.rawStatus} tone={order.meta.tone}>{order.meta.label}</StatusBadge>
+              <small className={css.rowDeadline} data-tone={order.sla?.bucket}>{order.sla?.label || order.stuck?.badge || (order.packed ? t('orders.hub.table.packed') : '')}</small></span>
+            <strong className={css.orderAmount}>{money(order.totalAmount)}</strong>
+            <ChevronRight className={css.orderChevron} size={18} aria-hidden="true" />
           </button>
         </div>)}
-      </div>
-      {activeOrder && <section className={css.detail} aria-label={t('orders.workspace.orderDetail')}>
+    </div>}
+    {activeOrder && <Dialog open={detailOpen} onOpenChange={setDetailOpen}>
+      <DialogContent placement="right" showCloseButton={false} className={css.drawer}>
+      <section className={css.detail} aria-label={t('orders.workspace.orderDetail')}>
         <header className={css.detailHeader}>
-          <div><button type="button" className={css.back} onClick={() => { setMobileDetail(false); requestAnimationFrame(() => listElement.current?.querySelector('[aria-current="true"]')?.focus()) }}>
-            <ArrowLeft size={16} />{t('orders.workspace.backToList')}</button>
-            <h2 ref={heading} tabIndex={-1}>{t('orders.common.orderTitle', { id: activeOrder.id })}</h2>
-            <p>{channel === 'SHOPEE' ? 'Shopee' : 'TikTok Shop'} · {dateTime(activeOrder.createdAt)}</p>
-          </div><StatusBadge status={activeOrder.rawStatus} tone={activeOrder.meta.tone}>{activeOrder.meta.label}</StatusBadge>
+          <div><DialogTitle>{t('orders.common.orderTitle', { id: activeOrder.id })}</DialogTitle>
+            <DialogDescription>{channel === 'SHOPEE' ? 'Shopee' : 'TikTok Shop'} · {dateTime(activeOrder.createdAt)}</DialogDescription>
+          </div><div className={css.detailHeaderMeta}><StatusBadge status={activeOrder.rawStatus} tone={activeOrder.meta.tone}>{activeOrder.meta.label}</StatusBadge>
+            <DialogClose asChild><Button variant="ghost" size="icon-sm" aria-label={t('orders.workspace.backToList')}><X size={18} aria-hidden="true" /></Button></DialogClose></div>
         </header>
         <div className={css.detailBody}>
           <dl className={css.details}>
@@ -167,16 +167,17 @@ export default function OrderHubWorkspace({ resource, channel, setChannel, order
           <div className={css.total}><span>{t('orders.workspace.total')}</span><strong>{money(activeOrder.totalAmount)}</strong></div>
         </div>
         <footer className={css.detailActions}>
-          {(activeOrder.meta.hasLabel || activeOrder.trackingNumber) && <Button variant="outline" disabled={busy} onClick={() => onAction('print', activeOrder)}><Printer size={14} />{t('orders.hub.actions.printLabel')}</Button>}
-          <OrderActionsMenu actions={extraActions} onAction={onAction} order={activeOrder} busy={busy} />
-          {activeOrder.meta.canPrepare && <Button disabled={busy} onClick={() => onAction('prepare', activeOrder)}><Truck size={14} />{t('orders.hub.actions.prepareOrder')}</Button>}
-          {activeOrder.meta.canHandover && <Button disabled={busy} onClick={() => onAction('handover', activeOrder)}><Truck size={14} />{t('orders.hub.actions.handOver')}</Button>}
+          {(activeOrder.meta.hasLabel || activeOrder.trackingNumber) && <Button variant="outline" disabled={busy} onClick={() => runAction('print', activeOrder)}><Printer size={14} />{t('orders.hub.actions.printLabel')}</Button>}
+          <OrderActionsMenu actions={extraActions} onAction={runAction} order={activeOrder} busy={busy} />
+          {activeOrder.meta.canPrepare && <Button disabled={busy} onClick={() => runAction('prepare', activeOrder)}><Truck size={14} />{t('orders.hub.actions.prepareOrder')}</Button>}
+          {activeOrder.meta.canHandover && <Button disabled={busy} onClick={() => runAction('handover', activeOrder)}><Truck size={14} />{t('orders.hub.actions.handOver')}</Button>}
         </footer>
-      </section>}
-    </div>}
+      </section>
+      </DialogContent>
+    </Dialog>}
     <footer className={css.footer}><span>{t('orders.workspace.pageScope', { start: unavailable ? '—' : resultCount ? (page - 1) * pageSize + 1 : 0, end: unavailable ? '—' : Math.min(page * pageSize, resultCount), total: unavailable ? '—' : resultCount })}</span>
       <Pagination page={page} pageCount={pageCount} disabled={unavailable} label={t('orders.common.pagination')} previousLabel={t('orders.common.previousPage')} nextLabel={t('orders.common.nextPage')}
-        pageLabel={number => t('orders.common.pageNumber', { page: number })} onPageChange={number => { setMobileDetail(false); onPageChange(number) }} />
+        pageLabel={number => t('orders.common.pageNumber', { page: number })} onPageChange={number => { setDetailOpen(false); onPageChange(number) }} />
       <span className={css.footerBalance} aria-hidden="true" />
     </footer>
   </section>

@@ -52,24 +52,105 @@ for (const role of ['TENANT_OWNER', 'TENANT_MANAGER']) {
     await page.getByRole('searchbox').fill('nobody')
     await expect(page.getByText('No matching customers.')).toBeVisible()
     await page.getByRole('searchbox').fill('')
+    await page.setViewportSize({ width: 1366, height: 768 })
     await page.getByRole('button', { name: 'Lan Nguyen' }).click()
     await expect(page).toHaveURL(/customer=5/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Lan Nguyen' })).toBeVisible()
     await expect(page.getByRole('note')).toContainText('masked')
     await expect(page.getByRole('rowheader', { name: 'ORD-1' })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'GOLD10' })).toBeVisible()
+    const backBtn = page.getByRole('button', { name: 'Customer list' })
+    await expect(backBtn).toHaveText('')
     await page.setViewportSize({ width: 375, height: 812 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await page.getByRole('button', { name: 'Customer list' }).click()
+    await backBtn.click()
     await expect(page.getByRole('button', { name: 'Lan Nguyen' })).toBeVisible()
   })
 }
 
-test('package QR card points at the shop sign-up page', async ({ page }) => {
+test('package QR card points at the shop sign-up page and supports custom text color, reset, and save', async ({ page }) => {
   await prepare(page, 'TENANT_OWNER', { ['GET ' + base + '/customers']: listHandler() })
   await page.goto('/merchant/customers')
   await page.getByRole('button', { name: 'Package QR card' }).click()
-  await expect(page.getByRole('img', { name: /test-shop\..*\/auth\/register\/customer$/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Print QR card' })).toBeEnabled()
+  const dialog = page.getByRole('dialog', { name: 'Design package QR card' })
+  await expect(dialog.getByLabel('Scanned content')).toHaveValue(/test-shop\..*\/auth\/register\/customer$/)
+  await expect(dialog.getByRole('button', { name: 'Print QR card' })).toBeEnabled()
+
+  // Flip to back and verify QR preview image is visible
+  await dialog.getByRole('button', { name: 'View card back' }).click()
+  await expect(dialog.getByRole('img', { name: 'QR code preview' })).toBeVisible()
+
+  // Scroll customization controls and verify header stays pinned above scrolled fields
+  const scrolledCleanly = await dialog.evaluate(node => {
+    const header = node.querySelector('[class*="controlsHeader"]')
+    const scroller = node.querySelector('[class*="controls"]:not([class*="controlsPane"]):not([class*="controlsHeader"]):not([class*="controlsIntro"])')
+    scroller.scrollTop = 180
+    const headerRect = header.getBoundingClientRect()
+    const scrollerRect = scroller.getBoundingClientRect()
+    return Math.round(scrollerRect.top) >= Math.round(headerRect.bottom) - 1 && scroller.scrollTop > 0
+  })
+  expect(scrolledCleanly).toBe(true)
+
+  // Customize display text color & heading, then save
+  await dialog.getByRole('button', { name: 'Display text color: #1e3a8a' }).click()
+  await expect(dialog.getByRole('button', { name: 'View card front' })).toHaveAttribute('style', /--visit-text:\s*#1e3a8a/i)
+  await dialog.getByLabel('Heading').fill('Custom VIP QR')
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(dialog.getByRole('button', { name: 'Saved', exact: true })).toBeVisible()
+
+  // Verify single-page A4 print layout centers and evenly spaces both card faces
+  await page.context().addInitScript(() => { window.print = () => {} })
+  const popupPromise = page.waitForEvent('popup')
+  await dialog.getByRole('button', { name: 'Print QR card' }).click()
+  const popup = await popupPromise
+  await popup.emulateMedia({ media: 'print' })
+  const printMetrics = await popup.evaluate(() => {
+    const sheet = document.querySelector('.print-sheet').getBoundingClientRect()
+    const [front, back] = [...document.querySelectorAll('.print-card')].map(el => el.getBoundingClientRect())
+    const topSpace = front.top - sheet.top
+    const bottomSpace = sheet.bottom - back.bottom
+    const leftSpace = front.left - sheet.left
+    const rightSpace = sheet.right - front.right
+    const gap = back.top - front.bottom
+    return {
+      cardCount: document.querySelectorAll('.print-card').length,
+      fitsSingleSheet: front.top >= sheet.top && back.bottom <= sheet.bottom,
+      centeredX: Math.abs(leftSpace - rightSpace) <= 1,
+      centeredY: Math.abs(topSpace - bottomSpace) <= 1.5,
+      evenlySpacedY: Math.abs(topSpace - gap) <= 1.5 && Math.abs(bottomSpace - gap) <= 1.5,
+      aspectRatio: Number((front.width / front.height).toFixed(2)),
+      sameSize: Math.abs(front.width - back.width) <= 1 && Math.abs(front.height - back.height) <= 1,
+    }
+  })
+  expect(printMetrics).toEqual({
+    cardCount: 2,
+    fitsSingleSheet: true,
+    centeredX: true,
+    centeredY: true,
+    evenlySpacedY: true,
+    aspectRatio: 1.67,
+    sameSize: true,
+  })
+  const pdfBuffer = await popup.pdf({ preferCSSPageSize: true, printBackground: true })
+  const pdfPageCount = (pdfBuffer.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length
+  expect(pdfPageCount).toBe(1)
+  await popup.close()
+
+  // Close and reopen to verify saved design persists
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toHaveCount(0)
+  await page.getByRole('button', { name: 'Package QR card' }).click()
+  await expect(dialog.getByLabel('Heading')).toHaveValue('Custom VIP QR')
+  await expect(dialog.getByRole('button', { name: 'View card back' })).toHaveAttribute('style', /--visit-text:\s*#1e3a8a/i)
+
+  // Reset via icon-only button
+  await dialog.getByRole('button', { name: 'Reset to default' }).click()
+  await expect(dialog.getByLabel('Heading')).toHaveValue('Scan to earn points')
+  await expect(dialog.getByRole('button', { name: 'View card back' })).toHaveAttribute('style', /--visit-text:\s*#17372e/i)
+
+  // Responsive check at 375px
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
 
 test('customer verifies email when claiming and controls contact sharing', async ({ page }) => {
@@ -78,7 +159,13 @@ test('customer verifies email when claiming and controls contact sharing', async
   const sent = []
   const fail = (route, status, code) => route.fulfill({ status, json: { success: false, message: code, code } })
   await prepare(page, 'CUSTOMER', {
-    ['GET ' + base + '/me']: route => ok(route, { totalPoints: 0, tier: 'BRONZE', memberCode: 'A1B2C3D4E5', emailVerified: verified, contactConsent: consent }),
+    ['GET ' + base + '/me']: route => ok(route, {
+      totalPoints: 251, tier: 'BRONZE', memberCode: 'A1B2C3D4E5', emailVerified: verified, contactConsent: consent,
+      platforms: [{
+        platform: 'shopee', connectionId: 10, shopName: 'SP', currentTier: null, nextTier: 'Gold', pointsToNextTier: 249,
+        milestones: [{ campaignId: 31, name: 'Gold', requiredPoints: 500, discountPercent: 10, reached: false, availableQuantity: 5, reward: null }],
+      }],
+    }),
     ['GET ' + base + '/campaigns']: route => ok(route, []),
     ['GET ' + base + '/me/vouchers']: route => ok(route, []),
     ['POST ' + base + '/claims']: route => verified ? ok(route, { pointsAwarded: 10 }) : fail(route, 403, 'EMAIL_NOT_VERIFIED'),
@@ -92,10 +179,22 @@ test('customer verifies email when claiming and controls contact sharing', async
   })
   await page.goto('/customer')
   await expect(page.getByText('A1B2C3D4E5')).toBeVisible()
+  const activeCard = page.locator('aside').getByLabel('Standard membership card')
+  await expect(activeCard).toContainText('Standard')
+  await expect(activeCard).toContainText('CURRENT TIER')
+  const collection = page.getByRole('heading', { name: 'Membership card collection' }).locator('..')
+  for (const tier of ['Standard', 'Gold', 'Platinum', 'Diamond']) {
+    await expect(collection.getByLabel(`${tier} membership card`)).toBeVisible()
+  }
   await page.getByLabel('Order number').fill('123')
   await page.getByRole('button', { name: 'Claim points' }).click()
   const dialog = page.getByRole('dialog', { name: 'Verify email' })
   await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveCSS('border-top-left-radius', '0px')
+  const codeInput = dialog.getByLabel('Verification code')
+  await expect(codeInput).toHaveCSS('border-top-width', '0px')
+  await expect(codeInput).toHaveCSS('border-bottom-width', '1px')
+  await expect(codeInput).toHaveCSS('border-top-left-radius', '0px')
   expect(sent).toHaveLength(0)
   await dialog.getByRole('button', { name: 'Send code' }).click()
   await expect(dialog.getByRole('status')).toContainText('Code sent')
@@ -107,8 +206,11 @@ test('customer verifies email when claiming and controls contact sharing', async
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Verify email' })).toHaveCount(0)
 
-  await page.getByRole('checkbox', { name: /Let this shop see/ }).click()
-  await expect(page.getByRole('checkbox', { name: /Let this shop see/ })).toBeChecked()
+  const consentSwitch = page.getByRole('checkbox', { name: /Let this shop see/ })
+  await expect(consentSwitch).toHaveCSS('width', '32px')
+  await expect(consentSwitch).toHaveCSS('height', '18px')
+  await consentSwitch.click()
+  await expect(consentSwitch).toBeChecked()
   expect(consent).toBe(true)
   await page.setViewportSize({ width: 375, height: 812 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

@@ -208,7 +208,7 @@ function ChannelOrderHub({ channel, setChannel }) {
   const [page, setPage] = useState(1)
   const [stage, setStage] = useState('all')
   const [slaFilter, setSlaFilter] = useState('ALL')
-  const [sortBy, setSortBy] = useState('SLA_ASC')
+  const [sortBy, setSortBy] = useState('NEWEST')
   const [query, setQuery] = useState('')
   const [selectedIds, setSelectedIds] = useState(() => new Set())
   const [packedIds, setPackedIds] = useState(() => new Set())

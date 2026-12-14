@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
-import { ChartNoAxesCombined, HeartHandshake, Crown, History, Ticket, Award, BadgePercent, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, Sparkles, Store, Zap } from 'lucide-react'
+import { Check, ChartNoAxesCombined, HeartHandshake, Crown, History, Ticket, Award, BadgePercent, Boxes, ChevronDown, CircleUserRound, Clock, CreditCard, LogOut, Menu, Package, PanelLeftClose, PanelLeftOpen, Settings2, ShieldCheck, Sparkles, Store, Zap } from 'lucide-react'
 import { LanguageSelector } from '@/shared/i18n/LanguageSelector'
 import { Brand } from '@/shared/components/Brand'
 import { useI18n } from '@/shared/i18n'
@@ -118,6 +118,7 @@ export default function ApiPortal() {
   const aiInsights = ['/merchant/forecasts', '/merchant/manager/forecasts'].includes(pathname)
   const connections = pathname === '/merchant/shops'
   const catalog = ['/merchant/manager/products', '/merchant/manager/imports', '/merchant/manager/orders', '/merchant/manager/returns'].includes(pathname)
+  const fixedCatalog = pathname === '/merchant/manager/imports'
   const accountSettings = merchant && pathname === '/merchant/profile'
   const fullHeightWorkspace = connections || catalog || accountSettings || pathname === '/merchant/invitations' || (admin && pathname !== '/admin/profile')
   const profile = ['/merchant/profile', '/admin/profile', '/customer/profile'].includes(pathname)
@@ -177,7 +178,7 @@ export default function ApiPortal() {
     data-sidebar-collapsed={sidebarCollapsed}>
     <WorkspaceSidebar key={`${session.id}:${session.tenantId}`} groups={admin ? adminGroups : customer ? [] : groups} links={customer ? links : null} activePath={activePath} session={session}
       collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
-    <div className={`${styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${catalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
+    <div className={`${styles.main} ${fullHeightWorkspace ? menu.connectionsMain : ''} ${fixedCatalog ? menu.catalogMain : ''} ${accountSettings ? menu.accountMain : ''}`}>
       <header className={`${styles.topbar} ${menu.topbar}`}><span>{admin ? t('portal.shell.platform') : t('portal.shell.workspace')}<span className={styles.slash}>/</span><strong>{currentLabel}</strong></span><LanguageSelector /></header>
       <main id="main-content" tabIndex={-1} className={`${marketplacePage ? `${styles.content} ${styles.marketplaceContent}` : styles.content} ${fullHeightWorkspace ? menu.connectionsContent : ''}`}><div className={`${marketplacePage ? `${workspace.page} ${workspace.marketplacePage}` : workspace.page} ${fullHeightWorkspace ? menu.connectionsPage : ''}`}>
         {!settings && !billing && !aiInsights && !voucherCampaigns && !salesCalendar && !profile && !customer && !fullHeightWorkspace && <div className={workspace.heading}><h1>{currentLabel}</h1>{!merchant && <p>{session.name} · {session.tenantDomain || session.roleLabel}</p>}</div>}
@@ -336,11 +337,12 @@ function WorkspaceSidebar({ groups, links, activePath, session, collapsed, setCo
 }
 
 function UpgradeCard({ isPro, onProActivated }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [open, setOpen] = useState(false)
   const [checkoutData, setCheckoutData] = useState(null)
   const [isCheckingOut, setIsCheckingOut] = useState(false)
   const [error, setError] = useState(null)
+  const proPrice = new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(499000)
 
   const handleStartCheckout = async () => {
     setIsCheckingOut(true)
@@ -389,25 +391,33 @@ function UpgradeCard({ isPro, onProActivated }) {
           </Button>
         </DialogTrigger>
       </section>
-      <DialogContent>
-        <DialogTitle>{t('portal.upgrade.dialogTitle')}</DialogTitle>
-        <DialogDescription>
-          {t('portal.upgrade.dialogDescription')}
-        </DialogDescription>
-        <p style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', margin: '4px 0' }}>
-          499,000 ₫ <span style={{ fontSize: '13px', fontWeight: 400, color: '#64748b' }}>{t('portal.upgrade.perMonth')}</span>
-        </p>
-        <ul className={menu.proFeatures}>
-          <li>{t('portal.upgrade.features.unlimitedChannels')}</li>
-          <li>{t('portal.upgrade.features.aiAssistance')}</li>
-          <li>{t('portal.upgrade.features.realtimeSync')}</li>
-          <li>{t('portal.upgrade.features.vietQrActivation')}</li>
-        </ul>
-        {error && <p role="alert" style={{ color: '#dc2626', fontSize: '13px', margin: 0 }}>{error}</p>}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '16px' }}>
-          <Button variant="outline" onClick={() => setOpen(false)}>{t('portal.upgrade.cancel')}</Button>
+      <DialogContent className={menu.upgradeDialog}>
+        <div className={menu.upgradeModalHeader}>
+          <span className={menu.upgradeEyebrow}><Crown size={13} aria-hidden="true" /><span>SMARTOMNI PRO</span></span>
+          <DialogTitle className={menu.upgradeModalTitle}>{t('portal.upgrade.dialogTitle')}</DialogTitle>
+          <DialogDescription className={menu.upgradeModalDesc}>
+            {t('portal.upgrade.dialogDescription')}
+          </DialogDescription>
+        </div>
+        <div className={menu.upgradePriceBand}>
+          <div className={menu.upgradePriceGroup}>
+            <strong>{proPrice}</strong>
+            <span>{t('portal.upgrade.perMonth')}</span>
+          </div>
+          <span className={menu.upgradeMethodTag}>SePay · VietQR</span>
+        </div>
+        <div className={menu.upgradeModalBody}>
+          <ul className={menu.proFeatures}>
+            <li><Check size={15} strokeWidth={2} aria-hidden="true" /><span>{t('portal.upgrade.features.unlimitedChannels')}</span></li>
+            <li><Check size={15} strokeWidth={2} aria-hidden="true" /><span>{t('portal.upgrade.features.aiAssistance')}</span></li>
+            <li><Check size={15} strokeWidth={2} aria-hidden="true" /><span>{t('portal.upgrade.features.realtimeSync')}</span></li>
+            <li><Check size={15} strokeWidth={2} aria-hidden="true" /><span>{t('portal.upgrade.features.vietQrActivation')}</span></li>
+          </ul>
+          {error && <p role="alert" className={menu.upgradeError}>{error}</p>}
+        </div>
+        <div className={menu.upgradeModalFooter}>
           <Button
-            style={{ background: '#2563eb', color: '#ffffff' }}
+            type="button"
             disabled={isCheckingOut}
             onClick={handleStartCheckout}
           >
