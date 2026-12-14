@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Pipette, Printer, QrCode, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Check, ImagePlus, Pipette, Printer, QrCode, RefreshCw, RotateCw, Trash2 } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -8,6 +8,7 @@ import { useI18n } from '@/shared/i18n'
 import { loyaltyApi } from '@/services/api/loyalty'
 import { channelLabel, storefrontUrl, tenantDisplayHost } from '@/services/api/storefront'
 import { ResourceState } from './ShopeeShared'
+import { CARD_ICON_COMPONENTS, CARD_ICONS } from './membershipDesigns'
 import { VoucherFooter, VoucherToolbar, VoucherWorkspace } from './VoucherWorkspace'
 import WorkspaceFilter from './WorkspaceFilter'
 import { dateTime, money } from './apiHelpers'
@@ -163,10 +164,32 @@ function PackageQrDialog({ subdomain, close }) {
     accent: '#234738',
   }
   const [card, setCard] = useState(defaults)
+  const [logo, setLogo] = useState(null)
+  const [selectedIcon, setSelectedIcon] = useState('Shield')
+  const [logoError, setLogoError] = useState(false)
+  const [showBack, setShowBack] = useState(false)
+  const iconRef = useRef(null)
   const [qrLibrary, setQrLibrary] = useState(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [printFailed, setPrintFailed] = useState(false)
   const setField = (field, value) => setCard(current => ({ ...current, [field]: value }))
+  const frontInk = isLightColor(card.accent) ? '#17372e' : '#ffffff'
+  const FrontIcon = CARD_ICON_COMPONENTS[selectedIcon]
+
+  function changeLogo(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      setLogoError(true)
+      return
+    }
+    setLogoError(false)
+    const reader = new FileReader()
+    reader.onload = () => setLogo({ src: reader.result, name: file.name })
+    reader.onerror = () => setLogoError(true)
+    reader.readAsDataURL(file)
+  }
 
   useEffect(() => {
     let active = true
@@ -184,7 +207,7 @@ function PackageQrDialog({ subdomain, close }) {
   }, [qrLibrary, card])
 
   function print() {
-    if (!printCard({ ...card, image, tag: pick('THẺ THÀNH VIÊN', 'MEMBERSHIP CARD'), scan: pick('QUÉT MÃ', 'SCAN ME') })) setPrintFailed(true)
+    if (!printCard({ ...card, image, logo: logo?.src, icon: iconRef.current?.querySelector('svg'), frontInk, tag: pick('THẺ THÀNH VIÊN', 'MEMBERSHIP CARD') })) setPrintFailed(true)
   }
 
   return <Dialog open onOpenChange={value => { if (!value) close() }}>
@@ -203,11 +226,26 @@ function PackageQrDialog({ subdomain, close }) {
             <label>{pick('Lời mời ngắn', 'Short invitation')}<textarea rows={2} maxLength={120} value={card.steps} onChange={event => setField('steps', event.target.value)} /></label>
           </section>
           <section className={own.controlSection}>
-            <h3><span>02</span>{pick('Nội dung mã QR', 'QR content')}</h3>
+            <h3><span>02</span>{pick('Logo mặt trước', 'Front logo')}</h3>
+            <span className={own.iconLabel}>{pick('Biểu tượng', 'Symbol')}</span>
+            <div className={own.iconOptions} role="group" aria-label={pick('Biểu tượng mặt trước', 'Front symbol')}>
+              {CARD_ICONS.map(name => {
+                const Icon = CARD_ICON_COMPONENTS[name]
+                return <button key={name} type="button" className={own.iconOption} aria-label={name} aria-pressed={!logo && selectedIcon === name} onClick={() => { setSelectedIcon(name); setLogo(null); setLogoError(false) }}><Icon size={20} strokeWidth={1.6} aria-hidden="true" /></button>
+              })}
+            </div>
+            <div className={own.logoControl}>
+              <label className={own.logoUpload}><ImagePlus size={17} aria-hidden="true" />{logo ? pick('Thay logo', 'Replace logo') : pick('Tải logo lên', 'Upload logo')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={changeLogo} /></label>
+              {logo && <><span className={own.logoName} title={logo.name}>{logo.name}</span><button className={own.logoRemove} type="button" onClick={() => setLogo(null)} aria-label={pick('Xóa logo', 'Remove logo')}><Trash2 size={16} aria-hidden="true" /></button></>}
+            </div>
+            {logoError && <p role="alert" className={own.note}>{pick('Chọn ảnh PNG, JPG hoặc WebP dưới 5 MB.', 'Choose a PNG, JPG, or WebP image under 5 MB.')}</p>}
+          </section>
+          <section className={own.controlSection}>
+            <h3><span>03</span>{pick('Nội dung mã QR', 'QR content')}</h3>
             <label>{pick('Nội dung khi quét', 'Scanned content')}<textarea rows={3} maxLength={1000} value={card.content} onChange={event => setField('content', event.target.value)} /></label>
           </section>
           <section className={own.controlSection}>
-            <h3><span>03</span>{pick('Hình dáng ô mã', 'QR module shape')}</h3>
+            <h3><span>04</span>{pick('Hình dáng ô mã', 'QR module shape')}</h3>
             <fieldset className={own.shapeField}>
               <legend className="sr-only">{pick('Hình dáng', 'Shape')}</legend>
               <div className={own.shapeOptions}>{[
@@ -221,28 +259,33 @@ function PackageQrDialog({ subdomain, close }) {
             </fieldset>
           </section>
           <section className={own.controlSection}>
-            <h3><span>04</span>{pick('Bảng màu', 'Colors')}</h3>
+            <h3><span>05</span>{pick('Bảng màu', 'Colors')}</h3>
             <QrColorPicker label={pick('Màu mã', 'Code color')} value={card.foreground} presets={qrColorPresets.foreground} onChange={value => setField('foreground', value)} pick={pick} />
             <QrColorPicker label={pick('Màu nền QR', 'QR background')} value={card.background} presets={qrColorPresets.background} onChange={value => setField('background', value)} pick={pick} />
             <QrColorPicker label={pick('Màu điểm nhấn trên thẻ', 'Card accent')} value={card.accent} presets={qrColorPresets.accent} onChange={value => setField('accent', value)} pick={pick} />
           </section>
         </div>
         <div className={own.previewArea}>
-          <span className={own.previewLabel}>{pick('Xem trước card visit · 90 × 54 mm', 'Business card preview · 90 × 54 mm')}</span>
-          <div className={own.visitCard} style={{ '--visit-accent': card.accent }}>
-            <div className={own.visitCopy}>
-              <span className={own.visitBrand}>{card.footer}</span>
-              <div className={own.visitMessage}><strong>{card.heading}</strong><p>{card.steps}</p></div>
-              <span className={own.visitTag}>{pick('THẺ THÀNH VIÊN', 'MEMBERSHIP CARD')}</span>
-            </div>
-            <div className={own.visitCode}>
-              <div className={own.visitQr}>{image ? <img src={image} alt={pick('Mã QR xem trước', 'QR code preview')} /> : <p role="status">{loadFailed ? pick('Không tạo được mã QR.', 'Could not create QR code.') : card.content.trim() ? pick('Đang tạo mã QR…', 'Creating QR code…') : pick('Nhập nội dung để tạo mã QR.', 'Enter content to create a QR code.')}</p>}</div>
-              <span>{pick('QUÉT MÃ', 'SCAN ME')}</span>
-            </div>
-          </div>
+          <span className={own.previewLabel}>{pick('Xem trước card visit · 90 × 54 mm', 'Business card preview · 90 × 54 mm')} <span>{showBack ? pick('MẶT SAU', 'BACK') : pick('MẶT TRƯỚC', 'FRONT')}</span></span>
+          <button className={own.visitCard} type="button" style={{ '--visit-accent': card.accent, '--visit-ink': frontInk }} data-face={showBack ? 'back' : 'front'} onClick={() => setShowBack(value => !value)} aria-label={showBack ? pick('Xem mặt trước thẻ', 'View card front') : pick('Xem mặt sau thẻ', 'View card back')} aria-pressed={showBack}>
+            <span className={own.visitCardInner}>
+              <span className={`${own.visitFace} ${own.visitFront}`}>
+                {logo ? <img className={own.visitLogo} src={logo.src} alt="" /> : <span className={own.visitFrontIcon} ref={iconRef}><FrontIcon size={84} strokeWidth={1.1} aria-hidden="true" /></span>}
+              </span>
+              <span className={`${own.visitFace} ${own.visitBack}`}>
+                <span className={own.visitBackBrand}>{card.footer}</span>
+                <span className={own.visitBackBody}>
+                  <span className={own.visitBackCode}>{image ? <img src={image} alt={pick('Mã QR xem trước', 'QR code preview')} /> : <span role="status">{loadFailed ? pick('Không tạo được mã QR.', 'Could not create QR code.') : card.content.trim() ? pick('Đang tạo mã QR…', 'Creating QR code…') : pick('Nhập nội dung để tạo mã QR.', 'Enter content to create a QR code.')}</span>}</span>
+                  <span className={own.visitBackCopy}><strong>{card.heading}</strong><span>{card.steps}</span></span>
+                </span>
+                <span className={own.visitBackTag}>{pick('THẺ THÀNH VIÊN', 'MEMBERSHIP CARD')}</span>
+              </span>
+            </span>
+          </button>
+          <span className={own.flipHint}><RotateCw size={14} aria-hidden="true" />{pick('Bấm vào thẻ để lật mặt', 'Click the card to flip')}</span>
           {printFailed && <p role="alert" className={own.note}>{pick('Không mở được bản in. Hãy cho phép cửa sổ bật lên rồi thử lại.', 'Could not open the print view. Allow pop-ups and try again.')}</p>}
           <div className={own.actions}>
-            <Button variant="outline" onClick={() => setCard(defaults)}>{pick('Đặt lại', 'Reset')}</Button>
+            <Button variant="outline" onClick={() => { setCard(defaults); setLogo(null); setSelectedIcon('Shield'); setLogoError(false); setShowBack(false) }}>{pick('Đặt lại', 'Reset')}</Button>
             <Button onClick={print} disabled={!image}><Printer size={16} aria-hidden="true" />{pick('In thẻ QR', 'Print QR card')}</Button>
           </div>
         </div>
@@ -264,18 +307,19 @@ function QrShapeIcon({ shape }) {
 }
 
 function QrColorPicker({ label, value, presets, onChange, pick }) {
-  const light = hex => {
-    const [red, green, blue] = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16))
-    return red * .299 + green * .587 + blue * .114 > 160
-  }
   return <fieldset className={own.colorPicker}>
     <legend>{label}</legend>
     <div className={own.colorChoices}>
-      {presets.map(option => <button key={option} type="button" className={own.colorOption} style={{ '--swatch-color': option, color: light(option) ? '#171717' : '#ffffff' }} aria-label={`${label}: ${option}`} aria-pressed={value.toLowerCase() === option} onClick={() => onChange(option)}>{value.toLowerCase() === option && <Check size={12} aria-hidden="true" />}</button>)}
+      {presets.map(option => <button key={option} type="button" className={own.colorOption} style={{ '--swatch-color': option, color: isLightColor(option) ? '#171717' : '#ffffff' }} aria-label={`${label}: ${option}`} aria-pressed={value.toLowerCase() === option} onClick={() => onChange(option)}>{value.toLowerCase() === option && <Check size={12} aria-hidden="true" />}</button>)}
       <label className={own.customColor} title={pick('Chọn màu tùy chỉnh', 'Pick a custom color')}><Pipette size={14} aria-hidden="true" /><input type="color" value={value} aria-label={`${label} · ${pick('tùy chỉnh', 'custom')}`} onChange={event => onChange(event.target.value)} /></label>
       <output className={own.colorValue} aria-live="polite">{value.toUpperCase()}</output>
     </div>
   </fieldset>
+}
+
+function isLightColor(hex) {
+  const [red, green, blue] = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16))
+  return red * .299 + green * .587 + blue * .114 > 160
 }
 
 function qrImage(qr, { shape, foreground, background }) {
@@ -301,12 +345,15 @@ function qrImage(qr, { shape, foreground, background }) {
 }
 
 /** Returns false when the browser blocks the print window. */
-function printCard({ heading, steps, footer, content, accent, image, tag, scan }) {
+function printCard({ heading, steps, footer, content, accent, image, logo, icon, frontInk, tag }) {
   const popup = window.open('', '_blank', 'width=480,height=640')
   if (!popup) return false
   const doc = popup.document
   doc.title = heading
-  doc.body.style.cssText = 'margin:0;padding:10mm;font-family:sans-serif'
+  doc.body.style.cssText = 'margin:0;font-family:Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact'
+  const styles = doc.createElement('style')
+  styles.textContent = '@page{size:A4;margin:10mm}.print-page{width:90mm;height:54mm;page-break-after:always;break-after:page}.print-page:last-child{page-break-after:auto;break-after:auto}'
+  doc.head.append(styles)
   const add = (parent, element, text, style) => {
     const node = doc.createElement(element)
     node.textContent = text
@@ -314,18 +361,30 @@ function printCard({ heading, steps, footer, content, accent, image, tag, scan }
     parent.append(node)
     return node
   }
-  const card = add(doc.body, 'div', '', `box-sizing:border-box;display:grid;grid-template-columns:1fr 35mm;width:90mm;height:54mm;overflow:hidden;border:1px solid #d8d3cc;border-top:2mm solid ${accent};background:#fffdf9;color:#171717`)
-  const copy = add(card, 'div', '', 'box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:5mm;overflow-wrap:anywhere')
-  add(copy, 'strong', footer, 'font-size:9pt;letter-spacing:.03em')
-  const message = add(copy, 'div', '', '')
-  add(message, 'h1', heading, 'margin:0 0 2mm;font-size:13pt;line-height:1.2')
-  add(message, 'p', steps, 'margin:0;font-size:7.5pt;line-height:1.4')
-  add(copy, 'small', tag, `font-size:6pt;letter-spacing:.13em;color:${accent};font-weight:700`)
-  const code = add(card, 'div', '', 'box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1mm;padding:3mm;border-left:1px solid #e5e0d8;background:#f8f5ef')
-  const img = add(code, 'img', '', 'display:block;width:29mm;height:29mm')
-  img.alt = content
-  add(code, 'small', scan, `font-size:6pt;letter-spacing:.13em;color:${accent};font-weight:700`)
-  img.onload = () => { popup.focus(); popup.print() }
-  img.src = image
+  const front = add(doc.body, 'div', '', `box-sizing:border-box;display:grid;place-items:center;width:90mm;height:54mm;background:${accent};color:${frontInk}`)
+  front.className = 'print-page'
+  if (logo) {
+    const brandImage = add(front, 'img', '', 'display:block;max-width:55mm;max-height:28mm;object-fit:contain')
+    brandImage.alt = footer
+    brandImage.src = logo
+  } else if (icon) {
+    const symbol = doc.importNode(icon, true)
+    symbol.setAttribute('width', '24mm')
+    symbol.setAttribute('height', '24mm')
+    front.append(symbol)
+  }
+  const back = add(doc.body, 'div', '', 'box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;width:90mm;height:54mm;padding:6mm 7mm;background:#fffdf9;color:#17372e;overflow:hidden')
+  back.className = 'print-page'
+  add(back, 'strong', footer, 'font-size:11pt;letter-spacing:.04em;overflow-wrap:anywhere')
+  const body = add(back, 'div', '', 'display:flex;align-items:end;justify-content:space-between;gap:5mm;min-width:0')
+  const qr = add(body, 'img', '', 'display:block;flex:none;width:23mm;height:23mm')
+  qr.alt = content
+  qr.src = image
+  const copy = add(body, 'div', '', 'max-width:44mm;text-align:right;overflow-wrap:anywhere')
+  add(copy, 'strong', heading, 'display:block;margin-bottom:2mm;font-size:10pt;line-height:1.2')
+  add(copy, 'span', steps, 'display:block;font-size:7pt;line-height:1.35')
+  add(back, 'small', tag, `align-self:end;font-size:5.5pt;letter-spacing:.13em;color:${accent};font-weight:700`)
+  const images = [...doc.images]
+  Promise.all(images.map(img => img.decode().catch(() => {}))).then(() => { if (!popup.closed) { popup.focus(); popup.print() } })
   return true
 }
