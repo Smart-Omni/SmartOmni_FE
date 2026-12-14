@@ -191,7 +191,7 @@ function PackageQrDialog({ subdomain, close }) {
     <DialogContent className={own.dialog}>
       <div className={own.dialogHeader}>
         <DialogTitle>{pick('Thiết kế thẻ QR gói hàng', 'Design package QR card')}</DialogTitle>
-        <DialogDescription>{pick('Chỉnh thẻ, xem trước rồi in. Thiết kế chỉ dùng cho lần in này.', 'Edit, preview, and print. This design is used for this print only.')}</DialogDescription>
+        <DialogDescription className="sr-only">{pick('Tùy chỉnh và in thẻ QR.', 'Customize and print the QR card.')}</DialogDescription>
       </div>
       <div className={own.editorLayout}>
         <div className={own.controls}>
@@ -205,7 +205,6 @@ function PackageQrDialog({ subdomain, close }) {
           <section className={own.controlSection}>
             <h3><span>02</span>{pick('Nội dung mã QR', 'QR content')}</h3>
             <label>{pick('Nội dung khi quét', 'Scanned content')}<textarea rows={3} maxLength={1000} value={card.content} onChange={event => setField('content', event.target.value)} /></label>
-            <p className={own.hint}>{pick('Mặc định là liên kết đăng ký thành viên của cửa hàng. Có thể thay bằng liên kết hoặc văn bản khác.', 'Defaults to your shop’s membership sign-up link. You can enter another link or text.')}</p>
           </section>
           <section className={own.controlSection}>
             <h3><span>03</span>{pick('Hình dáng ô mã', 'QR module shape')}</h3>
@@ -218,16 +217,14 @@ function PackageQrDialog({ subdomain, close }) {
                 ['diamond', pick('Kim cương', 'Diamond')],
                 ['heart', pick('Trái tim', 'Heart')],
                 ['clover', pick('Cỏ 4 lá', 'Four-leaf clover')],
-              ].map(([value, label]) => <button className={own.shapeChoice} key={value} type="button" aria-pressed={card.shape === value} onClick={() => setField('shape', value)}><QrShapeIcon shape={value} /><span>{label}</span></button>)}</div>
+              ].map(([value, label]) => <button className={own.shapeChoice} key={value} type="button" aria-pressed={card.shape === value} onClick={() => setField('shape', value)}><span className={own.shapeGlyph}><QrShapeIcon shape={value} /></span><span className={own.shapeName}>{label}</span><span className={own.shapeCheck}>{card.shape === value && <Check size={15} aria-hidden="true" />}</span></button>)}</div>
             </fieldset>
-            <p className={own.hint}>{pick('Các góc định vị vẫn giữ dạng vuông để máy quét dễ nhận diện.', 'Finder corners stay square for reliable scanning.')}</p>
           </section>
           <section className={own.controlSection}>
             <h3><span>04</span>{pick('Bảng màu', 'Colors')}</h3>
             <QrColorPicker label={pick('Màu mã', 'Code color')} value={card.foreground} presets={qrColorPresets.foreground} onChange={value => setField('foreground', value)} pick={pick} />
             <QrColorPicker label={pick('Màu nền QR', 'QR background')} value={card.background} presets={qrColorPresets.background} onChange={value => setField('background', value)} pick={pick} />
             <QrColorPicker label={pick('Màu điểm nhấn trên thẻ', 'Card accent')} value={card.accent} presets={qrColorPresets.accent} onChange={value => setField('accent', value)} pick={pick} />
-            <p className={own.hint}>{pick('Để dễ quét, nên dùng mã màu tối trên nền sáng.', 'For reliable scanning, use a dark code on a light background.')}</p>
           </section>
         </div>
         <div className={own.previewArea}>
