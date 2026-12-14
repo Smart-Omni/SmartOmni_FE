@@ -8,6 +8,7 @@ import { loyaltyApi } from '@/services/api/loyalty'
 import { usersApi } from '@/services/api/users'
 import { useI18n } from '@/shared/i18n'
 import { useApiAction } from './apiHelpers'
+import underline from '@/shared/ui/underline-fields.module.css'
 import css from './CustomerIdentity.module.css'
 
 /** The customer's member code at this shop, email verification and contact sharing. */
@@ -55,16 +56,16 @@ export function EmailVerificationDialog({ close, done }) {
   }
 
   return <Dialog open onOpenChange={open => { if (!open && !busy) close() }}>
-    <DialogContent className={portal.dialog}>
+    <DialogContent className={`${portal.dialog} ${css.verifyDialog}`}>
       <DialogTitle>{pick('Xác minh email', 'Verify email')}</DialogTitle>
       <DialogDescription>{pick('Gửi mã 6 số đến email của bạn rồi nhập mã vào ô bên dưới.', 'Send a 6-digit code to your email, then enter it below.')}</DialogDescription>
-      <form className={portal.form} onSubmit={event => { event.preventDefault(); run(() => usersApi.confirmEmail(code), done) }}>
-        <label className={portal.field}>{pick('Mã xác minh', 'Verification code')}
+      <form className={`${portal.form} ${underline.fields} ${css.verifyForm}`} onSubmit={event => { event.preventDefault(); run(() => usersApi.confirmEmail(code), done) }}>
+        <label className={`${portal.field} ${css.verifyField}`}>{pick('Mã xác minh', 'Verification code')}
           <input value={code} required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
             onChange={event => setCode(event.target.value.replace(/\D/g, ''))} />
         </label>
         <Feedback value={feedback} />
-        <div className={portal.actions}>
+        <div className={`${portal.actions} ${css.verifyActions}`}>
           <Button type="button" variant="outline" disabled={busy} onClick={() => run(() => usersApi.sendEmailCode(),
             () => setFeedback({ message: pick('Đã gửi mã. Hãy kiểm tra hộp thư và mục spam.', 'Code sent. Check your inbox and spam folder.') }))}>{pick('Gửi mã', 'Send code')}</Button>
           <Button type="submit" disabled={busy || code.length !== 6}>{pick('Xác nhận', 'Confirm')}</Button>

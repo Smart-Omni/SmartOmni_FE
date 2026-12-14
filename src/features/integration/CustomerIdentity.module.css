@@ -7,3 +7,9 @@
 .verify { display: grid; justify-items: start; gap: 10px; padding: 14px; border: 1px solid #ecd9a8; background: #fff9ea; }
 .consent { display: flex; align-items: start; gap: 10px; line-height: 1.6; cursor: pointer; }
 .consent input { width: 18px; height: 18px; flex: none; margin: 2px 0 0; }
+:root .verifyDialog { width: min(460px, calc(100vw - 32px)); max-width: 460px; padding: 24px 26px; border: 1px solid #e2e5e9; border-radius: 0 !important; outline: none; }
+.verifyForm { gap: 18px; }
+.verifyField { font-size: 13px; }
+:root .verifyDialog .verifyField input { --radius-input: 0px; min-height: 40px; padding: 8px 0; border: 0 !important; border-bottom: 1px solid var(--color-input) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; font-size: 15px; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+:root .verifyDialog .verifyField input:focus { border-bottom-color: var(--color-foreground) !important; outline: none !important; }
+.verifyActions { justify-content: flex-end; gap: 10px; padding-top: 4px; }

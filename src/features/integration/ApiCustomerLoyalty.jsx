@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Award, Sparkles, Diamond } from 'lucide-react'
+import { Award, Diamond, Shield, Sparkles } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import { loyaltyApi } from '@/services/api/loyalty'
@@ -37,7 +37,7 @@ export default function ApiCustomerLoyalty() {
     <div className={layout.dashboard}>
       <aside className={layout.memberSummary}>
         <LoyaltyResource resource={profile}>{data => <>
-          <MemberCard tier={current ? current.currentTier || current.tier : data.tier} current />
+          <MemberCard tier={resolveActiveTier(current, data)} current />
           <Progress profile={data} reload={profile.reload} platformId={current?.connectionId} summaryOnly />
           <MemberIdentity profile={data} reload={profile.reload} verify={() => setVerifying(true)} />
         </>}</LoyaltyResource>
@@ -65,17 +65,35 @@ export default function ApiCustomerLoyalty() {
       </div>
     </div>
     <section className={layout.collection}><h2>{pick('Bộ sưu tập thẻ thành viên', 'Membership card collection')}</h2>
-      <div className={layout.cards}>{['Gold', 'Platinum', 'Diamond'].map(tier => <MemberCard key={tier} tier={tier} />)}</div>
+      <div className={layout.cards}>{['Standard', 'Gold', 'Platinum', 'Diamond'].map(tier => <MemberCard key={tier} tier={tier} />)}</div>
     </section>
     {verifying && <EmailVerificationDialog close={() => setVerifying(false)} done={() => { setVerifying(false); profile.reload() }} />}
   </div>
 }
 
+function resolveActiveTier(platform, profile) {
+  const raw = platform
+    ? (platform.milestones?.length && !platform.milestones.some(item => item.reached) ? '' : (platform.currentTier || platform.tier))
+    : profile?.tier
+  const clean = String(raw || '').trim()
+  if (!clean || ['thanh vien', 'member', 'standard'].includes(clean.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase())) {
+    return 'Standard'
+  }
+  return clean
+}
+
 function MemberCard({ tier, current = false }) {
   const { pick } = useI18n()
-  const name = tier || pick('Thành viên', 'Member')
-  const style = ['gold', 'platinum', 'diamond'].includes(String(name).toLowerCase()) ? String(name).toLowerCase() : 'gold'
-  const Icon = style === 'diamond' ? Diamond : style === 'platinum' ? Sparkles : Award
+  const name = tier || 'Standard'
+  const normalized = String(name).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase()
+  const style = normalized.includes('diamond') || normalized.includes('kim cuong')
+    ? 'diamond'
+    : normalized.includes('platinum') || normalized.includes('bach kim') || normalized.includes('silver') || normalized.includes('bac')
+      ? 'platinum'
+      : normalized.includes('gold') || normalized.includes('vang')
+        ? 'gold'
+        : 'standard'
+  const Icon = style === 'diamond' ? Diamond : style === 'platinum' ? Sparkles : style === 'gold' ? Award : Shield
   return <div className={`${layout.memberCard} ${layout[style]}`} aria-label={`${name} ${pick('thẻ thành viên', 'membership card')}`}>
     <span className={layout.cardBrand}>SMARTOMNI <Icon size={24} aria-hidden="true" /></span>
     <strong>{name}</strong><span>{current ? pick('HẠNG HIỆN TẠI', 'CURRENT TIER') : pick('THẺ THÀNH VIÊN', 'MEMBERSHIP CARD')}</span>

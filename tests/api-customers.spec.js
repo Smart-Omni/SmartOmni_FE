@@ -159,7 +159,13 @@ test('customer verifies email when claiming and controls contact sharing', async
   const sent = []
   const fail = (route, status, code) => route.fulfill({ status, json: { success: false, message: code, code } })
   await prepare(page, 'CUSTOMER', {
-    ['GET ' + base + '/me']: route => ok(route, { totalPoints: 0, tier: 'BRONZE', memberCode: 'A1B2C3D4E5', emailVerified: verified, contactConsent: consent }),
+    ['GET ' + base + '/me']: route => ok(route, {
+      totalPoints: 251, tier: 'BRONZE', memberCode: 'A1B2C3D4E5', emailVerified: verified, contactConsent: consent,
+      platforms: [{
+        platform: 'shopee', connectionId: 10, shopName: 'SP', currentTier: null, nextTier: 'Gold', pointsToNextTier: 249,
+        milestones: [{ campaignId: 31, name: 'Gold', requiredPoints: 500, discountPercent: 10, reached: false, availableQuantity: 5, reward: null }],
+      }],
+    }),
     ['GET ' + base + '/campaigns']: route => ok(route, []),
     ['GET ' + base + '/me/vouchers']: route => ok(route, []),
     ['POST ' + base + '/claims']: route => verified ? ok(route, { pointsAwarded: 10 }) : fail(route, 403, 'EMAIL_NOT_VERIFIED'),
@@ -173,10 +179,22 @@ test('customer verifies email when claiming and controls contact sharing', async
   })
   await page.goto('/customer')
   await expect(page.getByText('A1B2C3D4E5')).toBeVisible()
+  const activeCard = page.locator('aside').getByLabel('Standard membership card')
+  await expect(activeCard).toContainText('Standard')
+  await expect(activeCard).toContainText('CURRENT TIER')
+  const collection = page.getByRole('heading', { name: 'Membership card collection' }).locator('..')
+  for (const tier of ['Standard', 'Gold', 'Platinum', 'Diamond']) {
+    await expect(collection.getByLabel(`${tier} membership card`)).toBeVisible()
+  }
   await page.getByLabel('Order number').fill('123')
   await page.getByRole('button', { name: 'Claim points' }).click()
   const dialog = page.getByRole('dialog', { name: 'Verify email' })
   await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveCSS('border-top-left-radius', '0px')
+  const codeInput = dialog.getByLabel('Verification code')
+  await expect(codeInput).toHaveCSS('border-top-width', '0px')
+  await expect(codeInput).toHaveCSS('border-bottom-width', '1px')
+  await expect(codeInput).toHaveCSS('border-top-left-radius', '0px')
   expect(sent).toHaveLength(0)
   await dialog.getByRole('button', { name: 'Send code' }).click()
   await expect(dialog.getByRole('status')).toContainText('Code sent')
