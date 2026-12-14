@@ -8,6 +8,7 @@ import { loyaltyApi } from '@/services/api/loyalty'
 import { usersApi } from '@/services/api/users'
 import { useI18n } from '@/shared/i18n'
 import { useApiAction } from './apiHelpers'
+import toggle from '@/shared/ui/setting-toggle.module.css'
 import underline from '@/shared/ui/underline-fields.module.css'
 import css from './CustomerIdentity.module.css'
 
@@ -21,7 +22,7 @@ export function MemberIdentity({ profile, reload, verify }) {
       <p>{pick('Xác minh email để tích điểm và nhận voucher.', 'Verify your email to earn points and get vouchers.')}</p>
       <Button size="sm" onClick={verify}><MailCheck size={16} aria-hidden="true" />{pick('Xác minh email', 'Verify email')}</Button>
     </div>}
-    {profile.contactConsent !== undefined && <label className={css.consent}>
+    {profile.contactConsent !== undefined && <label className={`${toggle.control} ${css.consent}`}>
       <input type="checkbox" checked={profile.contactConsent} disabled={action.busy}
         onChange={event => { const granted = event.target.checked; action.run(() => loyaltyApi.consent(granted), '', reload) }} />
       <span>{pick('Cho phép cửa hàng này xem email và số điện thoại của tôi để chăm sóc khách hàng.', 'Let this shop see my email and phone number for customer care.')}</span>

@@ -206,8 +206,11 @@ test('customer verifies email when claiming and controls contact sharing', async
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Verify email' })).toHaveCount(0)
 
-  await page.getByRole('checkbox', { name: /Let this shop see/ }).click()
-  await expect(page.getByRole('checkbox', { name: /Let this shop see/ })).toBeChecked()
+  const consentSwitch = page.getByRole('checkbox', { name: /Let this shop see/ })
+  await expect(consentSwitch).toHaveCSS('width', '32px')
+  await expect(consentSwitch).toHaveCSS('height', '18px')
+  await consentSwitch.click()
+  await expect(consentSwitch).toBeChecked()
   expect(consent).toBe(true)
   await page.setViewportSize({ width: 375, height: 812 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
