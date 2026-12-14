@@ -1,7 +1,8 @@
 import { shopeeApi } from '@/services/api/shopee'
 import { t } from '@/shared/i18n'
 
-export const ORDER_HUB_PAGE_SIZE = 50
+export const ORDER_HUB_PAGE_SIZE = 10
+const SHOPEE_FETCH_PAGE_SIZE = 50
 
 // Complete the cursor traversal before exposing results, so filters and sorting
 // never operate on an incomplete page or silently show partial data after errors.
@@ -25,7 +26,7 @@ export async function collectOrderHubItems(loadPage, keyOf, signal) {
 
 export async function loadShopeeHub(signal) {
   const orders = await collectOrderHubItems(async cursor => {
-    const page = await shopeeApi.ordersPage({ pageSize: ORDER_HUB_PAGE_SIZE, cursor }, signal)
+    const page = await shopeeApi.ordersPage({ pageSize: SHOPEE_FETCH_PAGE_SIZE, cursor }, signal)
     return {
       items: Array.isArray(page) ? page : page?.orders || [],
       hasMore: Boolean(page?.more),
