@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Printer, QrCode, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Check, Pipette, Printer, QrCode, RefreshCw } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { StatusBadge } from '@/shared/ui/status-badge'
@@ -17,6 +17,11 @@ import css from './VoucherWorkspace.module.css'
 import own from './ApiMerchantCustomers.module.css'
 
 const platformLabel = platform => ['shopee', 'tiktok_shop'].includes(platform) ? channelLabel(platform) : platform || '—'
+const qrColorPresets = {
+  foreground: ['#171717', '#234738', '#1e3a8a', '#7c3aed', '#db2777', '#ea580c'],
+  background: ['#ffffff', '#f8fafc', '#fef3c7', '#ecfdf5', '#fce7f3', '#171717'],
+  accent: ['#9a6b4c', '#234738', '#171717', '#2563eb', '#db2777', '#ea580c'],
+}
 
 /** The shop's customers who earned points. The backend masks email and phone until the customer consents. */
 export default function ApiMerchantCustomers({ session }) {
@@ -190,29 +195,38 @@ function PackageQrDialog({ subdomain, close }) {
       </div>
       <div className={own.editorLayout}>
         <div className={own.controls}>
+          <div className={own.controlsIntro}>{pick('TÙY CHỈNH THẺ', 'CUSTOMIZE CARD')}</div>
           <section className={own.controlSection}>
-            <h3>{pick('Nội dung card visit', 'Business card content')}</h3>
+            <h3><span>01</span>{pick('Nội dung card visit', 'Business card content')}</h3>
             <label>{pick('Tên cửa hàng', 'Shop name')}<input maxLength={50} value={card.footer} onChange={event => setField('footer', event.target.value)} /></label>
             <label>{pick('Tiêu đề', 'Heading')}<input maxLength={60} value={card.heading} onChange={event => setField('heading', event.target.value)} /></label>
             <label>{pick('Lời mời ngắn', 'Short invitation')}<textarea rows={2} maxLength={120} value={card.steps} onChange={event => setField('steps', event.target.value)} /></label>
           </section>
           <section className={own.controlSection}>
-            <h3>{pick('Mã QR', 'QR code')}</h3>
+            <h3><span>02</span>{pick('Nội dung mã QR', 'QR content')}</h3>
             <label>{pick('Nội dung khi quét', 'Scanned content')}<textarea rows={3} maxLength={1000} value={card.content} onChange={event => setField('content', event.target.value)} /></label>
             <p className={own.hint}>{pick('Mặc định là liên kết đăng ký thành viên của cửa hàng. Có thể thay bằng liên kết hoặc văn bản khác.', 'Defaults to your shop’s membership sign-up link. You can enter another link or text.')}</p>
+          </section>
+          <section className={own.controlSection}>
+            <h3><span>03</span>{pick('Hình dáng ô mã', 'QR module shape')}</h3>
             <fieldset className={own.shapeField}>
-              <legend>{pick('Hình dáng', 'Shape')}</legend>
+              <legend className="sr-only">{pick('Hình dáng', 'Shape')}</legend>
               <div className={own.shapeOptions}>{[
                 ['square', pick('Vuông', 'Square')],
                 ['rounded', pick('Bo góc', 'Rounded')],
                 ['dots', pick('Chấm tròn', 'Dots')],
-              ].map(([value, label]) => <button key={value} type="button" aria-pressed={card.shape === value} onClick={() => setField('shape', value)}>{label}</button>)}</div>
+                ['diamond', pick('Kim cương', 'Diamond')],
+                ['heart', pick('Trái tim', 'Heart')],
+                ['clover', pick('Cỏ 4 lá', 'Four-leaf clover')],
+              ].map(([value, label]) => <button className={own.shapeChoice} key={value} type="button" aria-pressed={card.shape === value} onClick={() => setField('shape', value)}><QrShapeIcon shape={value} /><span>{label}</span></button>)}</div>
             </fieldset>
-            <div className={own.colorOptions}>
-              <label>{pick('Màu mã', 'Code color')}<span><input type="color" value={card.foreground} onChange={event => setField('foreground', event.target.value)} />{card.foreground}</span></label>
-              <label>{pick('Màu nền', 'Background')}<span><input type="color" value={card.background} onChange={event => setField('background', event.target.value)} />{card.background}</span></label>
-              <label>{pick('Màu điểm nhấn', 'Accent color')}<span><input type="color" value={card.accent} onChange={event => setField('accent', event.target.value)} />{card.accent}</span></label>
-            </div>
+            <p className={own.hint}>{pick('Các góc định vị vẫn giữ dạng vuông để máy quét dễ nhận diện.', 'Finder corners stay square for reliable scanning.')}</p>
+          </section>
+          <section className={own.controlSection}>
+            <h3><span>04</span>{pick('Bảng màu', 'Colors')}</h3>
+            <QrColorPicker label={pick('Màu mã', 'Code color')} value={card.foreground} presets={qrColorPresets.foreground} onChange={value => setField('foreground', value)} pick={pick} />
+            <QrColorPicker label={pick('Màu nền QR', 'QR background')} value={card.background} presets={qrColorPresets.background} onChange={value => setField('background', value)} pick={pick} />
+            <QrColorPicker label={pick('Màu điểm nhấn trên thẻ', 'Card accent')} value={card.accent} presets={qrColorPresets.accent} onChange={value => setField('accent', value)} pick={pick} />
             <p className={own.hint}>{pick('Để dễ quét, nên dùng mã màu tối trên nền sáng.', 'For reliable scanning, use a dark code on a light background.')}</p>
           </section>
         </div>
@@ -240,6 +254,33 @@ function PackageQrDialog({ subdomain, close }) {
   </Dialog>
 }
 
+function QrShapeIcon({ shape }) {
+  const common = { fill: 'currentColor' }
+  return <svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true">
+    {shape === 'square' && <rect x="4" y="4" width="16" height="16" {...common} />}
+    {shape === 'rounded' && <rect x="4" y="4" width="16" height="16" rx="5" {...common} />}
+    {shape === 'dots' && <circle cx="12" cy="12" r="8" {...common} />}
+    {shape === 'diamond' && <path d="M12 2 22 12 12 22 2 12Z" {...common} />}
+    {shape === 'heart' && <path d="M12 21C9 18.5 2 14.2 2 8.6 2 3.8 8 2 12 6.7 16 2 22 3.8 22 8.6 22 14.2 15 18.5 12 21Z" {...common} />}
+    {shape === 'clover' && <><circle cx="8.5" cy="8.5" r="4.6" {...common} /><circle cx="15.5" cy="8.5" r="4.6" {...common} /><circle cx="8.5" cy="15.5" r="4.6" {...common} /><circle cx="15.5" cy="15.5" r="4.6" {...common} /><circle cx="12" cy="12" r="3" {...common} /></>}
+  </svg>
+}
+
+function QrColorPicker({ label, value, presets, onChange, pick }) {
+  const light = hex => {
+    const [red, green, blue] = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16))
+    return red * .299 + green * .587 + blue * .114 > 160
+  }
+  return <fieldset className={own.colorPicker}>
+    <legend>{label}</legend>
+    <div className={own.colorChoices}>
+      {presets.map(option => <button key={option} type="button" className={own.colorOption} style={{ '--swatch-color': option, color: light(option) ? '#171717' : '#ffffff' }} aria-label={`${label}: ${option}`} aria-pressed={value.toLowerCase() === option} onClick={() => onChange(option)}>{value.toLowerCase() === option && <Check size={12} aria-hidden="true" />}</button>)}
+      <label className={own.customColor} title={pick('Chọn màu tùy chỉnh', 'Pick a custom color')}><Pipette size={14} aria-hidden="true" /><input type="color" value={value} aria-label={`${label} · ${pick('tùy chỉnh', 'custom')}`} onChange={event => onChange(event.target.value)} /></label>
+      <output className={own.colorValue} aria-live="polite">{value.toUpperCase()}</output>
+    </div>
+  </fieldset>
+}
+
 function qrImage(qr, { shape, foreground, background }) {
   const size = qr.modules.size
   const margin = 4
@@ -248,8 +289,14 @@ function qrImage(qr, { shape, foreground, background }) {
     for (let x = 0; x < size; x++) {
       if (!qr.modules.data[y * size + x]) continue
       const finder = (x < 7 && y < 7) || (x >= size - 7 && y < 7) || (x < 7 && y >= size - 7)
-      if (shape === 'dots' && !finder) parts.push(`<circle cx="${x + margin + 0.5}" cy="${y + margin + 0.5}" r="0.43" fill="${foreground}"/>`)
-      else parts.push(`<rect x="${x + margin}" y="${y + margin}" width="1" height="1"${shape === 'rounded' && !finder ? ' rx="0.25"' : ''} fill="${foreground}"/>`)
+      const left = x + margin
+      const top = y + margin
+      if (finder || shape === 'square') parts.push(`<rect x="${left}" y="${top}" width="1" height="1" fill="${foreground}"/>`)
+      else if (shape === 'rounded') parts.push(`<rect x="${left}" y="${top}" width="1" height="1" rx="0.25" fill="${foreground}"/>`)
+      else if (shape === 'dots') parts.push(`<circle cx="${left + .5}" cy="${top + .5}" r="0.43" fill="${foreground}"/>`)
+      else if (shape === 'diamond') parts.push(`<path d="M${left + .5} ${top + .04} ${left + .96} ${top + .5} ${left + .5} ${top + .96} ${left + .04} ${top + .5}Z" fill="${foreground}"/>`)
+      else if (shape === 'heart') parts.push(`<path d="M${left + .5} ${top + .94}C${left + .38} ${top + .82} ${left + .04} ${top + .63} ${left + .04} ${top + .35}C${left + .04} ${top + .08} ${left + .34} ${top + .02} ${left + .5} ${top + .25}C${left + .66} ${top + .02} ${left + .96} ${top + .08} ${left + .96} ${top + .35}C${left + .96} ${top + .63} ${left + .62} ${top + .82} ${left + .5} ${top + .94}Z" fill="${foreground}"/>`)
+      else if (shape === 'clover') parts.push(`<g fill="${foreground}"><circle cx="${left + .32}" cy="${top + .32}" r=".23"/><circle cx="${left + .68}" cy="${top + .32}" r=".23"/><circle cx="${left + .32}" cy="${top + .68}" r=".23"/><circle cx="${left + .68}" cy="${top + .68}" r=".23"/><circle cx="${left + .5}" cy="${top + .5}" r=".15"/></g>`)
     }
   }
   parts.push('</svg>')
