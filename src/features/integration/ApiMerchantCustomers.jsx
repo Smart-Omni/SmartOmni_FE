@@ -244,7 +244,6 @@ function PackageQrDialog({ subdomain, close }) {
           </section>
         </div>
         <div className={own.previewArea}>
-          <span className={own.previewLabel}>{pick('Xem trước card visit · 90 × 54 mm', 'Business card preview · 90 × 54 mm')} <span>{showBack ? pick('MẶT SAU', 'BACK') : pick('MẶT TRƯỚC', 'FRONT')}</span></span>
           <button className={own.visitCard} type="button" style={{ '--visit-accent': card.accent, '--visit-ink': frontInk }} data-face={showBack ? 'back' : 'front'} onClick={() => setShowBack(value => !value)} aria-label={showBack ? pick('Xem mặt trước thẻ', 'View card front') : pick('Xem mặt sau thẻ', 'View card back')} aria-pressed={showBack}>
             <span className={own.visitCardInner}>
               <span className={`${own.visitFace} ${own.visitFront}`}>
