@@ -1,16 +1,16 @@
 .section { padding: 125px 24px; background: #fafafa; }
 .inner { max-width: 1100px; margin: auto; }
 .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; padding: 0; margin: 62px 0 0; list-style: none; }
-.step { position: relative; min-width: 0; }
-.step:not(:last-child)::after { content: ''; position: absolute; top: 23px; left: 61px; right: -3px; border-top: 1px solid #d6d6d6; }
-.number { position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #171717; box-shadow: 0 0 0 5px #fafafa, 0 8px 18px rgb(0 0 0 / .13); color: #fff; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
-.step h3 { max-width: 185px; margin: 25px 0 10px; font-size: 16px; line-height: 1.35; font-weight: 690; letter-spacing: -.025em; text-wrap: balance; }
-.step p { max-width: 185px; margin: 0; color: #666; font-size: 12px; line-height: 1.5; }
+.step { position: relative; min-width: 0; text-align: center; }
+.step:not(:last-child)::after { content: ''; position: absolute; top: 23px; left: calc(50% + 32px); right: calc(-50% + 18px); border-top: 1px solid #d6d6d6; }
+.number { position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; margin-inline: auto; border-radius: 50%; background: #171717; box-shadow: 0 0 0 5px #fafafa, 0 8px 18px rgb(0 0 0 / .13); color: #fff; font-size: 13px; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.step h3 { max-width: 185px; margin: 25px auto 10px; font-size: 16px; line-height: 1.35; font-weight: 690; letter-spacing: -.025em; text-wrap: balance; }
+.step p { max-width: 185px; margin: 0 auto; color: #666; font-size: 12px; line-height: 1.5; }
 @media (max-width: 850px) {
   .steps { grid-template-columns: 1fr; max-width: 570px; gap: 0; margin: 42px auto 0; }
-  .step { display: flex; gap: 20px; min-height: 106px; }
+  .step { display: flex; gap: 20px; min-height: 106px; text-align: left; }
   .step:not(:last-child)::after { top: 59px; bottom: 10px; left: 23px; right: auto; border-top: 0; border-left: 1px solid #d6d6d6; }
-  .number { flex: none; }
+  .number { flex: none; margin-inline: 0; }
   .step h3 { max-width: none; margin: 1px 0 6px; }
   .step p { max-width: none; }
 }
