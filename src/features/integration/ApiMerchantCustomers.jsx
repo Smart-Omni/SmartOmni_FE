@@ -149,8 +149,13 @@ function CustomerDetail({ id, back }) {
   const resource = useApiResource(load)
   const customer = resource.data?.customer
   const [copiedCode, setCopiedCode] = useState(false)
+  const [copiedVoucherId, setCopiedVoucherId] = useState(null)
   const copyTimerRef = useRef(null)
-  useEffect(() => () => clearTimeout(copyTimerRef.current), [])
+  const voucherCopyTimerRef = useRef(null)
+  useEffect(() => () => {
+    clearTimeout(copyTimerRef.current)
+    clearTimeout(voucherCopyTimerRef.current)
+  }, [])
 
   const number = value => customer ? Number(value || 0).toLocaleString(locale) : '—'
   const orders = resource.data?.orders || []
@@ -167,6 +172,15 @@ function CustomerDetail({ id, back }) {
       setCopiedCode(true)
       clearTimeout(copyTimerRef.current)
       copyTimerRef.current = setTimeout(() => setCopiedCode(false), 1500)
+    }).catch(() => {})
+  }
+
+  const copyVoucherCode = (id, code) => {
+    if (!code || !navigator.clipboard?.writeText) return
+    navigator.clipboard.writeText(code).then(() => {
+      setCopiedVoucherId(id)
+      clearTimeout(voucherCopyTimerRef.current)
+      voucherCopyTimerRef.current = setTimeout(() => setCopiedVoucherId(null), 1500)
     }).catch(() => {})
   }
 
@@ -341,7 +355,14 @@ function CustomerDetail({ id, back }) {
             rows={vouchers.map(item => [item.id, [
               item.campaignName,
               <MarketplaceCell key="platform" platform={item.platform} />,
-              item.code ? <code key="code" className={own.voucherCode}>{item.code}</code> : <span key="empty" className={own.infoMuted}>—</span>,
+              item.code ? <span key="code" className={own.voucherCodeGroup}>
+                <code className={own.voucherCode}>{item.code}</code>
+                <button type="button" className={own.copyBtn} onClick={() => copyVoucherCode(item.id, item.code)}
+                  aria-label={copiedVoucherId === item.id ? t('loyalty.progress.copied') : t('loyalty.progress.copyCode')}
+                  title={copiedVoucherId === item.id ? t('loyalty.progress.copied') : t('loyalty.progress.copyCode')}>
+                  {copiedVoucherId === item.id ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                </button>
+              </span> : <span key="empty" className={own.infoMuted}>—</span>,
               <StatusBadge key="status" status={item.status}>{voucherStatusLabel(item.status, t)}</StatusBadge>,
               <span key="time" className={own.timeCell}>{dateTime(item.requestedAt)}</span>,
             ]])}

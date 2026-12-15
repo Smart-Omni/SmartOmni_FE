@@ -23,9 +23,13 @@
 
 .kpiGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--color-border); }
 .kpiCard { display: grid; align-content: start; gap: 7px; min-width: 0; padding: 20px 24px; border-right: 1px solid var(--color-border); }
+.kpiCard:nth-child(1) { --metric-color: #1f5c43; }
+.kpiCard:nth-child(2) { --metric-color: #1d4ed8; }
+.kpiCard:nth-child(3) { --metric-color: #854d0e; }
+.kpiCard:nth-child(4) { --metric-color: #5b21b6; }
 .kpiCard:last-child { border-right: 0; }
 .kpiLabel { color: var(--color-muted-foreground); font-size: 12px; font-weight: 500; }
-.kpiValue { color: var(--color-foreground); font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpiValue { color: var(--metric-color); font-size: 24px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .kpiSub { color: var(--color-muted-foreground); font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 .detailGrid { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
@@ -74,7 +78,8 @@
 .detailTable [data-align='right'] { text-align: right; }
 .platformCell { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .orderCode { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 500; color: var(--color-foreground); }
-.voucherCode { display: inline-block; padding: 2px 8px; border: 1px solid var(--color-border); background: #fafafa; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-weight: 500; color: var(--color-foreground); }
+.voucherCodeGroup { display: inline-flex; align-items: center; gap: 4px; }
+.voucherCode { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; font-weight: 500; color: var(--color-foreground); }
 .numCell { font-weight: 500; color: var(--color-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pointsCell { font-weight: 600; color: #1f5c43; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .timeCell { color: var(--color-muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }

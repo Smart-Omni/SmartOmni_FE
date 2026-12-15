@@ -11,7 +11,7 @@ const pairs = [
 
 export function ProblemSolution() {
   const { t } = useI18n()
-  return <section className={styles.section} aria-labelledby="problem-title">
+  return <section className={styles.section} id="solution" aria-labelledby="problem-title">
     <div className={styles.inner}>
       <SectionHeading
         id="problem-title"
