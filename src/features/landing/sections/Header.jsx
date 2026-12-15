@@ -45,7 +45,7 @@ export function Header() {
     })
     if (sentinel) observer.observe(sentinel)
     // A desktop resize closes a mobile modal instead of leaving hidden navigation focused.
-    const desktop = window.matchMedia('(min-width: 1100px)')
+    const desktop = window.matchMedia('(min-width: 1420px)')
     const onDesktop = (event) => { if (event.matches) setOpen(false) }
     desktop.addEventListener('change', onDesktop)
     return () => { observer.disconnect(); desktop.removeEventListener('change', onDesktop) }

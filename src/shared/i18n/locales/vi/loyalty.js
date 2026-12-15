@@ -1,4 +1,30 @@
 export default {
+  identity: {
+    memberCode: 'Mã thành viên',
+    verifyNote: 'Xác minh email để tích điểm và nhận voucher.',
+    verifyEmail: 'Xác minh email',
+    contactConsent: 'Cho phép cửa hàng này xem email và số điện thoại của tôi để chăm sóc khách hàng.',
+  },
+  emailVerification: {
+    descriptionBefore: 'Gửi mã 6 số đến email của bạn để bắt đầu xác minh.',
+    descriptionSent: 'Nhập mã 6 số đã gửi đến email của bạn.',
+    codeLabel: 'Mã xác minh',
+    digitLabel: 'Số {index}',
+    confirm: 'Xác nhận',
+    noCode: 'Chưa có mã?',
+    noEmail: 'Chưa nhận được email?',
+    sendCode: 'Gửi mã',
+    resendCode: 'Gửi lại mã',
+    sentFeedback: 'Đã gửi mã. Hãy kiểm tra hộp thư và mục spam.',
+    errors: {
+      OTP_RESEND_COOLDOWN: 'Vui lòng đợi 60 giây trước khi gửi lại mã.',
+      OTP_SEND_LIMIT: 'Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau một giờ.',
+      EMAIL_SEND_FAILED: 'Chưa gửi được email. Vui lòng thử lại sau.',
+      OTP_EXPIRED: 'Mã đã hết hạn. Hãy gửi lại mã mới.',
+      OTP_TOO_MANY_ATTEMPTS: 'Bạn đã nhập sai quá nhiều lần. Hãy gửi lại mã mới.',
+      OTP_INVALID: 'Mã không đúng.',
+    },
+  },
   resource: {
     loading: 'Đang tải…',
     retry: 'Thử lại',
