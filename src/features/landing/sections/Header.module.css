@@ -12,7 +12,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 24px;
+  gap: 16px;
   max-width: 1360px;
   min-height: 64px;
   margin: auto;
@@ -25,6 +25,7 @@
   isolation: isolate;
   display: flex;
   align-items: center;
+  justify-self: center;
   gap: 2px;
   min-height: 49px;
   padding: 4px 6px;
@@ -78,10 +79,10 @@
   align-items: center;
   justify-content: center;
   min-height: 39px;
-  padding: 0 13px;
+  padding: 0 6px;
   border-radius: 999px;
   color: #171717;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 610;
   text-decoration: none;
   white-space: nowrap;
@@ -97,7 +98,7 @@
   box-shadow: 0 8px 22px rgb(31 44 67 / .05), inset 0 1px rgb(255 255 255 / .7), inset 0 -1px rgb(126 145 174 / .1);
 }
 
-.auth { display: flex; align-items: center; justify-self: end; gap: 19px; }
+.auth { display: flex; align-items: center; justify-self: end; gap: 12px; }
 .signIn, .mobileTopSignIn { display: inline-flex; align-items: center; min-height: 42px; color: #303030; font-size: 12px; font-weight: 650; text-decoration: none; white-space: nowrap; }
 .signIn:hover, .mobileTopSignIn:hover { color: #000; text-decoration: underline; text-underline-offset: 4px; }
 .mobileTopSignIn, .menuTrigger { display: none !important; }
@@ -126,13 +127,7 @@
 .mobileAuth { display: flex; align-items: center; gap: 22px; margin-top: 24px; }
 .mobileSignIn { min-height: 44px; font-size: 14px; font-weight: 640; text-decoration: none; }
 
-@media (min-width: 1100px) and (max-width: 1199px) {
-  .bar { gap: 16px; }
-  .glassNav a { padding-inline: 9px; }
-  .auth { gap: 12px; }
-}
-
-@media (max-width: 1099px) {
+@media (max-width: 1419px) {
   .bar { grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; }
   .glassNav { display: none; }
   .menuTrigger {

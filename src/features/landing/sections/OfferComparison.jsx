@@ -17,7 +17,7 @@ export function OfferComparison() {
   const { t } = useI18n()
   const [selectedColor, setSelectedColor] = useState(colors[0])
   const selectedColorName = t(`landing.offerComparison.colors.${selectedColor.key}`)
-  return <section className={styles.section} aria-labelledby="offer-title">
+  return <section className={styles.section} id="offer-comparison" aria-labelledby="offer-title">
     <div className={styles.inner}>
       <div className={styles.copy} data-reveal="right" style={{ '--reveal-delay': '90ms' }}>
         <SectionHeading

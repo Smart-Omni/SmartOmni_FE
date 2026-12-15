@@ -1,10 +1,14 @@
 export default {
   nav: {
     product: 'Product',
+    solution: 'Solutions',
     features: 'Features',
     howItWorks: 'How It Works',
     integrations: 'Integrations',
+    offerComparison: 'Compare prices',
+    showcase: 'Preview',
     pricing: 'Pricing',
+    getStarted: 'Get started',
     mainAria: 'Main navigation',
     mobileAria: 'Mobile navigation',
     footerAria: 'Footer navigation',

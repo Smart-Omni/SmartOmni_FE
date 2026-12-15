@@ -1,10 +1,14 @@
 export default {
   nav: {
     product: 'Sản phẩm',
+    solution: 'Giải pháp',
     features: 'Tính năng',
     howItWorks: 'Cách hoạt động',
     integrations: 'Tích hợp',
+    offerComparison: 'So sánh giá',
+    showcase: 'Xem trước',
     pricing: 'Bảng giá',
+    getStarted: 'Bắt đầu',
     mainAria: 'Điều hướng chính',
     mobileAria: 'Điều hướng di động',
     footerAria: 'Điều hướng chân trang',

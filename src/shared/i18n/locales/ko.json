@@ -1704,10 +1704,14 @@
   "landing": {
     "nav": {
       "product": "제품",
+      "solution": "해결책",
       "features": "주요 기능",
       "howItWorks": "시작 방법",
       "integrations": "채널 연동",
+      "offerComparison": "가격 비교",
+      "showcase": "미리보기",
       "pricing": "요금제",
+      "getStarted": "시작하기",
       "mainAria": "주 메뉴",
       "mobileAria": "모바일 메뉴",
       "footerAria": "하단 메뉴",

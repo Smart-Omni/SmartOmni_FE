@@ -12,7 +12,7 @@ export function DashboardShowcase() {
   const { t } = useI18n()
   const [activeIndex, setActiveIndex] = useState(0)
 
-  return <section className={styles.section} aria-labelledby="showcase-title">
+  return <section className={styles.section} id="showcase" aria-labelledby="showcase-title">
     <div className={styles.inner}>
       <SectionHeading
         id="showcase-title"
