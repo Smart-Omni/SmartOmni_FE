@@ -7,24 +7,24 @@
 .verify { display: grid; justify-items: start; gap: 10px; padding: 14px; border: 1px solid #ecd9a8; background: #fff9ea; }
 .consent { display: flex; align-items: flex-start; min-height: 0; line-height: 1.55; }
 .consent input[type='checkbox'] { margin-top: 2px; }
-:root .verifyDialog { width: min(480px, calc(100vw - 32px)); max-width: 480px; padding: 34px 32px 28px; border: 1px solid #e2e5e9; border-radius: 0 !important; box-shadow: 0 24px 70px rgb(0 0 0 / .17); outline: none; }
-.verifyHeading { display: grid; justify-items: center; gap: 10px; padding: 4px 22px 8px; text-align: center; }
-.verifyIcon { display: grid; place-items: center; width: 54px; height: 54px; margin-bottom: 6px; border-radius: 50%; background: #171717; color: #fff; }
-.verifyHeading h2 { margin: 0; font-size: 23px; font-weight: 680; letter-spacing: -.03em; }
-.verifyHeading p { margin: 0; color: #737373; font-size: 14px; line-height: 1.5; }
-.verifyForm { gap: 20px; }
+.verifyDialog.verifyDialog { width: min(400px, calc(100vw - 32px)); max-width: 400px; gap: 12px; padding: 26px 28px 22px; border: 1px solid #e2e5e9; border-radius: 0 !important; box-shadow: 0 24px 70px rgb(0 0 0 / .17); outline: none; }
+.verifyHeading { display: grid; justify-items: center; gap: 8px; padding: 0 10px 4px; text-align: center; }
+.verifyIcon { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 3px; border-radius: 50%; background: #171717; color: #fff; }
+.verifyHeading h2 { margin: 0; font-size: 21px; font-weight: 680; letter-spacing: -.03em; }
+.verifyHeading p { margin: 0; color: #737373; font-size: 13px; line-height: 1.45; }
+.verifyForm { gap: 16px; }
 .verifyField { display: grid; gap: 14px; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-.codeInputs { display: flex; justify-content: center; gap: 10px; }
-:root .verifyDialog .codeInputs input { width: min(52px, calc((100% - 50px) / 6)); height: auto; aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border: 1.5px solid #cfd4db; border-radius: 50%; background: #fff; color: #171717; box-shadow: 0 3px 8px rgb(0 0 0 / .04); font-size: 20px; font-weight: 650; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.codeInputs { display: flex; justify-content: center; gap: 8px; }
+:root .verifyDialog .codeInputs input { width: min(42px, calc((100% - 40px) / 6)); height: auto; aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border: 1.5px solid #cfd4db; border-radius: 50%; background: #fff; color: #171717; box-shadow: 0 3px 8px rgb(0 0 0 / .04); font-size: 17px; font-weight: 650; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
 :root .verifyDialog .codeInputs input:focus-visible { border-color: #171717; outline: 3px solid rgb(23 23 23 / .12); outline-offset: 2px; }
 :root .verifyDialog .codeInputs input:disabled { background: #f5f5f5; }
-.verifyActions { display: grid; justify-items: center; gap: 18px; }
+.verifyActions { display: grid; justify-items: center; gap: 12px; }
 :root .verifyDialog .verifyActions button { border-radius: 999px; font-weight: 650; }
-:root .verifyDialog .verifyActions button[type='submit'] { width: 100%; min-height: 46px; background: #171717; color: #fff; }
+:root .verifyDialog .verifyActions button[type='submit'] { width: 100%; min-height: 42px; background: #171717; color: #fff; }
 :root .verifyDialog .verifyActions button[type='submit']:hover:not(:disabled) { background: #333; }
 :root .verifyDialog .verifyActions button[type='submit']:disabled { background: #f2f2f2; color: #858585; }
 .sendRow { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; color: #737373; font-size: 13px; text-align: center; }
 :root .verifyDialog .sendRow button { min-height: 32px; padding: 4px 12px; border-color: #d4d4d4; background: #fff; color: #171717; font-size: 12px; }
 :root .verifyDialog .sendRow button:hover:not(:disabled) { background: #f5f5f5; }
-@media (max-width: 480px) { :root .verifyDialog { padding: 26px 18px; } .verifyHeading { padding-inline: 4px; } .codeInputs { gap: 6px; } :root .verifyDialog .codeInputs input { width: min(52px, calc((100% - 30px) / 6)); } }
+@media (max-width: 480px) { .verifyDialog.verifyDialog { padding: 22px 18px; } .verifyHeading { padding-inline: 4px; } .codeInputs { gap: 6px; } :root .verifyDialog .codeInputs input { width: min(42px, calc((100% - 30px) / 6)); } }
