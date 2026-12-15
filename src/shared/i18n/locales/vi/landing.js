@@ -8,7 +8,6 @@ export default {
     offerComparison: 'So sánh giá',
     showcase: 'Xem trước',
     pricing: 'Bảng giá',
-    getStarted: 'Bắt đầu',
     mainAria: 'Điều hướng chính',
     mobileAria: 'Điều hướng di động',
     footerAria: 'Điều hướng chân trang',

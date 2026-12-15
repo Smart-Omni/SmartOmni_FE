@@ -8,7 +8,6 @@ export const navigation = [
   { labelKey: 'landing.nav.offerComparison', href: '#offer-comparison' },
   { labelKey: 'landing.nav.showcase', href: '#showcase' },
   { labelKey: 'landing.nav.pricing', href: '#pricing' },
-  { labelKey: 'landing.nav.getStarted', href: '#get-started' },
 ]
 
 export const previewDescriptions = {

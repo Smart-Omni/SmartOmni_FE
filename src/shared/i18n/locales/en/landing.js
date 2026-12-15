@@ -8,7 +8,6 @@ export default {
     offerComparison: 'Compare prices',
     showcase: 'Preview',
     pricing: 'Pricing',
-    getStarted: 'Get started',
     mainAria: 'Main navigation',
     mobileAria: 'Mobile navigation',
     footerAria: 'Footer navigation',
