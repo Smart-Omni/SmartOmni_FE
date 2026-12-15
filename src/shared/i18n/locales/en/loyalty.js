@@ -1,4 +1,30 @@
 export default {
+  identity: {
+    memberCode: 'Member code',
+    verifyNote: 'Verify your email to earn points and get vouchers.',
+    verifyEmail: 'Verify email',
+    contactConsent: 'Let this shop see my email and phone number for customer care.',
+  },
+  emailVerification: {
+    descriptionBefore: 'Send a 6-digit code to your email to begin verification.',
+    descriptionSent: 'Enter the 6-digit code sent to your email.',
+    codeLabel: 'Verification code',
+    digitLabel: 'Digit {index}',
+    confirm: 'Confirm',
+    noCode: "Don't have a code?",
+    noEmail: "Didn't receive the email?",
+    sendCode: 'Send code',
+    resendCode: 'Resend code',
+    sentFeedback: 'Code sent. Check your inbox and spam folder.',
+    errors: {
+      OTP_RESEND_COOLDOWN: 'Wait 60 seconds before requesting another code.',
+      OTP_SEND_LIMIT: 'Too many codes requested. Try again in an hour.',
+      EMAIL_SEND_FAILED: 'The email could not be sent. Try again later.',
+      OTP_EXPIRED: 'The code has expired. Request a new one.',
+      OTP_TOO_MANY_ATTEMPTS: 'Too many wrong attempts. Request a new code.',
+      OTP_INVALID: 'The code is incorrect.',
+    },
+  },
   resource: {
     loading: 'Loading…',
     retry: 'Retry',

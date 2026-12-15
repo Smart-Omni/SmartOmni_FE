@@ -1964,6 +1964,32 @@
     }
   },
   "loyalty": {
+    "identity": {
+      "memberCode": "会員番号",
+      "verifyNote": "ポイントの獲得とクーポンの受け取りには、メールアドレスを認証してください。",
+      "verifyEmail": "メールアドレスを認証",
+      "contactConsent": "この店舗がカスタマーサポートのために私のメールアドレスと電話番号を閲覧することを許可します。"
+    },
+    "emailVerification": {
+      "descriptionBefore": "認証を始めるには、メールアドレスに6桁のコードを送信してください。",
+      "descriptionSent": "メールに届いた6桁のコードを入力してください。",
+      "codeLabel": "認証コード",
+      "digitLabel": "{index}桁目",
+      "confirm": "認証する",
+      "noCode": "コードをお持ちでないですか？",
+      "noEmail": "メールが届きませんか？",
+      "sendCode": "コードを送信",
+      "resendCode": "コードを再送信",
+      "sentFeedback": "コードを送信しました。受信トレイと迷惑メールフォルダをご確認ください。",
+      "errors": {
+        "OTP_RESEND_COOLDOWN": "コードを再送信するには60秒お待ちください。",
+        "OTP_SEND_LIMIT": "コードの送信回数が多すぎます。1時間後にもう一度お試しください。",
+        "EMAIL_SEND_FAILED": "メールを送信できませんでした。後でもう一度お試しください。",
+        "OTP_EXPIRED": "コードの有効期限が切れました。新しいコードを送信してください。",
+        "OTP_TOO_MANY_ATTEMPTS": "入力を間違えた回数が多すぎます。新しいコードを送信してください。",
+        "OTP_INVALID": "コードが正しくありません。"
+      }
+    },
     "resource": {
       "loading": "読み込み中…",
       "retry": "再試行"

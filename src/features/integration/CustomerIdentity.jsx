@@ -13,18 +13,18 @@ import css from './CustomerIdentity.module.css'
 
 /** The customer's member code at this shop, email verification and contact sharing. */
 export function MemberIdentity({ profile, reload, verify }) {
-  const { pick } = useI18n()
+  const { t } = useI18n()
   const action = useApiAction()
   return <div className={css.identity}>
-    {profile.memberCode && <p className={css.code}><span>{pick('Mã thành viên', 'Member code')}</span><code>{profile.memberCode}</code></p>}
+    {profile.memberCode && <p className={css.code}><span>{t('loyalty.identity.memberCode')}</span><code>{profile.memberCode}</code></p>}
     {profile.emailVerified === false && <div className={css.verify} role="note">
-      <p>{pick('Xác minh email để tích điểm và nhận voucher.', 'Verify your email to earn points and get vouchers.')}</p>
-      <Button size="sm" onClick={verify}><MailCheck size={16} aria-hidden="true" />{pick('Xác minh email', 'Verify email')}</Button>
+      <p>{t('loyalty.identity.verifyNote')}</p>
+      <Button size="sm" onClick={verify}><MailCheck size={16} aria-hidden="true" />{t('loyalty.identity.verifyEmail')}</Button>
     </div>}
     {profile.contactConsent !== undefined && <label className={`${toggle.control} ${css.consent}`}>
       <input type="checkbox" checked={profile.contactConsent} disabled={action.busy}
         onChange={event => { const granted = event.target.checked; action.run(() => loyaltyApi.consent(granted), '', reload) }} />
-      <span>{pick('Cho phép cửa hàng này xem email và số điện thoại của tôi để chăm sóc khách hàng.', 'Let this shop see my email and phone number for customer care.')}</span>
+      <span>{t('loyalty.identity.contactConsent')}</span>
     </label>}
     <Feedback value={action.feedback?.error ? action.feedback : null} />
   </div>
@@ -32,7 +32,7 @@ export function MemberIdentity({ profile, reload, verify }) {
 
 /** Sending is always an explicit click, so opening the dialog never spends one of the limited emails. */
 export function EmailVerificationDialog({ close, done }) {
-  const { pick } = useI18n()
+  const { t } = useI18n()
   const [digits, setDigits] = useState(Array(6).fill(''))
   const inputs = useRef([])
   const [busy, setBusy] = useState(false)
@@ -70,12 +70,12 @@ export function EmailVerificationDialog({ close, done }) {
   }
 
   const messages = {
-    OTP_RESEND_COOLDOWN: pick('Vui lòng đợi 60 giây trước khi gửi lại mã.', 'Wait 60 seconds before requesting another code.'),
-    OTP_SEND_LIMIT: pick('Bạn đã yêu cầu quá nhiều mã. Vui lòng thử lại sau một giờ.', 'Too many codes requested. Try again in an hour.'),
-    EMAIL_SEND_FAILED: pick('Chưa gửi được email. Vui lòng thử lại sau.', 'The email could not be sent. Try again later.'),
-    OTP_EXPIRED: pick('Mã đã hết hạn. Hãy gửi lại mã mới.', 'The code has expired. Request a new one.'),
-    OTP_TOO_MANY_ATTEMPTS: pick('Bạn đã nhập sai quá nhiều lần. Hãy gửi lại mã mới.', 'Too many wrong attempts. Request a new code.'),
-    OTP_INVALID: pick('Mã không đúng.', 'The code is incorrect.'),
+    OTP_RESEND_COOLDOWN: t('loyalty.emailVerification.errors.OTP_RESEND_COOLDOWN'),
+    OTP_SEND_LIMIT: t('loyalty.emailVerification.errors.OTP_SEND_LIMIT'),
+    EMAIL_SEND_FAILED: t('loyalty.emailVerification.errors.EMAIL_SEND_FAILED'),
+    OTP_EXPIRED: t('loyalty.emailVerification.errors.OTP_EXPIRED'),
+    OTP_TOO_MANY_ATTEMPTS: t('loyalty.emailVerification.errors.OTP_TOO_MANY_ATTEMPTS'),
+    OTP_INVALID: t('loyalty.emailVerification.errors.OTP_INVALID'),
   }
 
   async function run(request, after) {
@@ -91,18 +91,18 @@ export function EmailVerificationDialog({ close, done }) {
     <DialogContent className={`${portal.dialog} ${css.verifyDialog}`}>
       <div className={css.verifyHeading}>
         <span className={css.verifyIcon}><MailCheck size={24} aria-hidden="true" /></span>
-        <DialogTitle>{pick('Xác minh email', 'Verify email')}</DialogTitle>
+        <DialogTitle>{t('loyalty.identity.verifyEmail')}</DialogTitle>
         <DialogDescription>{sent
-          ? pick('Nhập mã 6 số đã gửi đến email của bạn.', 'Enter the 6-digit code sent to your email.')
-          : pick('Gửi mã 6 số đến email của bạn để bắt đầu xác minh.', 'Send a 6-digit code to your email to begin verification.')}</DialogDescription>
+          ? t('loyalty.emailVerification.descriptionSent')
+          : t('loyalty.emailVerification.descriptionBefore')}</DialogDescription>
       </div>
       <form className={`${portal.form} ${css.verifyForm}`} onSubmit={event => { event.preventDefault(); if (code.length === 6) run(() => usersApi.confirmEmail(code), done) }}>
         <div className={css.verifyField}>
-          <span id="verification-code-label" className={css.srOnly}>{pick('Mã xác minh', 'Verification code')}</span>
+          <span id="verification-code-label" className={css.srOnly}>{t('loyalty.emailVerification.codeLabel')}</span>
           <div className={css.codeInputs} role="group" aria-labelledby="verification-code-label">
             {digits.map((digit, index) => <input key={index} ref={element => { inputs.current[index] = element }}
               value={digit} type="text" inputMode="numeric" autoComplete={index === 0 ? 'one-time-code' : 'off'}
-              aria-label={pick(`Số ${index + 1}`, `Digit ${index + 1}`)} disabled={busy}
+              aria-label={t('loyalty.emailVerification.digitLabel', { index: index + 1 })} disabled={busy}
               onFocus={event => event.target.select()}
               onChange={event => fillDigits(event.target.value, index)}
               onKeyDown={event => onDigitKeyDown(event, index)}
@@ -111,11 +111,11 @@ export function EmailVerificationDialog({ close, done }) {
         </div>
         <Feedback value={feedback} />
         <div className={css.verifyActions}>
-          <Button type="submit" disabled={busy || code.length !== 6}>{pick('Xác nhận', 'Confirm')}</Button>
+          <Button type="submit" disabled={busy || code.length !== 6}>{t('loyalty.emailVerification.confirm')}</Button>
           <div className={css.sendRow}>
-            <span>{sent ? pick('Chưa nhận được email?', "Didn't receive the email?") : pick('Chưa có mã?', "Don't have a code?")}</span>
+            <span>{sent ? t('loyalty.emailVerification.noEmail') : t('loyalty.emailVerification.noCode')}</span>
             <Button type="button" variant="outline" disabled={busy} onClick={() => run(() => usersApi.sendEmailCode(),
-              () => { setSent(true); setDigits(Array(6).fill('')); setFeedback({ message: pick('Đã gửi mã. Hãy kiểm tra hộp thư và mục spam.', 'Code sent. Check your inbox and spam folder.') }); inputs.current[0]?.focus() })}>{sent ? pick('Gửi lại mã', 'Resend code') : pick('Gửi mã', 'Send code')}</Button>
+              () => { setSent(true); setDigits(Array(6).fill('')); setFeedback({ message: t('loyalty.emailVerification.sentFeedback') }); inputs.current[0]?.focus() })}>{sent ? t('loyalty.emailVerification.resendCode') : t('loyalty.emailVerification.sendCode')}</Button>
           </div>
         </div>
       </form>
