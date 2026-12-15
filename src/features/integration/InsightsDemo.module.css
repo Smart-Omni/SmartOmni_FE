@@ -1466,6 +1466,11 @@
 .advisorChatModal .advPromptGroup { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .advisorChatModal .advPromptGroup > button { padding: 9px 0; border: 0; border-bottom: 1px solid var(--color-border); border-radius: 0; background: transparent; color: var(--color-foreground); font-size: 12px; text-align: left; }
 .advisorChatModal .advPromptGroup > button:hover { background: var(--color-muted); }
+.advisorChatModal .advPromptGroup:nth-child(1) { --prompt-icon: #1d4ed8; }
+.advisorChatModal .advPromptGroup:nth-child(2) { --prompt-icon: #166534; }
+.advisorChatModal .advPromptGroup:nth-child(3) { --prompt-icon: #6d28d9; }
+.advisorChatModal .advPromptGroup:nth-child(4) { --prompt-icon: #92400e; }
+.advisorChatModal .advPromptGroupHead svg { flex: none; width: 17px; height: 17px; color: var(--prompt-icon); }
 .advisorChatModal .advisorChatComposer { align-items: center; justify-content: center; gap: 10px; padding: 12px 20px; }
 .advisorChatInput { display: flex; align-items: center; flex: 1; width: 100%; max-width: 674px; min-width: 0; padding: 5px 18px; border: 1px solid var(--color-input); border-radius: 28px; background: var(--color-background); transition: border-color .15s ease; }
 .advisorChatInput:focus-within { border-color: var(--input-focus-border); }
@@ -1532,6 +1537,7 @@
 :root .advisorChatModal { transition-property: opacity, transform, translate, scale; }
 :root .advisorChatModal .advPromptGroup > button { border-radius: 0 !important; }
 .advisorChatModal .advPromptSectionLabel { padding: 0; background: transparent; color: var(--color-muted-foreground); font-size: 12px; font-weight: 400; letter-spacing: normal; text-transform: none; }
+.advisorChatModal .advPromptSectionLabel svg { width: 17px; height: 17px; color: #92400e; }
 .advisorChatModal .advPromptGroupHead { font-weight: 500; letter-spacing: normal; text-transform: none; }
 
 .advPage .advisorChatLauncher[data-chat-open='true'] { visibility: hidden; pointer-events: none; }
