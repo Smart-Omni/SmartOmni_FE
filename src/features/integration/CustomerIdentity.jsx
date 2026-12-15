@@ -36,6 +36,7 @@ export function EmailVerificationDialog({ close, done }) {
   const [digits, setDigits] = useState(Array(6).fill(''))
   const inputs = useRef([])
   const [busy, setBusy] = useState(false)
+  const [sent, setSent] = useState(false)
   const [feedback, setFeedback] = useState(null)
   const code = digits.join('')
 
@@ -88,11 +89,16 @@ export function EmailVerificationDialog({ close, done }) {
 
   return <Dialog open onOpenChange={open => { if (!open && !busy) close() }}>
     <DialogContent className={`${portal.dialog} ${css.verifyDialog}`}>
-      <DialogTitle>{pick('Xác minh email', 'Verify email')}</DialogTitle>
-      <DialogDescription>{pick('Gửi mã 6 số đến email của bạn rồi nhập mã vào ô bên dưới.', 'Send a 6-digit code to your email, then enter it below.')}</DialogDescription>
+      <div className={css.verifyHeading}>
+        <span className={css.verifyIcon}><MailCheck size={24} aria-hidden="true" /></span>
+        <DialogTitle>{pick('Xác minh email', 'Verify email')}</DialogTitle>
+        <DialogDescription>{sent
+          ? pick('Nhập mã 6 số đã gửi đến email của bạn.', 'Enter the 6-digit code sent to your email.')
+          : pick('Gửi mã 6 số đến email của bạn để bắt đầu xác minh.', 'Send a 6-digit code to your email to begin verification.')}</DialogDescription>
+      </div>
       <form className={`${portal.form} ${css.verifyForm}`} onSubmit={event => { event.preventDefault(); if (code.length === 6) run(() => usersApi.confirmEmail(code), done) }}>
         <div className={css.verifyField}>
-          <span id="verification-code-label">{pick('Mã xác minh', 'Verification code')}</span>
+          <span id="verification-code-label" className={css.srOnly}>{pick('Mã xác minh', 'Verification code')}</span>
           <div className={css.codeInputs} role="group" aria-labelledby="verification-code-label">
             {digits.map((digit, index) => <input key={index} ref={element => { inputs.current[index] = element }}
               value={digit} type="text" inputMode="numeric" autoComplete={index === 0 ? 'one-time-code' : 'off'}
@@ -104,10 +110,13 @@ export function EmailVerificationDialog({ close, done }) {
           </div>
         </div>
         <Feedback value={feedback} />
-        <div className={`${portal.actions} ${css.verifyActions}`}>
-          <Button type="button" variant="outline" disabled={busy} onClick={() => run(() => usersApi.sendEmailCode(),
-            () => setFeedback({ message: pick('Đã gửi mã. Hãy kiểm tra hộp thư và mục spam.', 'Code sent. Check your inbox and spam folder.') }))}>{pick('Gửi mã', 'Send code')}</Button>
+        <div className={css.verifyActions}>
           <Button type="submit" disabled={busy || code.length !== 6}>{pick('Xác nhận', 'Confirm')}</Button>
+          <div className={css.sendRow}>
+            <span>{sent ? pick('Chưa nhận được email?', "Didn't receive the email?") : pick('Chưa có mã?', "Don't have a code?")}</span>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => run(() => usersApi.sendEmailCode(),
+              () => { setSent(true); setDigits(Array(6).fill('')); setFeedback({ message: pick('Đã gửi mã. Hãy kiểm tra hộp thư và mục spam.', 'Code sent. Check your inbox and spam folder.') }); inputs.current[0]?.focus() })}>{sent ? pick('Gửi lại mã', 'Resend code') : pick('Gửi mã', 'Send code')}</Button>
+          </div>
         </div>
       </form>
     </DialogContent>
