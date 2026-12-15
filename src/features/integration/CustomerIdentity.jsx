@@ -18,8 +18,9 @@ export function MemberIdentity({ profile, reload, verify }) {
   return <div className={css.identity}>
     {profile.memberCode && <p className={css.code}><span>{t('loyalty.identity.memberCode')}</span><code>{profile.memberCode}</code></p>}
     {profile.emailVerified === false && <div className={css.verify} role="note">
+      <span className={css.verifyMark}><MailCheck size={17} aria-hidden="true" /></span>
       <p>{t('loyalty.identity.verifyNote')}</p>
-      <Button size="sm" onClick={verify}><MailCheck size={16} aria-hidden="true" />{t('loyalty.identity.verifyEmail')}</Button>
+      <Button size="sm" variant="outline" className={css.verifyButton} onClick={verify}>{t('loyalty.identity.verifyEmail')}</Button>
     </div>}
     {profile.contactConsent !== undefined && <label className={`${toggle.control} ${css.consent}`}>
       <input type="checkbox" checked={profile.contactConsent} disabled={action.busy}
