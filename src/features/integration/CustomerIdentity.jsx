@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { MailCheck } from 'lucide-react'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
@@ -9,7 +9,6 @@ import { usersApi } from '@/services/api/users'
 import { useI18n } from '@/shared/i18n'
 import { useApiAction } from './apiHelpers'
 import toggle from '@/shared/ui/setting-toggle.module.css'
-import underline from '@/shared/ui/underline-fields.module.css'
 import css from './CustomerIdentity.module.css'
 
 /** The customer's member code at this shop, email verification and contact sharing. */
@@ -34,9 +33,40 @@ export function MemberIdentity({ profile, reload, verify }) {
 /** Sending is always an explicit click, so opening the dialog never spends one of the limited emails. */
 export function EmailVerificationDialog({ close, done }) {
   const { pick } = useI18n()
-  const [code, setCode] = useState('')
+  const [digits, setDigits] = useState(Array(6).fill(''))
+  const inputs = useRef([])
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(null)
+  const code = digits.join('')
+
+  function fillDigits(value, index) {
+    const numbers = value.replace(/\D/g, '')
+    if (!numbers) {
+      setDigits(previous => previous.map((digit, position) => position === index ? '' : digit))
+      return
+    }
+    const start = numbers.length === 6 ? 0 : index
+    setDigits(previous => {
+      const next = [...previous]
+      for (let offset = 0; offset < numbers.length && start + offset < 6; offset++) next[start + offset] = numbers[offset]
+      return next
+    })
+    inputs.current[Math.min(start + numbers.length, 5)]?.focus()
+  }
+
+  function onDigitKeyDown(event, index) {
+    if (event.key === 'Backspace' && !digits[index] && index > 0) {
+      event.preventDefault()
+      setDigits(previous => previous.map((digit, position) => position === index - 1 ? '' : digit))
+      inputs.current[index - 1]?.focus()
+    } else if (event.key === 'ArrowLeft' && index > 0) {
+      event.preventDefault()
+      inputs.current[index - 1]?.focus()
+    } else if (event.key === 'ArrowRight' && index < 5) {
+      event.preventDefault()
+      inputs.current[index + 1]?.focus()
+    }
+  }
 
   const messages = {
     OTP_RESEND_COOLDOWN: pick('Vui lòng đợi 60 giây trước khi gửi lại mã.', 'Wait 60 seconds before requesting another code.'),
@@ -60,11 +90,19 @@ export function EmailVerificationDialog({ close, done }) {
     <DialogContent className={`${portal.dialog} ${css.verifyDialog}`}>
       <DialogTitle>{pick('Xác minh email', 'Verify email')}</DialogTitle>
       <DialogDescription>{pick('Gửi mã 6 số đến email của bạn rồi nhập mã vào ô bên dưới.', 'Send a 6-digit code to your email, then enter it below.')}</DialogDescription>
-      <form className={`${portal.form} ${underline.fields} ${css.verifyForm}`} onSubmit={event => { event.preventDefault(); run(() => usersApi.confirmEmail(code), done) }}>
-        <label className={`${portal.field} ${css.verifyField}`}>{pick('Mã xác minh', 'Verification code')}
-          <input value={code} required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6}
-            onChange={event => setCode(event.target.value.replace(/\D/g, ''))} />
-        </label>
+      <form className={`${portal.form} ${css.verifyForm}`} onSubmit={event => { event.preventDefault(); if (code.length === 6) run(() => usersApi.confirmEmail(code), done) }}>
+        <div className={css.verifyField}>
+          <span id="verification-code-label">{pick('Mã xác minh', 'Verification code')}</span>
+          <div className={css.codeInputs} role="group" aria-labelledby="verification-code-label">
+            {digits.map((digit, index) => <input key={index} ref={element => { inputs.current[index] = element }}
+              value={digit} type="text" inputMode="numeric" autoComplete={index === 0 ? 'one-time-code' : 'off'}
+              aria-label={pick(`Số ${index + 1}`, `Digit ${index + 1}`)} disabled={busy}
+              onFocus={event => event.target.select()}
+              onChange={event => fillDigits(event.target.value, index)}
+              onKeyDown={event => onDigitKeyDown(event, index)}
+              onPaste={event => { event.preventDefault(); fillDigits(event.clipboardData.getData('text'), index) }} />)}
+          </div>
+        </div>
         <Feedback value={feedback} />
         <div className={`${portal.actions} ${css.verifyActions}`}>
           <Button type="button" variant="outline" disabled={busy} onClick={() => run(() => usersApi.sendEmailCode(),
