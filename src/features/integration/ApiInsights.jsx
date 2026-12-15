@@ -1884,8 +1884,8 @@ export default function ApiInsights() {
                       onChange={e => setChatDraft(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.currentTarget.form.requestSubmit() } }}
                     />
-                    <button type="submit" aria-label={t('insights.advisor.chatSendAria')} disabled={!chatDraft.trim() || sendingChat}><Send size={17} /></button>
                   </div>
+                  <button type="submit" aria-label={t('insights.advisor.chatSendAria')} disabled={!chatDraft.trim() || sendingChat}><Send size={17} /></button>
                 </form>
               </main>
             </div>
