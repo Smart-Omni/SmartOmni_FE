@@ -23,11 +23,11 @@ const initialFilters = {
   sort: 'trainedAt,desc',
 }
 
-function formatRmse(value) {
+function formatMetric(value, digits = 4) {
   if (value === null || value === undefined) return '—'
   const numeric = Number(value)
   if (Number.isNaN(numeric)) return String(value)
-  return numeric.toFixed(4)
+  return numeric.toFixed(digits)
 }
 
 function normalizeModel(item) {
@@ -36,7 +36,12 @@ function normalizeModel(item) {
     tenantId: item.tenantId ?? item.tenant_id ?? null,
     modelType: item.modelType ?? item.model_type ?? '',
     versionNumber: item.versionNumber ?? item.version_number ?? null,
+    algorithm: item.algorithm ?? null,
     rmse: item.rmse ?? null,
+    baselineRmse: item.baselineRmse ?? item.baseline_rmse ?? null,
+    mae: item.mae ?? null,
+    wape: item.wape ?? null,
+    rollbackReason: item.rollbackReason ?? item.rollback_reason ?? null,
     status: item.status ?? '',
     trainedAt: item.trainedAt ?? item.trained_at ?? null,
     createdAt: item.createdAt ?? item.created_at ?? null,
@@ -142,6 +147,8 @@ function AiModelDirectory() {
           adminT('admin.text.model_type'),
           adminT('admin.text.version'),
           adminT('admin.text.rmse'),
+          'Baseline RMSE',
+          'MAE / WAPE',
           adminT('admin.text.status'),
           adminT('admin.text.trained_at'),
           adminT('admin.text.created_at'),
@@ -150,13 +157,23 @@ function AiModelDirectory() {
         {rows.map(model => <tr key={model.id}>
           <td><strong>#{model.id}</strong></td>
           <td>{model.tenantId ?? '—'}</td>
-          <td><code>{model.modelType || '—'}</code></td>
-          <td>{model.versionNumber !== null ? `v${model.versionNumber}` : '—'}</td>
-          <td style={{ fontFamily: 'monospace' }}>{formatRmse(model.rmse)}</td>
+          <td>
+            <code>{model.modelType || '—'}</code>
+            {model.algorithm && <div style={{ fontSize: 11, color: 'var(--color-muted-foreground)' }}>{model.algorithm}</div>}
+          </td>
+          <td>{model.versionNumber !== null ? (String(model.versionNumber).startsWith('v') ? model.versionNumber : `v${model.versionNumber}`) : '—'}</td>
+          <td style={{ fontFamily: 'monospace' }}>{formatMetric(model.rmse, 4)}</td>
+          <td style={{ fontFamily: 'monospace' }}>{formatMetric(model.baselineRmse, 4)}</td>
+          <td style={{ fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
+            {model.mae != null || model.wape != null
+              ? `${formatMetric(model.mae, 2)} / ${model.wape != null ? `${formatMetric(model.wape, 1)}%` : '—'}`
+              : '—'}
+          </td>
           <td>
             <StatusBadge status={model.status} tone={model.status === 'TRAINING' ? 'processing' : model.status === 'ROLLED_BACK' ? 'error' : undefined}>
               {adminCode(model.status)}
             </StatusBadge>
+            {model.rollbackReason && <div style={{ fontSize: 11, color: 'var(--color-muted-foreground)', marginTop: 2 }}>{model.rollbackReason}</div>}
           </td>
           <td style={{ whiteSpace: 'nowrap' }}>{dateTime(model.trainedAt)}</td>
           <td style={{ whiteSpace: 'nowrap' }}>{dateTime(model.createdAt)}</td>

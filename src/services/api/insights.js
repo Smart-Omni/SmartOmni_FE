@@ -34,4 +34,9 @@ export const insightsApi = {
     sendMessage: (id, message) => request(`/api/v1/ai/advisor/conversations/${id}/messages`, { method: 'POST', body: { message } }),
     deleteConversation: (id) => request(`/api/v1/ai/advisor/conversations/${id}`, { method: 'DELETE' }),
   },
+  forecast: {
+    summary: (signal) => request('/api/v1/ai/forecast/summary', { signal }),
+    run: () => request('/api/v1/ai/forecast/run', { method: 'POST' }),
+    bySku: (skuId, params = {}, signal) => request(`/api/v1/ai/forecast/${skuId}`, { params, signal }),
+  },
 }
