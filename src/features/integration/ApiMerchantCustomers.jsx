@@ -1,18 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Check, Copy, Lock, Pipette, Printer, QrCode, RefreshCw, RotateCcw, RotateCw, Save, Users } from 'lucide-react'
+import { Check, Copy, Download, Lock, Pipette, Printer, QrCode, RefreshCw, RotateCcw, RotateCw, Save, Users } from 'lucide-react'
 import { MarketplaceLogo } from '@/shared/components/MarketplaceLogo'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { StatusBadge } from '@/shared/ui/status-badge'
 import { useI18n } from '@/shared/i18n'
+import { exportCsv } from '@/features/platform/lib/exportCsv'
+import { Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
 import { loyaltyApi } from '@/services/api/loyalty'
 import { channelLabel, storefrontUrl, tenantDisplayHost } from '@/services/api/storefront'
 import { ResourceState } from './ShopeeShared'
 import { CARD_ICON_COMPONENTS, CARD_ICONS } from './membershipDesigns'
 import { VoucherFooter, VoucherToolbar, VoucherWorkspace } from './VoucherWorkspace'
 import WorkspaceFilter from './WorkspaceFilter'
-import { dateTime, money } from './apiHelpers'
+import { dateTime, money, useApiAction } from './apiHelpers'
 import { useApiResource } from './useApiResource'
 import { voucherStatusLabel } from './useVoucherTable'
 import css from './VoucherWorkspace.module.css'
@@ -72,6 +74,24 @@ function readSavedPackageQr(subdomain, defaults) {
   }
 }
 
+const EXPORT_PAGE_SIZE = 100 // The backend caps page size at 100.
+
+/** Every member of the shop, whatever the on-screen search and filter are. */
+async function fetchAllCustomers() {
+  const customers = new Map()
+  for (let page = 0, totalPages = 1; page < totalPages; page++) {
+    const result = await loyaltyApi.customers({ earned: false, page, size: EXPORT_PAGE_SIZE })
+    result.content.forEach(row => customers.set(row.customerId, row))
+    totalPages = result.totalPages
+  }
+  return [...customers.values()]
+}
+
+// Spreadsheets turn "+84912…" and codes such as "0012345678" or "1234E56789" into numbers; keep them as text.
+const csvPhone = phone => phone?.replace(/^\+84/, '(+84) ')
+const csvCode = code => /^\d+(E\d+)?$/i.test(code || '') ? `'${code}` : code
+const csvDate = value => value ? new Date(value).toLocaleString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }) : ''
+
 /** The shop's customers who earned points. The backend masks email and phone until the customer consents. */
 export default function ApiMerchantCustomers({ session }) {
   const [params, setParams] = useSearchParams()
@@ -89,6 +109,7 @@ function CustomerList({ session, open }) {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [printing, setPrinting] = useState(false)
+  const exporting = useApiAction()
 
   useEffect(() => {
     const timer = setTimeout(() => { setSearch(query.trim()); setPage(1) }, 300)
@@ -106,14 +127,33 @@ function CustomerList({ session, open }) {
     setPageSize: value => { setPageSize(Number(value)); setPage(1) },
     pageCount: Math.max(1, data?.totalPages || 1), filtered: { length: data?.totalElements || 0 },
   }
+  const exportAll = () => exporting.run(async () => {
+    const customers = await fetchAllCustomers()
+    exportCsv(`${pick('khach-hang', 'customers')}-${csvDate(Date.now()).slice(0, 10)}.csv`, [
+      [
+        pick('Mã thành viên', 'Member code'), pick('Họ tên', 'Full name'), 'Email', pick('Số điện thoại', 'Phone'),
+        pick('Đồng ý chia sẻ liên hệ', 'Shares contact details'), pick('Hạng', 'Tier'), pick('Điểm', 'Points'),
+        pick('Số đơn', 'Orders'), pick('Tổng chi tiêu (VND)', 'Total spent (VND)'),
+        pick('Ngày tham gia', 'Joined'), pick('Tích điểm gần nhất', 'Last earned'),
+      ],
+      ...customers.map(row => [
+        csvCode(row.memberCode), row.fullName, row.email, csvPhone(row.phone),
+        row.contactConsent ? pick('Có', 'Yes') : pick('Không', 'No'), row.tier, row.totalPoints,
+        row.claimedOrders, row.totalSpent, csvDate(row.joinedAt), csvDate(row.lastClaimedAt),
+      ]),
+    ])
+    return customers.length
+  }, count => pick(`Đã xuất ${count.toLocaleString(locale)} khách hàng.`, `Exported ${count.toLocaleString(locale)} customers.`))
   return <VoucherWorkspace title={pick('Khách hàng', 'Customers')} actions={<>
     {session.tenantDomain && <Button variant="outline" onClick={() => setPrinting(true)}><QrCode size={16} aria-hidden="true" />{pick('Thẻ QR gói hàng', 'Package QR card')}</Button>}
+    <Button variant="outline" disabled={exporting.busy} onClick={exportAll}><Download size={16} aria-hidden="true" />{exporting.busy ? pick('Đang xuất...', 'Exporting...') : pick('Xuất CSV', 'Export CSV')}</Button>
     <Button className={css.refresh} variant="outline" size="icon-sm" aria-label={pick('Làm mới danh sách', 'Refresh list')} title={pick('Làm mới danh sách', 'Refresh list')} disabled={resource.loading} onClick={resource.reload}><RefreshCw size={16} aria-hidden="true" /></Button>
   </>} metrics={[
     { label: pick('Tổng thành viên', 'Total members'), value: number(data?.summary.members) },
     { label: pick('Đã tích điểm', 'Earned points'), value: number(data?.summary.earned) },
     { label: pick('Đồng ý chia sẻ liên hệ', 'Share contact details'), value: number(data?.summary.consented) },
   ]}>
+    {exporting.feedback && <div className={css.resource}><Feedback value={exporting.feedback} /></div>}
     <VoucherToolbar table={table} label={pick('Tìm theo tên, mã thành viên, email, SĐT...', 'Search name, member code, email, phone...')}>
       <WorkspaceFilter label={pick('Nhóm khách hàng', 'Customer group')} value={scope} onChange={value => { setScope(value); setPage(1) }} options={[
         { value: 'earned', label: pick('Đã tích điểm', 'Earned points') },

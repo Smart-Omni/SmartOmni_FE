@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 
 const base = '/api/v1/loyalty'
@@ -67,6 +68,46 @@ for (const role of ['TENANT_OWNER', 'TENANT_MANAGER']) {
     await expect(page.getByRole('button', { name: 'Lan Nguyen' })).toBeVisible()
   })
 }
+
+test('exports every customer to CSV, ignoring the on-screen filter', async ({ page }) => {
+  const seen = []
+  let fail = false
+  const all = Array.from({ length: 101 }, (_, i) => ({ ...lan, customerId: i + 1, fullName: `Khách ${i + 1}` }))
+  all[0] = { ...all[0], memberCode: '1234E56789', fullName: '=1+1', phone: '+84912345678', contactConsent: true }
+  all[100] = { ...all[100], phone: null, lastClaimedAt: null }
+  await prepare(page, 'TENANT_OWNER', {
+    ['GET ' + base + '/customers']: route => {
+      const query = Object.fromEntries(new URL(route.request().url()).searchParams)
+      if (query.size !== '100') return listHandler()(route)
+      if (fail) return route.fulfill({ status: 400, json: { success: false, message: 'Export failed' } })
+      seen.push(query)
+      const start = Number(query.page) * 100
+      return ok(route, { content: all.slice(start, start + 100), page: Number(query.page), size: 100, totalElements: 101, totalPages: 2, summary: { members: 101, earned: 100, consented: 1 } })
+    },
+  })
+  await page.goto('/merchant/customers')
+  await expect(page.getByRole('button', { name: 'Package QR card' })).toBeVisible()
+  const button = page.getByRole('button', { name: 'Export CSV' })
+  const downloading = page.waitForEvent('download')
+  await button.click()
+  const download = await downloading
+  expect(download.suggestedFilename()).toMatch(/^customers-\d{4}-\d{2}-\d{2}\.csv$/)
+  const lines = (await readFile(await download.path(), 'utf8')).split('\r\n')
+  expect(seen).toEqual([{ earned: 'false', page: '0', size: '100' }, { earned: 'false', page: '1', size: '100' }])
+  expect(lines).toHaveLength(102)
+  expect(lines[0].startsWith('\uFEFF"Member code"')).toBe(true)
+  expect(lines[1]).toBe(`"'1234E56789","'=1+1","l***@x.test","(+84) 912345678","Yes","Gold","550","1","550000","2026-12-01 07:00:00","2026-12-01 07:00:00"`)
+  expect(lines[101]).toBe('"A1B2C3D4E5","Khách 101","l***@x.test","","No","Gold","550","1","550000","2026-12-01 07:00:00",""')
+  await expect(page.getByText('Exported 101 customers.')).toBeVisible()
+  await page.screenshot({ path: 'test-results/export-csv.png' })
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+
+  fail = true
+  await button.click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(button).toBeEnabled()
+})
 
 test('package QR card points at the shop sign-up page and supports custom text color, reset, and save', async ({ page }) => {
   await prepare(page, 'TENANT_OWNER', { ['GET ' + base + '/customers']: listHandler() })
