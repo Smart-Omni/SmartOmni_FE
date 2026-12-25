@@ -10,11 +10,11 @@ export const refundTotal = record => record?.refund_amount?.refund_total ?? reco
 export const FALLBACK_RETURN_STATUSES = ['RETURN_OR_REFUND_REQUEST_PENDING', 'AWAITING_BUYER_SHIP', 'BUYER_SHIPPED_ITEM', 'RETURN_OR_REFUND_REQUEST_SUCCESS', 'RETURN_OR_REFUND_REQUEST_COMPLETE', 'REFUND_OR_RETURN_REQUEST_REJECT', 'REJECT_RECEIVE_PACKAGE', 'RETURN_OR_REFUND_REQUEST_CANCEL']
 
 const STATUS_META = {
-  RETURN_OR_REFUND_REQUEST_PENDING: { labelKey: 'returns.tiktok.status.RETURN_OR_REFUND_REQUEST_PENDING', cls: 'statusAction', stage: 'need_action', canDecide: true },
+  RETURN_OR_REFUND_REQUEST_PENDING: { labelKey: 'returns.tiktok.status.RETURN_OR_REFUND_REQUEST_PENDING', cls: 'statusAction', stage: 'need_action' },
   AWAITING_BUYER_RESPONSE: { labelKey: 'returns.tiktok.status.AWAITING_BUYER_RESPONSE', cls: 'statusAction', stage: 'need_action' },
   AWAITING_BUYER_SHIP: { labelKey: 'returns.tiktok.status.AWAITING_BUYER_SHIP', cls: 'statusTransit', stage: 'in_return_transit', awaitingShipment: true },
-  // TikTok sends no delivery signal: the seller decides once the parcel is in hand.
-  BUYER_SHIPPED_ITEM: { labelKey: 'returns.tiktok.status.BUYER_SHIPPED_ITEM', cls: 'statusTransit', stage: 'in_return_transit', shipped: true, canDecide: true },
+  // TikTok sends no delivery signal: the seller decides on TikTok once the parcel is in hand.
+  BUYER_SHIPPED_ITEM: { labelKey: 'returns.tiktok.status.BUYER_SHIPPED_ITEM', cls: 'statusTransit', stage: 'in_return_transit', shipped: true },
   RETURN_OR_REFUND_REQUEST_SUCCESS: { labelKey: 'returns.tiktok.status.RETURN_OR_REFUND_REQUEST_SUCCESS', cls: 'statusSuccess', stage: 'completed' },
   RETURN_OR_REFUND_REQUEST_COMPLETE: { labelKey: 'returns.tiktok.status.RETURN_OR_REFUND_REQUEST_COMPLETE', cls: 'statusSuccess', stage: 'completed' },
   REFUND_OR_RETURN_REQUEST_REJECT: { labelKey: 'returns.tiktok.status.REFUND_OR_RETURN_REQUEST_REJECT', cls: 'statusClosed', stage: 'completed' },

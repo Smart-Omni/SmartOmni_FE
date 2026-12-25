@@ -2759,7 +2759,7 @@
     "nav": {
       "groups": {
         "channels": "판매 채널",
-        "catalogStock": "상품 및 재고",
+        "catalogStock": "상품",
         "orders": "주문",
         "finance": "재무",
         "loyalty": "고객 혜택",
@@ -3106,15 +3106,15 @@
     },
     "kpi": {
       "needAction": "작업 필요",
-      "needActionHintShopee": "환불 또는 분쟁을 받아들이십시오",
-      "needActionHintTiktok": "요청을 승인하거나 거부하십시오.",
+      "needActionHintShopee": "Shopee에서 요청을 처리하세요",
+      "needActionHintTiktok": "TikTok Shop에서 요청을 처리하세요",
       "disputeDue": "분쟁 (2 일 이내)",
       "disputeDueHint": "2 일 후에 가까운 분쟁",
       "awaitingBuyerShipment": "구매자 반송 대기",
       "awaitingBuyerShipmentHint": "아직 발송되지 않은, 소포",
       "returningToShop": "가게에 돌아가기",
       "returningToShopHintShopee": "캐리어에서 반품 소포를 추적",
-      "returningToShopHintTiktok": "소포가 도착하면 확인",
+      "returningToShopHintTiktok": "TikTok Shop에서 수령을 확인하세요",
       "awaitingInspection": "검수 대기",
       "awaitingInspectionHint": "창고는 여전히 보류를 확인합니다.",
       "inDisputeShopee": "분쟁에서 (3–5 일)",
@@ -3137,6 +3137,7 @@
       "dialogTitle": "반환 검사 {id}",
       "dialogDescriptionRecordOnly": "창고가 받은 것을 확인합니다. 결과가 기록됩니다. TikTok 반환은 환불을보고 할 때 재주됩니다.",
       "dialogDescriptionRestock": "창고가 받은 것을 확인하십시오. 일치하는 결과가 기록 된 SKU를 재 매각합니다.",
+      "marketplaceNote": "검수 결과는 SmartOmni에만 저장됩니다. 승인, 거부 또는 이의 제기는 Shopee/TikTok Shop에서 진행하세요.",
       "restocked": "관련 상품",
       "itemsTableLabel": "창고 반품 항목",
       "itemsHeadings": {
@@ -3314,7 +3315,7 @@
       },
       "detail": {
         "title": "반환 {id}",
-        "description": "TikTok에서 승인하거나 거부하기 전에 구매자 요청을 검토하십시오.",
+        "description": "조회 전용입니다. 승인 또는 거부는 TikTok Shop에서 진행하세요.",
         "orderSummary": "{orderId} · {status} · {type}",
         "refundAndTracking": "환불: {amount} · 반품 추적 : {tracking}",
         "itemsTableLabel": "관련 상품",

@@ -189,7 +189,7 @@ for (const width of [375, 1440]) {
     }, 'TENANT_ADMIN', true)
     await login(page)
     for (const [group, label, heading] of [
-      ['Catalog & stock', 'Products', 'Products & Channel Mapping'],
+      ['Products', 'Products', 'Products & Channel Mapping'],
       ['Insights', 'AI insights PRO', 'Demand forecasts & product recommendations'],
       ['Orders', 'Order lookup', 'Look up a marketplace order'],
     ]) {

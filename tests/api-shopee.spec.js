@@ -137,9 +137,11 @@ test('submits a warehouse inspection by internal return ID and refreshes its res
   })
   await login(page)
   await openWorkspacePage(page, 'Orders', 'Returns & refunds')
-  await page.getByRole('row', { name: /RET1/ }).getByRole('button', { name: 'Inspect' }).click()
+  await page.getByLabel('Shopee return requests', { exact: true }).getByRole('button', { name: /RET1/ }).click()
+  await page.getByRole('region', { name: 'RET1', exact: true }).getByRole('button', { name: 'Inspect' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('cell', { name: 'Test item' })).toBeVisible()
+  await expect(dialog).toContainText('Please approve, reject or dispute on Shopee/TikTok Shop.')
   await dialog.getByLabel('Inspection result').selectOption('MATCHED')
   await dialog.getByLabel('Video evidence URL (optional)').fill('https://example.test/video')
   await dialog.getByRole('button', { name: 'Confirm and restock' }).click()
@@ -230,7 +232,7 @@ test('import consumes nested counters, per-item errors and plan limits', async (
     return false
   })
   await login(page)
-  await openWorkspacePage(page, 'Catalog & stock', 'Product imports log')
+  await openWorkspacePage(page, 'Products', 'Product imports log')
   await page.getByRole('button', { name: 'Synchronize', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Import Shopee products', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Import #105' })).toBeVisible()
@@ -286,26 +288,6 @@ test('shipping uses pickup addresses/time slots, escrow is clamped, AWB is PDF',
   expect((await download).suggestedFilename()).toBe('AWB-SP1042.pdf')
 })
 
-test('returns dispute sends reason ID, contact email and proof URL array', async ({ page }) => {
-  let dispute
-  await setup(page, async (route, path) => {
-    if (path === base + '/returns/RET1/dispute-reasons') { await json(route, [{ disputeReasonId: 3, disputeName: 'EMPTY_PARCEL', disputeRequirement: 'Attach unboxing proof' }]); return true }
-    if (path.endsWith('/RET1/dispute')) { dispute = route.request().postDataJSON(); await json(route, { disputed: true }); return true }
-    return false
-  })
-  await login(page)
-  await openWorkspacePage(page, 'Orders', 'Returns & refunds')
-  await page.getByRole('button', { name: 'Review return' }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Dispute return', exact: true }).click()
-  await page.getByLabel('Shopee dispute reason').selectOption('3')
-  await page.getByLabel('Dispute explanation').fill('Returned empty box')
-  await page.getByLabel('Contact email').fill('owner@example.test')
-  await page.getByLabel('Proof image URLs').fill('https://example.test/proof.jpg')
-  await page.getByRole('button', { name: 'Submit dispute', exact: true }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  expect(dispute).toEqual({ disputeReasonId: 3, disputeTextReason: 'Returned empty box', email: 'owner@example.test', proofImages: ['https://example.test/proof.jpg'] })
-})
-
 test('failed login and duplicate-import conflict display backend errors', async ({ page }) => {
   let failLogin = true
   await setup(page, async (route, path) => {
@@ -320,7 +302,7 @@ test('failed login and duplicate-import conflict display backend errors', async 
   await expect(page.getByRole('status')).toContainText('Email hoặc mật khẩu không chính xác')
   failLogin = false
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await openWorkspacePage(page, 'Catalog & stock', 'Product imports log')
+  await openWorkspacePage(page, 'Products', 'Product imports log')
   await page.getByRole('button', { name: 'Synchronize', exact: true }).click()
   await page.getByRole('menuitem', { name: 'Import Shopee products', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('Import already running')

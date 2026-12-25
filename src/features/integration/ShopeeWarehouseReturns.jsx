@@ -44,6 +44,7 @@ export function InspectionDialog({ returnId, close, reload }) {
     <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog}`} showCloseButton={!action.busy}>
       <DialogTitle>{t('returns.inspection.dialogTitle', { id: detail?.external_return_id || returnId })}</DialogTitle>
       <DialogDescription>{recordOnly ? t('returns.inspection.dialogDescriptionRecordOnly') : t('returns.inspection.dialogDescriptionRestock')}</DialogDescription>
+      <p className={styles.note}>{t('returns.inspection.marketplaceNote')}</p>
       <ResourceState resource={resource} />
       {detail && <>
         <p>{detail.status} · {inspectionLabel(detail)}{detail.restocked && ` · ${t('returns.inspection.restocked')}`}</p>
