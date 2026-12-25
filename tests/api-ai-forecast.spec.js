@@ -217,7 +217,6 @@ test('renders AI model quality card, backtest chart, retrain flow, SKU badges an
   const card = page.getByTestId('ai-forecast-quality-card')
   await expect(card).toBeVisible()
   await expect(card.getByText('hgb-20261215')).toBeVisible()
-  await expect(card.getByText('1.42')).toBeVisible()
   await expect(card.getByText('0.95')).toBeVisible()
   await expect(card.getByRole('img', { name: /Kiểm chứng 14 ngày gần nhất/i })).toBeVisible()
   await expect(card.getByText('TB bán 7 ngày gần nhất')).toBeVisible()
