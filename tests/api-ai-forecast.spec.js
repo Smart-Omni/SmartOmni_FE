@@ -217,8 +217,8 @@ test('renders AI model quality card, backtest chart, retrain flow, SKU badges an
   const card = page.getByTestId('ai-forecast-quality-card')
   await expect(card).toBeVisible()
   await expect(card.getByText('hgb-20261215')).toBeVisible()
-  await expect(card.getByText('81,5%')).toBeVisible()
   await expect(card.getByText('1.42')).toBeVisible()
+  await expect(card.getByText('0.95')).toBeVisible()
   await expect(card.getByRole('img', { name: /Kiểm chứng 14 ngày gần nhất/i })).toBeVisible()
   await expect(card.getByText('TB bán 7 ngày gần nhất')).toBeVisible()
 
@@ -266,7 +266,7 @@ test('gracefully displays fallback card when no active ML model exists', async (
   await expect(card.getByText('Using deterministic velocity (Fallback)')).toBeVisible()
 })
 
-test('Super Admin AI Models table shows algorithm, baseline RMSE, MAE/WAPE and rollback reason', async ({ page }) => {
+test('Super Admin AI Models table shows algorithm, baseline RMSE, MAE and rollback reason', async ({ page }) => {
   await setAdminSession(page)
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname
@@ -314,9 +314,9 @@ test('Super Admin AI Models table shows algorithm, baseline RMSE, MAE/WAPE and r
 
   await page.goto('/admin/ai-models')
   await expect(page.getByRole('columnheader', { name: 'Baseline RMSE' })).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: 'MAE / WAPE' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'MAE', exact: true })).toBeVisible()
   await expect(page.getByText('HIST_GBDT_GLOBAL').first()).toBeVisible()
   await expect(page.getByText('2.1500').first()).toBeVisible()
-  await expect(page.getByText('0.95 / 18.5%')).toBeVisible()
+  await expect(page.getByText('0.95')).toBeVisible()
   await expect(page.getByText('WORSE_THAN_BASELINE')).toBeVisible()
 })
