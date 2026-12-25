@@ -12,7 +12,6 @@ import { KpiGrid, ReturnToolbar } from './ReturnHubParts'
 import { Pagination } from '@/shared/ui/pagination'
 import ReturnSplitView from './ReturnSplitView'
 import TiktokReturnDetail from './TiktokReturnDetail'
-import { ConfirmationDialog } from './ConfirmationDialog'
 import { InspectionDialog } from './ShopeeWarehouseReturns'
 import { inspectionLabel, loadTiktokWarehouseReturns, pendingInspection } from './warehouseReturns'
 import { FALLBACK_RETURN_STATUSES, normalizeTiktokReturn } from './tiktokReturnHub'
@@ -41,10 +40,8 @@ export default function TiktokReturns({ sourceSelect }) {
   const [focus, setFocus] = useState('')
   const [sortBy, setSortBy] = useState('NEWEST')
   const [query, setQuery] = useState('')
-  const [selected, setSelected] = useState(null)
-  const [approveTarget, setApproveTarget] = useState(null)
+  const [detailId, setDetailId] = useState(null)
   const [inspectId, setInspectId] = useState(null)
-  const [notice, setNotice] = useState(null)
   const pageToken = tokens[tokens.length - 1]
 
   const loader = useCallback(signal => tiktokApi.returns({ pageSize: PAGE_SIZE, status: status || undefined, orderId: orderId || undefined, pageToken: pageToken || undefined }, signal), [status, orderId, pageToken])
@@ -125,17 +122,6 @@ export default function TiktokReturns({ sourceSelect }) {
     showStage(value ? 'all' : 'need_action')
   }
 
-  async function approveReturn() {
-    const result = await tiktokApi.approveReturn(approveTarget.id)
-    if (result?.approved === false) throw new Error(t('returns.tiktok.requestNotAccepted'))
-    return result
-  }
-
-  function openDetail(id, intent = '') {
-    setNotice(null)
-    setSelected({ id, intent })
-  }
-
   const toggle = (nextStage, nextFocus) => () => focus === nextFocus ? showStage('all') : showStage(nextStage, nextFocus)
 
   return (
@@ -169,7 +155,6 @@ export default function TiktokReturns({ sourceSelect }) {
             <Button size="sm" variant="outline" onClick={() => searchOrder('')}>{t('returns.tiktok.clearOrderSearch')}</Button>
           </div>
         )}
-        <Feedback value={notice} />
         {warehouse.error && (
           <>
             <Feedback value={{ error: true, message: t('returns.common.warehouseLoadError', { error: warehouse.error }) }} />
@@ -203,12 +188,8 @@ export default function TiktokReturns({ sourceSelect }) {
             renderActions={ret => {
               const record = warehouseByReturn.get(ret.id)
               return <>
-                {ret.meta.canDecide && <>
-                  <Button onClick={() => { setNotice(null); setApproveTarget(ret) }}>{ret.meta.shipped ? t('returns.tiktok.confirmReceiptRefund') : ret.refundOnly ? t('returns.common.acceptRefund') : t('returns.tiktok.approveReturn')}</Button>
-                  <Button size="sm" variant="outline" onClick={() => openDetail(ret.id, 'reject')}>{t('returns.tiktok.rejectReturn')}</Button>
-                </>}
                 {record && <Button size="sm" variant="outline" onClick={() => setInspectId(record.id)}>{pendingInspection(record) ? t('returns.common.inspect') : t('returns.common.viewInspection')}</Button>}
-                <Button variant="outline" onClick={() => openDetail(ret.id)}>{t('returns.common.reviewReturn')}</Button>
+                <Button variant="outline" onClick={() => setDetailId(ret.id)}>{t('returns.common.reviewReturn')}</Button>
               </>
             }}
           />
@@ -258,33 +239,7 @@ export default function TiktokReturns({ sourceSelect }) {
 
       {inspectId !== null && <InspectionDialog key={inspectId} returnId={inspectId} close={() => setInspectId(null)} reload={reloadAll} />}
 
-      {approveTarget && (
-        <ConfirmationDialog
-          title={approveTarget.meta.shipped ? t('returns.tiktok.confirmReceiptRefund') : approveTarget.refundOnly ? t('returns.common.acceptRefund') : t('returns.tiktok.approveReturn')}
-          description={approveTarget.meta.shipped
-            ? t('returns.tiktok.confirmShippedDesc', { id: approveTarget.id, amount: money(approveTarget.refundAmount) })
-            : approveTarget.refundOnly
-              ? t('returns.tiktok.confirmRefundOnlyDesc', { id: approveTarget.id, amount: money(approveTarget.refundAmount) })
-              : t('returns.tiktok.confirmReturnDesc', { id: approveTarget.id, amount: money(approveTarget.refundAmount) })}
-          submit={approveReturn}
-          close={() => setApproveTarget(null)}
-          done={() => {
-            setNotice({ message: t('returns.tiktok.approvedNotice', { id: approveTarget.id }) })
-            setApproveTarget(null)
-            reloadAll()
-          }}
-        />
-      )}
-
-      {selected && (
-        <TiktokReturnDetail
-          key={selected.id}
-          returnId={selected.id}
-          initialIntent={selected.intent}
-          close={() => setSelected(null)}
-          done={message => { setNotice({ message }); setSelected(null); reloadAll() }}
-        />
-      )}
+      {detailId && <TiktokReturnDetail key={detailId} returnId={detailId} close={() => setDetailId(null)} />}
     </div>
   )
 }

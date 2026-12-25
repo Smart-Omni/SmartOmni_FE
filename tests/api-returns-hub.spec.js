@@ -34,6 +34,12 @@ async function open(page, handler) {
   await openWorkspacePage(page, 'Orders', 'Returns & refunds')
 }
 const requests = page => page.getByLabel('Shopee return requests', { exact: true })
+const openRow = async (page, id) => {
+  await requests(page).getByRole('listitem').filter({ hasText: id }).getByRole('button').click()
+  return page.getByRole('region', { name: id, exact: true })
+}
+const closeDrawer = page => page.getByRole('button', { name: 'Back to list' }).click()
+const DECISIONS = /accept refund|partial refund|dispute return|approve|reject/i
 const unmatched = page => page.getByLabel('Unmatched warehouse returns', { exact: true }).locator('table')
 
 test('joins warehouse records by return number and keeps unmatched pending inspections reachable', async ({ page }) => {
@@ -48,13 +54,19 @@ test('joins warehouse records by return number and keeps unmatched pending inspe
     }
     return false
   })
-  await expect(page.getByRole('region', { name: 'RET1', exact: true })).toContainText('Matched')
-  await expect(page.getByRole('region', { name: 'RET1', exact: true }).getByRole('button', { name: 'View inspection' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'RET3', exact: true }).getByRole('button', { name: /inspect/i })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'RET2', exact: true })).toHaveCount(0)
+  let detail = await openRow(page, 'RET1')
+  await expect(detail).toContainText('Matched')
+  await expect(detail.getByRole('button', { name: 'View inspection' })).toBeVisible()
+  await closeDrawer(page)
+  detail = await openRow(page, 'RET3')
+  await expect(detail.getByRole('button', { name: /inspect/i })).toHaveCount(0)
+  await closeDrawer(page)
+  await expect(requests(page)).not.toContainText('RET2')
   await page.getByRole('button', { name: /^Awaiting inspection/ }).click()
   await expect(requests(page).getByRole('listitem')).toHaveCount(1)
-  await expect(page.getByRole('region', { name: 'RET2', exact: true }).getByRole('button', { name: 'Inspect' })).toBeVisible()
+  detail = await openRow(page, 'RET2')
+  await expect(detail.getByRole('button', { name: 'Inspect' })).toBeVisible()
+  await closeDrawer(page)
   await expect(unmatched(page).locator('tbody tr')).toHaveCount(2)
   await expect(unmatched(page)).toContainText('OTHER')
   expect(warehousePages).toContain('1')
@@ -66,25 +78,30 @@ test('shows requests when warehouse records fail to load', async ({ page }) => {
     if (path === '/api/v1/returns') { await json(route, { message: 'Warehouse offline' }, 500); return true }
     return false
   })
-  await expect(page.getByRole('region', { name: 'RET1', exact: true })).toContainText('Unavailable')
+  await expect(await openRow(page, 'RET1')).toContainText('Unavailable')
+  await closeDrawer(page)
   await expect(page.getByText('Warehouse inspections could not be loaded', { exact: false })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Awaiting inspection/ }).locator('..').locator('strong')).toHaveText('—')
 })
 
-test('accepts a refund only after confirmation', async ({ page }) => {
-  let confirmed = 0
+test('Shopee returns are view only in the drawer and the detail dialog', async ({ page }) => {
   await open(page, async (route, path) => {
-    if (path === shopee + '/returns/enriched') { await json(route, { returnList: [shopeeReturn('RET1')], more: false, total: 1 }); return true }
+    if (path === shopee + '/returns/enriched') { await json(route, { returnList: [shopeeReturn('RET1'), { ...shopeeReturn('RET2', 'PROCESSING'), reverseDeliveredAt: 1761900000 }, { ...shopeeReturn('RET3', 'ACCEPTED'), needsLogistics: false }], more: false, total: 3 }); return true }
     if (path === '/api/v1/returns') { await json(route, { content: [], totalPages: 0 }); return true }
-    if (path === shopee + '/returns/RET1/confirm') { confirmed++; await json(route, { confirmed: true }); return true }
     return false
   })
-  await page.getByRole('button', { name: 'Accept refund' }).click()
-  expect(confirmed).toBe(0)
-  await page.getByRole('dialog').getByRole('button', { name: 'Confirm' }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByText('Refund accepted for Shopee return RET1.')).toBeVisible()
-  expect(confirmed).toBe(1)
+  await expect(page.getByText('Handle the request on Shopee')).toBeAttached()
+  for (const [id, status] of [['RET1', 'Awaiting seller'], ['RET2', 'Awaiting confirmation'], ['RET3', 'instant refund']]) {
+    const detail = await openRow(page, id)
+    await expect(detail).toContainText(status)
+    await expect(detail.getByRole('button', { name: DECISIONS })).toHaveCount(0)
+    await detail.getByRole('button', { name: 'Review return' }).click()
+    const dialog = page.getByRole('dialog', { name: `Return ${id}` })
+    await expect(dialog).toContainText('Processing history')
+    await expect(dialog.getByRole('button', { name: DECISIONS })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
 })
 
 test('filters by status and pages through Shopee returns', async ({ page }) => {
@@ -103,13 +120,12 @@ test('filters by status and pages through Shopee returns', async ({ page }) => {
   await expect(requests(page)).toContainText('RET51')
   await page.getByRole('combobox', { name: 'Return status', exact: true }).click()
   await page.getByRole('option', { name: 'CLOSED', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'RET1', exact: true })).toBeVisible()
+  await expect(requests(page)).toContainText('RET1')
   await expect(page.getByRole('combobox', { name: 'Return stages' })).toContainText('All requests')
   expect(queries.at(-1)).toEqual({ pageNo: '1', status: 'CLOSED' })
 })
 
-
-test('matches the order workspace layout and opens return details on mobile', async ({ page }) => {
+test('opens return details in a drawer on desktop and mobile', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
   await open(page, async (route, path) => {
     if (path === shopee + '/returns/enriched') { await json(route, { returnList: [shopeeReturn('RET1'), shopeeReturn('RET2')], more: false, total: 2 }); return true }
@@ -117,28 +133,19 @@ test('matches the order workspace layout and opens return details on mobile', as
     return false
   })
   await expect(page.getByRole('heading', { name: 'Returns & refunds', exact: true })).toBeVisible()
-  const list = requests(page)
-  const detail = page.getByRole('region', { name: 'RET1', exact: true })
-  await expect(list.getByRole('listitem')).toHaveCount(2)
-  const listBox = await list.boundingBox()
-  await expect(detail).toBeVisible()
-  const detailBox = await detail.boundingBox()
-  expect(detailBox.x).toBeGreaterThan(listBox.x + listBox.width - 1)
-  await page.screenshot({ path: 'artifacts/returns-desktop.png' })
-  await page.setViewportSize({ width: 375, height: 812 })
-  await expect(detail).toBeHidden()
-  await list.getByRole('button', { name: /RET1/ }).click()
-  await expect(detail).toBeVisible()
-  await expect(list).toBeHidden()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-  await page.screenshot({ path: 'artifacts/returns-mobile.png', fullPage: true })
-  await page.getByRole('button', { name: 'Back to list' }).click()
-  await expect(list).toBeVisible()
-  await expect(detail).toBeHidden()
+  await expect(requests(page).getByRole('listitem')).toHaveCount(2)
+  for (const size of [{ width: 1440, height: 1000 }, { width: 375, height: 812 }]) {
+    await page.setViewportSize(size)
+    const detail = await openRow(page, 'RET1')
+    await expect(detail).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({ path: `artifacts/returns-${size.width}.png` })
+    await closeDrawer(page)
+    await expect(detail).toBeHidden()
+  }
 })
 
-
-test('TikTok uses the same controls and keeps channel-specific return actions', async ({ page }) => {
+test('TikTok uses the same controls and is view only', async ({ page }) => {
   await open(page, async (route, path) => {
     if (path === shopee + '/returns/enriched') { await json(route, { returnList: [], more: false }); return true }
     if (path === '/api/v1/returns') { await json(route, { content: [], totalPages: 0 }); return true }
@@ -148,12 +155,15 @@ test('TikTok uses the same controls and keeps channel-specific return actions', 
   })
   await page.getByRole('combobox', { name: 'Return source', exact: true }).click()
   await page.getByRole('option', { name: 'TikTok Shop', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'TKRET1', exact: true })).toBeVisible()
+  const list = page.getByLabel('TikTok return requests', { exact: true })
+  await expect(list).toContainText('TKRET1')
   await expect(page.getByRole('combobox', { name: 'Return stages', exact: true })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Approve return', exact: true })).toBeVisible()
   await page.getByRole('searchbox', { name: 'Quick search', exact: true }).fill('missing')
   await expect(page.getByText('No returns match your filters.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Clear search', exact: true }).click()
-  await expect(page.getByRole('region', { name: 'TKRET1', exact: true })).toBeVisible()
+  await list.getByRole('listitem').getByRole('button').click()
+  const detail = page.getByRole('region', { name: 'TKRET1', exact: true })
+  await expect(detail.getByRole('button', { name: 'Review return' })).toBeVisible()
+  await expect(detail.getByRole('button', { name: DECISIONS })).toHaveCount(0)
   await page.screenshot({ path: 'artifacts/returns-tiktok.png' })
 })

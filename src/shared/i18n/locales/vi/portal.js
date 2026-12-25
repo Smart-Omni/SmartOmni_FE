@@ -2,7 +2,7 @@ export default {
   nav: {
     groups: {
       channels: 'Kênh bán hàng',
-      catalogStock: 'Sản phẩm & kho',
+      catalogStock: 'Sản phẩm',
       orders: 'Đơn hàng',
       finance: 'Tài chính',
       loyalty: 'Khách hàng thân thiết',
