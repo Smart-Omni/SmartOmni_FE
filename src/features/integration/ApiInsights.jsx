@@ -1197,16 +1197,6 @@ export default function ApiInsights() {
                   )}
                   <div className={styles.fcMetrics}>
                     <div className={styles.fcMetric}>
-                      <span>{t('insights.forecast.rmseLabel')}</span>
-                      <strong>{forecastSummary.rmse != null ? Number(forecastSummary.rmse).toFixed(2) : '—'}</strong>
-                      <small>
-                        Baseline {forecastSummary.baselineRmse != null ? Number(forecastSummary.baselineRmse).toFixed(2) : '—'}
-                        {forecastSummary.rmseImprovementPct != null && Number(forecastSummary.rmseImprovementPct) > 0
-                          ? ` · ${t('insights.forecast.improvementBetter', { pct: decimal(forecastSummary.rmseImprovementPct) })}`
-                          : ''}
-                      </small>
-                    </div>
-                    <div className={styles.fcMetric}>
                       <span>{t('insights.forecast.maeLabel')}</span>
                       <strong>{forecastSummary.mae != null ? Number(forecastSummary.mae).toFixed(2) : '—'}</strong>
                       <small>{t('insights.forecast.maeUnit')}</small>
