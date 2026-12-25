@@ -589,13 +589,6 @@ export default function ApiSalesCalendar() {
             </details>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
               <Link
-                aria-label={t('insights.calendar.simulateCta')}
-                to={`/merchant/forecasts?tab=simulator&eventKey=${encodeURIComponent(selectedEvent.eventKey)}`}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 11px', borderRadius: 999, background: 'var(--color-foreground)', color: '#fff', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}
-              >
-                {pick('Mô phỏng', 'Simulate')} <ArrowUpRight size={14} />
-              </Link>
-              <Link
                 aria-label={t('insights.calendar.askAiCta')}
                 to={`/merchant/forecasts?askAi=${encodeURIComponent(buildAskAiEventPrompt(selectedEvent))}`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '7px 11px', borderRadius: 999, border: '1px solid var(--color-border)', background: '#fff', color: 'var(--color-foreground)', fontSize: 12, fontWeight: 600, textDecoration: 'none' }}

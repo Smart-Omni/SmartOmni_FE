@@ -237,7 +237,7 @@ export default function ApiInsights() {
   const [searchParams, setSearchParams] = useSearchParams()
   const initialTab = searchParams.get('tab')
   const [activeTab, setActiveTab] = useState(
-    ['inventory', 'margin', 'simulator'].includes(initialTab) ? initialTab : 'inventory'
+    ['inventory', 'margin'].includes(initialTab) ? initialTab : 'inventory'
   )
 
   const [snapshot, setSnapshot] = useState(null)
@@ -607,16 +607,6 @@ export default function ApiInsights() {
       executeWhatIf({ upliftPct: Math.round(Number(uplift)), campaignDays: days, platform: plat, discountPercent: Number(disc || 0) })
     }
   }, [calendarEvents, whatIfDiscount, executeWhatIf])
-
-  // Apply deep-linked ?eventKey=... from Sales Calendar once events load
-  useEffect(() => {
-    const paramEventKey = searchParams.get('eventKey')
-    if (paramEventKey && calendarEvents.length > 0 && !autoAppliedEventRef.current && !proRequired) {
-      autoAppliedEventRef.current = true
-      setActiveTab('simulator')
-      applyCalendarEventToSimulator(paramEventKey, true)
-    }
-  }, [searchParams, calendarEvents, proRequired, applyCalendarEventToSimulator])
 
   async function generateSnapshot() {
     setGenerating(true)
@@ -1082,23 +1072,11 @@ export default function ApiInsights() {
             </span>
           )}
         </button>
-        <button
-          type="button"
-          role="tab"
-          data-liquid-glass-tab=""
-          data-gradient-rim={activeTab === 'simulator' ? '' : undefined}
-          aria-selected={activeTab === 'simulator'}
-          className={`${styles.advTab} ${activeTab === 'simulator' ? styles.advTabActive : ''}`}
-          onClick={() => switchTab('simulator')}
-        >
-          <SlidersHorizontal size={16} /> {t('insights.advisor.tabSimulator')}
-        </button>
       </nav>
       <div className={styles.advMobileTabs}>
         <WorkspaceFilter label={t('insights.advisor.tabsAria')} value={activeTab} onChange={switchTab} options={[
           { value: 'inventory', label: t('insights.advisor.tabInventory') },
           { value: 'margin', label: t('insights.advisor.tabMargin') },
-          { value: 'simulator', label: t('insights.advisor.tabSimulator') },
         ]} />
       </div>
 
@@ -1617,186 +1595,6 @@ export default function ApiInsights() {
             onPageChange={setMarginPage}
             onPageSizeChange={setMarginPageSize}
           />
-        </section>
-      )}
-
-      {/* ==================== TAB 3: CAMPAIGN SIMULATOR (WHAT-IF) ==================== */}
-      {activeTab === 'simulator' && (
-        <section className={`${styles.advCard} ${styles.advSimulatorCard}`}>
-          <div className={styles.advCardHead}>
-            <div>
-              <h3>{pick('Giả lập chiến dịch', 'Campaign simulator')}</h3>
-              <details className={styles.advisorInventoryGuide}>
-                <summary>{pick('Hướng dẫn', 'Guide')}</summary>
-                <p>{pick('Chọn sự kiện hoặc nhập kịch bản để ước tính tồn kho và lợi nhuận trước ngày sale. Khi chọn sự kiện, mức tăng nhu cầu được điền theo dự báo từ lịch sử đơn hàng.', 'Choose an event or enter a scenario to estimate inventory and profit before a sale. Selecting an event fills demand growth from order-history forecasts.')}</p>
-              </details>
-            </div>
-          </div>
-
-          <form
-            onSubmit={e => { e.preventDefault(); executeWhatIf() }}
-            className={styles.advScenarioForm}
-          >
-            <div className={styles.advScenarioSelects}>
-              <div className={styles.advScenarioField}>
-                <span>{translateLabel('advisorText.text4f365c6298')}</span>
-                <WorkspaceFilter label={translateLabel('advisorText.text4f365c6298')} value={selectedEventKey || '__CUSTOM__'}
-                  onChange={value => applyCalendarEventToSimulator(value === '__CUSTOM__' ? '' : value, false)}
-                  options={[
-                    { value: '__CUSTOM__', label: translateLabel('advisorText.text30d9714055') },
-                    ...calendarEvents.map(ev => ({ value: ev.eventKey, label: `${ev.name} (${platformLabel(ev.platform)} · +${decimal(ev.effectiveUpliftPct ?? ev.prediction?.predictedUpliftPct)}%)` })),
-                  ]} />
-              </div>
-              <div className={styles.advScenarioField}>
-                <span>{translateLabel('advisorText.textb6f96ec204')}</span>
-                <WorkspaceFilter label={translateLabel('advisorText.textb6f96ec204')} value={whatIfPlatform} onChange={setWhatIfPlatform}
-                  options={[
-                    { value: 'BOTH', label: translateLabel('advisorText.textde956a1e2b'), icon: <><MarketplaceLogo marketplace="shopee" size={16} decorative /><MarketplaceLogo marketplace="tiktok" size={16} decorative /></> },
-                    { value: 'SHOPEE', label: 'Shopee', icon: <MarketplaceLogo marketplace="shopee" size={16} decorative /> },
-                    { value: 'TIKTOK_SHOP', label: 'TikTok Shop', icon: <MarketplaceLogo marketplace="tiktok" size={16} decorative /> },
-                  ]} />
-              </div>
-              <div className={styles.advScenarioField}>
-                <span>{translateLabel('advisorText.text170c983398')}</span>
-                <WorkspaceFilter label={translateLabel('advisorText.text170c983398')} value={whatIfSkuId || '__TOP__'}
-                  onChange={value => setWhatIfSkuId(value === '__TOP__' ? '' : value)}
-                  options={[
-                    { value: '__TOP__', label: translateLabel('advisorText.text481eb16c9a') },
-                    ...products.map(product => ({ value: String(product.skuId), label: `${product.skuCode} · ${product.name}` })),
-                  ]} />
-              </div>
-            </div>
-
-            <div className={styles.advScenarioNumbers}>
-              <label className={styles.advScenarioField}>{' '}{translateLabel('advisorText.text59a7596aeb')}{' '}<input
-                  type="number"
-                  min={0}
-                  max={500}
-                  step={5}
-                  value={whatIfUplift}
-                  onChange={e => setWhatIfUplift(e.target.value)}
-                />
-              </label>
-              <label className={styles.advScenarioField}>{' '}{translateLabel('advisorText.text861517506a')}{' '}<input
-                  type="number"
-                  min={1}
-                  max={30}
-                  value={whatIfDays}
-                  onChange={e => setWhatIfDays(e.target.value)}
-                />
-              </label>
-              <label className={styles.advScenarioField}>{' '}{translateLabel('advisorText.text58daf07d0f')}{' '}<input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={whatIfDiscount}
-                  onChange={e => setWhatIfDiscount(e.target.value)}
-                />
-              </label>
-            </div>
-            <div className={styles.advScenarioActions}>
-              <button type="submit" className={styles.advisorGenerateButton} disabled={whatIfLoading}>
-                <Sparkles size={15} /> {whatIfLoading ? translateLabel('advisorText.text9545b8724f') : translateLabel('advisorText.text7a74ee1cb2')}
-              </button>
-              <button
-                type="button"
-                className={styles.advisorSecondaryBtn}
-                onClick={() => openChat(
-                  translateLabel('advisorText.text1528ee18c0', { v0: selectedCalEvent ? `"${selectedCalEvent.name}"` : 'tùy chỉnh', v1: platformLabel(whatIfPlatform), v2: whatIfDays, v3: whatIfUplift, v4: whatIfDiscount })
-                )}
-              >
-                <MessageCircle size={14} />{' '}{translateLabel('advisorText.text91dd521cc1')}{' '}</button>
-            </div>
-
-            {selectedCalEvent?.prediction && (
-              <p style={{ margin: 0, fontSize: 12, color: 'var(--color-muted-foreground)' }}>{' '}{translateLabel('advisorText.texte3c53a11c4')}{' '}<strong>{selectedCalEvent.name}</strong>: +{decimal(selectedCalEvent.effectiveUpliftPct ?? selectedCalEvent.prediction.predictedUpliftPct)}%
-                {selectedCalEvent.prediction.sampleEventCount > 0 ? translateLabel('advisorText.text7be5eff432', { v0: selectedCalEvent.prediction.sampleEventCount }) : ''}.
-              </p>
-            )}
-          </form>
-
-          {whatIfError && <p className={styles.advisorLookupError} role="alert">{whatIfError}</p>}
-
-          {whatIfResult && (
-            <div style={{ display: 'grid', gap: 14 }}>
-              <div className={styles.advKpiGrid}>
-                <article className={`${styles.advKpiCard} ${whatIfResult.stockoutRiskCount > 0 ? styles.advKpiWarn : ''}`}>
-                  <span>{translateLabel('advisorText.text088e6918c1')}</span>
-                  <strong className={styles.advisorMetric} data-tone={whatIfResult.stockoutRiskCount > 0 ? 'error' : 'success'}>{number(whatIfResult.stockoutRiskCount)} SKU</strong>
-                  <small>{platformLabel(whatIfResult.platform)} · {whatIfResult.campaignDays}{' '}{translateLabel('advisorText.text6a5106c352')}{decimal(whatIfResult.upliftPct)}%</small>
-                </article>
-                <article className={styles.advKpiCard}>
-                  <span>{translateLabel('advisorText.text537e2d8aad')}</span>
-                  <strong className={styles.advisorMetric} data-tone="today">+{number(whatIfResult.totalExtraReorderUnits)} sp</strong>
-                  <small>{whatIfResult.estimatedExtraCapital > 0 ? translateLabel('advisorText.text2497591e8f', { v0: currency(whatIfResult.estimatedExtraCapital) }) : translateLabel('advisorText.text245b33f947')}</small>
-                </article>
-                <article className={styles.advKpiCard}>
-                  <span>{translateLabel('advisorText.textc1bafa96b7')}</span>
-                  <strong className={styles.advisorMetric} data-tone="processing">{decimal(whatIfResult.shopeeFeeRatePct)}%</strong>
-                  <small>{translateLabel('advisorText.text1e61a2ebf1')}{decimal(whatIfResult.discountPercent)}%</small>
-                </article>
-                <article className={styles.advKpiCard}>
-                  <span>{translateLabel('advisorText.text7cff9fcd2d')}</span>
-                  <strong className={styles.advisorMetric} data-tone="processing">{decimal(whatIfResult.tiktokFeeRatePct)}%</strong>
-                  <small>{translateLabel('advisorText.text6697906152')}</small>
-                </article>
-              </div>
-
-              <div className={styles.advTableWrap}>
-                <table className={styles.advTable}>
-                  <thead>
-                    <tr>
-                      <th>{translateLabel('advisorText.text6b82bd6916')}</th>
-                      <th className={styles.advNum}>{translateLabel('advisorText.text6e12c8c985')}</th>
-                      <th className={styles.advNum}>{translateLabel('advisorText.text2da97e9d22')}</th>
-                      <th className={styles.advNum}>{translateLabel('advisorText.textdc17dde4a2')}</th>
-                      <th className={styles.advNum}>{translateLabel('advisorText.textf53e5f11ee')}</th>
-                      <th>{translateLabel('advisorText.texte03c1401e3')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {paginatedWhatIfItems.map(item => (
-                      <tr key={item.skuId}>
-                        <td>
-                          <div className={styles.advSkuCell}>
-                            <strong>{item.name}</strong>
-                            <span>{item.skuCode}{' '}{translateLabel('advisorText.text60c1f47509')}{' '}{number(item.available)} sp ({decimal(item.baselineVelocity)} → {decimal(item.simulatedCampaignVelocity)}{' '}{translateLabel('advisorText.text86da403c9e')}</span>
-                          </div>
-                        </td>
-                        <td className={styles.advNum}><strong>{number(item.projectedCampaignUnits)}</strong> sp</td>
-                        <td className={styles.advNum}>
-                          {decimal(item.baselineCoverDays)} → <strong>{decimal(item.simulatedCoverDays)}{' '}{translateLabel('advisorText.text8ccdd04078')}</strong>
-                          {item.projectedStockoutDate && (
-                            <div className={styles.advChannelSub}>{translateLabel('advisorText.textc17fd077de')}{' '}{new Date(`${item.projectedStockoutDate}T00:00:00`).toLocaleDateString('vi-VN')}</div>
-                          )}
-                        </td>
-                        <td className={styles.advNum}><strong>+{number(item.extraReorderUnits)} sp</strong></td>
-                        <td className={styles.advNum}>
-                          <strong>{currency(item.estimatedCampaignRevenue)}</strong>
-                          <div className={styles.advChannelSub} style={{ color: item.estimatedCampaignNetProfit != null && Number(item.estimatedCampaignNetProfit) < 0 ? '#b91c1c' : '#166534' }}>
-                            {item.estimatedCampaignNetProfit != null ? translateLabel('advisorText.text6f34cde4f6', { v0: currency(item.estimatedCampaignNetProfit) }) : translateLabel('advisorText.text8bdb4d2543')}
-                          </div>
-                        </td>
-                        <td>
-                          <StatusBadge tone={item.willStockoutDuringCampaign ? 'error' : 'success'}>
-                            {item.willStockoutDuringCampaign ? translateLabel('advisorText.text8f42300461') : translateLabel('advisorText.text79bdff172a')}
-                          </StatusBadge>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <TablePagination
-                totalItems={whatIfItems.length}
-                page={whatIfPage}
-                pageSize={whatIfPageSize}
-                onPageChange={setWhatIfPage}
-                onPageSizeChange={setWhatIfPageSize}
-              />
-            </div>
-          )}
         </section>
       )}
 
