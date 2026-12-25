@@ -2,7 +2,7 @@ export default {
   nav: {
     groups: {
       channels: 'Channels',
-      catalogStock: 'Catalog & stock',
+      catalogStock: 'Products',
       orders: 'Orders',
       finance: 'Finance',
       loyalty: 'Loyalty',

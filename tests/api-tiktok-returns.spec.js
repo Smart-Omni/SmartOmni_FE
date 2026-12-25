@@ -34,10 +34,19 @@ async function openTiktokReturns(page) {
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page).toHaveURL(/\/merchant\/shops$/)
   await openWorkspacePage(page, 'Orders', 'Returns & refunds')
-  await expect(page.getByRole('cell', { name: /RET1/ })).toBeVisible()
-  await page.getByLabel('Return source').selectOption('tiktok')
+  await choose(page, 'Return source', 'TikTok Shop')
   await expect(page).toHaveURL(/source=tiktok/)
 }
+async function choose(page, filter, option) {
+  await page.getByRole('combobox', { name: filter, exact: true }).click()
+  await page.getByRole('option', { name: option }).click()
+}
+const list = page => page.getByLabel('TikTok return requests', { exact: true })
+async function openRow(page, id) {
+  await list(page).getByRole('listitem').filter({ hasText: id }).getByRole('button').click()
+  return page.getByRole('region', { name: id, exact: true })
+}
+const DECISIONS = /approve|reject|accept refund|confirm receipt/i
 
 test('lists TikTok returns with status/order filters and token paging', async ({ page }) => {
   const requests = []
@@ -50,89 +59,44 @@ test('lists TikTok returns with status/order filters and token paging', async ({
     return true
   })
   await openTiktokReturns(page)
-  await expect(page.getByRole('cell', { name: /R1/ }).first()).toBeVisible()
-  await expect(page.getByText('Wrong item').first()).toBeVisible()
+  await expect(list(page)).toContainText('R1')
+  await expect(await openRow(page, 'R1')).toContainText('Wrong item')
+  await page.getByRole('button', { name: 'Back to list' }).click()
   await page.getByRole('button', { name: 'Next page' }).click()
-  await expect(page.getByRole('cell', { name: /SOME_NEW_STATUS/ })).toBeVisible()
+  await expect(list(page)).toContainText('SOME_NEW_STATUS')
   await page.getByRole('button', { name: 'Previous page' }).click()
-  await page.getByLabel('Return status').selectOption('AWAITING_BUYER_SHIP')
+  await choose(page, 'Return status', 'AWAITING_BUYER_SHIP')
   await page.getByLabel('Quick search').fill(' O-FAR ')
   await page.getByRole('button', { name: 'Search all pages for order ID O-FAR' }).click()
   await expect.poll(() => requests.at(-1)).toEqual({ status: 'AWAITING_BUYER_SHIP', orderId: 'O-FAR', pageToken: null })
   expect(requests.map(item => item.pageToken)).toContain('cursor-2')
 })
 
-test('approve return confirms first, then reloads the list', async ({ page }) => {
-  let approved = 0
-  let lists = 0
+test('TikTok returns are view only for every status that waits on the seller', async ({ page }) => {
+  const returns = [tiktokReturn('R1'), tiktokReturn('R2', 'BUYER_SHIPPED_ITEM'), { ...tiktokReturn('R3'), return_type: 'REFUND' }]
   await setup(page, async (route, path) => {
-    if (path === base) { lists++; await json(route, { returns: [tiktokReturn('R1')] }); return true }
-    if (path === base + '/R1') { await json(route, { ...tiktokReturn('R1'), return_line_items: [{ return_item_id: 'I1', seller_sku: 'AT-RED-M', quantity: 1, refund_amount: { currency: 'VND', refund_total: '150000' } }] }); return true }
-    if (path === base + '/R1/records') { await json(route, [{ create_time: 1761800000, role: 'BUYER', event: 'REQUEST', description: 'Buyer asked', note: '', reason_text: 'Wrong item' }]); return true }
-    if (path === base + '/R1/approve') { approved++; await json(route, { returnId: 'R1', approved: true }); return true }
+    if (path === base) { await json(route, { returns }); return true }
+    const item = returns.find(entry => path === `${base}/${entry.return_id}`)
+    if (item) { await json(route, { ...item, return_line_items: [{ return_item_id: 'I1', seller_sku: 'AT-RED-M', quantity: 1, refund_amount: { currency: 'VND', refund_total: '150000' } }] }); return true }
+    if (path.endsWith('/records')) { await json(route, [{ create_time: 1761800000, role: 'BUYER', event: 'REQUEST', description: 'Buyer asked', note: '', reason_text: 'Wrong item' }]); return true }
     return false
   })
   await openTiktokReturns(page)
-  await page.getByRole('button', { name: 'Review return' }).click()
-  await expect(page.getByRole('dialog').getByText('AT-RED-M')).toBeVisible()
-  await expect(page.getByRole('dialog').getByRole('row', { name: /AT-RED-M/ })).toContainText('150,000')
-  await expect(page.getByRole('dialog').getByText('Processing history')).toBeVisible()
-  await expect(page.getByRole('dialog').getByRole('cell', { name: 'BUYER', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Approve return' }).click()
-  expect(approved).toBe(0)
-  await page.getByRole('button', { name: 'Confirm approval' }).click()
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByText('Return approved.')).toBeVisible()
-  expect(approved).toBe(1)
-  await expect.poll(() => lists).toBe(2)
-})
-
-for (const [reason, expected] of [['ITEM_USED_OR_DAMAGED', { rejectReason: 'ITEM_USED_OR_DAMAGED' }], ['', null]]) {
-  test(`reject return ${expected ? 'sends the reason' : 'sends no body when the reason is blank'}`, async ({ page }) => {
-    let body = 'not called'
-    await setup(page, async (route, path) => {
-      if (path === base) { await json(route, { returns: [tiktokReturn('R1')] }); return true }
-      if (path === base + '/R1') { await json(route, tiktokReturn('R1')); return true }
-      if (path === '/api/v1/tiktok/aftersale/reject-reasons') {
-        expect(new URL(route.request().url()).searchParams.get('returnOrCancelId')).toBe('R1')
-        await json(route, [{ name: 'ITEM_USED_OR_DAMAGED', text: 'Item was used or damaged' }])
-        return true
-      }
-      if (path === base + '/R1/reject') { body = route.request().postData() ? route.request().postDataJSON() : null; await json(route, { returnId: 'R1', rejected: true }); return true }
-      return false
-    })
-    await openTiktokReturns(page)
-    await page.getByRole('button', { name: 'Review return' }).click()
-    await page.getByRole('button', { name: 'Reject return' }).click()
-    await expect(page.getByRole('option', { name: 'Item was used or damaged' })).toBeAttached()
-    await page.getByLabel('Reject reason (optional)').selectOption(reason)
-    await page.getByRole('button', { name: 'Confirm rejection' }).click()
-    await expect(page.getByText('Return rejected.')).toBeVisible()
-    expect(body).toEqual(expected)
-  })
-}
-
-test('decisions are hidden outside the pending status and refusals keep the dialog open', async ({ page }) => {
-  await setup(page, async (route, path) => {
-    if (path === base) { await json(route, { returns: [tiktokReturn('R1'), tiktokReturn('R2', 'AWAITING_BUYER_SHIP')] }); return true }
-    if (path === base + '/R1') { await json(route, tiktokReturn('R1')); return true }
-    if (path === base + '/R2') { await json(route, tiktokReturn('R2', 'AWAITING_BUYER_SHIP')); return true }
-    if (path === base + '/R1/records') { await json(route, [{ create_time: 1761800000, role: 'BUYER', event: 'REQUEST', description: 'Buyer asked', note: '', reason_text: 'Wrong item' }]); return true }
-    if (path === base + '/R1/approve') { await json(route, { returnId: 'R1', approved: false }); return true }
-    return false
-  })
-  await openTiktokReturns(page)
-  await page.getByRole('tab', { name: /All requests/ }).click()
-  await page.getByRole('button', { name: 'Review return' }).nth(1).click()
-  await expect(page.getByRole('dialog').getByText(/AWAITING_BUYER_SHIP/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Approve return' })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Reject return' })).toHaveCount(0)
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Review return' }).first().click()
-  await page.getByRole('button', { name: 'Approve return' }).click()
-  await page.getByRole('button', { name: 'Confirm approval' }).click()
-  await expect(page.getByRole('dialog').getByText('TikTok did not accept this request.')).toBeVisible()
-  await expect(page.getByRole('dialog')).toHaveCount(1)
+  await expect(page.getByText('Handle the request on TikTok Shop')).toBeAttached()
+  await choose(page, 'Return stages', /All requests/)
+  for (const { return_id: id } of returns) {
+    const detail = await openRow(page, id)
+    await expect(detail.getByRole('button', { name: 'Review return' })).toBeVisible()
+    await expect(detail.getByRole('button', { name: DECISIONS })).toHaveCount(0)
+    await detail.getByRole('button', { name: 'Review return' }).click()
+    const dialog = page.getByRole('dialog', { name: `Return ${id}` })
+    await expect(dialog).toContainText('View only.')
+    await expect(dialog.getByRole('row', { name: /AT-RED-M/ })).toContainText('150,000')
+    await expect(dialog.getByRole('cell', { name: 'BUYER', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: DECISIONS })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
 })
 
 test('409 not connected links to TikTok shop connection', async ({ page }) => {
@@ -151,26 +115,21 @@ test('409 not connected links to TikTok shop connection', async ({ page }) => {
   await expect(page).toHaveURL(/\/merchant\/shops\?marketplace=tiktok-shop$/)
 })
 
-test('groups tabs by status and confirms receipt of a shipped parcel from the row', async ({ page }) => {
-  let approved = 0
+test('groups requests by stage', async ({ page }) => {
   await setup(page, async (route, path) => {
-    if (path === base) {
-      await json(route, { returns: [tiktokReturn('R1'), tiktokReturn('R2', 'BUYER_SHIPPED_ITEM'), { ...tiktokReturn('R3'), arbitration_status: 'IN_ARBITRATION' }, tiktokReturn('R4', 'RETURN_OR_REFUND_REQUEST_COMPLETE')] })
-      return true
-    }
-    if (path === base + '/R2/approve') { approved++; await json(route, { returnId: 'R2', approved: true }); return true }
-    return false
+    if (path !== base) return false
+    await json(route, { returns: [tiktokReturn('R1'), tiktokReturn('R2', 'BUYER_SHIPPED_ITEM'), { ...tiktokReturn('R3'), arbitration_status: 'IN_ARBITRATION' }, tiktokReturn('R4', 'RETURN_OR_REFUND_REQUEST_COMPLETE')] })
+    return true
   })
   await openTiktokReturns(page)
-  for (const [tab, count] of [['Needs action', 1], ['Return in transit', 1], ['In arbitration', 1], ['Completed / Closed', 1], ['All requests', 4]]) {
-    await expect(page.getByRole('tab', { name: new RegExp(tab) })).toContainText(String(count))
+  await expect(list(page)).toContainText('R1')
+  await page.getByRole('combobox', { name: 'Return stages', exact: true }).click()
+  for (const name of ['Needs action (1)', 'Return in transit (1)', 'In arbitration (1)', 'Completed / Closed (1)', 'All requests (4)']) {
+    await expect(page.getByRole('option', { name, exact: true })).toBeVisible()
   }
-  await page.getByRole('tab', { name: /Return in transit/ }).click()
-  await page.getByRole('button', { name: 'Confirm receipt & refund' }).click()
-  expect(approved).toBe(0)
-  await page.getByRole('dialog').getByRole('button', { name: 'Confirm', exact: true }).click()
-  await expect(page.getByText('TikTok return R2 approved.')).toBeVisible()
-  expect(approved).toBe(1)
+  await page.getByRole('option', { name: 'Return in transit (1)', exact: true }).click()
+  await expect(list(page).getByRole('listitem')).toHaveCount(1)
+  await expect(list(page)).toContainText('R2')
 })
 
 test('records a TikTok warehouse inspection without promising a restock', async ({ page }) => {
@@ -185,8 +144,9 @@ test('records a TikTok warehouse inspection without promising a restock', async 
   })
   await openTiktokReturns(page)
   await page.getByRole('button', { name: /^Awaiting inspection/ }).click()
-  await page.getByRole('button', { name: 'Inspect', exact: true }).click()
+  await (await openRow(page, 'R1')).getByRole('button', { name: 'Inspect', exact: true }).click()
   await expect(page.getByRole('dialog')).toContainText('recorded only')
+  await expect(page.getByRole('dialog')).toContainText('Inspection results are saved in SmartOmni only.')
   await page.getByLabel('Inspection result').selectOption('MATCHED')
   await page.getByRole('button', { name: 'Save inspection' }).click()
   await expect(page.getByText('Inspection saved.')).toBeVisible()

@@ -1,37 +1,21 @@
-import { useCallback, useState } from 'react'
-import { Button } from '@/shared/ui/button'
+import { useCallback } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/shared/ui/dialog'
 import { tiktokApi } from '@/services/api/tiktok'
 import { useI18n } from '@/shared/i18n'
-import { DataTable, Feedback } from '@/features/portal/components/OwnerWorkspaceUI'
+import { DataTable } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
-import { dateTime, money, useApiAction } from './apiHelpers'
-import { RejectReasonSelect } from './TiktokRejectReasons'
-import { getTiktokReturnMeta, refundTotal } from './tiktokReturnHub'
+import { dateTime, money } from './apiHelpers'
+import { refundTotal } from './tiktokReturnHub'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
 
-export default function TiktokReturnDetail({ returnId, initialIntent = '', close, done }) {
+export default function TiktokReturnDetail({ returnId, close }) {
   const { t } = useI18n()
   const loader = useCallback(signal => tiktokApi.returnDetail(returnId, signal), [returnId])
   const resource = useApiResource(loader)
-  const action = useApiAction()
-  const [intent, setIntent] = useState(initialIntent)
-  const [reason, setReason] = useState('')
   const detail = resource.data
-  const meta = detail ? getTiktokReturnMeta(detail) : null
 
-  function submit(event) {
-    event.preventDefault()
-    const message = intent === 'approve' ? t('returns.tiktok.detail.approvedMessage') : t('returns.tiktok.detail.rejectedMessage')
-    action.run(async () => {
-      const result = intent === 'approve' ? await tiktokApi.approveReturn(returnId) : await tiktokApi.rejectReturn(returnId, reason.trim())
-      if (result?.approved === false || result?.rejected === false) throw new Error(t('returns.tiktok.requestNotAccepted'))
-      return result
-    }, message, () => done(message))
-  }
-
-  return <Dialog open onOpenChange={open => { if (!open && !action.busy) close() }}>
+  return <Dialog open onOpenChange={open => { if (!open) close() }}>
     <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog}`}>
       <DialogTitle>{t('returns.tiktok.detail.title', { id: returnId })}</DialogTitle>
       <DialogDescription>{t('returns.tiktok.detail.description')}</DialogDescription>
@@ -51,22 +35,6 @@ export default function TiktokReturnDetail({ returnId, initialIntent = '', close
           {detail.return_line_items.map((item, index) => <tr key={item.return_line_item_id || item.return_item_id || index}><td>{item.seller_sku || item.sku_id}</td><td>{item.quantity ?? 1}</td><td>{money(refundTotal(item))}</td></tr>)}
         </DataTable> : <p>{t('returns.tiktok.detail.noLineItems')}</p>}
         <ReturnRecords returnId={returnId} />
-        {meta.canDecide && <div className={styles.actions}>
-          <Button variant="outline" disabled={action.busy} onClick={() => setIntent('reject')}>{t('returns.tiktok.rejectReturn')}</Button>
-          <Button variant="destructive" disabled={action.busy} onClick={() => setIntent('approve')}>{t('returns.tiktok.approveReturn')}</Button>
-        </div>}
-        {intent && meta.canDecide && <form className={styles.form} onSubmit={submit}>
-          {intent === 'approve'
-            ? <p>{meta.shipped ? t('returns.tiktok.detail.confirmShippedPrompt') : t('returns.tiktok.detail.confirmApprovePrompt')}</p>
-            : <><p>{t('returns.tiktok.detail.confirmRejectPrompt')}</p><RejectReasonSelect id={returnId} value={reason} onChange={setReason} disabled={action.busy} /></>}
-          <Feedback value={action.feedback} />
-          <div className={styles.actions}>
-            <Button type="button" variant="secondary" onClick={() => setIntent('')} disabled={action.busy}>{t('returns.common.back')}</Button>
-            <Button type="submit" disabled={action.busy}>
-              {action.busy ? t('returns.common.submitting') : intent === 'approve' ? t('returns.tiktok.detail.confirmApproval') : t('returns.tiktok.detail.confirmRejection')}
-            </Button>
-          </div>
-        </form>}
       </>}
     </DialogContent>
   </Dialog>

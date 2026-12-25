@@ -10,12 +10,11 @@ import { useI18n } from '@/shared/i18n'
 import { DataTable, Feedback, OwnerPanel } from '@/features/portal/components/OwnerWorkspaceUI'
 import { useApiResource } from './useApiResource'
 import { ResourceState } from './ShopeeShared'
-import { dateTime, money, useApiAction } from './apiHelpers'
+import { dateTime, money } from './apiHelpers'
 import TiktokReturns from './TiktokReturns'
 import { KpiGrid, ReturnToolbar } from './ReturnHubParts'
 import { Pagination } from '@/shared/ui/pagination'
 import ReturnSplitView from './ReturnSplitView'
-import { ConfirmationDialog } from './ConfirmationDialog'
 import { InspectionDialog } from './ShopeeWarehouseReturns'
 import { inspectionLabel, loadWarehouseReturns, pendingInspection } from './warehouseReturns'
 import styles from '@/features/portal/OwnerWorkspace.module.css'
@@ -26,15 +25,6 @@ const HOUR_MS = 3_600_000
 const PAGE_SIZE = 50
 const RETURN_STATUSES = ['REQUESTED', 'JUDGING', 'PROCESSING', 'ACCEPTED', 'SELLER_DISPUTE', 'CLOSED', 'CANCELLED']
 const SOURCES = { shopee: 'Shopee', tiktok: 'TikTok Shop' }
-
-const DEFAULT_SHOPEE_DISPUTE_REASON_DEFS = [
-  { disputeReasonId: 47, disputeName: 'ITEM_DAMAGED_BY_BUYER' },
-  { disputeReasonId: 48, disputeName: 'WEIGHT_MEASUREMENT_MISMATCH' },
-  { disputeReasonId: 50, disputeName: 'INCORRECT_CLAIM' },
-  { disputeReasonId: 51, disputeName: 'NON_RECEIPT_REJECT' },
-  { disputeReasonId: 52, disputeName: 'NOT_RECEIVED_RETURN' },
-  { disputeReasonId: 49, disputeName: 'OTHER' },
-]
 
 const STAGE_TAB_DEFS = [
   { id: 'need_action', labelKey: 'returns.stages.needAction' },
@@ -147,18 +137,12 @@ function normalizeShopeeReturn(raw, t) {
 
 function getReturnMeta(ret, now, t) {
   const s = ret.rawStatus
-  const disputeDeadline = ret.disputeDueDate ?? ret.dueDate
-  const withinDisputeWindow = !disputeDeadline || now <= disputeDeadline
-  const isChangeOfMind = ret.reason === 'CHANGE_OF_MIND' || ret.isNfrExempt
 
   if (s === 'REQUESTED') {
     return {
       label: t('returns.shopee.status.awaitingSeller'),
       cls: 'statusAction',
       stage: 'need_action',
-      canConfirmReceipt: !isChangeOfMind,
-      canDispute: true,
-      canOffer: !isChangeOfMind && ret.negotiationStatus !== 'PENDING_BUYER_RESPOND',
     }
   }
   if (s === 'PROCESSING') {
@@ -170,9 +154,6 @@ function getReturnMeta(ret, now, t) {
       cls: inTransit ? 'statusTransit' : 'statusAction',
       stage: inTransit ? 'in_return_transit' : 'need_action',
       inTransit,
-      canConfirmReceipt: !inTransit,
-      canDispute: deliveredOrPastExpected && (!ret.disputeDueDate || now <= ret.disputeDueDate),
-      canOffer: !inTransit && !isChangeOfMind && ret.negotiationStatus !== 'PENDING_BUYER_RESPOND',
     }
   }
   if (s === 'ACCEPTED' && ret.solution === 'REFUND'
@@ -182,7 +163,6 @@ function getReturnMeta(ret, now, t) {
       label: t('returns.shopee.status.instantRefund'),
       cls: 'statusAction',
       stage: 'need_action',
-      canDispute: withinDisputeWindow,
     }
   }
   if (s === 'JUDGING') {
@@ -248,40 +228,19 @@ export default function ReturnHubDemo() {
 
 function ShopeeReturnHub({ sourceSelect }) {
   const { t } = useI18n()
-  const defaultDisputeReasons = useMemo(
-    () => DEFAULT_SHOPEE_DISPUTE_REASON_DEFS.map(r => ({
-      ...r,
-      disputeRequirement: t(`returns.shopee.disputeReasons.${r.disputeReasonId}`),
-    })),
-    [t]
-  )
   const stageTabs = useMemo(() => STAGE_TAB_DEFS.map(tab => ({ id: tab.id, label: t(tab.labelKey) })), [t])
   const [page, setPage] = useState(1)
   const [activeReturnId, setActiveReturnId] = useState(null)
   const [status, setStatus] = useState('')
   const [awaitingOnly, setAwaitingOnly] = useState(false)
   const [inspectId, setInspectId] = useState(null)
-  const [confirmTarget, setConfirmTarget] = useState(null)
   const [now, setNow] = useState(() => Date.now())
   const [stage, setStage] = useState('need_action')
   const [urgentOnly, setUrgentOnly] = useState(false)
   const [sortBy, setSortBy] = useState('DUE_ASC')
   const [query, setQuery] = useState('')
-  const [localNotice, setLocalNotice] = useState(null)
-
   const [detailId, setDetailId] = useState(null)
-  const [disputeTarget, setDisputeTarget] = useState(null)
-  const [disputeReasons, setDisputeReasons] = useState(null)
-  const [disputeReasonId, setDisputeReasonId] = useState('50')
-  const [disputeEmail, setDisputeEmail] = useState('')
-  const [disputeText, setDisputeText] = useState('')
-  const [disputeProof, setDisputeProof] = useState('')
 
-  const [offerTarget, setOfferTarget] = useState(null)
-  const [offerAmount, setOfferAmount] = useState('')
-  const [offerReason, setOfferReason] = useState('')
-
-  const action = useApiAction()
   const loader = useCallback(
     signal => shopeeApi.enrichedReturns({ pageNo: page, pageSize: PAGE_SIZE, status: status || undefined }, signal),
     [page, status]
@@ -316,8 +275,6 @@ function ShopeeReturnHub({ sourceSelect }) {
       }
     })
   }, [resource.data, now, t])
-
-  const activeDisputeReasons = disputeReasons ?? defaultDisputeReasons
 
   const kpis = useMemo(() => {
     const open = enriched.filter(r => r.meta.stage !== 'completed')
@@ -406,85 +363,6 @@ function ShopeeReturnHub({ sourceSelect }) {
     showStage(value ? 'all' : 'need_action')
   }
 
-  async function acceptRefund() {
-    const result = await shopeeApi.confirmReturn(confirmTarget.id)
-    if (result?.confirmed === false) throw new Error(t('returns.shopee.errors.requestNotAccepted'))
-    return result
-  }
-
-  function openRefundConfirmation(ret) {
-    setLocalNotice(null)
-    setConfirmTarget(ret)
-  }
-
-  function openDisputeModal(ret) {
-    setLocalNotice(null)
-    setDisputeTarget(ret)
-    setDisputeReasonId(ret.solution === 'REFUND' ? '50' : '52')
-    setDisputeText('')
-    setDisputeProof('')
-    shopeeApi.disputeReasons(ret.id)
-      .then(list => {
-        if (Array.isArray(list) && list.length > 0) {
-          setDisputeReasons(list)
-        }
-      })
-      .catch(() => setDisputeReasons(null))
-  }
-
-  function submitShopeeDispute(event) {
-    event.preventDefault()
-    if (!disputeTarget) return
-    setLocalNotice(null)
-    action.run(
-      async () => {
-        const proofImages = disputeProof.split('\n').map(s => s.trim()).filter(Boolean)
-        if (proofImages.some(url => { try { return !['https:', 'http:'].includes(new URL(url).protocol) } catch { return true } })) {
-          throw new Error(t('returns.shopee.errors.invalidProofUrl'))
-        }
-        const result = await shopeeApi.disputeReturn(disputeTarget.id, {
-          disputeReasonId: Number(disputeReasonId),
-          disputeTextReason: disputeText.trim(),
-          email: disputeEmail.trim(),
-          proofImages,
-        })
-        if (result?.disputed === false) throw new Error(t('returns.shopee.errors.disputeNotAccepted'))
-        return result
-      },
-      t('returns.shopee.notices.disputeSubmitted', { id: disputeTarget.id }),
-      () => {
-        setDisputeTarget(null)
-        reloadAll()
-      }
-    )
-  }
-
-  function submitShopeeOffer(event) {
-    event.preventDefault()
-    if (!offerTarget) return
-    const amountNum = Number(offerAmount)
-    if (!Number.isFinite(amountNum) || amountNum <= 0 || amountNum > Number(offerTarget.refundAmount || 0)) {
-      setLocalNotice({ error: true, message: t('returns.shopee.errors.offerOutOfRange', { max: money(offerTarget.refundAmount) }) })
-      return
-    }
-    setLocalNotice(null)
-    action.run(
-      async () => {
-        const result = await shopeeApi.offerReturn(offerTarget.id, {
-          offerAmount: amountNum,
-          offerReason: offerReason.trim() || t('returns.shopee.defaultOfferReason'),
-        })
-        if (result?.offered === false) throw new Error(t('returns.shopee.errors.offerNotAccepted'))
-        return result
-      },
-      t('returns.shopee.notices.offerSent', { amount: money(amountNum), id: offerTarget.id }),
-      () => {
-        setOfferTarget(null)
-        reloadAll()
-      }
-    )
-  }
-
   return (
     <div className={demo.hub}>
       <section className={`${workspace.workspace} ${demo.workspace}`} aria-label={t('returns.common.requestsTitle')}>
@@ -510,7 +388,6 @@ function ShopeeReturnHub({ sourceSelect }) {
           status={status} onStatusChange={changeStatus} statuses={RETURN_STATUSES} sortBy={sortBy} onSortChange={setSortBy}
           sortOptions={[{ value: 'DUE_ASC', label: t('returns.common.sortDueAsc') }, { value: 'NEWEST', label: t('returns.common.sortNewest') }, { value: 'AMOUNT_DESC', label: t('returns.common.sortAmountDesc') }]} query={query} onQueryChange={setQuery} placeholder={t('returns.shopee.searchPlaceholder')} />
 
-        <Feedback value={localNotice || action.feedback} />
         {warehouse.error && (
           <>
             <Feedback value={{ error: true, message: t('returns.common.warehouseLoadError', { error: warehouse.error }) }} />
@@ -547,13 +424,6 @@ function ShopeeReturnHub({ sourceSelect }) {
             renderActions={ret => {
               const record = warehouseByReturn.get(ret.id)
               return <>
-                {ret.meta.canConfirmReceipt && <Button disabled={action.busy} onClick={() => openRefundConfirmation(ret)}>{t('returns.common.acceptRefund')}</Button>}
-                {ret.meta.canOffer && <Button size="sm" variant="outline" disabled={action.busy} onClick={() => {
-                  setOfferTarget(ret)
-                  setOfferAmount(String(Math.max(1, Math.round(Number(ret.refundAmount || 0) * 0.5))))
-                  setOfferReason('')
-                }}>{t('returns.shopee.proposePartialRefund')}</Button>}
-                {ret.meta.canDispute && <Button size="sm" variant="outline" disabled={action.busy} onClick={() => openDisputeModal(ret)}>{t('returns.shopee.disputeReturn')}</Button>}
                 {record && <Button size="sm" variant="outline" onClick={() => setInspectId(record.id)}>{pendingInspection(record) ? t('returns.common.inspect') : t('returns.common.viewInspection')}</Button>}
                 <Button variant="outline" onClick={() => setDetailId(ret.id)}>{t('returns.common.reviewReturn')}</Button>
               </>
@@ -597,20 +467,6 @@ function ShopeeReturnHub({ sourceSelect }) {
       )}
 
       {inspectId !== null && <InspectionDialog key={inspectId} returnId={inspectId} close={() => setInspectId(null)} reload={reloadAll} />}
-
-      {confirmTarget && (
-        <ConfirmationDialog
-          title={t('returns.common.acceptRefund')}
-          description={t('returns.shopee.confirmRefundDescription', { id: confirmTarget.id, amount: money(confirmTarget.refundAmount) })}
-          submit={acceptRefund}
-          close={() => setConfirmTarget(null)}
-          done={() => {
-            setLocalNotice({ message: t('returns.shopee.notices.refundAccepted', { id: confirmTarget.id }) })
-            setConfirmTarget(null)
-            reloadAll()
-          }}
-        />
-      )}
 
       {/* Modal: return detail */}
       <Dialog open={Boolean(detailItem)} onOpenChange={open => { if (!open) setDetailId(null) }}>
@@ -674,124 +530,8 @@ function ShopeeReturnHub({ sourceSelect }) {
                   ))}
                 </ul>
               </div>
-              <div className={styles.actions}>
-                {detailItem.meta.canConfirmReceipt && (
-                  <Button disabled={action.busy} onClick={() => { openRefundConfirmation(detailItem); setDetailId(null) }}>
-                    {t('returns.common.acceptRefund')}
-                  </Button>
-                )}
-                {detailItem.meta.canDispute && (
-                  <Button size="sm" variant="outline" disabled={action.busy} onClick={() => {
-                    const target = detailItem
-                    setDetailId(null)
-                    openDisputeModal(target)
-                  }}>
-                    {t('returns.shopee.disputeReturn')}
-                  </Button>
-                )}
-
-              </div>
             </>
           )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Modal: Shopee dispute (reasons 47..52) */}
-      <Dialog open={Boolean(disputeTarget)} onOpenChange={open => { if (!open && !action.busy) setDisputeTarget(null) }}>
-        <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog}`}>
-          <DialogTitle>{t('returns.shopee.disputeModal.title')}</DialogTitle>
-          <DialogDescription>
-            {t('returns.shopee.disputeModal.description', { id: disputeTarget?.id ?? '' })}
-          </DialogDescription>
-          <form className={styles.form} onSubmit={submitShopeeDispute}>
-            <label className={styles.field}>
-              {t('returns.shopee.disputeModal.reasonLabel')}
-              <select value={disputeReasonId} disabled={action.busy} onChange={e => setDisputeReasonId(e.target.value)}>
-                {activeDisputeReasons.map(r => (
-                  <option key={r.disputeReasonId} value={r.disputeReasonId}>#{r.disputeReasonId} · {r.disputeName}</option>
-                ))}
-              </select>
-            </label>
-            <p className={styles.note}>
-              {activeDisputeReasons.find(r => String(r.disputeReasonId) === String(disputeReasonId))?.disputeRequirement || ''}
-            </p>
-            <label className={styles.field}>
-              {t('returns.shopee.disputeModal.explanationLabel')}
-              <textarea required maxLength={2000} disabled={action.busy} value={disputeText} onChange={e => setDisputeText(e.target.value)} placeholder={t('returns.shopee.disputeModal.explanationPlaceholder')} />
-            </label>
-            <label className={styles.field}>
-              {t('returns.shopee.disputeModal.contactEmailLabel')}
-              <input required type="email" disabled={action.busy} value={disputeEmail} onChange={e => setDisputeEmail(e.target.value)} />
-            </label>
-            <label className={styles.field}>
-              {t('returns.shopee.disputeModal.uploadProofLabel')}
-              <input
-                type="file"
-                accept="image/jpeg,image/png"
-                disabled={action.busy}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0]
-                  e.target.value = ''
-                  if (!file) return
-                  await action.run(async () => {
-                    const res = await shopeeApi.convertReturnImage(file, disputeTarget?.id)
-                    if (!res?.url) throw new Error(t('returns.shopee.errors.uploadNoUrl'))
-                    setDisputeProof(prev => (prev.trim() ? `${prev.trim()}\n${res.url}` : res.url))
-                    return res
-                  }, t('returns.shopee.notices.proofUploaded'))
-                }}
-              />
-            </label>
-            <label className={styles.field}>
-              {t('returns.shopee.disputeModal.proofUrlsLabel')}
-              <textarea required disabled={action.busy} value={disputeProof} onChange={e => setDisputeProof(e.target.value)} />
-            </label>
-            <Feedback value={action.feedback} />
-            <div className={styles.actions}>
-              <Button type="button" variant="secondary" disabled={action.busy} onClick={() => setDisputeTarget(null)}>{t('returns.common.back')}</Button>
-              <Button type="submit" disabled={action.busy}>{action.busy ? t('returns.common.submitting') : t('returns.shopee.disputeModal.submit')}</Button>
-            </div>
-          </form>
-        </DialogContent>
-      </Dialog>
-
-      {/* Modal: Shopee partial refund offer */}
-      <Dialog open={Boolean(offerTarget)} onOpenChange={open => { if (!open && !action.busy) setOfferTarget(null) }}>
-        <DialogContent className={`${styles.dialog} ${styles.marketplaceDialog}`}>
-          <DialogTitle>{t('returns.shopee.offerModal.title')}</DialogTitle>
-          <DialogDescription>
-            {t('returns.shopee.offerModal.description', { id: offerTarget?.id ?? '', max: money(offerTarget?.refundAmount) })}
-          </DialogDescription>
-          <form className={styles.form} onSubmit={submitShopeeOffer}>
-            <label className={styles.field}>
-              {t('returns.shopee.offerModal.amountLabel')}
-              <input
-                required
-                type="number"
-                min="1"
-                max={Number(offerTarget?.refundAmount || 0)}
-                step="1"
-                disabled={action.busy}
-                value={offerAmount}
-                onChange={e => setOfferAmount(e.target.value)}
-              />
-            </label>
-            <label className={styles.field}>
-              {t('returns.shopee.offerModal.reasonLabel')}
-              <textarea
-                maxLength={500}
-                disabled={action.busy}
-                value={offerReason}
-                onChange={e => setOfferReason(e.target.value)}
-                placeholder={t('returns.shopee.offerModal.reasonPlaceholder')}
-              />
-            </label>
-            <Feedback value={action.feedback} />
-            <div className={styles.actions}>
-              <Button type="button" variant="secondary" disabled={action.busy} onClick={() => setOfferTarget(null)}>{t('returns.common.cancel')}</Button>
-              <Button type="submit" disabled={action.busy}>{action.busy ? t('returns.common.submitting') : t('returns.shopee.offerModal.submit')}</Button>
-            </div>
-          </form>
         </DialogContent>
       </Dialog>
     </div>

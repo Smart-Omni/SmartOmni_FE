@@ -2759,7 +2759,7 @@
     "nav": {
       "groups": {
         "channels": "販売チャネル",
-        "catalogStock": "商品・在庫",
+        "catalogStock": "商品",
         "orders": "注文",
         "finance": "財務",
         "loyalty": "会員特典",
@@ -3106,15 +3106,15 @@
     },
     "kpi": {
       "needAction": "ニーズのアクション",
-      "needActionHintShopee": "返金または紛争を承諾する",
-      "needActionHintTiktok": "リクエストを承認するか、拒否するか",
+      "needActionHintShopee": "Shopeeでリクエストに対応してください",
+      "needActionHintTiktok": "TikTok Shopでリクエストに対応してください",
       "disputeDue": "争訟(2日以内)",
       "disputeDueHint": "2日後の紛争の終了",
       "awaitingBuyerShipment": "バイヤーの出荷を待っている",
       "awaitingBuyerShipmentHint": "承認され、小包はまだ送られません",
       "returningToShop": "店舗に戻る",
       "returningToShopHintShopee": "キャリアからのリターン小包を追跡して下さい",
-      "returningToShopHintTiktok": "小包が到着したら確認",
+      "returningToShopHintTiktok": "TikTok Shopで受領を確認してください",
       "awaitingInspection": "検査を待っています",
       "awaitingInspectionHint": "倉庫は保留中の点検をまだ点検します",
       "inDisputeShopee": "紛争(3〜5日)",
@@ -3137,6 +3137,7 @@
       "dialogTitle": "返品検査 {id}",
       "dialogDescriptionRecordOnly": "倉庫が受け取ったかを確認します。 結果は記録されます。 TikTok が返金を報告したときに TikTok が再入荷されます。",
       "dialogDescriptionRestock": "倉庫が受け取ったかを確認します。 一致する結果は、記録されたSKUを再入荷します。",
+      "marketplaceNote": "検査結果はSmartOmniにのみ保存されます。承認、拒否、異議申し立てはShopee/TikTok Shopで行ってください。",
       "restocked": "貯蔵される",
       "itemsTableLabel": "倉庫のリターン項目",
       "itemsHeadings": {
@@ -3314,7 +3315,7 @@
       },
       "detail": {
         "title": "戻り値 {id}",
-        "description": "TikTokで承認または拒否する前に、買い手リクエストを確認する。",
+        "description": "閲覧専用です。承認または拒否はTikTok Shopで行ってください。",
         "orderSummary": "注文{orderId}・{status}・{type}",
         "refundAndTracking": "払い戻し: {amount} · 返送追跡: {tracking}",
         "itemsTableLabel": "返品について",
