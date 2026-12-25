@@ -148,7 +148,7 @@ function AiModelDirectory() {
           adminT('admin.text.version'),
           adminT('admin.text.rmse'),
           'Baseline RMSE',
-          'MAE / WAPE',
+          'MAE',
           adminT('admin.text.status'),
           adminT('admin.text.trained_at'),
           adminT('admin.text.created_at'),
@@ -165,9 +165,7 @@ function AiModelDirectory() {
           <td style={{ fontFamily: 'monospace' }}>{formatMetric(model.rmse, 4)}</td>
           <td style={{ fontFamily: 'monospace' }}>{formatMetric(model.baselineRmse, 4)}</td>
           <td style={{ fontFamily: 'monospace', whiteSpace: 'nowrap' }}>
-            {model.mae != null || model.wape != null
-              ? `${formatMetric(model.mae, 2)} / ${model.wape != null ? `${formatMetric(model.wape, 1)}%` : '—'}`
-              : '—'}
+            {formatMetric(model.mae, 2)}
           </td>
           <td>
             <StatusBadge status={model.status} tone={model.status === 'TRAINING' ? 'processing' : model.status === 'ROLLED_BACK' ? 'error' : undefined}>
