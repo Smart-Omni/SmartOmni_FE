@@ -140,9 +140,19 @@ export function SkuDailyForecastChart({ points = [], leadTimeDays = 7, ariaLabel
   const innerW = width - pad.left - pad.right
   const innerH = height - pad.top - pad.bottom
 
-  const maxQty = Math.max(1, ...points.map(p => Number(p.predictedQuantity || 0))) * 1.15
+  const rawMax = Math.max(0, ...points.map(p => Number(p.predictedQuantity || 0)))
+  const maxQty = Math.max(rawMax > 0 && rawMax < 1 ? rawMax : 1, rawMax) * 1.15
   const barStep = innerW / points.length
   const barW = Math.max(2, Math.min(18, barStep * 0.68))
+
+  const formatTick = value => {
+    if (value === 0) return '0'
+    if (maxQty < 2) return value.toFixed(2).replace(/\.?0+$/, '')
+    if (maxQty < 10) return value.toFixed(1).replace(/\.0$/, '')
+    return String(Math.round(value))
+  }
+
+  const formatQty = value => (value > 0 && value < 10 ? Number(value.toFixed(2)) : Math.round(value))
 
   const labelIndices = points.length <= 3
     ? points.map((_, i) => i)
@@ -156,7 +166,7 @@ export function SkuDailyForecastChart({ points = [], leadTimeDays = 7, ariaLabel
           <g key={t}>
             <line x1={pad.left} x2={width - pad.right} y1={y} y2={y} stroke="var(--color-border)" strokeWidth="1" />
             <text x={pad.left - 6} y={y + 4} textAnchor="end" fontSize="10" fill="var(--color-muted-foreground)">
-              {Math.round(maxQty * t)}
+              {formatTick(maxQty * t)}
             </text>
           </g>
         )
@@ -178,7 +188,7 @@ export function SkuDailyForecastChart({ points = [], leadTimeDays = 7, ariaLabel
             rx="2"
             fill={insideLead ? '#2563eb' : '#93c5fd'}
           >
-            <title>{`${formatShortDate(pt.forecastDate)}: ${qty}`}</title>
+            <title>{`${formatShortDate(pt.forecastDate)}: ${formatQty(qty)}`}</title>
           </rect>
         )
       })}
