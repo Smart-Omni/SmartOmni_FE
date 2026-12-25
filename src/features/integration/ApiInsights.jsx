@@ -1219,11 +1219,6 @@ export default function ApiInsights() {
                   )}
                   <div className={styles.fcMetrics}>
                     <div className={styles.fcMetric}>
-                      <span>{t('insights.forecast.accuracyLabel')}</span>
-                      <strong>{forecastSummary.accuracyPct != null ? `${decimal(forecastSummary.accuracyPct)}%` : '—'}</strong>
-                      <small>WAPE {forecastSummary.wape != null ? `${decimal(forecastSummary.wape)}%` : '—'}</small>
-                    </div>
-                    <div className={styles.fcMetric}>
                       <span>{t('insights.forecast.rmseLabel')}</span>
                       <strong>{forecastSummary.rmse != null ? Number(forecastSummary.rmse).toFixed(2) : '—'}</strong>
                       <small>
